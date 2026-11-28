@@ -3144,7 +3144,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
                 );
             }
         }
-        if builtin && name == "delete" && self.pure_depth > 0 {
+        if builtin && matches!(name.as_str(), "delete" | "free") && self.pure_depth > 0 {
             if let Some(value) = values.first() {
                 let origins = self
                     .refs(*value)

@@ -8,6 +8,8 @@ use crate::{
 use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+#[path = "fnsafety_contracts.rs"]
+mod contracts;
 #[path = "fnsafety_expr.rs"]
 mod expr;
 #[path = "fnsafety_flow.rs"]
@@ -49,15 +51,16 @@ const MAX_DEPTH: usize = 64;
 const MAX_FACTS: usize = 512;
 const MAX_STEPS: usize = 32_768;
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Origin {
     Input(usize, Vec<String>),
     Owned(Ref, usize),
+    Opaque(Ref, usize, Vec<String>),
     Stack(Ref),
     Static,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Location {
     owner: Origin,
     path: Vec<String>,
@@ -71,24 +74,59 @@ struct Value {
     callable: u8,
     pointer: u8,
     pointer_guarded: bool,
+    callable_guarded: bool,
     callbacks: BTreeSet<Origin>,
     unknown: bool,
     view: bool,
     locations: BTreeSet<Location>,
+    opaque: Option<(Ref, usize, Vec<String>)>,
+    length: Option<usize>,
+    capacity: Option<usize>,
+    big_empty: bool,
 }
 impl Value {
     fn join(&mut self, other: &Self) {
+        if self.opaque != other.opaque {
+            if self.opaque.is_some() && other.opaque.is_some() {
+                self.unknown = true;
+            }
+            if self.opaque.is_none() {
+                self.opaque = other.opaque.clone();
+            }
+        }
+        if self.length != other.length {
+            self.length = None;
+        }
+        if self.capacity != other.capacity {
+            self.capacity = None;
+        }
         self.refs.extend(other.refs.iter().cloned());
         self.targets.extend(&other.targets);
         self.callable |= other.callable;
         self.pointer |= other.pointer;
+        self.big_empty &= other.big_empty;
         self.pointer_guarded &= other.pointer_guarded;
+        self.callable_guarded &= other.callable_guarded;
         self.callbacks.extend(other.callbacks.iter().cloned());
         self.unknown |= other.unknown;
         self.view |= other.view;
         self.locations.extend(other.locations.iter().cloned());
         for (name, value) in &other.fields {
             self.fields.entry(name.clone()).or_default().join(value);
+        }
+    }
+    fn opaque_origins(&self, into: &mut BTreeSet<Origin>) {
+        into.extend(
+            self.refs
+                .iter()
+                .filter(|origin| matches!(origin, Origin::Opaque(..)))
+                .cloned(),
+        );
+        if let Some((site, slot, path)) = &self.opaque {
+            into.insert(Origin::Opaque(*site, *slot, path.clone()));
+        }
+        for value in self.fields.values() {
+            value.opaque_origins(into);
         }
     }
     fn origins(&self, into: &mut BTreeSet<Origin>) {
@@ -107,6 +145,8 @@ struct State {
     stopped: bool,
     heap: BTreeMap<Location, Value>,
     written: BTreeSet<Location>,
+    opaque_calls: BTreeSet<Ref>,
+    opaque_types: BTreeMap<Origin, Type>,
 }
 impl State {
     fn join(&mut self, other: &Self) {
@@ -145,6 +185,17 @@ impl State {
             self.heap.insert(key, value);
         }
         self.written.extend(other.written.iter().cloned());
+        self.opaque_calls.extend(other.opaque_calls.iter().copied());
+        for (origin, typ) in &other.opaque_types {
+            self.opaque_types
+                .entry(origin.clone())
+                .and_modify(|old| {
+                    if old != typ {
+                        *old = Type::Unknown;
+                    }
+                })
+                .or_insert_with(|| typ.clone());
+        }
     }
 }
 
@@ -167,6 +218,8 @@ struct Exit {
 #[derive(Clone, Default, PartialEq, Eq)]
 struct Summary {
     results: Vec<Value>,
+    graph: BTreeMap<Location, Value>,
+    opaque_types: BTreeMap<Origin, Type>,
     input_life: BTreeMap<Origin, u8>,
     complete: bool,
     reads: BTreeSet<Origin>,
@@ -177,6 +230,7 @@ struct Summary {
     callback_preconditions: BTreeSet<Origin>,
     pointer_preconditions: BTreeSet<Origin>,
     pointer_conditions: BTreeSet<Origin>,
+    callback_conditions: BTreeSet<Origin>,
     terminates: bool,
 }
 #[derive(Clone)]
@@ -190,19 +244,24 @@ struct Frame {
     callback_preconditions: BTreeSet<Origin>,
     pointer_preconditions: BTreeSet<Origin>,
     pointer_conditions: BTreeSet<Origin>,
+    callback_conditions: BTreeSet<Origin>,
 }
+
+type EntryFacts = BTreeMap<Origin, (u8, u8)>;
+type SummaryKey = (Ref, Substitutions, EntryFacts);
 
 struct Check<'a, 'r> {
     r: &'r mut Resolver<'a>,
-    summaries: HashMap<(Ref, Substitutions), Summary>,
-    active: HashSet<(Ref, Substitutions)>,
+    summaries: HashMap<SummaryKey, Summary>,
+    active: HashSet<SummaryKey>,
     issues: BTreeMap<(Ref, bool, String), Json>,
     gaps: BTreeSet<(Ref, String)>,
     roots: BTreeSet<Ref>,
     type_shapes: HashMap<Type, bool>,
     generation: usize,
-    estimates: HashMap<(Ref, Substitutions), Summary>,
+    estimates: HashMap<SummaryKey, Summary>,
     recursive: BTreeSet<Ref>,
+    entries: Vec<EntryFacts>,
 }
 
 pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
@@ -227,10 +286,35 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
     if roots.is_empty() {
         return Ok(vec![]);
     }
-    let generic = roots
+    // Callback signatures can introduce a polymorphic result name without a
+    // lexical parameter symbol in the outer body. Include those slots too;
+    // otherwise the unspecialized template would be checked as another root.
+    let slots = roots
         .iter()
-        .filter(|root| !crate::specialization::parameters(**root, r).is_empty())
-        .copied()
+        .map(|root| {
+            let source = &r.sources[root.file];
+            let mut names = crate::specialization::parameters(*root, r)
+                .into_iter()
+                .map(|(name, _, _)| name)
+                .collect::<BTreeSet<_>>();
+            if let Some(signature) = source.role(root.node, "type") {
+                for node in source.descendants(signature) {
+                    if source.node(node).kind == "PolyType"
+                        && !source.ancestors(node).any(|parent| {
+                            source.node(parent).kind == "Procedure" && parent != root.node
+                        })
+                    {
+                        names.insert(source.names.get(source.node(node).name).to_string());
+                    }
+                }
+            }
+            (*root, names)
+        })
+        .collect::<BTreeMap<_, _>>();
+    let generic = slots
+        .iter()
+        .filter(|(_, slots)| !slots.is_empty())
+        .map(|(root, _)| *root)
         .collect::<BTreeSet<_>>();
     let mut entries = roots
         .iter()
@@ -282,9 +366,9 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
         }
     }
     entries.retain(|(root, bindings)| {
-        crate::specialization::parameters(*root, r)
+        slots[root]
             .iter()
-            .all(|(name, _, _)| bindings.get(name).is_some_and(concrete))
+            .all(|name| bindings.get(name).is_some_and(concrete))
     });
     entries.sort_by_cached_key(|(at, bindings)| {
         (*at, serde_json::to_string(bindings).unwrap_or_default())
@@ -301,9 +385,10 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
         generation: 0,
         estimates: HashMap::new(),
         recursive: BTreeSet::new(),
+        entries: vec![],
     };
     for (root, bindings) in &entries {
-        check.procedure(*root, bindings.clone(), 0);
+        check.procedure(*root, bindings.clone(), EntryFacts::new(), 0);
     }
     if !check.recursive.is_empty() {
         let mut stable = false;
@@ -314,7 +399,7 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
             check.gaps.clear();
             check.generation = 0;
             for (root, bindings) in &entries {
-                check.procedure(*root, bindings.clone(), 0);
+                check.procedure(*root, bindings.clone(), EntryFacts::new(), 0);
             }
             if check.summaries == check.estimates {
                 stable = true;
@@ -334,7 +419,7 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
         if !check
             .summaries
             .keys()
-            .any(|(procedure, _)| *procedure == root)
+            .any(|(procedure, _, _)| *procedure == root)
             && check.branch_status(root, &Substitutions::new()) != Some(false)
         {
             check.gap(
@@ -521,7 +606,10 @@ impl Check<'_, '_> {
             format!("fn safety: {message}"),
         );
         error.diagnostics[0]["code"] = json!("thor/fn-safety");
-        if let Some(Origin::Owned(origin, _) | Origin::Stack(origin)) = origin {
+        if let Some(
+            Origin::Owned(origin, _) | Origin::Opaque(origin, _, _) | Origin::Stack(origin),
+        ) = origin
+        {
             error.diagnostics[0]["related"] = json!([crate::purediagnostics::note(
                 self.r.sources,
                 *origin,
@@ -534,7 +622,7 @@ impl Check<'_, '_> {
     fn step(&mut self, at: Ref, frame: &mut Frame, state: &State, depth: usize) -> bool {
         frame.steps += 1;
         if frame.steps > MAX_STEPS
-            || state.life.len() + state.heap.len() > MAX_FACTS
+            || state.life.len() + state.heap.len() + state.opaque_types.len() > MAX_FACTS
             || depth > MAX_DEPTH
         {
             self.gap(
@@ -600,7 +688,12 @@ impl Check<'_, '_> {
                     }
                 }
             }
-            if state.life.get(&origin).is_some_and(|life| life & DEAD != 0) {
+            let dead = state.life.get(&origin).is_some_and(|life| life & DEAD != 0)
+                || matches!(origin, Origin::Opaque(..))
+                    && state.life.iter().any(|(other, life)| {
+                        *life & DEAD != 0 && contracts::same_storage(&origin, other)
+                    });
+            if dead {
                 if value.refs.len() > 1
                     && state.life.get(&origin).is_some_and(|life| life & LIVE != 0)
                 {
@@ -632,7 +725,9 @@ impl Check<'_, '_> {
         );
     }
     fn release(&mut self, state: &mut State, value: &Value, at: Ref, frame: &mut Frame) {
-        self.valid(state, value, at, frame);
+        // delete/free are shallow. Dangling child payloads do not make freeing
+        // an otherwise live outer allocation an access to those payloads.
+        self.valid_head(state, value, at, frame);
         if value.refs.is_empty() && !value.fields.is_empty() {
             let mut origins = BTreeSet::new();
             value.origins(&mut origins);
@@ -652,6 +747,12 @@ impl Check<'_, '_> {
             );
         }
         for origin in &value.refs {
+            if matches!(origin,Origin::Opaque(_,_,path) if path.iter().any(|p|p=="[]")) {
+                self.gap(
+                    at,
+                    "cleanup of an opaque result element needs a stable index",
+                );
+            }
             if matches!(origin, Origin::Stack(_) | Origin::Static) {
                 self.issue(
                     at,

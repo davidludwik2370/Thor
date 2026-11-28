@@ -834,6 +834,9 @@ impl<'a, 'r> Purity<'a, 'r> {
                     self.fault(root, call, via, "Pure code cannot select an allocator.");
                 }
             }
+            if name == "free" && (explicit_allocator || args.iter().filter(|arg|self.kind(**arg)!="FieldValue").count()>1) {
+                self.fault(root,call,via,"Pure code cannot select an allocator.");
+            }
             if name == "make" {
                 let typ = args
                     .first()
@@ -1285,6 +1288,7 @@ pub(crate) const BUILTINS: &[&str] = &[
     "make",
     "copy",
     "delete",
+    "free",
     "assert",
     "assert_contextless",
     "panic",

@@ -2,8 +2,10 @@
 
 The fast liveness checker is experimental and disabled by default. It is a
 prototype of one part of the [fn safety plan](fn-memory-safety-plan.md), and does
-not establish a memory-safety guarantee. Ordinary builds and generated runtime
-code retain their existing behavior.
+not establish a memory-safety guarantee. The optional analysis does not change generated runtime code. The accompanying
+regular-build correction classifies `free` as consuming caller storage, so a
+checked helper shares its caller's scratch instead of rejecting a valid free
+through an unrelated temporary allocator.
 
 ```sh
 thor build . --fn-safety=prototype
@@ -59,7 +61,8 @@ enclosing cleanup scope. Unselected branches do not contribute effects.
 
 Heap facts distinguish inline record/array copies from copied slice/pointer
 headers. Constant element locations and record fields receive precise updates;
-unknown indices merge all possible overlapping writes. Slice offsets preserve
+unknown indices merge all possible overlapping writes. Negative tail indices
+normalize against known fixed lengths or overlap unknown element locations. Slice offsets preserve
 the backing owner. Nil guards refine stable callback/pointer cells. Helper
 summaries preserve field/element reads, releases, stores, pre-call aliases and
 the liveness of references stored into caller-owned containers. Release-before-
@@ -117,24 +120,30 @@ The current flow domain is deliberately limited. Reported gaps include:
   correlation is lost at a join.
 * Nonconvergent recursive summaries, uninstantiated generics and unselected
   type-dependent branches.
-* Unreviewed native/indirect callees, deep opaque result graphs, and unknown
-  callback initialization/results.
-* Big-number construction, local storage and cleanup. These use managed runtime
-  storage and require their own reviewed contract; the fast pass must not treat
-  them as ordinary scalar conversions or implicitly certify them.
-* Unbounded/cyclic escaping heap graphs, unresolved variant shapes, projected
-  address expressions and calls whose input alias ordering cannot be proved.
-* Procedure calls with nullable pointer/callback arguments when proving their
-  nil-path effects requires a separate entry-state summary. These remain
-  unverified rather than using a non-null-only summary as a proof.
-* Repeated stack/heap generations, capacity growth, relocation, complex
-  deferred cleanup and custom allocator effects.
+* Unreviewed native/indirect callees, unresolved result types, and unknown
+  callback initialization. Arbitrary backend big-number APIs still need their
+  own contracts; language numeric operators and the reviewed clone are covered.
+* Unbounded escaping graphs, unresolved variant shapes, projected address
+  expressions and calls whose input alias ordering cannot be proved. Existing
+  public `fn` schema restrictions still reject recursive reference types.
+* Nullable entry graphs that require cyclic or over-budget nullability expansion,
+  and more than sixteen entry contexts for one procedure specialization.
+* Repeated stack/heap generations, spread append, nonstandard container growth,
+  bulk reference-element copies, compound arithmetic on non-numeric
+  reference-containing values, complex deferred cleanup and custom allocator
+  effects. Potential relocation
+  invalidates old aliases unless unchanged capacity is proved; it never assumes
+  that an allocator will happen to grow in place.
+* Cleanup of an opaque result through an unstable element index. Independent
+  constant-index elements have distinct owners; unknown indices must not invent
+  independence.
 * Bounds checks disabled without a corresponding static bounds proof.
 * Analysis beyond the fixed budgets. Limits never establish safety.
 
 The budgets are four loop-state passes, sixteen recursive-summary rounds,
 eight callback alternatives, 64 AST nesting levels and 64 active procedure
-specializations, 512 storage/liveness facts per frame and 32,768 frame steps.
+specializations, sixteen nullable entry contexts per concrete procedure,
+512 storage/liveness facts per frame and 32,768 frame steps.
 Type/aggregate traversal is limited to 24 levels. These are prototype limits,
 not source-language restrictions. Unmodeled value correlations can also require
 additional precision before general-purpose mandatory checking is appropriate.
@@ -144,6 +153,62 @@ also needs the remaining obligations from the plan, including full heap/borrow
 invalidation, exact allocator/initialization contracts, native helper contracts,
 complete control-flow semantics, and validated lowering/runtime boundaries.
 Neither mode currently promises that an accepted program is memory safe.
+
+## Managed storage and entry contracts
+
+Language `Integer`/`Rational` constructors, operators, scalar value copies,
+Rational component getters, assignments and cleanup follow the compiler's
+managed numeric lowering. Direct numeric copies own independent storage;
+whole record/array copies remain shallow. Cleanup resets the selected numeric
+slot to zero, while aliases in a copied aggregate still refer to the old payload.
+Known zero/default numeric storage has no allocation to release. Multi-assignment
+owns all numeric right-hand values before any target is released, including swaps. The existing
+rule requiring an owned `fn` result remains in force; for example, a generic
+helper can explicitly return `big.clone(value)` rather than forward a borrowed
+input. Native backend operations are not implicitly trusted by this contract.
+
+For ordinary dynamic arrays, `append`, `reserve` and zeroing `resize` update the
+tracked header and preserve shallow element references. Known length/capacity
+bounds prove in-capacity operations; otherwise relocation is possible and old
+headers/views cannot be used as if retargeted. Shrink/regrowth zeros newly exposed
+cells. Negative reserve/resize requests follow the runtime's no-op/clamping
+behavior. A nil header pointer follows the runtime's no-op branch, including
+through a helper's nullable entry. Unknown sizes retain conservative initialization
+facts. These are
+analysis facts: no checks, copies or allocator wrappers are added at runtime.
+
+Opaque pure callbacks share the existing independent owned-result contract,
+including nested records, arrays, unions, slices, strings and managed numbers.
+The pass materializes typed result members on demand and gives distinct constant
+indices distinct owners. Result-shape metadata lives in each state and cached
+specialization, so generic instantiations cannot overwrite one another's types. Copies of a header still share the same owner. Returned
+callback values may be nil; a guard establishes callability. Ordinary unknown
+procedure calls receive no such pure-function contract.
+
+Finite local graphs preserve pointer identity and cycle backedges during
+snapshots. Helper summaries export reachable heap cells separately, so a cycle
+is not infinitely unfolded or replaced with an invented independent owner.
+Deep return checks include materialized lazy children and grandchildren. Replacing
+a freed child repairs that cell without erasing other aliases' release history.
+Array slice views preserve their element identities.
+Dangling payloads remain errors when accessed; freeing a live outer allocation
+is shallow and does not read already-freed children. Public recursive input/result
+schemas retain their existing language restriction. This supports local cycles
+without introducing arbitrary recursive external graph contracts.
+
+Helpers with nil-dependent control flow receive cached entry summaries keyed by
+concrete type substitutions and bounded pointer/callback nullability facts.
+Nil-entry stores, releases and returns are analyzed in their actual branches;
+a non-null-only summary cannot stand in for them. Guarded nullable callbacks
+are distinct from unguarded calls. The ordinary non-null summary remains shared
+when no additional entry facts are needed. Cyclic nullability expansion and
+excessive entry specialization fail closed.
+
+The executable contracts are in [compiler tests](../tests/test_fn_safety_contracts.py)
+and [TLS tests](../tests/test_fn_safety_tls.py). They include checked runtime,
+assertion-disabled and unchecked-release oracles, aliases, generic callbacks,
+nested results, `#run` cache revalidation, and unchanged generated-source checks.
+The extra analysis remains opt-in pending the full mandatory-checking gate.
 
 ## Performance experiment
 
@@ -287,3 +352,29 @@ Run the focused regressions with:
 python3 tools/test_compiler.py --match 'tests.test_fn_safety' \
   --output /tmp/fn-safety-tests.json
 ```
+
+
+### Managed storage, relocation, graph and entry round
+
+The third experiment extends the same protocol to thirteen workloads, including
+five new contract workloads with 24 callers each. All cold and warm paired
+medians meet the 5% target on this ARM64 Mac. The largest cold overhead is
+3.08%, the largest warm overhead is 2.01%, and the largest exploratory
+interval upper endpoint is 3.86%. All thirteen workloads report zero
+prototype gaps. The nullable-entry workload explicitly exercises a cached nil
+specialization and repeated summary reuse.
+
+The final release compiler passes 106 focused compiler/TLS test methods, with
+278 distinct regression methods in the wider validation inventory, 136 Rust
+unit tests and seven assertion-hygiene checks. Checked, assertion-disabled and
+unchecked runtime tests cover the new managed/growth/graph/entry contracts.
+
+The [benchmark report](benchmarks/fn-safety-contracts-2026-11-28.md) includes
+build times and analysis-phase costs, with links to every timing pair, the
+compiler/source hashes and the validation inventory. The strengthened nullable
+benchmark retains its earlier callback-only measurements for comparison.
+Temporary caches and generated programs were removed automatically.
+
+The checker remains disabled by default. The measured cost is below target;
+remaining proof obligations and trusted-runtime validation, rather than this
+sample's performance, prevent making it mandatory.

@@ -585,7 +585,7 @@ impl Model {
                 }
                 if builtin
                     .as_deref()
-                    .is_some_and(|name| name == "copy" || name == "delete")
+                    .is_some_and(|name| matches!(name, "copy" | "delete" | "free"))
                 {
                     let target = if builtin.as_deref() == Some("copy") {
                         eval.argument(node, "dst", 0)
@@ -593,6 +593,8 @@ impl Model {
                         eval.argument(node, "array", 0)
                             .or_else(|| eval.argument(node, "str", 0))
                             .or_else(|| eval.argument(node, "m", 0))
+                            .or_else(|| eval.argument(node, "data", 0))
+                            .or_else(|| eval.argument(node, "ptr", 0))
                     };
                     if let Some(target) = target {
                         let value = eval.flow(target, &mut env);
@@ -720,7 +722,7 @@ impl Model {
                 if eval
                     .builtin(*node)
                     .as_deref()
-                    .is_some_and(|name| name == "copy" || name == "delete")
+                    .is_some_and(|name| matches!(name, "copy" | "delete" | "free"))
                 {
                     let copy = eval.builtin(*node).as_deref() == Some("copy");
                     let target = if copy {
@@ -729,6 +731,8 @@ impl Model {
                         eval.argument(*node, "array", 0)
                             .or_else(|| eval.argument(*node, "str", 0))
                             .or_else(|| eval.argument(*node, "m", 0))
+                            .or_else(|| eval.argument(*node, "data", 0))
+                            .or_else(|| eval.argument(*node, "ptr", 0))
                     };
                     if let Some(target) = target {
                         permission = permission.join(&eval.borrowed_consumption(target, env));

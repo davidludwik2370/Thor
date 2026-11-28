@@ -391,6 +391,17 @@ impl Evaluator<'_, '_, '_> {
                         .map(|arg| self.flow(*arg, env))
                         .unwrap_or_else(|| self.empty());
                 }
+                if self.builtin(node).as_deref() == Some("raw_data") {
+                    if let Some(arg)=self.group(node,"args").first().copied() {
+                        let arg=self.role(arg,"value").unwrap_or(arg);
+                        let value=self.flow(arg,env);
+                        let target=self.arena.item(value);
+                        let borrowed=self.arena.values[value].borrowed.clone();
+                        let origins=self.arena.values[value].origins.clone();
+                        let typ=self.resolver.type_of(node);
+                        return self.arena.add(Flow{target:Some(target),borrowed,origins,typ,kind:crate::borrowflow::Kind::Pointer,..Flow::default()});
+                    }
+                }
                 if self.builtin(node).is_some_and(|name| {
                     ["pop", "pop_safe", "pop_front", "pop_front_safe"].contains(&name.as_str())
                 }) {

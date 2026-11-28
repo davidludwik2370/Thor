@@ -68,7 +68,7 @@ impl Check<'_, '_> {
         at: Ref,
         frame: &mut Frame,
     ) {
-        self.valid(state, value, at, frame);
+        self.valid_head(state, value, at, frame);
         if !value.pointer_guarded {
             frame.pointer_preconditions.extend(
                 value
@@ -211,16 +211,35 @@ impl Check<'_, '_> {
             .collect()
     }
     pub(super) fn index_key(&mut self, index: Option<Ref>, frame: &Frame) -> String {
-        index
-            .and_then(|at| self.r.constant_value(at, &frame.bindings, None))
-            .and_then(|c| {
-                if let Constant::Integer(i) = c {
-                    Some(format!("[{i}]"))
-                } else {
-                    None
-                }
-            })
-            .unwrap_or("[]".into())
+        let Some(index) = index else {
+            return "[]".into();
+        };
+        let Some(Constant::Integer(mut value)) =
+            self.r.constant_value(index, &frame.bindings, None)
+        else {
+            return "[]".into();
+        };
+        if value < 0 {
+            let parent = self.r.sources[index.file]
+                .node(index.node)
+                .parent
+                .map(|node| Ref { node, ..index });
+            let base = parent.and_then(|parent| self.role(parent, "expr"));
+            let length = base.and_then(|base| match self.typ(base, frame).storage_shape() {
+                Type::Array { length, .. } | Type::Vector { length, .. } => *length,
+                _ => None,
+            });
+            // Negative indices in Thor address the tail. Unknown length must
+            // overlap ordinary positive indices, never invent a separate cell.
+            let Some(normalized) = length
+                .and_then(|length| length.checked_add(value))
+                .filter(|n| *n >= 0)
+            else {
+                return "[]".into();
+            };
+            value = normalized;
+        }
+        format!("[{value}]")
     }
     pub(super) fn indexed(&self, locations: BTreeSet<Location>, key: &str) -> BTreeSet<Location> {
         locations
@@ -256,11 +275,11 @@ impl Check<'_, '_> {
         typ: &Type,
         at: Ref,
     ) -> Value {
-        let mut result = Value::default();
+        let mut result: Option<Value> = None;
         for location in locations {
             if location.path.len() > 24 {
                 self.gap(at, "heap projection exceeds the path-depth budget");
-                result.unknown = true;
+                result.get_or_insert_with(Value::default).unknown = true;
                 continue;
             }
             let mut value = stored(state, location).unwrap_or_else(|| {
@@ -268,7 +287,42 @@ impl Check<'_, '_> {
                     let mut path = path.clone();
                     path.extend(location.path.clone());
                     self.input_path(typ, *i, path, 0)
+                } else if let Origin::Opaque(site, slot, path) = &location.owner {
+                    let mut path = path.clone();
+                    path.extend(location.path.clone());
+                    let typ = if typ.is_unknown() {
+                        self.projected_type(state, &location.owner, &location.path)
+                    } else {
+                        typ.clone()
+                    };
+                    if typ.is_unknown() {
+                        self.gap(at, "opaque heap projection has no resolved type");
+                    }
+                    self.owned_shape(state, &typ, *site, *slot, path, 0)
                 } else {
+                    // A stack view of an opaque inline array carries its
+                    // lazy element identities in the enclosing value.
+                    for cut in (0..location.path.len()).rev() {
+                        let prefix = Location {
+                            owner: location.owner.clone(),
+                            path: location.path[..cut].to_vec(),
+                        };
+                        if let Some(parent) = stored(state, &prefix) {
+                            if let Some((site, slot, mut path)) = parent.opaque {
+                                let typ = if typ.is_unknown() {
+                                    self.projected_type(
+                                        state,
+                                        &Origin::Opaque(site, slot, path.clone()),
+                                        &location.path[cut..],
+                                    )
+                                } else {
+                                    typ.clone()
+                                };
+                                path.extend_from_slice(&location.path[cut..]);
+                                return self.owned_shape(state, &typ, site, slot, path, 0);
+                            }
+                        }
+                    }
                     self.zero(typ, 0)
                 }
             });
@@ -305,9 +359,13 @@ impl Check<'_, '_> {
                     }
                 }
             }
-            result.join(&value);
+            if let Some(result) = &mut result {
+                result.join(&value);
+            } else {
+                result = Some(value);
+            }
         }
-        result
+        result.unwrap_or_default()
     }
     pub(super) fn store_memory(
         &mut self,
@@ -399,6 +457,16 @@ impl Check<'_, '_> {
         for key in path {
             if key == "^" || key.starts_with('[') {
                 if key != "^" && value.refs.is_empty() {
+                    if let Some((site, slot, mut path)) = value.opaque {
+                        let typ = self.projected_type(
+                            state,
+                            &Origin::Opaque(site, slot, path.clone()),
+                            &[key.clone()],
+                        );
+                        path.push(key.clone());
+                        value = self.owned_shape(state, &typ, site, slot, path, 0);
+                        continue;
+                    }
                     if key == "[]" {
                         let mut item = Value::default();
                         for field in value.fields.values() {
@@ -507,11 +575,8 @@ impl Check<'_, '_> {
         }
         for location in self.locations(value) {
             if !seen.insert(location.owner.clone()) {
-                self.gap(
-                    at,
-                    "cyclic returned heap graph needs a graph ownership contract",
-                );
-                out.unknown = true;
+                // A backedge retains identity; the summary exports the finite
+                // reachable cell graph separately instead of unfolding it.
                 continue;
             }
             for (key, item) in &state.heap {
@@ -530,6 +595,46 @@ impl Check<'_, '_> {
                 }
             }
             seen.remove(&location.owner);
+        }
+        // Lazy owned elements must participate in a deep boundary check even
+        // when no cell was written. Explicit replacement fields were already
+        // snapshotted above and shadow old identities at that location.
+        let mut roots = vec![];
+        if let Some(root) = &value.opaque {
+            roots.push(root.clone());
+        }
+        for origin in &value.refs {
+            if let Origin::Opaque(site, slot, path) = origin {
+                roots.push((*site, *slot, path.clone()));
+            }
+        }
+        for (site, slot, path) in roots {
+            for origin in state.life.keys() {
+                let Origin::Opaque(child, child_slot, child_path) = origin else {
+                    continue;
+                };
+                if *child != site
+                    || *child_slot != slot
+                    || child_path.len() <= path.len()
+                    || !child_path.starts_with(&path)
+                {
+                    continue;
+                }
+                let tail = &child_path[path.len()..];
+                if out.fields.contains_key(&tail[0]) {
+                    continue;
+                }
+                let item = Value {
+                    refs: BTreeSet::from([origin.clone()]),
+                    locations: BTreeSet::from([Location {
+                        owner: origin.clone(),
+                        path: vec![],
+                    }]),
+                    ..Value::default()
+                };
+                let item = self.snapshot(state, &item, at, seen, depth + 1);
+                insert_path(&mut out, tail, item);
+            }
         }
         out
     }

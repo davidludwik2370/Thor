@@ -15,6 +15,14 @@ pre-call aliases and dangling stored references across helper calls. These rules
 are exercised by [flow regressions](../tests/test_fn_safety_flow.py) and
 [live TLS diagnostics](../tests/test_fn_safety_tls.py).
 
+The third prototype round adds managed numeric storage, ordinary dynamic-array
+growth and relocation, typed opaque result ownership, finite local graph
+backedges and cached nullable-entry effects. These contracts and their explicit
+remaining boundaries are documented in the prototype and exercised in
+[test_fn_safety_contracts.py](../tests/test_fn_safety_contracts.py). The supported
+public type set is unchanged; these improvements do not turn `strict` into a
+memory-safety certificate.
+
 ## Gate for mandatory checking
 
 The goal remains a regular-build guarantee for every accepted `fn`, under the

@@ -57,12 +57,31 @@ impl Check<'_, '_> {
         &mut self,
         procedure: Ref,
         bindings: Substitutions,
+        entry: EntryFacts,
         _depth: usize,
     ) -> Summary {
-        let key = (procedure, bindings.clone());
+        let key = (procedure, bindings.clone(), entry.clone());
         if let Some(summary) = self.summaries.get(&key) {
             crate::profile::count("fn_safety.summary_hits", 1);
             return summary.clone();
+        }
+        if !entry.is_empty()
+            && self
+                .summaries
+                .keys()
+                .chain(self.active.iter())
+                .filter(|(at, sub, _)| *at == procedure && sub == &bindings)
+                .count()
+                >= 16
+        {
+            self.gap(
+                procedure,
+                "nullable entry specialization exceeded sixteen contexts",
+            );
+            return Summary::default();
+        }
+        if !entry.is_empty() {
+            crate::profile::count("fn_safety.entry_summaries", 1);
         }
         if self.active.len() >= MAX_DEPTH && !self.active.contains(&key) {
             self.gap(
@@ -93,6 +112,7 @@ impl Check<'_, '_> {
             callback_preconditions: BTreeSet::new(),
             pointer_preconditions: BTreeSet::new(),
             pointer_conditions: BTreeSet::new(),
+            callback_conditions: BTreeSet::new(),
         };
         match self.branch_status(procedure, &frame.bindings) {
             Some(false) => {
@@ -120,6 +140,7 @@ impl Check<'_, '_> {
             self.gap(procedure, "callee signature is unavailable");
             return Summary::default();
         };
+        self.entries.push(entry);
         let fields = self.r.fields(signature, "params");
         let mut parameters = vec![];
         if let Some(params) = self.role(signature, "params") {
@@ -244,6 +265,50 @@ impl Check<'_, '_> {
                     })
                     .or_insert(life);
             }
+            let mut reachable = BTreeSet::new();
+            for value in summary.results.iter().chain(summary.writes.values()) {
+                value.origins(&mut reachable);
+            }
+            for location in &exit.state.written {
+                if matches!(location.owner, Origin::Input(..)) {
+                    if let Some(v) = heap::stored(&exit.state, location) {
+                        v.origins(&mut reachable);
+                    }
+                }
+            }
+            let mut edges: BTreeMap<Origin, Vec<&Value>> = BTreeMap::new();
+            for (location, value) in &exit.state.heap {
+                edges.entry(location.owner.clone()).or_default().push(value);
+            }
+            let mut pending = reachable.iter().cloned().collect::<Vec<_>>();
+            while let Some(owner) = pending.pop() {
+                for value in edges.get(&owner).into_iter().flatten() {
+                    let mut children = BTreeSet::new();
+                    value.origins(&mut children);
+                    for child in children {
+                        if reachable.insert(child.clone()) {
+                            pending.push(child);
+                        }
+                    }
+                }
+            }
+            for (location, value) in &exit.state.heap {
+                if reachable.contains(&location.owner)
+                    && !matches!(location.owner, Origin::Input(..))
+                {
+                    summary
+                        .graph
+                        .entry(location.clone())
+                        .or_default()
+                        .join(value);
+                }
+            }
+            summary.opaque_types.extend(
+                exit.state
+                    .opaque_types
+                    .iter()
+                    .map(|(origin, typ)| (origin.clone(), typ.clone())),
+            );
             for (origin, life) in &exit.state.life {
                 if !matches!(origin, Origin::Input(..)) {
                     *summary.escaped_life.entry(origin.clone()).or_default() |= *life;
@@ -262,24 +327,50 @@ impl Check<'_, '_> {
                 }
             }
         }
+        let mut exported_types = BTreeSet::new();
+        for value in summary
+            .results
+            .iter()
+            .chain(summary.writes.values())
+            .chain(summary.graph.values())
+        {
+            value.opaque_origins(&mut exported_types);
+        }
+        exported_types.extend(
+            summary
+                .graph
+                .keys()
+                .filter(|key| matches!(key.owner, Origin::Opaque(..)))
+                .map(|key| key.owner.clone()),
+        );
+        summary
+            .opaque_types
+            .retain(|origin, _| exported_types.contains(origin));
         summary.reads = frame.reads;
         summary.conflicts = frame.conflicts;
         summary.callback_preconditions = frame.callback_preconditions;
         summary.pointer_preconditions = frame.pointer_preconditions;
         summary.pointer_conditions = frame.pointer_conditions;
+        summary.callback_conditions = frame.callback_conditions;
         let mut escaped = BTreeSet::new();
-        for value in summary.results.iter().chain(summary.writes.values()) {
+        for value in summary
+            .results
+            .iter()
+            .chain(summary.writes.values())
+            .chain(summary.graph.values())
+        {
             value.origins(&mut escaped);
         }
         summary
             .escaped_life
             .retain(|origin, _| escaped.contains(origin));
         summary.complete = before == self.generation;
+        self.entries.pop();
         self.active.remove(&key);
         self.summaries.insert(key, summary.clone());
         summary
     }
-    fn assign(
+    pub(super) fn assign(
         &mut self,
         state: &mut State,
         frame: &mut Frame,
@@ -356,6 +447,7 @@ impl Check<'_, '_> {
                             let mut entry = self.load_memory(state, &locations, &typ, value);
                             let desired = if yes == (op == "==") { NIL } else { NON_NIL };
                             entry.pointer_guarded = true;
+                            entry.callable_guarded = true;
                             for flags in [&mut entry.callable, &mut entry.pointer] {
                                 if *flags != 0 {
                                     if *flags & desired == 0 {
@@ -407,6 +499,7 @@ impl Check<'_, '_> {
                             .collect::<BTreeSet<_>>();
                         let mut entry = self.load_memory(state, &locations, &Type::Unknown, value);
                         entry.pointer_guarded = true;
+                        entry.callable_guarded = true;
                         for flags in [&mut entry.callable, &mut entry.pointer] {
                             if *flags != 0 {
                                 if *flags & desired == 0 {
@@ -425,6 +518,7 @@ impl Check<'_, '_> {
                         }
                         if let Some(entry) = entry {
                             entry.pointer_guarded = true;
+                            entry.callable_guarded = true;
                             for flags in [&mut entry.callable, &mut entry.pointer] {
                                 if *flags != 0 {
                                     if *flags & desired == 0 {
@@ -563,7 +657,15 @@ impl Check<'_, '_> {
                 let scoped = crate::scoped::names(&self.r.sources[at.file], at.node);
                 for (i, name) in names.iter().enumerate() {
                     let typ = self.typ(*name, frame);
-                    let value = values.get(i).cloned().unwrap_or_else(|| self.zero(&typ, 0));
+                    let mut value = values.get(i).cloned().unwrap_or_else(|| self.zero(&typ, 0));
+                    if i < values.len()
+                        && matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational)
+                    {
+                        self.valid(&state, &value, *name, frame);
+                        if !value.big_empty {
+                            value = self.fresh(&mut state, *name, 0);
+                        }
+                    }
                     state.env.insert(self.symbol(*name), value);
                     if scoped.contains(&name.node) {
                         state.deferred.push((*name, Value::default()));
@@ -577,8 +679,36 @@ impl Check<'_, '_> {
                     values.extend(self.values(&mut state, frame, expression, depth + 1));
                 }
                 let compound = self.r.sources[at.file].node(at.node).op != "=";
-                for (target, value) in self.group(at, "lhs").into_iter().zip(values) {
-                    if compound {
+                let targets = self.group(at, "lhs");
+                // Numeric lowering owns every RHS before releasing any LHS.
+                // In particular a,b=b,a must clone both old values first.
+                for (slot, (target, value)) in targets.iter().zip(values.iter_mut()).enumerate() {
+                    if matches!(
+                        self.typ(*target, frame).storage_shape(),
+                        Type::BigInteger | Type::BigRational
+                    ) {
+                        self.valid(&state, value, at, frame);
+                        // A zero RHS does not make a compound result zero:
+                        // x += 0 still produces an independently owned x.
+                        if compound || !value.big_empty {
+                            *value = self.fresh(&mut state, at, slot);
+                        }
+                    }
+                }
+                for (target, value) in targets.into_iter().zip(values) {
+                    let big = matches!(
+                        self.typ(target, frame).storage_shape(),
+                        Type::BigInteger | Type::BigRational
+                    );
+                    if big {
+                        let old = self.expr(&mut state, frame, target, depth + 1);
+                        self.release(&mut state, &old, at, frame);
+                    }
+                    if compound && !big {
+                        let typ = self.typ(target, frame);
+                        if self.reference_type(&typ, 0) {
+                            self.gap(at,"compound arithmetic on reference-containing values needs a result ownership contract");
+                        }
                         let old = self.expr(&mut state, frame, target, depth + 1);
                         self.valid(&state, &old, at, frame);
                     }
@@ -628,6 +758,22 @@ impl Check<'_, '_> {
                     }
                 }
                 if returning {
+                    if let Some(signature) = self.role(frame.procedure, "type") {
+                        let results = self.r.fields(signature, "results");
+                        for (i, value) in values.iter_mut().enumerate() {
+                            let typ = results
+                                .get(i)
+                                .and_then(|(_, typ)| *typ)
+                                .map(|r| self.r.specialized_type(r, &frame.bindings))
+                                .unwrap_or(Type::Unknown);
+                            if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
+                                self.valid(&state, value, at, frame);
+                                if !value.big_empty {
+                                    *value = self.fresh(&mut state, at, i);
+                                }
+                            }
+                        }
+                    }
                     if frame.uncertain != 0 {
                         for value in &mut values {
                             value.unknown = true;

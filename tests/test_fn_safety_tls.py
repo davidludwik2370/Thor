@@ -64,4 +64,32 @@ class FnSafetyTLSTests(unittest.TestCase):
         client.send('textDocument/didChange',{'textDocument':{'uri':path.as_uri(),'version':2},'contentChanges':[{'text':changed}]})
         client.diagnostic(path.as_uri(),empty=True)
 
+    def test_managed_growth_opaque_and_nullable_contracts_recover(self):
+        cases=[
+            ('Box::struct{value:Integer}\nf::fn()->int{a:=Box{3};b:=a;delete(a.value);if b.value==3{return 3};return 0}',
+             'Box::struct{value:Integer}\nf::fn()->int{a:=Box{3};b:=a.value;delete(a.value);v:=b==3;delete(b);if v{return 3};return 0}','b.value==3'),
+            ('f::fn()->int{xs:=make([dynamic]int,1,4);view:=xs[:];reserve(&xs,8);v:=view[0];delete(xs);return v}',
+             'f::fn()->int{xs:=make([dynamic]int,1,4);view:=xs[:];reserve(&xs,4);v:=view[0];delete(xs);return v}','view[0]'),
+            ('f::fn(cb:fn()->[][]int)->int{out:=cb();delete(out[0]);v:=out[0][0];delete(out);return v}',
+             'f::fn(cb:fn()->[][]int)->int{out:=cb();v:=out[0][0];delete(out[0]);delete(out);return v}','out[0][0]'),
+            ('drop::proc(p:^int,xs:[]int){if p==nil{delete(xs)}}\nf::fn()->int{p:^int;xs:=make([]int,1);drop(p,xs);xs[0]}',
+             'drop::proc(p:^int,xs:[]int){if p==nil{delete(xs)}}\nf::fn()->int{p:^int;xs:=make([]int,1);v:=xs[0];drop(p,xs);return v}','xs[0]'),
+        ]
+        cases.append((
+            'f::fn(cb:fn()->[][]int)->[][]int{out:=cb();delete(out[0]);return out}',
+            'f::fn(cb:fn()->[][]int)->[][]int{out:=cb();delete(out[0]);out[0]=make([]int,1);return out}',
+            'return out',
+        ))
+        for bad,safe,needle in cases:
+            with self.subTest(body=bad):
+                text='// 😀 source\npackage main\n'+bad+'\nmain::proc(){}\n'
+                client,path=self.open(text,checker_args='--fn-safety=strict --comptime=required')
+                findings=client.diagnostic(path.as_uri(),code='thor/fn-safety')
+                issue=next(f for f in findings if f.get('code')=='thor/fn-safety')
+                self.assertEqual(issue['range']['start'],self.position(text,needle,0))
+                changed=text.replace(bad,safe)
+                client.notifications.clear()
+                client.send('textDocument/didChange',{'textDocument':{'uri':path.as_uri(),'version':2},'contentChanges':[{'text':changed}]})
+                client.diagnostic(path.as_uri(),empty=True)
+
 if __name__=='__main__':unittest.main()

@@ -297,10 +297,11 @@ impl Facts {
                 for lhs in targets {
                     checks = checks.join(&eval.borrowed_write(lhs, &mut env));
                 }
-                if eval.builtin(node).as_deref() == Some("delete") {
+                if eval.builtin(node).as_deref().is_some_and(|name|matches!(name,"delete"|"free")) {
                     let target = eval
                         .argument(node, "array", 0)
-                        .or_else(|| eval.argument(node, "str", 0));
+                        .or_else(|| eval.argument(node, "str", 0))
+                        .or_else(|| eval.argument(node, "ptr", 0));
                     if let Some(target) = target {
                         checks=checks.join(&eval.borrowed_consumption(target,&mut env));
                     }

@@ -365,14 +365,12 @@ main::proc(){if VALUE!=3{panic("compile-time selection")}}'''
         self.assertEqual(result.returncode,0,findings)
         self.compare('package main\n'+code,flags=['--fn-safety=strict','--comptime=required'])
 
-    def test_nested_opaque_results_are_gaps_instead_of_invented_aliases(self):
+    def test_nested_opaque_results_use_independent_owned_elements(self):
         code='f::fn(cb:fn()->[][]int)->int{out:=cb();delete(out[0]);delete(out);0}\nmain::proc(){}'
-        result,findings=self.check(code)
-        self.assertEqual(result.returncode,0,findings)
-        self.assertTrue(any('deep ownership shape' in str(f) for f in findings),findings)
-        self.assertFalse(any(f.get('code')=='thor/fn-safety' for f in findings),findings)
-        result,findings=self.check(code,mode='strict')
-        self.assertEqual(result.returncode,1,findings)
+        for mode in ('prototype','strict'):
+            result,findings=self.check(code,mode=mode)
+            self.assertEqual(result.returncode,0,findings)
+            self.assertEqual(findings,[])
 
     def test_repeated_stack_views_are_unverified_without_false_use_after_free(self):
         code='f::fn()->int{for i in 0..<2{values:[1]int;view:=values[:];_=view[0]};return 0}\nmain::proc(){}'

@@ -18,7 +18,7 @@ class FnSafetyFlowTests(unittest.TestCase):
         self.assertEqual(findings,[])
         if runtime:
             for flags in ([],['-disable-assert'],native.UNCHECKED):
-                self.compare('package main\n'+prefix+'\n'+code,flags=['--fn-safety=prototype','--comptime=required',*flags])
+                self.compare('package main\n'+prefix+'\n'+code,flags=['--fn-safety=prototype','--comptime=required','-thread-count:1',*flags])
 
     def rejected(self,code,*,prefix=''):
         result,findings=self.check(code,prefix=prefix)
@@ -312,9 +312,7 @@ main::proc(){if f()!=3{panic("nonnull pointer")}}'''
         guarded='''read::proc(p:^int)->int{if p==nil{return 0};return p^}
 f::fn()->int{p:^int;read(p)}
 main::proc(){}'''
-        result,findings=self.check(guarded,mode='strict')
-        self.assertEqual(result.returncode,1,findings)
-        self.assertTrue(any('nil path' in str(f) for f in findings),findings)
+        self.accepted(guarded)
 
     def test_compile_time_enum_cases_keep_the_selector_context(self):
         code='''Kind::enum{first=-2,second=5}
@@ -325,7 +323,7 @@ B::#run choose(.second)
 main::proc(){if A!=7||B!=9{panic("enum cases")}}'''
         self.accepted(code,runtime=True)
 
-    def test_unmodeled_big_storage_cannot_silently_pass_strict(self):
+    def test_managed_big_storage_cleanup_and_neighboring_dangling_references(self):
         for code in [
             'f::fn()->int{value:=Integer(3);delete(value);return 0}\nmain::proc(){}',
             'Box::struct{value:Integer}\nf::fn()->int{box:=Box{3};delete(box.value);return 0}\nmain::proc(){}',
@@ -335,8 +333,8 @@ main::proc(){if A!=7||B!=9{panic("enum cases")}}'''
                 result,findings=self.check(code,mode='off')
                 self.assertEqual(result.returncode,0,findings)
                 result,findings=self.check(code,mode='strict')
-                self.assertEqual(result.returncode,1,findings)
-                self.assertTrue(any('big-number' in str(f) for f in findings),findings)
+                self.assertEqual(result.returncode,0,findings)
+                self.assertEqual(findings,[])
         self.rejected('''put::proc(rows:[]^int){value:=7;rows[0]=&value}
 f::fn()->int{rows:=make([]^int,1);put(rows);rows[0]^}
 main::proc(){}''')

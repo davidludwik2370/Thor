@@ -7,6 +7,7 @@ struct Transfer {
     pure: bool,
     owners: BTreeMap<Origin, Value>,
     input_state: State,
+    opaque_types: BTreeMap<Origin, Type>,
 }
 
 impl Check<'_, '_> {
@@ -18,6 +19,10 @@ impl Check<'_, '_> {
             };
         }
         match typ.storage_shape() {
+            Type::BigInteger | Type::BigRational => Value {
+                big_empty: true,
+                ..Value::default()
+            },
             Type::Union(..) => Value {
                 fields: BTreeMap::from([("<nil-variant>".into(), Value::default())]),
                 ..Value::default()
@@ -65,6 +70,7 @@ impl Check<'_, '_> {
                 ..Value::default()
             };
         }
+        let facts = self.entry_flags(index, &path);
         match typ.storage_shape() {
             Type::Union(..) => {
                 let mut value = Value {
@@ -93,7 +99,7 @@ impl Check<'_, '_> {
                 }
             }
             Type::Function(..) | Type::Procedure(_) => Value {
-                callable: NON_NIL,
+                callable: facts.map_or(NON_NIL, |(callback, _)| callback),
                 callbacks: BTreeSet::from([Origin::Input(index, path)]),
                 ..Value::default()
             },
@@ -113,7 +119,7 @@ impl Check<'_, '_> {
             },
             _ if self.reference_type(typ, 0) => Value {
                 pointer: if matches!(typ.storage_shape(), Type::Pointer(_)) {
-                    NON_NIL
+                    facts.map_or(NON_NIL, |(_, pointer)| pointer)
                 } else {
                     0
                 },
@@ -159,20 +165,6 @@ impl Check<'_, '_> {
                     return Value {
                         callable: NIL,
                         pointer: NIL,
-                        ..Value::default()
-                    };
-                }
-                if matches!(
-                    self.typ(at, frame).storage_shape(),
-                    Type::BigInteger | Type::BigRational
-                ) && !self.r.denotes_type(at)
-                {
-                    self.gap(
-                        at,
-                        "big-number storage needs a reviewed allocation and cleanup contract",
-                    );
-                    return Value {
-                        unknown: true,
                         ..Value::default()
                     };
                 }
@@ -241,7 +233,11 @@ impl Check<'_, '_> {
                         ..Value::default()
                     }
                 } else {
-                    Value::default()
+                    Value {
+                        big_empty: self.r.constant_value(at, &frame.bindings, None)
+                            == Some(Constant::Integer(0)),
+                        ..Value::default()
+                    }
                 }
             }
             "Procedure" => Value {
@@ -274,6 +270,12 @@ impl Check<'_, '_> {
                     .map(|r| self.text(r).to_string())
                     .unwrap_or_default();
                 let base_type = self.typ(base, frame);
+                if matches!(base_type.storage_shape(), Type::BigRational)
+                    && matches!(name.as_str(), "numerator" | "denominator")
+                {
+                    return self.fresh(state, at, 0);
+                }
+
                 if matches!(base_type.storage_shape(), Type::Pointer(_)) {
                     self.pointer_access(state, &value, at, frame);
                     let locations = self
@@ -285,26 +287,9 @@ impl Check<'_, '_> {
                         })
                         .collect();
                     let typ = self.typ(at, frame);
-                    if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
-                        self.gap(at,"big-number field storage needs a reviewed allocation and cleanup contract");
-                        return Value {
-                            unknown: true,
-                            ..Value::default()
-                        };
-                    }
                     return self.load_memory(state, &locations, &typ, at);
                 }
                 if let Some(field) = value.fields.get(&name) {
-                    if matches!(
-                        self.typ(at, frame).storage_shape(),
-                        Type::BigInteger | Type::BigRational
-                    ) {
-                        self.gap(at,"big-number field storage needs a reviewed allocation and cleanup contract");
-                        return Value {
-                            unknown: true,
-                            ..Value::default()
-                        };
-                    }
                     return field.clone();
                 }
                 let targets = self
@@ -321,16 +306,6 @@ impl Check<'_, '_> {
                     };
                 }
                 let typ = self.typ(at, frame);
-                if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
-                    self.gap(
-                        at,
-                        "big-number field storage needs a reviewed allocation and cleanup contract",
-                    );
-                    return Value {
-                        unknown: true,
-                        ..Value::default()
-                    };
-                }
                 if self.reference_type(&typ, 0) || typ.pure_callable() {
                     self.gap(at, "reference field has no resolved local ownership state");
                     Value {
@@ -388,13 +363,6 @@ impl Check<'_, '_> {
                     return value;
                 }
                 let typ = self.typ(at, frame);
-                if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
-                    self.gap(at,"big-number element storage needs a reviewed allocation and cleanup contract");
-                    return Value {
-                        unknown: true,
-                        ..Value::default()
-                    };
-                }
                 if !value.refs.is_empty() {
                     let locations = if kind == "Deref" {
                         self.locations(&value)
@@ -406,6 +374,10 @@ impl Check<'_, '_> {
                 }
                 if kind == "Index" {
                     let key = self.index_key(self.role(at, "index"), frame);
+                    if let Some((site, slot, mut path)) = value.opaque {
+                        path.push(key.clone());
+                        return self.owned_shape(state, &typ, site, slot, path, 0);
+                    }
                     if key == "[]" {
                         let mut item = Value::default();
                         for value in value.fields.values() {
@@ -436,7 +408,26 @@ impl Check<'_, '_> {
                     } else {
                         (fields.get(i).map(|(name, _)| name.clone()), item)
                     };
-                    let item = self.expr(state, frame, expr, depth + 1);
+                    let mut item = self.expr(state, frame, expr, depth + 1);
+                    let field_type = name
+                        .as_ref()
+                        .and_then(|n| {
+                            fields
+                                .iter()
+                                .find(|(field, _)| field == n)
+                                .map(|(_, typ)| typ.clone())
+                        })
+                        .or_else(|| typ.element().cloned())
+                        .unwrap_or(Type::Unknown);
+                    if matches!(
+                        field_type.storage_shape(),
+                        Type::BigInteger | Type::BigRational
+                    ) {
+                        self.valid(state, &item, at, frame);
+                        if !item.big_empty {
+                            item = self.fresh(state, at, i + 1);
+                        }
+                    }
                     let name = name.unwrap_or_else(|| format!("[{i}]"));
                     if name == "[]" {
                         value.fields.entry(name).or_default().join(&item);
@@ -532,7 +523,14 @@ impl Check<'_, '_> {
                     }
                 } else {
                     self.valid(state, &value, at, frame);
-                    Value::default()
+                    if matches!(
+                        self.typ(at, frame).storage_shape(),
+                        Type::BigInteger | Type::BigRational
+                    ) {
+                        self.fresh(state, at, 0)
+                    } else {
+                        Value::default()
+                    }
                 }
             }
             "Binary" => {
@@ -564,7 +562,7 @@ impl Check<'_, '_> {
                                 .any(|e| self.r.native_builtin(e, "nil"))
                         {
                             frame
-                                .callback_preconditions
+                                .callback_conditions
                                 .extend(v.callbacks.iter().cloned());
                             if v.pointer != 0 {
                                 frame.pointer_conditions.extend(
@@ -575,12 +573,31 @@ impl Check<'_, '_> {
                                 );
                             }
                         }
-                        self.valid(state, &v, at, frame);
+                        // Comparing a descriptor/address with nil reads the
+                        // already-copied header, not the released payload.
+                        let header_only = matches!(op.as_str(), "==" | "!=")
+                            && [self.role(at, "left"), self.role(at, "right")]
+                                .into_iter()
+                                .flatten()
+                                .any(|e| self.r.native_builtin(e, "nil"))
+                            && matches!(
+                                self.typ(e, frame).storage_shape(),
+                                Type::Pointer(_)
+                                    | Type::Slice(_)
+                                    | Type::Dynamic(_)
+                                    | Type::Function(..)
+                                    | Type::Procedure(_)
+                            );
+                        if !header_only {
+                            self.valid(state, &v, at, frame);
+                        }
                         value.join(&v);
                     }
                 }
                 let typ = self.typ(at, frame);
-                if self.reference_type(&typ, 0) {
+                if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
+                    self.fresh(state, at, 0)
+                } else if self.reference_type(&typ, 0) {
                     self.gap(at, "reference-valued arithmetic needs an ownership model");
                     value.unknown = true;
                     value
@@ -667,7 +684,7 @@ impl Check<'_, '_> {
             arguments.insert(self.role(*arg, "value").unwrap_or(*arg), value.clone());
             inputs.push(value);
         }
-        let library = ["core:slice", "core:strings", "core:mem"]
+        let library = ["core:slice", "core:strings", "core:mem", "thor:big"]
             .into_iter()
             .find_map(|lib| {
                 crate::evaluation::library_member(self.r, callee, lib)
@@ -729,15 +746,33 @@ impl Check<'_, '_> {
                     None
                 };
                 self.initialize_heap(state, &mut value, &typ, initial);
+                if matches!(typ.storage_shape(), Type::Dynamic(_)) {
+                    value.length = args.get(1).and_then(|arg| self.constant_size(*arg, frame));
+                    value.capacity = args
+                        .get(2)
+                        .and_then(|arg| self.constant_size(*arg, frame))
+                        .or(value.length);
+                }
                 return vec![value];
             }
             "delete" | "free" => {
                 if let Some(value) = inputs.first() {
                     self.release(state, value, at, frame);
+                    if let Some(arg) = args.first() {
+                        let arg = self.role(*arg, "value").unwrap_or(*arg);
+                        if matches!(
+                            self.typ(arg, frame).storage_shape(),
+                            Type::BigInteger | Type::BigRational
+                        ) {
+                            let typ = self.typ(arg, frame);
+                            let zero = self.zero(&typ, 0);
+                            self.assign(state, frame, arg, zero, depth + 1);
+                        }
+                    }
                 }
                 return vec![];
             }
-            "assert" | "min" | "max" | "abs" | "clamp" | "copy" => {
+            "assert" | "min" | "max" | "abs" | "clamp" => {
                 for input in &inputs {
                     self.valid(state, input, at, frame);
                 }
@@ -752,25 +787,39 @@ impl Check<'_, '_> {
                     Value::default()
                 }];
             }
-            "append" | "resize" | "reserve" => {
-                self.gap(at, "growth/relocation needs a verified live-borrow summary");
+            "copy" => {
                 for input in &inputs {
-                    self.valid(state, input, at, frame);
+                    self.valid_head(state, input, at, frame);
+                }
+                if args.first().is_none_or(|arg| {
+                    let typ = self.typ(*arg, frame);
+                    typ.element().is_none_or(|elem| {
+                        self.reference_type(elem, 0) || self.contains_callback(elem, 0)
+                    })
+                }) {
+                    self.gap(at,"bulk copy of reference-containing elements needs a verified cell-transfer contract");
                 }
                 return vec![Value::default()];
             }
+            "append" | "resize" | "reserve" => {
+                self.grow(state, frame, at, name, &args, &inputs);
+                return vec![Value::default(), Value::default()];
+            }
             _ => {}
         }
-        if self.r.denotes_type(callee) {
+        if self.r.denotes_type(callee) || self.r.logical_constructor(at).is_some() {
             let typ = self.typ(at, frame);
             if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
-                self.gap(
-                    at,
-                    "big-number construction needs a reviewed allocation and cleanup contract",
-                );
-                return vec![Value {
-                    unknown: true,
-                    ..Value::default()
+                for input in &inputs {
+                    self.valid(state, input, at, frame);
+                }
+                return vec![if inputs.first().is_some_and(|v| v.big_empty) {
+                    Value {
+                        big_empty: true,
+                        ..Value::default()
+                    }
+                } else {
+                    self.fresh(state, at, 0)
                 }];
             }
             if matches!(typ.storage_shape(), Type::Union(..)) {
@@ -789,9 +838,11 @@ impl Check<'_, '_> {
             return vec![inputs.into_iter().next().unwrap_or_default()];
         }
         let callable = self.expr(state, frame, callee, depth + 1);
-        frame
-            .callback_preconditions
-            .extend(callable.callbacks.iter().cloned());
+        if !callable.callable_guarded {
+            frame
+                .callback_preconditions
+                .extend(callable.callbacks.iter().cloned());
+        }
         if callable.callable & NIL != 0 {
             self.issue(
                 at,
@@ -821,7 +872,12 @@ impl Check<'_, '_> {
                 }];
             }
             for plan in plans {
-                let summary = self.procedure(plan.procedure, plan.bindings.clone(), depth + 1);
+                let mut summary = self.procedure(
+                    plan.procedure,
+                    plan.bindings.clone(),
+                    EntryFacts::new(),
+                    depth + 1,
+                );
                 let mut branch = original.clone();
                 let mut actuals = vec![];
                 let variadics = self
@@ -888,6 +944,14 @@ impl Check<'_, '_> {
                     }
                     actuals.push(value);
                 }
+                if !summary.pointer_conditions.is_empty() || !summary.callback_conditions.is_empty()
+                {
+                    let facts = self.entry_facts(&branch, &actuals, at);
+                    if !facts.is_empty() {
+                        summary =
+                            self.procedure(plan.procedure, plan.bindings.clone(), facts, depth + 1);
+                    }
+                }
                 let input_state = branch.clone();
                 for required in &summary.pointer_preconditions {
                     let pointer = self.project_input(&mut branch, &actuals, required, at);
@@ -909,37 +973,27 @@ impl Check<'_, '_> {
                         self.gap(at, "pointer argument validity could not be established");
                     }
                 }
-                for required in &summary.pointer_conditions {
-                    let pointer = self.project_input(&mut branch, &actuals, required, at);
-                    frame.pointer_conditions.extend(
-                        pointer
+                frame
+                    .pointer_conditions
+                    .extend(summary.pointer_conditions.iter().flat_map(|required| {
+                        self.project_input(&mut branch, &actuals, required, at)
                             .refs
-                            .iter()
-                            .filter(|origin| matches!(origin, Origin::Input(..)))
-                            .cloned(),
-                    );
-                    if pointer.pointer & NIL != 0 {
-                        self.gap(
-                            at,
-                            "nullable pointer argument needs a procedure summary for its nil path",
-                        );
-                    }
-                }
+                            .into_iter()
+                            .filter(|o| matches!(o, Origin::Input(..)))
+                    }));
+                frame
+                    .callback_conditions
+                    .extend(summary.callback_conditions.iter().flat_map(|required| {
+                        self.project_input(&mut branch, &actuals, required, at)
+                            .callbacks
+                    }));
                 for required in &summary.callback_preconditions {
                     let callback = self.project_input(&mut branch, &actuals, required, at);
                     frame
                         .callback_preconditions
                         .extend(callback.callbacks.iter().cloned());
                     if callback.callable & NIL != 0 {
-                        if self.r.sources[plan.procedure.file]
-                            .node(plan.procedure.node)
-                            .data["pure"]
-                            == true
-                        {
-                            self.issue(at,None,frame,"callback argument may be nil; the called fn requires a valid non-null callback");
-                        } else {
-                            self.gap(at,"nullable callback argument needs a procedure summary for its nil path");
-                        }
+                        self.issue(at,None,frame,"callback argument may be nil at a call in the called procedure; guard it against nil");
                     } else if callback.callable == 0 {
                         self.gap(
                             at,
@@ -992,6 +1046,7 @@ impl Check<'_, '_> {
                         == true,
                     owners: BTreeMap::new(),
                     input_state,
+                    opaque_types: summary.opaque_types.clone(),
                 };
                 for (location, value) in &summary.writes {
                     let Origin::Input(i, path) = &location.owner else {
@@ -1026,6 +1081,32 @@ impl Check<'_, '_> {
                 for (out, result) in output.iter_mut().zip(&summary.results) {
                     out.join(&self.instantiate(&mut branch, result, &actuals, &mut transfer, 0));
                 }
+                let mut pending = summary.graph.clone();
+                for _ in 0..=summary.graph.len().min(MAX_FACTS) {
+                    let ready = pending
+                        .keys()
+                        .filter(|key| transfer.owners.contains_key(&key.owner))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if ready.is_empty() {
+                        break;
+                    }
+                    for key in ready {
+                        let value = pending.remove(&key).unwrap_or_default();
+                        let owner = transfer.owners[&key.owner].clone();
+                        let value =
+                            self.instantiate(&mut branch, &value, &actuals, &mut transfer, 0);
+                        let locations = self
+                            .locations(&owner)
+                            .into_iter()
+                            .map(|mut location| {
+                                location.path.extend(key.path.clone());
+                                location
+                            })
+                            .collect();
+                        self.store_memory(&mut branch, &locations, &value, at, true);
+                    }
+                }
                 for (origin, life) in &summary.escaped_life {
                     if let Some(mapped) = transfer.owners.get(origin) {
                         for owner in &mapped.refs {
@@ -1051,58 +1132,48 @@ impl Check<'_, '_> {
             return output;
         }
         let typ = self.typ(callee, frame);
-        if let Type::Function(signature, _) = typ.storage_shape() {
+        if let Type::Function(signature, captured) = typ.storage_shape() {
             if callable.callable == 0 {
                 self.gap(at, "callback initialization is unknown");
             }
             for input in &inputs {
-                self.valid(state, input, at, frame);
+                let data = self.snapshot(state, input, at, &mut BTreeSet::new(), 0);
+                self.valid(state, &data, at, frame);
             }
-            let results = self.r.fields(*signature, "results");
+            let mut bindings = frame.bindings.clone();
+            for (name, typ) in captured {
+                if concrete(typ) {
+                    bindings.insert(name.clone(), typ.clone());
+                }
+            }
+            let results = self
+                .r
+                .fields(*signature, "results")
+                .into_iter()
+                .enumerate()
+                .map(|(i, (_, annotation))| {
+                    let typ = annotation
+                        .map(|annotation| self.r.specialized_type(annotation, &bindings))
+                        .unwrap_or(Type::Unknown);
+                    if typ.is_unknown() {
+                        self.r
+                            .specialized_value_result(at, i, &bindings, &mut HashSet::new())
+                    } else {
+                        typ
+                    }
+                })
+                .collect::<Vec<_>>();
+            let repeated = !state.opaque_calls.insert(at);
+            if repeated && results.iter().any(|typ| self.reference_type(typ, 0)) {
+                self.gap(
+                    at,
+                    "repeated opaque callback result needs generation tracking",
+                );
+            }
             return results
                 .iter()
                 .enumerate()
-                .map(|(i, _)| {
-                    let typ = self.r.specialized_value_result(
-                        at,
-                        i,
-                        &frame.bindings,
-                        &mut HashSet::new(),
-                    );
-                    if typ.pure_callable() {
-                        self.gap(
-                            at,
-                            "an opaque callback result needs a non-nullness contract",
-                        );
-                        return Value {
-                            callable: NIL | NON_NIL,
-                            ..Value::default()
-                        };
-                    }
-                    if self.reference_type(&typ, 0) {
-                        if matches!(typ.storage_shape(), Type::Slice(elem) | Type::Dynamic(elem) if self.reference_type(elem, 0)) {
-                            self.gap(at, "an opaque nested result needs a deep ownership shape");
-                            return Value { unknown: true, ..Value::default() };
-                        }
-                        if matches!(
-                            typ.storage_shape(),
-                            Type::Slice(_) | Type::Dynamic(_) | Type::String { .. }
-                        ) {
-                            self.fresh(state, at, i)
-                        } else {
-                            self.gap(
-                                at,
-                                "an opaque aggregate result needs a deep ownership shape",
-                            );
-                            Value {
-                                unknown: true,
-                                ..Value::default()
-                            }
-                        }
-                    } else {
-                        Value::default()
-                    }
-                })
+                .map(|(i, typ)| self.owned_shape(state, typ, at, i, vec![], 0))
                 .collect();
         }
         self.gap(at, "call target has no available safety summary");
@@ -1139,6 +1210,18 @@ impl Check<'_, '_> {
             callbacks: BTreeSet::new(),
             ..value.clone()
         };
+        if let Some((site, slot, path)) = &value.opaque {
+            let new = Origin::Opaque(transfer.at, transfer.slot, vec![]);
+            if let Some(typ) = transfer
+                .opaque_types
+                .get(&Origin::Opaque(*site, *slot, path.clone()))
+                .cloned()
+            {
+                state.opaque_types.insert(new, typ);
+            }
+            out.opaque = Some((transfer.at, transfer.slot, vec![]));
+            transfer.slot += 1;
+        }
         if !value.callbacks.is_empty() {
             out.callable = if value.targets.is_empty() {
                 value.callable & NIL
@@ -1160,11 +1243,19 @@ impl Check<'_, '_> {
                 Origin::Input(..) => {
                     let value =
                         self.project_input(&mut transfer.input_state, inputs, origin, transfer.at);
+                    state.opaque_types.extend(
+                        transfer
+                            .input_state
+                            .opaque_types
+                            .iter()
+                            .map(|(origin, typ)| (origin.clone(), typ.clone())),
+                    );
                     out.join(&value);
                     mapped.insert(origin.clone(), value);
                 }
-                Origin::Owned(..) | Origin::Static
-                    if transfer.pure || matches!(origin, Origin::Owned(..)) =>
+                Origin::Owned(..) | Origin::Opaque(..) | Origin::Static
+                    if transfer.pure
+                        || matches!(origin, Origin::Owned(..) | Origin::Opaque(..)) =>
                 {
                     let previous = if transfer.pure {
                         pure_owner.clone()
@@ -1172,7 +1263,29 @@ impl Check<'_, '_> {
                         transfer.owners.get(origin).cloned()
                     };
                     let fresh = previous.unwrap_or_else(|| {
-                        let v = self.fresh(state, transfer.at, transfer.slot);
+                        let v = if let Origin::Opaque(..) = origin {
+                            let new = Origin::Opaque(transfer.at, transfer.slot, vec![]);
+                            if let Some(typ) = transfer.opaque_types.get(origin).cloned() {
+                                state.opaque_types.insert(new.clone(), typ);
+                            }else{self.gap(transfer.at,"opaque result type metadata is unavailable for this specialization");}
+                            if state.life.contains_key(&new) {
+                                self.gap(
+                                    transfer.at,
+                                    "repeated opaque callback result needs generation tracking",
+                                );
+                            }
+                            state.life.insert(new.clone(), LIVE);
+                            Value {
+                                refs: BTreeSet::from([new.clone()]),
+                                locations: BTreeSet::from([Location {
+                                    owner: new,
+                                    path: vec![],
+                                }]),
+                                ..Value::default()
+                            }
+                        } else {
+                            self.fresh(state, transfer.at, transfer.slot)
+                        };
                         transfer.slot += 1;
                         v
                     });
