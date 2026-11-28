@@ -1,6 +1,6 @@
 use super::*;
 
-fn joined(exits: Vec<Exit>) -> Vec<Exit> {
+pub(super) fn joined(exits: Vec<Exit>) -> Vec<Exit> {
     let mut result: Vec<Exit> = vec![];
     for exit in exits {
         if let Some(existing) = result.iter_mut().find(|e| e.control == exit.control) {
@@ -57,16 +57,30 @@ impl Check<'_, '_> {
         &mut self,
         procedure: Ref,
         bindings: Substitutions,
-        depth: usize,
+        _depth: usize,
     ) -> Summary {
         let key = (procedure, bindings.clone());
         if let Some(summary) = self.summaries.get(&key) {
             crate::profile::count("fn_safety.summary_hits", 1);
             return summary.clone();
         }
-        if depth > MAX_DEPTH || !self.active.insert(key.clone()) {
-            self.gap(procedure, "recursive summary requires a fixed-point proof");
+        if self.active.len() >= MAX_DEPTH && !self.active.contains(&key) {
+            self.gap(
+                procedure,
+                "procedure specialization exceeded the call-depth budget",
+            );
             return Summary::default();
+        }
+        if !self.active.insert(key.clone()) {
+            self.recursive.insert(procedure);
+            return self
+                .estimates
+                .get(&key)
+                .cloned()
+                .unwrap_or_else(|| Summary {
+                    complete: true,
+                    ..Summary::default()
+                });
         }
         let before = self.generation;
         let mut frame = Frame {
@@ -75,6 +89,10 @@ impl Check<'_, '_> {
             steps: 0,
             uncertain: 0,
             reads: BTreeSet::new(),
+            conflicts: BTreeSet::new(),
+            callback_preconditions: BTreeSet::new(),
+            pointer_preconditions: BTreeSet::new(),
+            pointer_conditions: BTreeSet::new(),
         };
         match self.branch_status(procedure, &frame.bindings) {
             Some(false) => {
@@ -128,7 +146,11 @@ impl Check<'_, '_> {
                 .map(|at| self.r.specialized_type(at, &frame.bindings))
                 .unwrap_or(Type::Unknown);
             let value = self.input(&typ, i, 0);
-            state.life.insert(Origin::Input(i), LIVE);
+            let mut origins = BTreeSet::new();
+            value.origins(&mut origins);
+            for origin in origins {
+                state.life.insert(origin, LIVE);
+            }
             state.env.insert(self.symbol(*name), value);
         }
         if let Some(results) = self.role(signature, "results") {
@@ -161,7 +183,8 @@ impl Check<'_, '_> {
                 );
                 vec![]
             } else {
-                self.statement(state, &mut frame, body, pure, depth + 1)
+                // AST nesting and interprocedural depth have separate bounds.
+                self.statement(state, &mut frame, body, pure, 0)
             }
         } else {
             self.gap(procedure, "callee implementation is unavailable");
@@ -171,9 +194,33 @@ impl Check<'_, '_> {
             terminates: !exits.is_empty() && exits.iter().all(|e| e.control == Control::Stop),
             ..Summary::default()
         };
-        for exit in exits {
+        let inputs = exits
+            .iter()
+            .flat_map(|e| e.state.life.keys())
+            .filter(|o| matches!(o, Origin::Input(..)))
+            .cloned()
+            .collect::<BTreeSet<_>>();
+        summary.definite_writes = exits
+            .iter()
+            .filter(|e| e.control != Control::Stop)
+            .map(|e| e.state.written.clone())
+            .reduce(|a, b| a.intersection(&b).cloned().collect())
+            .unwrap_or_default();
+        for mut exit in exits {
             if exit.control == Control::Stop {
                 continue;
+            }
+            for (origin, life) in &mut exit.state.life {
+                if let Origin::Stack(origin) = origin {
+                    if self.r.sources[origin.file]
+                        .ancestors(origin.node)
+                        .find(|node| self.r.sources[origin.file].node(*node).kind == "Procedure")
+                        == Some(procedure.node)
+                        && origin.file == procedure.file
+                    {
+                        *life = DEAD;
+                    }
+                }
             }
             for value in &exit.values {
                 self.valid(&exit.state, value, exit.at, &mut frame);
@@ -183,30 +230,50 @@ impl Check<'_, '_> {
                 Value::default(),
             );
             for (out, value) in summary.results.iter_mut().zip(exit.values) {
+                let value = self.snapshot(&exit.state, &value, exit.at, &mut BTreeSet::new(), 0);
+                self.valid(&exit.state, &value, exit.at, &mut frame);
                 out.join(&value);
             }
-            for (i, _) in parameters.iter().enumerate() {
+            for origin in &inputs {
+                let life = exit.state.life.get(origin).copied().unwrap_or(LIVE);
                 summary
                     .input_life
-                    .entry(i)
+                    .entry(origin.clone())
                     .and_modify(|life| {
-                        *life |= exit
-                            .state
-                            .life
-                            .get(&Origin::Input(i))
-                            .copied()
-                            .unwrap_or(LIVE)
+                        *life |= exit.state.life.get(origin).copied().unwrap_or(LIVE)
                     })
-                    .or_insert(
-                        exit.state
-                            .life
-                            .get(&Origin::Input(i))
-                            .copied()
-                            .unwrap_or(LIVE),
-                    );
+                    .or_insert(life);
+            }
+            for (origin, life) in &exit.state.life {
+                if !matches!(origin, Origin::Input(..)) {
+                    *summary.escaped_life.entry(origin.clone()).or_default() |= *life;
+                }
+            }
+            for location in &exit.state.written {
+                if matches!(location.owner, Origin::Input(..)) {
+                    let value = heap::stored(&exit.state, location).unwrap_or_default();
+                    let value =
+                        self.snapshot(&exit.state, &value, exit.at, &mut BTreeSet::new(), 0);
+                    summary
+                        .writes
+                        .entry(location.clone())
+                        .or_default()
+                        .join(&value);
+                }
             }
         }
         summary.reads = frame.reads;
+        summary.conflicts = frame.conflicts;
+        summary.callback_preconditions = frame.callback_preconditions;
+        summary.pointer_preconditions = frame.pointer_preconditions;
+        summary.pointer_conditions = frame.pointer_conditions;
+        let mut escaped = BTreeSet::new();
+        for value in summary.results.iter().chain(summary.writes.values()) {
+            value.origins(&mut escaped);
+        }
+        summary
+            .escaped_life
+            .retain(|origin, _| escaped.contains(origin));
         summary.complete = before == self.generation;
         self.active.remove(&key);
         self.summaries.insert(key, summary.clone());
@@ -220,65 +287,36 @@ impl Check<'_, '_> {
         value: Value,
         depth: usize,
     ) {
-        match self.kind(target) {
-            "Ident" => {
-                if self.text(target) != "_" {
-                    if let Some((root, path)) = self
-                        .binding_path(target)
-                        .filter(|(_, path)| !path.is_empty())
-                    {
-                        let mut entry = state.env.get_mut(&root);
-                        for field in &path {
-                            entry =
-                                entry.map(|entry| entry.fields.entry(field.clone()).or_default());
-                        }
-                        if let Some(entry) = entry {
-                            *entry = value;
-                        } else {
-                            self.gap(target, "using assignment has no resolved local owner");
-                        }
-                    } else {
-                        state.env.insert(self.symbol(target), value);
-                    }
-                }
+        if self.kind(target) == "Ident" && self.text(target) == "_" {
+            return;
+        }
+        if self.kind(target) == "Ident"
+            && self
+                .binding_path(target)
+                .is_none_or(|(_, path)| path.is_empty())
+        {
+            let symbol = self.symbol(target);
+            state.env.insert(symbol, value.clone());
+            let location = Location {
+                owner: Origin::Stack(symbol),
+                path: vec!["^".into()],
+            };
+            if state.heap.contains_key(&location) {
+                self.store_memory(state, &BTreeSet::from([location]), &value, target, true);
             }
-            "Selector" => {
-                if let (Some(base), Some(field)) =
-                    (self.role(target, "expr"), self.role(target, "field"))
-                {
-                    let mut old = self.expr(state, frame, base, depth + 1);
-                    self.valid(
-                        state,
-                        &Value {
-                            refs: old.refs.clone(),
-                            ..Value::default()
-                        },
-                        target,
-                        frame,
-                    );
-                    if !old.refs.is_empty() {
-                        self.gap(
-                            target,
-                            "stores through a shared reference require a heap-field summary",
-                        );
-                    }
-                    old.fields.insert(self.text(field).to_string(), value);
-                    self.assign(state, frame, base, old, depth + 1);
-                }
-            }
-            "Index" | "Deref" => {
-                self.expr(state, frame, target, depth + 1);
-                if !value.refs.is_empty() || !value.fields.is_empty() || value.callable != 0 {
-                    self.gap(target, "reference/callback stores through indexed or indirect aliases need a heap summary");
-                }
-            }
-            _ => self.gap(
-                target,
-                "assignment target is outside the initial flow model",
-            ),
+        } else if let Some(locations) = self.target_locations(state, frame, target, depth + 1) {
+            self.store_memory(state, &locations, &value, target, true);
+        } else {
+            self.gap(target, "assignment has no bounded storage location");
         }
     }
-    pub(super) fn refine(&mut self, state: &mut State, condition: Ref, yes: bool) -> bool {
+    pub(super) fn refine(
+        &mut self,
+        state: &mut State,
+        condition: Ref,
+        yes: bool,
+        frame: &mut Frame,
+    ) -> bool {
         if self.kind(condition) != "Binary" {
             return true;
         }
@@ -294,21 +332,112 @@ impl Check<'_, '_> {
         {
             for (value, other) in [(left, right), (right, left)] {
                 if self.r.native_builtin(other, "nil") {
+                    if (matches!(self.kind(value), "Index" | "Deref")
+                        || self.kind(value) == "Selector"
+                            && self.r.sources[value.file]
+                                .descendants(value.node)
+                                .any(|node| {
+                                    matches!(
+                                        self.r.sources[value.file].node(node).kind.as_str(),
+                                        "Index" | "Deref"
+                                    )
+                                }))
+                        && !self.r.sources[value.file]
+                            .descendants(value.node)
+                            .any(|node| {
+                                matches!(
+                                    self.r.sources[value.file].node(node).kind.as_str(),
+                                    "Call" | "Run" | "Runtime"
+                                )
+                            })
+                    {
+                        if let Some(locations) = self.target_locations(state, frame, value, 0) {
+                            let typ = self.typ(value, frame);
+                            let mut entry = self.load_memory(state, &locations, &typ, value);
+                            let desired = if yes == (op == "==") { NIL } else { NON_NIL };
+                            entry.pointer_guarded = true;
+                            for flags in [&mut entry.callable, &mut entry.pointer] {
+                                if *flags != 0 {
+                                    if *flags & desired == 0 {
+                                        return false;
+                                    }
+                                    *flags = desired;
+                                }
+                            }
+                            // Refining an unknown index would assert the fact
+                            // for every element. Only singleton cells refine.
+                            if locations.len() == 1
+                                && !locations.iter().any(|l| l.path.iter().any(|p| p == "[]"))
+                            {
+                                for location in locations {
+                                    state.heap.insert(location, entry.clone());
+                                }
+                            } else {
+                                self.gap(value, "nil guard has no single stable element location");
+                            }
+                        }
+                        continue;
+                    }
                     let Some((key, path)) = self.binding_path(value) else {
                         return true;
                     };
-                    let mut entry = state.env.get_mut(&key);
-                    for field in &path {
-                        entry = entry.and_then(|v| v.fields.get_mut(field));
-                    }
-                    if let Some(v) = entry {
-                        if v.callable != 0 {
-                            let desired = if yes == (op == "==") { NIL } else { NON_NIL };
-                            if v.callable & desired == 0 {
-                                return false;
+                    let slot = Location {
+                        owner: Origin::Stack(key),
+                        path: vec!["^".into()],
+                    };
+                    let mut root = if state.heap.contains_key(&slot) {
+                        self.load_memory(
+                            state,
+                            &BTreeSet::from([slot.clone()]),
+                            &Type::Unknown,
+                            value,
+                        )
+                    } else {
+                        state.env.get(&key).cloned().unwrap_or_default()
+                    };
+                    let desired = if yes == (op == "==") { NIL } else { NON_NIL };
+                    if root.pointer != 0 && !path.is_empty() {
+                        let locations = self
+                            .locations(&root)
+                            .into_iter()
+                            .map(|mut l| {
+                                l.path.extend(path.clone());
+                                l
+                            })
+                            .collect::<BTreeSet<_>>();
+                        let mut entry = self.load_memory(state, &locations, &Type::Unknown, value);
+                        entry.pointer_guarded = true;
+                        for flags in [&mut entry.callable, &mut entry.pointer] {
+                            if *flags != 0 {
+                                if *flags & desired == 0 {
+                                    return false;
+                                }
+                                *flags = desired;
                             }
-                            v.callable = desired;
                         }
+                        for location in locations {
+                            state.heap.insert(location, entry.clone());
+                        }
+                    } else {
+                        let mut entry = Some(&mut root);
+                        for field in &path {
+                            entry = entry.and_then(|v| v.fields.get_mut(field));
+                        }
+                        if let Some(entry) = entry {
+                            entry.pointer_guarded = true;
+                            for flags in [&mut entry.callable, &mut entry.pointer] {
+                                if *flags != 0 {
+                                    if *flags & desired == 0 {
+                                        return false;
+                                    }
+                                    *flags = desired;
+                                }
+                            }
+                        }
+                        if state.heap.contains_key(&slot) {
+                            state.heap.insert(slot, root.clone());
+                        }
+                        state.env.insert(key, root);
                     }
                 }
             }
@@ -408,10 +537,9 @@ impl Check<'_, '_> {
                         .filter(|origin| {
                             if let Origin::Stack(origin) = origin {
                                 let source = &self.r.sources[origin.file];
-                                source
-                                    .ancestors(origin.node)
-                                    .find(|node| source.node(*node).kind == "Block")
-                                    == Some(at.node)
+                                source.ancestors(origin.node).find(|node| {
+                                    matches!(source.node(*node).kind.as_str(), "Block" | "Case")
+                                }) == Some(at.node)
                                     && origin.file == at.file
                             } else {
                                 false
@@ -554,7 +682,8 @@ impl Check<'_, '_> {
                         continue;
                     }
                     let mut branch = state.clone();
-                    if condition.is_some_and(|condition| !self.refine(&mut branch, condition, yes))
+                    if condition
+                        .is_some_and(|condition| !self.refine(&mut branch, condition, yes, frame))
                     {
                         continue;
                     }
@@ -648,14 +777,7 @@ impl Check<'_, '_> {
                 joined(outward)
             }
             "Switch" | "CompileSwitch" | "TypeSwitch" => {
-                // Case selection and fallthrough need their own CFG rules.
-                // Leave the whole operation explicitly unverified; executing
-                // all arms in one abstract state would invent false defects.
-                self.gap(
-                    at,
-                    "switch path coverage and case correlations are not yet certified",
-                );
-                normal(state)
+                self.switch(state, frame, at, tail, depth + 1)
             }
             "Branch" => vec![Exit {
                 state,
@@ -664,6 +786,7 @@ impl Check<'_, '_> {
                 control: match self.r.sources[at.file].node(at.node).op.as_str() {
                     "break" => Control::Break,
                     "continue" => Control::Continue,
+                    "fallthrough" => Control::Fallthrough,
                     _ => {
                         self.gap(at, "branch transfer is unresolved");
                         Control::Stop
@@ -673,13 +796,15 @@ impl Check<'_, '_> {
             "Other"
                 if matches!(
                     self.text(at).trim().trim_end_matches(';').trim(),
-                    "break" | "continue"
+                    "break" | "continue" | "fallthrough"
                 ) =>
             {
                 let control = if self.text(at).trim().starts_with("break") {
                     Control::Break
-                } else {
+                } else if self.text(at).trim().starts_with("continue") {
                     Control::Continue
+                } else {
+                    Control::Fallthrough
                 };
                 vec![Exit {
                     state,

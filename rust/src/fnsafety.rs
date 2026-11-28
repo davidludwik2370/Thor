@@ -12,6 +12,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 mod expr;
 #[path = "fnsafety_flow.rs"]
 mod flow;
+#[path = "fnsafety_heap.rs"]
+mod heap;
+#[path = "fnsafety_switch.rs"]
+mod switches;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Mode {
@@ -47,10 +51,16 @@ const MAX_STEPS: usize = 32_768;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Origin {
-    Input(usize),
+    Input(usize, Vec<String>),
     Owned(Ref, usize),
     Stack(Ref),
     Static,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Location {
+    owner: Origin,
+    path: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -59,16 +69,24 @@ struct Value {
     fields: BTreeMap<String, Value>,
     targets: BTreeSet<Ref>,
     callable: u8,
+    pointer: u8,
+    pointer_guarded: bool,
+    callbacks: BTreeSet<Origin>,
     unknown: bool,
     view: bool,
+    locations: BTreeSet<Location>,
 }
 impl Value {
     fn join(&mut self, other: &Self) {
         self.refs.extend(other.refs.iter().cloned());
         self.targets.extend(&other.targets);
         self.callable |= other.callable;
+        self.pointer |= other.pointer;
+        self.pointer_guarded &= other.pointer_guarded;
+        self.callbacks.extend(other.callbacks.iter().cloned());
         self.unknown |= other.unknown;
         self.view |= other.view;
+        self.locations.extend(other.locations.iter().cloned());
         for (name, value) in &other.fields {
             self.fields.entry(name.clone()).or_default().join(value);
         }
@@ -87,6 +105,8 @@ struct State {
     life: BTreeMap<Origin, u8>,
     deferred: Vec<(Ref, Value)>,
     stopped: bool,
+    heap: BTreeMap<Location, Value>,
+    written: BTreeSet<Location>,
 }
 impl State {
     fn join(&mut self, other: &Self) {
@@ -111,6 +131,20 @@ impl State {
                 self.deferred.push(entry.clone());
             }
         }
+        let keys = self
+            .heap
+            .keys()
+            .chain(other.heap.keys())
+            .cloned()
+            .collect::<BTreeSet<_>>();
+        for key in keys {
+            let a = heap::stored(self, &key);
+            let b = heap::stored(other, &key);
+            let mut value = a.unwrap_or_default();
+            value.join(&b.unwrap_or_default());
+            self.heap.insert(key, value);
+        }
+        self.written.extend(other.written.iter().cloned());
     }
 }
 
@@ -120,6 +154,7 @@ enum Control {
     Return,
     Break,
     Continue,
+    Fallthrough,
     Stop,
 }
 #[derive(Clone)]
@@ -129,12 +164,19 @@ struct Exit {
     values: Vec<Value>,
     at: Ref,
 }
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 struct Summary {
     results: Vec<Value>,
-    input_life: BTreeMap<usize, u8>,
+    input_life: BTreeMap<Origin, u8>,
     complete: bool,
-    reads: BTreeSet<usize>,
+    reads: BTreeSet<Origin>,
+    writes: BTreeMap<Location, Value>,
+    definite_writes: BTreeSet<Location>,
+    conflicts: BTreeSet<(Origin, Origin)>,
+    escaped_life: BTreeMap<Origin, u8>,
+    callback_preconditions: BTreeSet<Origin>,
+    pointer_preconditions: BTreeSet<Origin>,
+    pointer_conditions: BTreeSet<Origin>,
     terminates: bool,
 }
 #[derive(Clone)]
@@ -143,7 +185,11 @@ struct Frame {
     bindings: Substitutions,
     steps: usize,
     uncertain: usize,
-    reads: BTreeSet<usize>,
+    reads: BTreeSet<Origin>,
+    conflicts: BTreeSet<(Origin, Origin)>,
+    callback_preconditions: BTreeSet<Origin>,
+    pointer_preconditions: BTreeSet<Origin>,
+    pointer_conditions: BTreeSet<Origin>,
 }
 
 struct Check<'a, 'r> {
@@ -155,6 +201,8 @@ struct Check<'a, 'r> {
     roots: BTreeSet<Ref>,
     type_shapes: HashMap<Type, bool>,
     generation: usize,
+    estimates: HashMap<(Ref, Substitutions), Summary>,
+    recursive: BTreeSet<Ref>,
 }
 
 pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
@@ -193,7 +241,7 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
         r.callback_instances
             .iter()
             .cloned()
-            .filter(|(root, _)| roots.contains(root)),
+            .filter(|(root, bindings)| roots.contains(root) && bindings.values().all(concrete)),
     );
     // Generic bodies are checked in their concrete call contexts, including
     // calls from ordinary proc code and calls beneath #run.
@@ -228,11 +276,16 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
             continue;
         }
         for plan in r.call_plans(call, &Substitutions::new()) {
-            if roots.contains(&plan.procedure) {
+            if roots.contains(&plan.procedure) && plan.bindings.values().all(concrete) {
                 entries.push((plan.procedure, plan.bindings));
             }
         }
     }
+    entries.retain(|(root, bindings)| {
+        crate::specialization::parameters(*root, r)
+            .iter()
+            .all(|(name, _, _)| bindings.get(name).is_some_and(concrete))
+    });
     entries.sort_by_cached_key(|(at, bindings)| {
         (*at, serde_json::to_string(bindings).unwrap_or_default())
     });
@@ -246,9 +299,36 @@ pub(crate) fn analyze(r: &mut Resolver<'_>, mode: Mode) -> Result<Vec<Json>> {
         roots,
         type_shapes: HashMap::new(),
         generation: 0,
+        estimates: HashMap::new(),
+        recursive: BTreeSet::new(),
     };
-    for (root, bindings) in entries {
-        check.procedure(root, bindings, 0);
+    for (root, bindings) in &entries {
+        check.procedure(*root, bindings.clone(), 0);
+    }
+    if !check.recursive.is_empty() {
+        let mut stable = false;
+        for _ in 0..16 {
+            crate::profile::count("fn_safety.recursive_rounds", 1);
+            check.estimates = std::mem::take(&mut check.summaries);
+            check.issues.clear();
+            check.gaps.clear();
+            check.generation = 0;
+            for (root, bindings) in &entries {
+                check.procedure(*root, bindings.clone(), 0);
+            }
+            if check.summaries == check.estimates {
+                stable = true;
+                break;
+            }
+        }
+        if !stable {
+            for root in check.recursive.clone() {
+                check.gap(
+                    root,
+                    "recursive ownership summaries did not converge in sixteen passes",
+                );
+            }
+        }
     }
     for root in check.roots.clone() {
         if !check
@@ -343,7 +423,86 @@ impl Check<'_, '_> {
         None
     }
     fn typ(&mut self, at: Ref, frame: &Frame) -> Type {
-        self.r.specialized_type(at, &frame.bindings)
+        self.context_type(at, frame, 0)
+    }
+    fn context_type(&mut self, at: Ref, frame: &Frame, depth: usize) -> Type {
+        let typ = self.r.specialized_type(at, &frame.bindings);
+        if typ.is_unknown() && depth <= 24 {
+            // Native inference can curtail a recursive call's result query.
+            // Its explicit, specialized signature still supplies the contract.
+            if self.kind(at) == "Call" {
+                let plans = self.r.call_plans(at, &frame.bindings);
+                let mut results = vec![];
+                for plan in plans {
+                    if let Some(signature) = self.role(plan.procedure, "type") {
+                        if let Some((_, Some(result))) = self.r.fields(signature, "results").first()
+                        {
+                            results.push(self.r.specialized_type(*result, &plan.bindings));
+                        }
+                    }
+                }
+                if let Some(first) = results.first() {
+                    if first.resolved() && results.iter().all(|t| t == first) {
+                        return first.clone();
+                    }
+                }
+            }
+            if self.kind(at) == "Binary" {
+                if let (Some(left), Some(right)) = (self.role(at, "left"), self.role(at, "right")) {
+                    let left = self.context_type(left, frame, depth + 1);
+                    let right = self.context_type(right, frame, depth + 1);
+                    if left == right && left.numeric() {
+                        return left;
+                    }
+                }
+            }
+        }
+        if !typ.is_unknown() || depth > 24 || self.kind(at) != "Compound" {
+            return typ;
+        }
+        let source = &self.r.sources[at.file];
+        let Some(parent) = source.node(at.node).parent else {
+            return typ;
+        };
+        let mut child = at;
+        let mut parent = Ref { node: parent, ..at };
+        if self.kind(parent) == "FieldValue" {
+            child = parent;
+            let Some(owner) = self.r.sources[at.file].node(parent.node).parent else {
+                return typ;
+            };
+            parent = Ref { node: owner, ..at };
+        }
+        if self.kind(parent) == "Compound" {
+            let container = self.context_type(parent, frame, depth + 1);
+            if let Some(elem) = container.element() {
+                return elem.clone();
+            }
+            let fields = self.r.record_fields(&container);
+            if let Some(name) = self.role(child, "field") {
+                return fields
+                    .into_iter()
+                    .find(|(name_, _)| name_ == self.text(name))
+                    .map(|(_, typ)| typ)
+                    .unwrap_or(typ);
+            }
+            if let Some(i) = self.group(parent, "elems").iter().position(|e| *e == child) {
+                return fields.get(i).map(|(_, t)| t.clone()).unwrap_or(typ);
+            }
+        }
+        if self.kind(parent) == "Return" {
+            let i = self
+                .group(parent, "values")
+                .iter()
+                .position(|v| *v == child)
+                .unwrap_or(0);
+            if let Some(signature) = self.role(frame.procedure, "type") {
+                if let Some((_, Some(result))) = self.r.fields(signature, "results").get(i) {
+                    return self.r.specialized_type(*result, &frame.bindings);
+                }
+            }
+        }
+        typ
     }
     fn gap(&mut self, at: Ref, message: &str) {
         self.generation += 1;
@@ -374,7 +533,10 @@ impl Check<'_, '_> {
     }
     fn step(&mut self, at: Ref, frame: &mut Frame, state: &State, depth: usize) -> bool {
         frame.steps += 1;
-        if frame.steps > MAX_STEPS || state.life.len() > MAX_FACTS || depth > MAX_DEPTH {
+        if frame.steps > MAX_STEPS
+            || state.life.len() + state.heap.len() > MAX_FACTS
+            || depth > MAX_DEPTH
+        {
             self.gap(
                 frame.procedure,
                 "the bounded flow-analysis budget was reached",
@@ -427,8 +589,16 @@ impl Check<'_, '_> {
         let mut origins = BTreeSet::new();
         value.origins(&mut origins);
         for origin in origins {
-            if let Origin::Input(index) = &origin {
-                frame.reads.insert(*index);
+            if matches!(&origin, Origin::Input(..)) {
+                frame.reads.insert(origin.clone());
+                for (released, life) in &state.life {
+                    if released != &origin
+                        && life & DEAD != 0
+                        && matches!(released, Origin::Input(..))
+                    {
+                        frame.conflicts.insert((released.clone(), origin.clone()));
+                    }
+                }
             }
             if state.life.get(&origin).is_some_and(|life| life & DEAD != 0) {
                 if value.refs.len() > 1
@@ -448,6 +618,18 @@ impl Check<'_, '_> {
                 }
             }
         }
+    }
+    fn valid_head(&mut self, state: &State, value: &Value, at: Ref, frame: &mut Frame) {
+        self.valid(
+            state,
+            &Value {
+                refs: value.refs.clone(),
+                unknown: value.unknown,
+                ..Value::default()
+            },
+            at,
+            frame,
+        );
     }
     fn release(&mut self, state: &mut State, value: &Value, at: Ref, frame: &mut Frame) {
         self.valid(state, value, at, frame);
@@ -495,4 +677,27 @@ impl Check<'_, '_> {
             ..Value::default()
         }
     }
+}
+
+fn concrete(typ: &Type) -> bool {
+    if typ.is_unknown() {
+        return false;
+    }
+    if let Some(elem) = typ.element() {
+        return concrete(elem);
+    }
+    match typ {
+        Type::Nominal(_, inner) | Type::SoaStorage(inner) => concrete(inner),
+        Type::Record(_, bindings) | Type::Function(_, bindings) | Type::Union(_, bindings) => {
+            bindings.iter().all(|(_, typ)| concrete(typ))
+        }
+        _ => true,
+    }
+}
+
+fn variant_key(typ: &Type) -> String {
+    format!(
+        "<variant:{}>",
+        serde_json::to_string(typ).unwrap_or_default()
+    )
 }

@@ -148,7 +148,7 @@ main::proc(){}'''
         self.assertEqual(result.returncode,0,findings)
 
     def test_unknowns_remain_visible_and_strict_rejects_them(self):
-        code='f::fn(x:int)->int{switch x{case 0:1;case:2}}\nmain::proc(){}'
+        code='f::fn(x:$T)->T{x}\nmain::proc(){}'
         result,findings=self.check(code)
         self.assertEqual(result.returncode,0,findings)
         self.assertTrue(any(f.get('code')=='thor/fn-safety-unverified' for f in findings),findings)
@@ -238,8 +238,8 @@ main::proc(){}'''
         self.assertTrue(any('budget' in str(f) for f in findings),findings)
         recursive='f::fn(n:int)->int{if n==0{return 0};f(n-1)}\nmain::proc(){}'
         result,findings=self.check(recursive,mode='strict')
-        self.assertEqual(result.returncode,1,findings)
-        self.assertTrue(any('fixed-point' in str(f) for f in findings),findings)
+        self.assertEqual(result.returncode,0,findings)
+        self.assertEqual(findings,[])
 
     def test_prototype_does_not_change_generated_native_code(self):
         code='package main\nsquare::fn(x:int)->int{x*x}\napply::fn(x:int,cb:fn(int)->int)->int{cb(x)}\nmain::proc(){_=apply(3,square)}'

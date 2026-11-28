@@ -24,7 +24,7 @@ accepts the same flag through its compiler arguments and preserves diagnostic
 locations, severity and unsaved recovery. Proof gaps are explicit and independent
 of vet's `--unverified` summary policy. They cannot be suppressed with `vet_ignore`.
 
-## Initial coverage
+## Coverage
 
 The checker follows allocated owners and borrowed aliases through local
 bindings, value-record fields, slice views, multi-value declarations and
@@ -43,13 +43,37 @@ bad :: fn() -> int {
 }
 ```
 
-Branches and conditional expressions merge finite ownership states. Simple
+Branches, switches and conditional expressions merge finite ownership states. Simple
 loop break/continue transfers are tracked, and a range source's effects are
 evaluated once. Known compile-time selections and
 unreachable nil-guard branches are skipped. Read-only scalar copies and header
 queries such as `len(values)` retain their distinction from backing-store reads.
 The checker respects source/command bounds-check settings and assertion elision;
 it does not turn disabled checks back on.
+
+Switch subjects and tested matches run once in source order. Statement switches,
+expression and multiple-result switches, relational/range cases, selected
+`#switch` branches, finite tagged union narrowing, default, break and fallthrough
+edges are modeled. Selected declaration-form `#switch` statements retain their
+enclosing cleanup scope. Unselected branches do not contribute effects.
+
+Heap facts distinguish inline record/array copies from copied slice/pointer
+headers. Constant element locations and record fields receive precise updates;
+unknown indices merge all possible overlapping writes. Slice offsets preserve
+the backing owner. Nil guards refine stable callback/pointer cells. Helper
+summaries preserve field/element reads, releases, stores, pre-call aliases and
+the liveness of references stored into caller-owned containers. Release-before-
+read conflicts are checked when arguments alias, including nested fields.
+Variadic packs preserve their element owners. Borrowed compound literals keep
+their backing scope. Required non-null pointer/callback facts propagate from
+helpers to their callers instead of being silently assumed for local nil values.
+Forwarding a nil callback as a value remains distinct from invoking it.
+
+Direct, mutual, generic and callback recursion use bounded fixed-point summary
+iteration. Provisional summaries are never treated as the final proof: every
+round rechecks bodies and diagnostics, and acceptance requires stable summaries.
+Source and concrete binding keys remain part of each summary. Exhaustion or
+growing heap/path shapes produce explicit incomplete checks.
 
 Procedure summaries record input reads, input release effects and returned
 ownership. A helper is analyzed once per resolved procedure/type substitution
@@ -87,22 +111,30 @@ trusted implementation boundaries.
 
 The current flow domain is deliberately limited. Reported gaps include:
 
-* Switch coverage/correlations and unsupported value expressions.
+* Unstructured/labeled transfers, unsupported value expressions and switch
+  conditions whose required compile-time selection cannot yet be established.
 * Branch-dependent replacement of owners whose selected-reference/liveness
   correlation is lost at a join.
-* Recursive summaries, uninstantiated generics and unselected type-dependent
-  branches.
+* Nonconvergent recursive summaries, uninstantiated generics and unselected
+  type-dependent branches.
 * Unreviewed native/indirect callees, deep opaque result graphs, and unknown
   callback initialization/results.
-* Field-sensitive interprocedural effects for aggregate inputs/results, and
-  heap-field or reference/callback element stores through shared aliases.
+* Big-number construction, local storage and cleanup. These use managed runtime
+  storage and require their own reviewed contract; the fast pass must not treat
+  them as ordinary scalar conversions or implicitly certify them.
+* Unbounded/cyclic escaping heap graphs, unresolved variant shapes, projected
+  address expressions and calls whose input alias ordering cannot be proved.
+* Procedure calls with nullable pointer/callback arguments when proving their
+  nil-path effects requires a separate entry-state summary. These remain
+  unverified rather than using a non-null-only summary as a proof.
 * Repeated stack/heap generations, capacity growth, relocation, complex
   deferred cleanup and custom allocator effects.
 * Bounds checks disabled without a corresponding static bounds proof.
 * Analysis beyond the fixed budgets. Limits never establish safety.
 
-The initial budgets are four loop-state passes, eight callback alternatives,
-64 traversal/call levels, 512 storage facts per frame and 32,768 frame steps.
+The budgets are four loop-state passes, sixteen recursive-summary rounds,
+eight callback alternatives, 64 AST nesting levels and 64 active procedure
+specializations, 512 storage/liveness facts per frame and 32,768 frame steps.
 Type/aggregate traversal is limited to 24 levels. These are prototype limits,
 not source-language restrictions. Unmodeled value correlations can also require
 additional precision before general-purpose mandatory checking is appropriate.
@@ -135,7 +167,8 @@ The acceptance target is at most 5% overhead. Coverage and diagnostic accuracy
 are additional requirements before making any safety checking mandatory. A
 small sample meeting the timing target alone is insufficient.
 
-Measured on November 28, 2026 with the optimized native compiler on this ARM64
+The original six-workload prototype was measured on November 28, 2026 with the
+optimized native compiler on this ARM64
 Mac (Darwin 24.6.0), using seven pairs per workload and temperature:
 
 | Workload | Cold overhead | Warm overhead | Safety phase, profiled separately |
@@ -173,6 +206,55 @@ above must be addressed and validated before mandatory checking is appropriate.
 are retained with the compiler binary hash. All temporary benchmark caches and
 generated outputs were removed after measurement; project sources were unchanged.
 
+### Switch, heap and recursion round
+
+The expanded experiment also includes 32 recursive slice readers and 32
+heap/switch functions using shared records and callback fields. All workloads
+compare the same optimized compiler with the pass disabled and enabled.
+
+The final optimized compiler was measured on the same ARM64 Mac, using seven
+alternating pairs per temperature and workload:
+
+| Workload | Cold overhead | Warm overhead | Safety phase, profiled separately |
+| --- | ---: | ---: | ---: |
+| `hilo_test` | -0.02% | +0.38% | 0.90 ms |
+| `poker_pmap` | -0.60% | +0.37% | 3.35 ms |
+| `examples/parallel` | -0.14% | -0.21% | 0.06 ms |
+| Plain no-fn control | +0.22% | -0.75% | 0.002 ms |
+| 200 borrowed-slice functions | +0.09% | +0.58% | 2.94 ms |
+| 40 owned-result/callback callers | +0.17% | +0.47% | 2.56 ms |
+| 32 recursive slice readers | +0.64% | +0.62% | 2.14 ms |
+| 32 heap/switch functions | +0.57% | +1.39% | 4.98 ms |
+
+Every median and every reported interval upper endpoint is below the 5% target.
+The largest positive median is 1.39%, and the largest exploratory 95% bootstrap
+upper endpoint is 2.10%. As before, negative values represent timing noise.
+This is a host/workload sample, not a universal bound.
+
+All eight workloads reported zero prototype gaps. `poker_pmap` now has eight
+complete summaries out of eight, replacing the original four switch/store
+findings. The recursion workload has 32 complete summaries after fixed-point
+rechecking. The heap/switch workload has 33 complete summaries, including its
+shared callback, with 32 summary reuses. These counters measure the prototype's
+reported coverage and do not establish the full safety guarantee.
+
+The final source passed 76 focused compiler/TLS tests on both development and
+release builds. Across the selected surrounding suites, 230 distinct
+compiler/editor tests passed, together with 136 Rust unit tests and seven
+assertion-hygiene checks. Checked and assertion-disabled/unchecked runtime
+oracles use explicit comparisons and conditional panics. Native source equality
+tests cover switches, recursive calls, aliases and heap operations.
+
+[Raw measurements and validation inventory](benchmarks/fn-safety-flow-2026-11-28.json)
+include the final binary hash, all paired timings, intervals, counters and
+selected test names. Temporary programs and caches were cleaned automatically.
+
+The measured performance leaves room for regular-build checking. It remains
+opt-in because a zero-gap prototype result still does not certify every memory
+operation. The [mandatory-checking gate](fn-memory-safety-plan.md#gate-for-mandatory-checking)
+records the remaining requirements. A completed mandatory checker must reject
+unproved cases instead of introducing an unsafe `fn` form.
+
 Reproduce the experiment after building the release compiler:
 
 ```sh
@@ -188,7 +270,12 @@ They include checked/unchecked runtime oracles, assertion elision, original
 source ranges, aliases, callbacks, generic specializations, cache invalidation
 and rejection before compile-time helper execution.
 
-Validation passed 37 focused compiler/editor tests against both development and
+`tests.test_fn_safety_flow` extends that coverage to switches, heap cells,
+ordered aliased effects and recursive summaries. Tests include stored dangling
+locals, stale aliases after element replacement, weak element/field updates,
+tagged variants, callback cells and warm recursive `#run` cache invalidation.
+
+The initial round passed 37 focused compiler/editor tests against both development and
 optimized compilers, 172 distinct compiler/editor regressions across the selected
 suites, 136 Rust unit tests and seven assertion-hygiene checks. The focused 37
 are included in the 172. The broader suites cover result ownership, pure callback

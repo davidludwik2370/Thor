@@ -50,6 +50,13 @@ A file can also use `import Integer "core:fmt"`. In that file, `Integer.println`
 
 A `fn` may read borrowed input. At each reachable return, every result component that needs backing storage must have a proven owner created by the function or by a verified operation it calls. This holds through aliases, concrete generic substitutions, callback calls, multiple results, and implicit or named returns. Returning the length or an inline scalar read from a borrow is valid. Returning even a zero-length view into borrowed backing still needs an explicit clone. Nil and empty values without backing need no owner.
 
+These ownership rules apply in default builds. The additional
+[`--fn-safety` prototype](fn-safety-prototype.md) is opt-in and checks tracked
+lifetime/callback errors before automatic evaluation or `#run`. Its `strict`
+mode also rejects reported proof gaps. Neither mode currently establishes the
+proposed full memory-safety guarantee. Switch, heap, recursive and cache cases
+are covered by [dedicated regressions](../tests/test_fn_safety_flow.py).
+
 ### Forwarding an owned allocation
 
 <!-- contract: owned -->

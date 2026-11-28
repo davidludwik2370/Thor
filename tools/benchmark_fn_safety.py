@@ -132,6 +132,24 @@ def main():
         source += 'if total<0{panic("total")}}\n'
         (owned/'main.thor').write_text(source)
         projects['owned_callbacks'] = owned
+        recursive = base/'recursive_readers'; recursive.mkdir()
+        source = 'package main\nimport "core:os"\n'
+        for i in range(32):
+            source += f'r{i}::fn(xs:[]int,n:int)->int{{if n<=0{{return xs[0]}};r{i}(xs,n-1)+1}}\n'
+        source += 'main::proc(){xs:=[1];n:=len(os.args);total:=0;'
+        source += ''.join(f'total+=r{i}(xs[:],n);' for i in range(32))
+        source += 'if total<0{panic("total")}}\n'
+        (recursive/'main.thor').write_text(source)
+        projects['recursive_readers'] = recursive
+        heap = base/'heap_switch'; heap.mkdir()
+        source = 'package main\nimport "core:os"\nBox::struct{rows:[]int,cb:fn(int)->int}\nsquare::fn(x:int)->int{x*x}\n'
+        for i in range(32):
+            source += f'h{i}::fn(n:int)->int{{rows:=make([]Box,2);xs:=make([]int,1);rows[0]=Box{{xs,square}};alias:=rows;cb:=alias[0].cb;v:=switch n{{case <0:cb(1);case:alias[0].rows[0]+{i}}};delete(xs);delete(rows);return v}}\n'
+        source += 'main::proc(){n:=len(os.args);total:=0;'
+        source += ''.join(f'total+=h{i}(n);' for i in range(32))
+        source += 'if total<0{panic("total")}}\n'
+        (heap/'main.thor').write_text(source)
+        projects['heap_switch'] = heap
         for name,path in projects.items():
             with tempfile.TemporaryDirectory(prefix=name+'-', dir=base) as workspace:
                 results[name] = measure(compiler, path, Path(workspace), args.repeats)
