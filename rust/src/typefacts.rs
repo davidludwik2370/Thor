@@ -29,9 +29,20 @@ pub(super) fn arithmetic_shape(op:&str,left:&Type,right:&Type)->Option<Type>{
 }
 
 impl Resolver<'_> {
+    pub(super) fn comprehension_sequence(&self, at: Ref, output: Type) -> Type {
+        let elem = Box::new(if self.sources[at.file].node(at.node).data["spread"] == true {
+            output.element().cloned().unwrap_or(Type::Unknown)
+        } else {
+            output.defaulted()
+        });
+        match self.evaluated.get(&at).and_then(|value| value["values"].as_array()) {
+            Some(values) => Type::Array { elem, length: Some(values.len() as i128) },
+            None => Type::Slice(elem),
+        }
+    }
     /// Preserve the native distinction erased by the compact Pointer shape.
     /// A pointer to an array auto-dereferences; a multipointer to arrays does not.
-    pub(super) fn multipointer(&mut self, at:Ref, depth:usize)->Option<bool> {
+    pub(crate) fn multipointer(&mut self, at:Ref, depth:usize)->Option<bool> {
         self.multipointer_bounded(at, depth, &mut 128)
     }
     fn multipointer_bounded(&mut self, at:Ref, depth:usize, budget:&mut usize)->Option<bool> {
@@ -40,6 +51,7 @@ impl Resolver<'_> {
         let s=&self.sources[at.file];let n=s.node(at.node);
         let role=|name|s.role(at.node,name).map(|node|Ref{node,..at});
         if n.kind=="Call" && role("callee").is_some_and(|callee|self.native_builtin_alias(callee,"raw_data")){return Some(true);}
+        if n.kind=="Call" && role("callee").is_some_and(|callee|["new","new_clone"].iter().any(|name|self.native_builtin_alias(callee,name))){return Some(false);}
         if matches!(n.kind.as_str(), "Ternary" | "WhenExpr" | "OrElse") {
             let left = role("x")?;
             let right = role("y")?;
@@ -354,7 +366,15 @@ impl Resolver<'_> {
             }
         }
         let Some(index) = self.symbol(r) else {
-            return bindings.get(name).filter(|_| n.kind == "PolyType");
+            // A callback signature can introduce `$T` for the enclosing
+            // procedure even though the nested signature's lexical scope does
+            // not expose a symbol for the outer result annotation `-> T`.
+            let callback_parameter = n.kind == "Ident" && s.ancestors(r.node)
+                .find(|id| s.node(*id).kind == "Procedure")
+                .and_then(|owner| s.role(owner, "type"))
+                .is_some_and(|signature| s.descendants(signature).any(|id|
+                    s.node(id).kind == "PolyType" && s.names.get(s.node(id).name) == name));
+            return bindings.get(name).filter(|_| n.kind == "PolyType" || callback_parameter);
         };
         let symbol = &self.symbols[index];
         let owner = &self.sources[symbol.reference.file];
@@ -538,6 +558,11 @@ impl Resolver<'_> {
                 .unwrap_or(Type::Unknown)
         };
         match n.kind.as_str() {
+            "Comprehension" => {
+                if let Some(annotation) = child("type") { return self.specialized_type(annotation, bindings); }
+                let output = child("output").map(|r|self.specialized_type(r, bindings)).unwrap_or(Type::Unknown);
+                self.comprehension_sequence(r, output)
+            }
             "ProcedureType" => self.callable_type(r, bindings),
             "Procedure" => child("type").map(|signature| self.callable_type(signature, bindings)).unwrap_or(Type::Unknown),
             "HelperType"=>{let mut typ=subtype("expr");if let Type::Matrix{row_major,..}=&mut typ{if ["row_major","column_major"].contains(&n.op.as_str()){*row_major=n.op=="row_major";}}typ},
@@ -563,7 +588,13 @@ impl Resolver<'_> {
             }
             "Binary" if s.thor && !specialization_division && matches!(n.op.as_str(),"+"|"-"|"*"|"/"|"&"|"|"|"~"|"&~"|"<<"|">>"|"**") => {
                 let a=subtype("left");let b=subtype("right");
-                if a.record_like() {a} else if b.record_like() {b} else {arithmetic_shape(&n.op,&a,&b).unwrap_or_else(||self.type_of(r))}
+                if a.record_like() {a} else if b.record_like() {b} else {
+                    arithmetic_shape(&n.op,&a,&b).unwrap_or_else(|| {
+                        if a.is_unknown() || b.is_unknown() { self.type_of(r) }
+                        else if n.op == "*" && b.is_string() || a.untyped() && !b.untyped() { b }
+                        else { a }
+                    })
+                }
             }
             "WhenExpr" => {
                 if let Some(cond) = child("cond").and_then(|r| self.context_condition(r, bindings))
@@ -713,6 +744,19 @@ impl Resolver<'_> {
                 let Some(callee) = child("callee") else {
                     return Type::Unknown;
                 };
+                let name = s.text(callee.node);
+                if matches!(name, "make" | "new" | "new_clone") && self.native_builtin(callee, name) {
+                    let argument_name = if name == "new_clone" { "data" } else { "T" };
+                    let args = s.group(r.node, "args");
+                    let argument = args.iter().copied().find(|arg| {
+                        s.role(*arg, "field").is_some_and(|field| s.text(field) == argument_name)
+                    }).or_else(|| args.first().copied().filter(|arg| s.node(*arg).kind != "FieldValue"));
+                    if let Some(node) = argument {
+                        let argument = Ref { node: if s.node(node).kind == "FieldValue" { s.role(node, "value").unwrap_or(node) } else { node }, ..r };
+                        let typ = self.specialize(argument, bindings, seen);
+                        return if name == "make" {typ} else {Type::Pointer(Box::new(typ))};
+                    }
+                }
                 let base = self.specialize(callee, bindings, &mut seen.clone());
                 if base.signature().is_some() && self.denotes_type(callee) {return base;}
                 let owner = match &base {
@@ -1310,6 +1354,49 @@ impl Resolver<'_> {
     // Native `when` declarations share their enclosing scope. A generic
     // specialization must use the selected arm's annotation, not whichever
     // same-name declaration the syntax-only lookup encountered first.
+    pub(crate) fn compile_switch_selected(&self, at: Ref, bindings: &Substitutions) -> Option<crate::ast::Span> {
+        if !self.conditions.borrow_mut().insert(at) { return None; }
+        let result = (|| {
+        let source = &self.sources[at.file];
+        let subject = source.role(at.node, "selector").map(|node| Ref { node, ..at });
+        let value = if let Some(subject) = subject { Some(self.constant_value(subject, bindings, None)?) } else { None };
+        let expected = match &value { Some(Constant::Enum(owner, _)) => Some(Type::Enum(*owner)), _ => None };
+        let reference = |wire: &serde_json::Value| crate::ast::Span::from_wire(wire)
+            .and_then(|span| source.at(span, at.node)).map(|node| Ref {node, ..at});
+        let ordinal = |c: Constant| match c { Constant::Integer(n) | Constant::Enum(_, n) => Some(n), _ => None };
+        let mut fallback = None;
+        for case in source.node(at.node).data["cases"].as_array()? {
+            let span = crate::ast::Span { start: case["start"].as_u64()? as usize, end: case["end"].as_u64()? as usize };
+            let operands = case["matches"].as_array()?;
+            if operands.is_empty() { fallback = Some(span); continue; }
+            for operand in operands {
+                let operand = reference(operand)?;
+                let node = source.node(operand.node);
+                let actual = if node.kind == "CaseComparison" {
+                    Ref {node: source.role(operand.node, "expr")?, ..at}
+                } else { operand };
+                let matched = if let Some(value) = &value {
+                    let ast = source.node(actual.node);
+                    if ast.kind == "Binary" && matches!(ast.op.as_str(), ".." | "..<" | "..=") {
+                        let number = |role| self.constant_value(Ref {node: source.role(actual.node, role)?, ..at}, bindings, expected.as_ref()).and_then(ordinal);
+                        let n = ordinal(value.clone())?;
+                        n >= number("left")? && if ast.op == "..=" {n <= number("right")?} else {n < number("right")?}
+                    } else {
+                        let other = self.constant_value(actual, bindings, expected.as_ref())?;
+                        if node.kind != "CaseComparison" { *value == other } else {
+                            let (a,b) = (ordinal(value.clone())?, ordinal(other)?);
+                            match node.op.as_str() { "<"=>a<b,"<="=>a<=b,">"=>a>b,">="=>a>=b,"!="=>a!=b,_=>return None }
+                        }
+                    }
+                } else { match self.constant_value(actual, bindings, None)? {Constant::Boolean(value)=>value,_=>return None} };
+                if matched {return Some(span);}
+            }
+        }
+        fallback
+        })();
+        self.conditions.borrow_mut().remove(&at);
+        result
+    }
     pub(crate) fn context_symbol(&mut self,site:Ref,bindings:&Substitutions)->Option<usize>{
         let index=self.symbol(site)?;
         if bindings.is_empty(){return Some(index);}
@@ -1324,6 +1411,10 @@ impl Resolver<'_> {
             let conditions=source.ancestors(reference.node).filter(|n|source.node(*n).kind=="When")
                 .filter_map(|n|Some((source.role(n,"cond")?,source.role(n,"body"),source.role(n,"else")))).collect::<Vec<_>>();
             let mut selected=true;
+            for ancestor in source.ancestors(reference.node).filter(|n| source.node(*n).kind == "CompileSwitch") {
+                if self.compile_switch_selected(Ref {node: ancestor, ..reference}, bindings)
+                    .is_some_and(|selected| !selected.contains(span)) { selected=false; break; }
+            }
             for (cond,body,other) in conditions{
                 if let Some(value)=self.context_condition(Ref{node:cond,..reference},bindings){
                     let branch=if value{body}else{other};
@@ -1339,7 +1430,7 @@ impl Resolver<'_> {
         source
             .ancestors(declaration.node)
             .take_while(|node| !is_scope(source, *node))
-            .filter(|node| source.node(*node).kind == "When")
+            .filter(|node| matches!(source.node(*node).kind.as_str(), "When" | "CompileSwitch"))
             .last()
     }
     fn conditional_procedures(&self, symbol: &Symbol) -> Vec<Ref> {

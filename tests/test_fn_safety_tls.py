@@ -1,4 +1,4 @@
-"""Experimental fn diagnostics preserve original LSP ranges and unsaved recovery."""
+"""Checked fn diagnostics preserve original LSP ranges and unsaved recovery."""
 import json
 import unittest
 from tests import test_tls as base
@@ -8,6 +8,18 @@ class FnSafetyTLSTests(unittest.TestCase):
     open=base.TLSTests.open
     hover=base.TLSTests.hover
     position=staticmethod(base.TLSTests.position)
+
+    def test_known_nil_diagnostic_recovers_with_a_runtime_callback(self):
+        text = "package main\napply::fn(input:fn()->int)->int{cb:fn()->int;return cb()}\nmain::proc(){}\n"
+        client, path = self.open(text, checker_args='--comptime=required')
+        findings = client.diagnostic(path.as_uri(), code='thor/fn-safety')
+        issue = next(f for f in findings if 'callback is nil' in f['message'])
+        self.assertEqual(issue['range']['start'], self.position(text, 'cb()', 0))
+        fixed = text.replace('cb:fn()->int;', 'cb:=input;')
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': path.as_uri(), 'version': 2},
+                                               'contentChanges': [{'text': fixed}]})
+        client.diagnostic(path.as_uri(), empty=True)
 
     def test_alias_lifetime_error_and_unsaved_recovery(self):
         text='// 😀 source\npackage main\nf::fn()->int{a:=make([]int,1);b:=a;delete(a);b[0]}\nmain::proc(){}\n'
@@ -22,10 +34,23 @@ class FnSafetyTLSTests(unittest.TestCase):
         client.diagnostic(path.as_uri(),empty=True)
         self.assertIn('fn',json.dumps(self.hover(client,path,changed,'f::')))
 
+    def test_parallel_job_diagnostic_recovers_when_cells_are_disjoint(self):
+        text = ('package main\nimport "thor:basic"\nset::proc(p:^int){p^=5}\n'
+                'read::fn()->int{a:[2]int;basic.pmap([]^int{&a[0],&a[0]},set);a[0]}\nmain::proc(){}\n')
+        client, path = self.open(text, checker_args='--comptime=required')
+        findings = client.diagnostic(path.as_uri(), code='thor/fn-safety-unverified')
+        issue = next(f for f in findings if 'disjoint' in f['message'])
+        self.assertEqual(issue['range']['start'], self.position(text, 'basic.pmap', 0))
+        fixed = text.replace('&a[0],&a[0]', '&a[0],&a[1]')
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': path.as_uri(), 'version': 2},
+                                               'contentChanges': [{'text': fixed}]})
+        client.diagnostic(path.as_uri(), empty=True)
+
     def test_proof_gap_is_information_and_strict_gap_is_error(self):
-        text='package main\nf::fn(x:$T)->T{x}\nmain::proc(){}\n'
-        for mode,severity in [('prototype',3),('strict',1)]:
-            client,path=self.open(text,checker_args='--fn-safety='+mode+' --comptime=required')
+        text='package main\nf::fn()->int{r:struct{n:int};p:=&r.n;return p^}\nmain::proc(){}\n'
+        for mode,severity,extra in [('prototype',3,' -no-bounds-check'),('strict',1,'')]:
+            client,path=self.open(text,checker_args='--fn-safety='+mode+' --comptime=required'+extra)
             findings=client.diagnostic(path.as_uri(),code='thor/fn-safety-unverified')
             issue=next(f for f in findings if f.get('code')=='thor/fn-safety-unverified')
             self.assertEqual(issue['severity'],severity)
@@ -53,16 +78,18 @@ class FnSafetyTLSTests(unittest.TestCase):
                 client.diagnostic(path.as_uri(),empty=True)
                 self.assertIn('fn',json.dumps(self.hover(client,path,changed,'f::')))
 
-    def test_callback_contract_error_points_to_the_calling_fn(self):
-        text='// 😀 source\npackage main\napply::fn(cb:fn(int)->int)->int{cb(3)}\nf::fn()->int{cb:fn(int)->int;apply(cb)}\nmain::proc(){}\n'
-        client,path=self.open(text,checker_args='--fn-safety=strict --comptime=required')
-        findings=client.diagnostic(path.as_uri(),code='thor/fn-safety')
-        issue=next(f for f in findings if f.get('code')=='thor/fn-safety')
-        self.assertEqual(issue['range']['start'],self.position(text,'apply(cb)',0))
-        changed=text.replace('cb:fn(int)->int;','cb:=fn(x:int)->int{x*x};')
+    def test_forwarded_nil_checks_the_invocation_in_its_own_body(self):
+        text = ('package main\napply::fn(cb:fn(int)->int)->int{cb(3)}\n'
+                'f::fn()->int{cb:fn(int)->int;apply(cb)}\nmain::proc(){}\n')
+        client, path = self.open(text, checker_args='--comptime=required')
+        client.diagnostic(path.as_uri(), empty=True)
+        changed = text.replace('apply(cb)', 'cb(3)')
         client.notifications.clear()
-        client.send('textDocument/didChange',{'textDocument':{'uri':path.as_uri(),'version':2},'contentChanges':[{'text':changed}]})
-        client.diagnostic(path.as_uri(),empty=True)
+        client.send('textDocument/didChange', {'textDocument': {'uri': path.as_uri(), 'version': 2},
+                                               'contentChanges': [{'text': changed}]})
+        findings = client.diagnostic(path.as_uri(), code='thor/fn-safety')
+        issue = next(f for f in findings if 'callback is nil' in f['message'])
+        self.assertEqual(issue['range']['start'], self.position(changed, 'int;cb(3)', len('int;')))
 
     def test_managed_growth_opaque_and_nullable_contracts_recover(self):
         cases=[
@@ -91,5 +118,26 @@ class FnSafetyTLSTests(unittest.TestCase):
                 client.notifications.clear()
                 client.send('textDocument/didChange',{'textDocument':{'uri':path.as_uri(),'version':2},'contentChanges':[{'text':changed}]})
                 client.diagnostic(path.as_uri(),empty=True)
+
+    def test_default_header_pointer_error_and_unsaved_recovery(self):
+        bad='f::fn()->int{xs:=make([]int,1);p:^[]int=new_clone(xs);delete(xs);v:=p[0];free(p);return v}'
+        safe=bad.replace('delete(xs);v:=p[0]', 'v:=p[0];delete(xs)')
+        text='// 😀 source\npackage main\n'+bad+'\nmain::proc(){}\n'
+        client,path=self.open(text,checker_args='--comptime=required')
+        findings=client.diagnostic(path.as_uri(),code='thor/fn-safety')
+        issue=next(f for f in findings if f.get('code')=='thor/fn-safety')
+        self.assertEqual(issue['range']['start'],self.position(text,'p[0]',0))
+        client.notifications.clear()
+        client.send('textDocument/didChange',{'textDocument':{'uri':path.as_uri(),'version':2},'contentChanges':[{'text':text.replace(bad,safe)}]})
+        client.diagnostic(path.as_uri(),empty=True)
+
+    def test_default_gap_is_actionable_and_not_a_vet_suppression(self):
+        text='package main\n@(vet_ignore={.lifetime_unknown})\nf::fn()->int{r:struct{n:int};p:=&r.n;return p^}\nmain::proc(){}\n'
+        client,path=self.open(text,checker_args='--comptime=required')
+        findings=client.diagnostic(path.as_uri(),code='thor/fn-safety-unverified')
+        issue=next(f for f in findings if f.get('code')=='thor/fn-safety-unverified')
+        self.assertEqual(issue['severity'],1)
+        self.assertIn('cannot prove',issue['message'])
+        self.assertIn('make ownership explicit',issue['message'])
 
 if __name__=='__main__':unittest.main()

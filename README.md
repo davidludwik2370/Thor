@@ -856,6 +856,8 @@ fmt.println(square(number))
 
 The Odin procedure has the same result but does not enforce purity. Thor rejects I/O, ambient mutable state, escaping mutation and unverified calls, including transitive effects. Supported scratch allocation is allowed: purity does not imply allocation-free execution. A `fn` that returns allocated data must construct or explicitly clone it. It can forward an owned helper result directly. To return a tail of an input slice, write `slice.clone(values[1:])`. Fixed SOAs and SOA slice inputs support read-only row and column access. Use `pure.destroy` for nested owned results.
 
+Ordinary builds check `fn` owners, aliases and callback calls before runtime or `#run`. Callers must supply live storage. Calling a possibly nil callback is guarded at the point of invocation. Passing `-no-bounds-check` makes the caller responsible for indexing and slice bounds. [Memory-safety contract and measured build cost](docs/fn-memory-safety.md)
+
 [Purity and supported values](docs/purity-diagnostics.md), [result ownership](docs/language-guide.md#pure-functions-and-compile-time-execution).
 
 ### Implicit function returns

@@ -101,6 +101,7 @@ impl Project {
             errors: HashMap::new(),
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
+            fn_safety_proofs: None,
             evaluated: results.clone(),
             evaluation_skips: skips.clone(),
             evaluation_witnesses: self.evaluation_witnesses.clone(),

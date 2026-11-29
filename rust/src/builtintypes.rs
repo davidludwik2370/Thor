@@ -7,6 +7,21 @@ impl Resolver<'_> {
         if let Some(typ)=self.intrinsic_result_type(call,index,context){return Some(typ);}
         let source=&self.sources[call.file];
         let callee=Ref{node:source.role(call.node,"callee")?,..call};
+        if source.node(callee.node).kind == "Directive" && source.text(callee.node) == "#load" {
+            if index != 0 { return None; }
+            match source.group(call.node, "args") {
+                [_, representation] => {
+                    return Some(self.specialized_type(Ref { node: *representation, ..call }, context));
+                }
+                [_] if source.node(call.node).parent.is_some_and(|parent| {
+                    source.node(parent).kind == "Declaration" && source.role(parent, "type").is_none()
+                        && source.group(parent, "values") == [call.node]
+                }) => return Some(Type::Slice(Box::new(Type::scalar("u8")))),
+                // A contextual #load can take its representation from Odin's
+                // expected type. Avoid guessing which slice or string that is.
+                _ => return None,
+            }
+        }
         if let Some(symbol)=self.symbol(callee).map(|i|&self.symbols[i]) {
             if symbol.parameter || symbol.result || !symbol.constant || symbol.immutable {return None;}
             if let Some(node)=symbol.value {
@@ -60,11 +75,15 @@ impl Resolver<'_> {
             "soa_unzip" => Some(if let Type::Soa(elem)=base {
                 self.record_fields(elem).get(index).map(|(_,typ)|Type::Slice(Box::new(typ.clone()))).unwrap_or(Type::Unknown)
             }else{Type::Unknown}),
+            "min"|"max" if index==1 && crate::extremaplan::plan(self,call).is_some_and(|plan|plan.optional) => Some(Type::scalar("bool")),
             _ if index!=0 => None,
             "min"|"max" => {
                 let packed=source.node(call.node).spans.get("ellipsis").is_some_and(|span|source.node(first.node).span.start>=span.end);
                 let spread=source.node(first.node).kind=="Unary" && source.node(first.node).op=="**";
-                Some(if packed||spread {typ.element().cloned().unwrap_or(Type::Unknown)}else{self.numeric_builtin_type(&args,context,typ)})
+                Some(if spread {
+                    let operand=Ref{node:source.role(first.node,"expr")?,..first};
+                    self.specialized_type(operand,context).element().cloned().unwrap_or(Type::Unknown)
+                }else if packed {typ.element().cloned().unwrap_or(Type::Unknown)}else{self.numeric_builtin_type(&args,context,typ)})
             }
             "abs"|"clamp"|"conj" => Some(if name=="abs" {component_type(typ)}else if name=="clamp"{self.numeric_builtin_type(&args,context,typ)}else{typ}),
             "real"|"imag"|"jmag"|"kmag" => Some(component_type(typ)),

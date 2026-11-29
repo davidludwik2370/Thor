@@ -142,7 +142,7 @@ impl Project {
                         let owner=&resolver.sources[candidate.file];
                         let signature=if owner.node(candidate.node).kind=="Procedure" {crate::semantics::Ref{node:owner.role(candidate.node,"type").unwrap_or(candidate.node),..candidate}}else{candidate};
                         for query in crate::resulttypes::default_queries(&resolver,signature) {
-                            if let Some((_,callback,_))=crate::resulttypes::bind_default(&mut resolver,site,signature,&query) {
+                            if let Some((_,callback,_))=crate::resulttypes::bind_default(&mut resolver,site,signature,&query,&Default::default()) {
                                 Self::referenced_packages(&resolver,callback,&mut seen,&mut packages)?;
                             }
                         }

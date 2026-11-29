@@ -271,6 +271,20 @@ impl Check<'_, '_> {
             let Some(mut entry) = entry else { continue };
             if type_switch {
                 for name in self.group(at, "names") {
+                    if self.kind(name) == "Unary" {
+                        let source = subject.filter(|expr| self.kind(*expr)=="Ident");
+                        let union = source.map(|expr| self.typ(expr,frame));
+                        if !union.is_some_and(|typ| matches!(typ.storage_shape(), Type::Union(..)) &&
+                            self.r.union_variants(&typ).iter().all(|t| matches!(t.storage_shape(), Type::Scalar{..} | Type::Enum(_)) && !self.reference_type(t,0)))
+                            || arm.matches.len()!=1 {
+                            self.gap(name, "a reference type-switch arm needs stable inline variant storage; storage borrowed from an input must remain read-only");
+                        } else {
+                            let address = self.local_address(&mut entry, source.unwrap(), name);
+                            let key = variant_key(&self.typ(arm.matches[0], frame));
+                            let locations = self.locations(&address).into_iter().map(|mut l| {l.path.push(key.clone()); l}).collect();
+                            entry.aliases.insert(self.symbol(name),locations);
+                        }
+                    }
                     entry.env.insert(self.symbol(name), narrowed[i].clone());
                 }
             }
@@ -331,7 +345,7 @@ impl Check<'_, '_> {
                             falling = Some(exit.state)
                         }
                     }
-                    Control::Break => {
+                    Control::Break(target) if target == at => {
                         exit.control = Control::Next;
                         outward.push(exit)
                     }

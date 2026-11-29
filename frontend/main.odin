@@ -250,6 +250,10 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
     case ^ast.When_Stmt:
         info.kind = "When"; info.roles["cond"] = span(n.cond)
         info.roles["body"] = span(n.body); info.roles["else"] = span(n.else_stmt)
+    case ^ast.Branch_Stmt:
+        // Keep the existing statement kind for consumers of the frontend protocol.
+        info.op = n.tok.text
+        info.roles["label"] = span(n.label)
     case ^ast.Return_Stmt: info.kind = "Return"; info.lists["values"] = spans(n.results)
     case ^ast.Defer_Stmt: info.kind = "Defer"; info.roles["stmt"] = span(n.stmt)
     case ^ast.Block_Stmt:
@@ -282,6 +286,7 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         info.roles["body"] = span(n.body); info.roles["post"] = span(n.post)
     case ^ast.Range_Stmt:
         info.kind = "Range"; info.lists["names"] = spans(n.vals)
+        if n.reverse { info.op = "reverse" }
         info.roles["label"] = span(n.label)
         info.lists["bindings"] = spans(n.vals)
         for binding,i in n.vals {

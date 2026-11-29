@@ -54,6 +54,26 @@ impl Check<'_, '_> {
             _ => Value::default(),
         }
     }
+    /// Keep the active member and its provenance together at each typed store,
+    /// call and return. Native implicit union injection has no separate AST node.
+    pub(super) fn union_value(&mut self, value: &mut Value, dest: &Type, expr: Option<Ref>, at: Ref, frame: &Frame) {
+        let Type::Union(..) = dest.storage_shape() else { return };
+        let variants = self.r.union_variants(dest.storage_shape());
+        let from = expr.map(|e| self.typ(e, frame).defaulted());
+        let key = if expr.is_some_and(|e| self.r.native_builtin(e, "nil")) {
+            Some("<nil-variant>".to_owned())
+        } else {
+            from.as_ref().filter(|t| variants.contains(t)).map(variant_key)
+        };
+        if let Some(key) = key {
+            let payload = std::mem::take(value);
+            value.fields.insert(key, payload);
+        } else if value.unknown || !value.refs.is_empty() || value.fields.is_empty()
+            || !value.fields.keys().all(|key| key == "<nil-variant>" || variants.iter().any(|t| &variant_key(t)==key)) {
+            self.gap(at, "the selected union variant needs a resolved member type");
+            value.unknown = true;
+        }
+    }
     pub(super) fn input(&mut self, typ: &Type, index: usize, depth: usize) -> Value {
         self.input_path(typ, index, vec![], depth)
     }
@@ -99,7 +119,10 @@ impl Check<'_, '_> {
                 }
             }
             Type::Function(..) | Type::Procedure(_) => Value {
-                callable: facts.map_or(NON_NIL, |(callback, _)| callback),
+                callable: facts.map_or(
+                    self.entry_defaults.last().copied().unwrap_or(NON_NIL),
+                    |(callback, _)| callback,
+                ),
                 callbacks: BTreeSet::from([Origin::Input(index, path)]),
                 ..Value::default()
             },
@@ -119,7 +142,10 @@ impl Check<'_, '_> {
             },
             _ if self.reference_type(typ, 0) => Value {
                 pointer: if matches!(typ.storage_shape(), Type::Pointer(_)) {
-                    facts.map_or(NON_NIL, |(_, pointer)| pointer)
+                    facts.map_or(
+                        self.entry_defaults.last().copied().unwrap_or(NON_NIL),
+                        |(_, pointer)| pointer,
+                    )
                 } else {
                     0
                 },
@@ -137,6 +163,21 @@ impl Check<'_, '_> {
             _ => Value::default(),
         }
     }
+    fn finish_temporaries(&mut self, state: &mut State, frame: &mut Frame, root: Ref) {
+        if let Some(owners) = state.temporaries.remove(&root) {
+            for owner in owners {
+                self.release(
+                    state,
+                    &Value {
+                        refs: BTreeSet::from([owner]),
+                        ..Value::default()
+                    },
+                    root,
+                    frame,
+                );
+            }
+        }
+    }
     pub(super) fn expr(
         &mut self,
         state: &mut State,
@@ -144,6 +185,11 @@ impl Check<'_, '_> {
         at: Ref,
         depth: usize,
     ) -> Value {
+        let value = self.expr_inner(state, frame, at, depth);
+        self.finish_temporaries(state, frame, at);
+        value
+    }
+    fn expr_inner(&mut self, state: &mut State, frame: &mut Frame, at: Ref, depth: usize) -> Value {
         if state.stopped {
             return Value::default();
         }
@@ -160,6 +206,8 @@ impl Check<'_, '_> {
                 .into_iter()
                 .next()
                 .unwrap_or_default(),
+            "Interpolation" => self.interpolation_value(state, frame, at, depth + 1),
+            "Comprehension" => self.comprehension_value(state, frame, at, depth + 1),
             "Ident" => {
                 if self.r.native_builtin(at, "nil") {
                     return Value {
@@ -192,6 +240,19 @@ impl Check<'_, '_> {
                         ..Value::default()
                     };
                 }
+                if let Some(locations) = state.aliases.get(&self.symbol(at)).cloned() {
+                    self.valid_head(
+                        state,
+                        &Value {
+                            refs: locations.iter().map(|l| l.owner.clone()).collect(),
+                            ..Value::default()
+                        },
+                        at,
+                        frame,
+                    );
+                    let typ = self.typ(at, frame);
+                    return self.load_memory(state, &locations, &typ, at);
+                }
                 let local = Location {
                     owner: Origin::Stack(self.symbol(at)),
                     path: vec!["^".into()],
@@ -215,6 +276,39 @@ impl Check<'_, '_> {
                         callable: NON_NIL,
                         ..Value::default()
                     };
+                }
+                if let Some(id) = self.r.symbol(at) {
+                    // A captured scalar/string constant is independent of the
+                    // enclosing procedure's frame. Runtime locals still need a
+                    // live binding in this invocation.
+                    if self.r.symbols[id].constant {
+                        match self.r.constant_value(at, &frame.bindings, None) {
+                            Some(Constant::Text(_)) => return Value {
+                                refs: BTreeSet::from([Origin::Static]),
+                                ..Value::default()
+                            },
+                            Some(Constant::Integer(_) | Constant::Boolean(_) | Constant::Enum(..)) => {
+                                return Value::default();
+                            }
+                            None => {}
+                        }
+                    }
+                    let symbol = &self.r.symbols[id];
+                    let source = &self.r.sources[symbol.reference.file];
+                    if source
+                        .ancestors(symbol.name_node)
+                        .any(|node| source.node(node).kind == "Procedure")
+                        && !self.r.denotes_type(at)
+                    {
+                        self.gap(
+                            at,
+                            "a local binding has no checked initialized ownership state",
+                        );
+                        return Value {
+                            unknown: true,
+                            ..Value::default()
+                        };
+                    }
                 }
                 let typ = self.typ(at, frame);
                 if self.reference_type(&typ, 0) {
@@ -270,6 +364,10 @@ impl Check<'_, '_> {
                     .map(|r| self.text(r).to_string())
                     .unwrap_or_default();
                 let base_type = self.typ(base, frame);
+                if matches!(base_type.storage_shape(), Type::BigInteger | Type::BigRational) && name.starts_with('_') {
+                    self.issue(at, None, frame, "Pure code cannot inspect Integer/Rational implementation storage; use numeric operators and public properties.");
+                    return Value {unknown: true, ..Value::default()};
+                }
                 if matches!(base_type.storage_shape(), Type::BigRational)
                     && matches!(name.as_str(), "numerator" | "denominator")
                 {
@@ -278,6 +376,16 @@ impl Check<'_, '_> {
 
                 if matches!(base_type.storage_shape(), Type::Pointer(_)) {
                     self.pointer_access(state, &value, at, frame);
+                    if let Type::Pointer(inner) = base_type.storage_shape() {
+                        if matches!(inner.storage_shape(), Type::BigRational)
+                            && matches!(name.as_str(), "numerator" | "denominator")
+                        {
+                            let locations = self.locations(&value);
+                            let number = self.load_memory(state, &locations, inner, at);
+                            self.valid(state, &number, at, frame);
+                            return self.fresh(state, at, 0);
+                        }
+                    }
                     let locations = self
                         .locations(&value)
                         .into_iter()
@@ -292,6 +400,35 @@ impl Check<'_, '_> {
                 if let Some(field) = value.fields.get(&name) {
                     return field.clone();
                 }
+                if let Some(path) = self
+                    .r
+                    .member_path(&base_type, &name)
+                    .filter(|path| path.len() > 1)
+                {
+                    let mut projected = value.clone();
+                    for part in path {
+                        if projected.pointer != 0 {
+                            self.gap(
+                                at,
+                                "promoted pointer field needs an explicit dereference proof",
+                            );
+                            return Value {
+                                unknown: true,
+                                ..projected
+                            };
+                        }
+                        let Some(field) = projected.fields.get(&part) else {
+                            self.gap(at, "promoted field has no tracked storage");
+                            return Value {
+                                unknown: true,
+                                ..projected
+                            };
+                        };
+                        projected = field.clone();
+                    }
+                    return projected;
+                }
+
                 let targets = self
                     .r
                     .candidates(at)
@@ -306,6 +443,15 @@ impl Check<'_, '_> {
                     };
                 }
                 let typ = self.typ(at, frame);
+                if matches!(base_type.storage_shape(), Type::Soa(_))
+                    && value.refs.iter().any(|o| matches!(o, Origin::Input(..)))
+                {
+                    self.gap(at,"an SOA column borrowed from an input needs an explicit bounded slice extent");
+                    return Value {
+                        unknown: true,
+                        ..value
+                    };
+                }
                 if self.reference_type(&typ, 0) || typ.pure_callable() {
                     self.gap(at, "reference field has no resolved local ownership state");
                     Value {
@@ -316,6 +462,22 @@ impl Check<'_, '_> {
                     Value::default()
                 }
             }
+            "TypeAssertion" => {
+                let Some(base) = self.role(at, "expr") else {
+                    self.gap(at,"type assertion has no resolved subject");
+                    return Value::default();
+                };
+                let union = self.expr(state, frame, base, depth+1);
+                self.valid_head(state,&union,base,frame);
+                let result = self.typ(at,frame);
+                let key = variant_key(&result);
+                if union.fields.len()==1 && !union.unknown && !result.is_unknown()
+                    && matches!(self.typ(base,frame).storage_shape(), Type::Union(..)) {
+                    if let Some(value) = union.fields.get(&key) {return value.clone();}
+                }
+                self.gap(at, "the selected union variant is unproved; use a type switch or an optional assertion");
+                Value{unknown:true,..Value::default()}
+            }
             "Index" | "MatrixIndex" | "Slice" | "Deref" => {
                 if kind != "Deref" {
                     self.check_bounds(at, frame);
@@ -324,9 +486,25 @@ impl Check<'_, '_> {
                     self.gap(at, "storage base is unresolved");
                     return Value::default();
                 };
+                let base_type = self.typ(base, frame);
+                self.checked_shape(&base_type, base, 0);
+                let result_type = self.typ(at, frame);
+                self.checked_shape(&result_type, at, 0);
                 let mut value = self.expr(state, frame, base, depth + 1);
-                if matches!(self.typ(base, frame).storage_shape(), Type::Pointer(_)) {
+                if let Type::Pointer(inner) = base_type.storage_shape() {
                     self.pointer_access(state, &value, at, frame);
+                    if kind != "Deref" {
+                        if self.r.multipointer(base, 0) != Some(false) {
+                            self.gap(at, "unbounded or unresolved pointer indexing has no storage-extent proof");
+                        }
+                        if matches!(
+                            inner.storage_shape(),
+                            Type::Slice(_) | Type::Dynamic(_) | Type::String { .. }
+                        ) {
+                            let locations = self.locations(&value);
+                            value = self.load_memory(state, &locations, inner, at);
+                        }
+                    }
                 }
                 for role in ["index", "low", "high", "max"] {
                     if let Some(e) = self.role(at, role) {
@@ -335,8 +513,24 @@ impl Check<'_, '_> {
                 }
                 self.valid_head(state, &value, at, frame);
                 if kind == "Slice" {
-                    if value.refs.is_empty() {
+                    if value.refs.is_empty() && matches!(base_type.storage_shape(), Type::Array{..} | Type::Fixed{..} | Type::Vector{..}) {
+                        let inline = value;
                         value = self.local_address(state, base, at);
+                        if self.kind(base) != "Ident" {
+                            // A temporary inline array has no binding in the environment.
+                            // Keep its reference-containing cells when taking its slice.
+                            if !matches!(self.kind(base), "Compound" | "Call") {
+                                self.gap(at, "an inline array view needs a tracked storage location");
+                            }
+                            self.store_memory(state, frame, &self.locations(&value), &inline, at, true);
+                        }
+                    }
+                    if self.role(at, "low").is_some() || self.role(at, "high").is_some() {
+                        value.length = None;
+                        value.capacity = None;
+                    } else if let Type::Array { length: Some(length), .. } = base_type.storage_shape() {
+                        value.length = usize::try_from(*length).ok();
+                        value.capacity = value.length;
                     }
                     // A full [:] view is releasable only when it preserves an
                     // allocated owner's address; a rebased view never is.
@@ -397,13 +591,14 @@ impl Check<'_, '_> {
             }
             "Compound" => {
                 let typ = self.typ(at, frame);
+                self.checked_shape(&typ, at, 0);
                 let fields = self.r.record_fields(&typ);
                 let mut value = self.zero(&typ, 0);
                 for (i, item) in self.group(at, "elems").into_iter().enumerate() {
                     let (name, expr) = if self.kind(item) == "FieldValue" {
                         (
-                            self.role(item, "field").map(|f| self.text(f).to_string()),
-                            self.role(item, "value").unwrap_or(item),
+                            self.argument_name(item).map(|f| self.text(f).to_string()),
+                            self.argument_value(item),
                         )
                     } else {
                         (fields.get(i).map(|(name, _)| name.clone()), item)
@@ -419,6 +614,7 @@ impl Check<'_, '_> {
                         })
                         .or_else(|| typ.element().cloned())
                         .unwrap_or(Type::Unknown);
+                    self.union_value(&mut item, &field_type, Some(expr), expr, frame);
                     if matches!(
                         field_type.storage_shape(),
                         Type::BigInteger | Type::BigRational
@@ -446,6 +642,13 @@ impl Check<'_, '_> {
                     };
                     state.heap.insert(location.clone(), value);
                     return Value {
+                        length: {
+                            let items = self.group(at, "elems");
+                            items
+                                .iter()
+                                .all(|item| self.kind(*item) != "FieldValue")
+                                .then_some(items.len())
+                        },
                         refs: BTreeSet::from([owner]),
                         locations: BTreeSet::from([location]),
                         ..Value::default()
@@ -461,9 +664,40 @@ impl Check<'_, '_> {
                 }
                 value
             }
+            "Cast" => {
+                let Some(expr) = self.role(at, "expr") else {
+                    self.gap(at, "cast operand is unresolved");
+                    return Value {
+                        unknown: true,
+                        ..Value::default()
+                    };
+                };
+                let value = self.expr(state, frame, expr, depth + 1);
+                self.valid(state, &value, at, frame);
+                let typ = self.typ(at, frame);
+                if matches!(typ.storage_shape(), Type::Pointer(_))
+                    || matches!(typ.storage_shape(),Type::Scalar{name,..} if name=="rawptr")
+                {
+                    self.gap(at, "pointer casts have no checked storage provenance");
+                    Value {
+                        unknown: true,
+                        ..value
+                    }
+                } else if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
+                    self.fresh(state, at, 0)
+                } else if typ.is_unknown() {
+                    self.gap(at, "cast target is unresolved");
+                    Value {
+                        unknown: true,
+                        ..value
+                    }
+                } else {
+                    value
+                }
+            }
             "Ternary" | "WhenExpr" => {
                 if let Some(condition) = self.role(at, "cond") {
-                    self.expr(state, frame, condition, depth + 1);
+                    if kind != "WhenExpr" {self.expr(state, frame, condition, depth + 1);}
                     if let Some(selected) = self.r.context_condition(condition, &frame.bindings) {
                         if let Some(e) = self.role(at, if selected { "x" } else { "y" }) {
                             return self.expr(state, frame, e, depth + 1);
@@ -471,10 +705,6 @@ impl Check<'_, '_> {
                     }
                 }
                 if kind == "WhenExpr" {
-                    self.gap(
-                        at,
-                        "compile-time conditional expression is not yet selected",
-                    );
                     frame.uncertain += 1;
                 }
                 let mut other = state.clone();
@@ -487,12 +717,19 @@ impl Check<'_, '_> {
                 }
                 if kind == "WhenExpr" {
                     frame.uncertain -= 1;
-                    value.unknown = true;
                 }
                 state.join(&other);
                 value
             }
-            "Paren" | "Run" | "Runtime" | "AutoCast" | "OrPanic" | "FieldValue" => self
+            "AutoCast" => {
+                let Some(expr) = self.role(at, "expr") else { self.gap(at,"auto_cast operand is unresolved"); return Value::default() };
+                let value = self.expr(state,frame,expr,depth+1);
+                if matches!(self.typ(expr,frame).storage_shape(), Type::Pointer(_)) {
+                    self.gap(at,"auto_cast of a pointer requires a verified pointer conversion");
+                }
+                value
+            }
+            "Paren" | "Run" | "Runtime" | "OrPanic" | "FieldValue" => self
                 .role(
                     at,
                     if kind == "FieldValue" {
@@ -503,25 +740,52 @@ impl Check<'_, '_> {
                 )
                 .map(|e| self.expr(state, frame, e, depth + 1))
                 .unwrap_or_default(),
+            "OrElse" => self.fallback_values(state, frame, at, depth + 1).into_iter().next().unwrap_or_default(),
             "Unary" => {
                 let Some(expr) = self.role(at, "expr") else {
                     return Value::default();
                 };
-                let value = self.expr(state, frame, expr, depth + 1);
                 if self.r.sources[at.file].node(at.node).op == "&" {
-                    if self.kind(expr) == "Ident" {
-                        self.local_address(state, expr, at)
-                    } else {
-                        self.gap(
-                            at,
-                            "address of a projected expression needs an exact borrow location",
-                        );
-                        Value {
-                            unknown: true,
-                            ..value
+                    if self.kind(expr) == "Compound" {
+                        let value = self.expr(state, frame, expr, depth + 1);
+                        let pointer = self.stack_address(state, at, at);
+                        self.store_memory(state, frame, &self.locations(&pointer), &value, at, true);
+                        return pointer;
+                    }
+                    let projected = self.kind(expr) == "Index"
+                        && self.role(expr, "expr").is_some_and(|base| {
+                            matches!(
+                                self.typ(base, frame).storage_shape(),
+                                Type::Array { .. } | Type::Slice(_) | Type::Dynamic(_)
+                            )
+                        });
+                    if self.kind(expr) == "Ident" || projected {
+                        if let Some(locations) =
+                            self.target_locations(state, frame, expr, depth + 1)
+                        {
+                            if !locations.is_empty() {
+                                let pointer = Value {
+                                    refs: locations.iter().map(|l| l.owner.clone()).collect(),
+                                    locations,
+                                    pointer: NON_NIL,
+                                    view: projected,
+                                    ..Value::default()
+                                };
+                                self.valid_head(state, &pointer, at, frame);
+                                return pointer;
+                            }
                         }
                     }
+                    self.gap(at, "address has no tracked borrow location");
+                    Value {
+                        unknown: true,
+                        ..Value::default()
+                    }
                 } else {
+                    let value = self.expr(state, frame, expr, depth + 1);
+                    if self.r.sources[at.file].node(at.node).op == "**" {
+                        return value;
+                    }
                     self.valid(state, &value, at, frame);
                     if matches!(
                         self.typ(at, frame).storage_shape(),
@@ -535,6 +799,19 @@ impl Check<'_, '_> {
             }
             "Binary" => {
                 let op = self.r.sources[at.file].node(at.node).op.clone();
+                if op == "++" {
+                    // The lowering requires constant array/slice operands.
+                    // There are no runtime argument effects or new owners.
+                    let typ = self.typ(at, frame);
+                    if typ.element().is_none_or(|elem| self.reference_type(elem, 0) || self.contains_callback(elem, 0)) {
+                        self.gap(at, "constant concatenation with reference elements needs a storage contract");
+                    }
+                    return if matches!(typ.storage_shape(), Type::Slice(_)) {
+                        Value {refs:BTreeSet::from([Origin::Static]), ..Value::default()}
+                    } else {
+                        Value::default()
+                    };
+                }
                 if matches!(op.as_str(), "&&" | "||") {
                     if let (Some(left), Some(right)) =
                         (self.role(at, "left"), self.role(at, "right"))
@@ -597,12 +874,47 @@ impl Check<'_, '_> {
                 let typ = self.typ(at, frame);
                 if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
                     self.fresh(state, at, 0)
+                } else if typ.is_string() && matches!(op.as_str(), "+" | "*") {
+                    // Odin permits string addition at compile time. Thor's
+                    // repetition lowering enforces the same operand rule.
+                    match self.r.constant_value(at, &frame.bindings, None) {
+                        Some(Constant::Text(text)) if text.is_empty() => Value::default(),
+                        _ => Value {refs: BTreeSet::from([Origin::Static]), ..Value::default()},
+                    }
                 } else if self.reference_type(&typ, 0) {
                     self.gap(at, "reference-valued arithmetic needs an ownership model");
                     value.unknown = true;
                     value
                 } else {
                     Value::default()
+                }
+            }
+            "Directive" if matches!(self.text(at), "#caller_expression" | "#procedure") => Value {
+                refs: BTreeSet::from([Origin::Static]),
+                ..Value::default()
+            },
+            "Directive" if self.text(at) == "#caller_location" => {
+                let typ = self.typ(at, frame);
+                Value {
+                    fields: self
+                        .r
+                        .record_fields(&typ)
+                        .iter()
+                        .map(|(name, typ)| {
+                            (
+                                name.clone(),
+                                if typ.is_string() {
+                                    Value {
+                                        refs: BTreeSet::from([Origin::Static]),
+                                        ..Value::default()
+                                    }
+                                } else {
+                                    Value::default()
+                                },
+                            )
+                        })
+                        .collect(),
+                    ..Value::default()
                 }
             }
             "Directive" | "Implicit" | "ImplicitSelector" | "TypeidType" | "PolyType"
@@ -627,13 +939,65 @@ impl Check<'_, '_> {
         expr: Ref,
         depth: usize,
     ) -> Vec<Value> {
-        if matches!(self.kind(expr), "SwitchExpr" | "CompileSwitchExpr") {
+        let values = if matches!(self.kind(expr), "SwitchExpr" | "CompileSwitchExpr") {
             self.switch_values(state, frame, expr, depth + 1)
+        } else if self.kind(expr) == "OrElse" {
+            self.fallback_values(state, frame, expr, depth + 1)
         } else if self.kind(expr) == "Call" {
             self.call(state, frame, expr, depth + 1)
         } else {
             vec![self.expr(state, frame, expr, depth + 1)]
+        };
+        self.finish_temporaries(state, frame, expr);
+        values
+    }
+    fn fallback_values(&mut self, state: &mut State, frame: &mut Frame, at: Ref, depth: usize) -> Vec<Value> {
+        if !self.step(at, frame, state, depth) { return vec![]; }
+        let (Some(left), Some(right)) = (self.role(at,"x"), self.role(at,"y")) else {
+            self.gap(at,"fallback operands are unresolved");
+            return vec![];
+        };
+        let mut success = if self.kind(left) == "TypeAssertion" {
+            let Some(base) = self.role(left, "expr") else {
+                self.gap(left, "optional type assertion has no resolved union operand");
+                return vec![];
+            };
+            let union = self.expr(state, frame, base, depth + 1);
+            self.valid_head(state, &union, base, frame);
+            let base_type = self.typ(base, frame);
+            let result_type = self.typ(left, frame);
+            if !matches!(base_type.storage_shape(), Type::Union(..)) || result_type.is_unknown()
+                || union.opaque.is_some() || !union.fields.keys().any(|k| k.starts_with("<variant:") || k == "<nil-variant>") {
+                self.gap(left, "optional type assertion needs a resolved tagged union value");
+            }
+            // The optional form tests the tag before accessing the payload,
+            // even in an unchecked build. Retain the selected member's owner.
+            let value = union.fields.get(&variant_key(&result_type)).cloned()
+                .unwrap_or_else(|| self.zero(&result_type, 0));
+            self.finish_temporaries(state, frame, left);
+            vec![value]
+        } else {
+            self.values(state, frame, left, depth + 1)
+        };
+        if state.stopped { return success; }
+        // Native optional expressions such as an index can expose the status
+        // implicitly. An ordinary multi-result call carries it explicitly.
+        if success.len() > 1 { success.pop(); }
+        let mut fallback = state.clone();
+        let defaults = if self.kind(right) == "FallbackList" {
+            self.group(right,"args").into_iter().map(|item| {
+                if self.text(item) == "_" { Value::default() }
+                else { self.expr(&mut fallback, frame, item, depth + 1) }
+            }).collect()
+        } else { self.values(&mut fallback, frame, right, depth + 1) };
+        if !fallback.stopped {
+            if success.len() != defaults.len() {
+                self.gap(at,"fallback result storage shapes do not match");
+            }
+            for (value, default) in success.iter_mut().zip(&defaults) { value.join(default); }
+            state.join(&fallback);
         }
+        success
     }
     fn call(&mut self, state: &mut State, frame: &mut Frame, at: Ref, depth: usize) -> Vec<Value> {
         if !self.step(at, frame, state, depth) {
@@ -645,6 +1009,16 @@ impl Check<'_, '_> {
         let Some(callee) = self.role(at, "callee") else {
             return vec![];
         };
+        if self.kind(callee) == "Directive" && self.text(callee) == "#assert" {
+            // Odin requires a constant condition. It generates no runtime call.
+            return vec![];
+        }
+        if self.text(callee) == "#caller_expression" {
+            return vec![Value {
+                refs: BTreeSet::from([Origin::Static]),
+                ..Value::default()
+            }];
+        }
         let builtin = crate::purity::builtin_call(self.r, at).or_else(|| {
             crate::borroweval::Evaluator {
                 resolver: self.r,
@@ -677,32 +1051,160 @@ impl Check<'_, '_> {
             return vec![Value::default()];
         }
         let args = self.group(at, "args");
-        let mut arguments = BTreeMap::new();
-        let mut inputs = Vec::new();
-        for arg in &args {
-            let value = self.expr(state, frame, *arg, depth + 1);
-            arguments.insert(self.role(*arg, "value").unwrap_or(*arg), value.clone());
-            inputs.push(value);
+        if matches!(builtin.as_deref(), Some("len" | "cap")) {
+            if let [arg] = args.as_slice() {
+                let typ = self.typ(*arg, frame);
+                let shape = match typ.storage_shape() {
+                    Type::Pointer(elem) => elem.storage_shape(),
+                    other => other,
+                };
+                // Odin folds these queries from the type. Their operand,
+                // including any local writes in a helper call, never runs.
+                if matches!(shape, Type::Array { .. } | Type::Vector { .. })
+                    || matches!(shape, Type::Fixed { .. }) && builtin.as_deref() == Some("cap")
+                    || self.r.denotes_type(*arg)
+                {
+                    return vec![Value::default()];
+                }
+                if shape.is_unknown() {
+                    self.gap(at, "whether the length or capacity operand is evaluated depends on an unresolved type");
+                }
+            }
         }
-        let library = ["core:slice", "core:strings", "core:mem", "thor:big"]
+        let dynamic_delete = builtin.as_deref() == Some("delete") && args.first().is_some_and(|arg|
+            self.argument_name(*arg).is_none() && matches!(self.typ(*arg, frame).storage_shape(), Type::Dynamic(_)));
+        let parallel = crate::parallelcompile::is_call(self.r, at);
+        let intrinsic = crate::purity::deterministic_intrinsic(self.r, callee);
+        let library = ["core:slice", "core:strings", "thor:big", "thor:pure"]
             .into_iter()
             .find_map(|lib| {
                 crate::evaluation::library_member(self.r, callee, lib)
-                    .filter(|_| crate::privileges::verified_library(self.r, callee, lib))
+                    .filter(|name| {
+                        name == "clone" && crate::privileges::verified_library(self.r, callee, lib)
+                    })
                     .map(|name| (lib, name))
             });
+        // Native calls evaluate and capture their target before evaluating arguments.
+        // An argument can overwrite a callback cell or release its containing storage.
+        let constructor = builtin.is_none() && self.r.denotes_type(callee);
+        let ordinary = builtin.is_none() && library.is_none() && !parallel && intrinsic.is_none() && !constructor;
+        let callable = ordinary.then(|| self.expr(state, frame, callee, depth + 1));
+        let mut arguments = BTreeMap::new();
+        let mut inputs = Vec::new();
+        for (slot, arg) in args.iter().enumerate() {
+            let actual = self.argument_value(*arg);
+            let source_location = builtin.as_deref() == Some("delete") && (
+                self.argument_name(*arg).is_some_and(|label| self.text(label) == "loc")
+                || dynamic_delete && slot == 1 && self.argument_name(*arg).is_none());
+            // An untyped empty location literal is initialized by the native
+            // delete overload. Every nonempty argument still evaluates normally.
+            let value = if source_location && self.kind(actual) == "Compound"
+                && self.role(actual, "type").is_none() && self.group(actual, "elems").is_empty()
+                && self.r.sources[actual.file].node(actual.node).children.is_empty() {
+                Value::default()
+            } else { self.expr(state, frame, *arg, depth + 1) };
+            arguments.insert(self.argument_value(*arg), value.clone());
+            inputs.push(value);
+        }
+        if parallel {
+            return self.pmap_values(state, frame, at, &args, &inputs, depth + 1);
+        }
+        if let Some(intrinsic) = intrinsic {
+            for input in &inputs {
+                self.valid(state, input, at, frame);
+            }
+            let typ = self.typ(at, frame);
+            if !(intrinsic.starts_with("type_") || !self.reference_type(&typ, 0)) {
+                self.gap(
+                    at,
+                    "intrinsic result has no checked reference-storage contract",
+                );
+            }
+            let count = self
+                .r
+                .signature(callee)
+                .map(|sig| self.r.fields(sig, "results").len())
+                .unwrap_or(1);
+            return vec![Value::default(); count];
+        }
+        if library.as_ref().is_some_and(|(lib, _)| *lib == "thor:pure") {
+            if args.len() != 1 || self.argument_name(args[0]).is_some_and(|field| self.text(field) != "value") {
+                self.gap(at, "an explicit deep-clone allocator has no checked contract");
+                return vec![];
+            }
+            let data = self.snapshot(state, &inputs[0], at, &mut BTreeSet::new(), 0);
+            self.valid(state, &data, at, frame);
+            let argument = self.argument_value(args[0]);
+            let typ = self.typ(argument, frame);
+            self.checked_shape(&typ, at, 0);
+            if state.exact_range && matches!(typ.storage_shape(), Type::String { .. }) {
+                // A flat cloned string has a single independent backing owner.
+                return vec![self.fresh(state, at, 0)];
+            }
+            if !state.opaque_calls.insert(at) && self.reference_type(&typ, 0) {
+                self.gap(at, "repeated deep-clone result needs generation tracking");
+            }
+            return vec![self.owned_shape(state, &typ, at, 0, vec![], 0)];
+        }
         let name = builtin
             .as_deref()
             .or_else(|| library.as_ref().map(|(_, name)| name.as_str()))
             .unwrap_or("");
+        if matches!(
+            name,
+            "append" | "clear" | "pop" | "pop_safe" | "pop_front" | "pop_front_safe"
+        ) {
+            if let Some(values) = self.fixed_sequence_call(state, frame, at, name, &args, &inputs) {
+                return values;
+            }
+        }
+        let (contract_args, contract_inputs) = self.contract_arguments(at, name, &args, &inputs);
+        let original_args = args;
+        let original_inputs = inputs;
+        let args = contract_args;
+        let inputs = contract_inputs;
+        if matches!(
+            name,
+            "make" | "new" | "new_clone" | "clone" | "free" | "delete"
+        ) {
+            let positional = original_args
+                .iter()
+                .filter(|a| self.kind(**a) != "FieldValue")
+                .count();
+            let limit = if name == "make" {
+                if matches!(self.typ(at, frame).storage_shape(), Type::Dynamic(_)) {
+                    3
+                } else {
+                    2
+                }
+            } else if dynamic_delete {
+                2 // The second positional parameter is a source location.
+            } else {
+                1
+            };
+            if positional > limit
+                || original_args.iter().any(|arg| {
+                    self.argument_name(*arg)
+                        .is_some_and(|field| self.text(field) == "allocator")
+                })
+            {
+                self.gap(at, "an explicit allocator has no fn safety contract");
+            }
+        }
         match name {
             "panic" | "unreachable" => {
+                // Reporting a panic still reads its arguments. Termination
+                // cannot justify handing the runtime a dangling message.
+                for input in &inputs {
+                    let data = self.snapshot(state, input, at, &mut BTreeSet::new(), 0);
+                    self.valid(state, &data, at, frame);
+                }
                 state.stopped = true;
                 return vec![];
             }
             "len" | "cap" | "size_of" | "align_of" | "type_of" | "typeid_of" | "offset_of" => {
                 for (arg, value) in args.iter().zip(&inputs) {
-                    if matches!(self.typ(*arg, frame).storage_shape(), Type::Pointer(elem) if !matches!(elem.storage_shape(),Type::Array{..}|Type::Fixed{..}|Type::Vector{..}))
+                    if matches!(self.typ(*arg, frame).storage_shape(), Type::Pointer(_))
                     {
                         self.pointer_access(state, value, at, frame);
                     }
@@ -720,7 +1222,7 @@ impl Check<'_, '_> {
                     let typ = self.typ(at, frame);
                     if matches!(typ.storage_shape(), Type::Slice(_))
                         && self.r.constant_value(
-                            self.role(args[1], "value").unwrap_or(args[1]),
+                            self.argument_value(args[1]),
                             &frame.bindings,
                             None,
                         ) == Some(Constant::Integer(0))
@@ -730,6 +1232,7 @@ impl Check<'_, '_> {
                 }
                 let mut value = self.fresh(state, at, 0);
                 let typ = self.typ(at, frame);
+                self.checked_shape(&typ, at, 0);
                 let initial = if name == "clone" {
                     inputs.first().map(|input| {
                         let mut data = self.snapshot(state, input, at, &mut BTreeSet::new(), 0);
@@ -741,7 +1244,7 @@ impl Check<'_, '_> {
                         data
                     })
                 } else if name == "new_clone" {
-                    inputs.last().cloned()
+                    inputs.first().cloned()
                 } else {
                     None
                 };
@@ -759,7 +1262,7 @@ impl Check<'_, '_> {
                 if let Some(value) = inputs.first() {
                     self.release(state, value, at, frame);
                     if let Some(arg) = args.first() {
-                        let arg = self.role(*arg, "value").unwrap_or(*arg);
+                        let arg = self.argument_value(*arg);
                         if matches!(
                             self.typ(arg, frame).storage_shape(),
                             Type::BigInteger | Type::BigRational
@@ -772,7 +1275,52 @@ impl Check<'_, '_> {
                 }
                 return vec![];
             }
+            "complex" | "quaternion" | "real" | "imag" | "jmag" | "kmag" | "conj" => {
+                // These native arithmetic operations read their operands and
+                // return scalar values. Operand evaluation can still have effects.
+                for input in &inputs {
+                    self.valid(state, input, at, frame);
+                }
+                return vec![Value::default()];
+            }
             "assert" | "min" | "max" | "abs" | "clamp" => {
+                if matches!(name, "min" | "max") {
+                    if let Some(plan) = crate::extremaplan::plan(self.r, at) {
+                        let mut selected = Value::default();
+                        for ((part, node), input) in plan.parts.iter().zip(&inputs) {
+                            self.valid(state, input, at, frame);
+                            if matches!(part, crate::extremaplan::Part::Scalar) {
+                                selected.join(input);
+                                continue;
+                            }
+                            let typ = self.typ(Ref {node: *node, ..at}, frame);
+                            let Some(element) = typ.storage_shape().element() else {
+                                self.gap(at, "spread comparison needs a resolved element type");
+                                continue;
+                            };
+                            if self.reference_type(element, 0) {
+                                // An inline array and a slice store their element
+                                // identities in the value and in its backing cells respectively.
+                                let mut item = Value::default();
+                                if matches!(typ.storage_shape(), Type::Array{..}) {
+                                    if input.opaque.is_some() {
+                                        self.gap(at, "comparison of opaque array elements needs an element-storage proof");
+                                    }
+                                    for value in input.fields.values() {item.join(value);}
+                                } else {
+                                    let locations = self.indexed(self.locations(input), "[]");
+                                    item = self.load_memory(state, &locations, element, at);
+                                }
+                                self.valid(state, &item, at, frame);
+                                selected.join(&item);
+                            }
+                        }
+                        let typ = self.typ(at, frame);
+                        let mut results = vec![if self.reference_type(&typ, 0) {selected} else {Value::default()}];
+                        if plan.optional { results.push(Value::default()); }
+                        return results;
+                    }
+                }
                 for input in &inputs {
                     self.valid(state, input, at, frame);
                 }
@@ -787,17 +1335,77 @@ impl Check<'_, '_> {
                     Value::default()
                 }];
             }
+            "expand_values" => {
+                let Some(arg) = args.first() else {
+                    return vec![];
+                };
+                let typ = self.typ(*arg, frame);
+                let value = inputs.first().cloned().unwrap_or_default();
+                self.valid(state, &value, at, frame);
+                let fields = match typ.storage_shape() {
+                    Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) => {
+                        self.r.record_fields(&typ)
+                    }
+                    Type::Array {
+                        elem,
+                        length: Some(n),
+                    } if *n >= 0 && *n <= MAX_FACTS as i128 => {
+                        (0..*n).map(|i| (format!("[{i}]"), *elem.clone())).collect()
+                    }
+                    _ => {
+                        self.gap(
+                            at,
+                            "value expansion has no resolved bounded record/array shape",
+                        );
+                        return vec![];
+                    }
+                };
+                return fields.into_iter().map(|(name,typ)| {
+                    if name=="_" && (self.reference_type(&typ,0)||self.contains_callback(&typ,0)) {
+                        self.gap(at,"expanded padding exposes reference or callable storage forbidden in Pure code");
+                    }
+                    if let Some(field)=value.fields.get(&name).or_else(||value.fields.get("[]")) {return field.clone();}
+                    if let Some((site, slot, mut path)) = value.opaque.clone() {
+                        path.push(name);
+                        return self.owned_shape(state, &typ, site, slot, path, 0);
+                    }
+                    if self.reference_type(&typ,0) || self.contains_callback(&typ,0) {
+                        self.gap(at,"an expanded reference field has no tracked storage");
+                    }
+                    self.zero(&typ,0)
+                }).collect();
+            }
             "copy" => {
                 for input in &inputs {
                     self.valid_head(state, input, at, frame);
                 }
-                if args.first().is_none_or(|arg| {
-                    let typ = self.typ(*arg, frame);
-                    typ.element().is_none_or(|elem| {
-                        self.reference_type(elem, 0) || self.contains_callback(elem, 0)
-                    })
-                }) {
-                    self.gap(at,"bulk copy of reference-containing elements needs a verified cell-transfer contract");
+                if let ([dst, src], [destination, source]) = (args.as_slice(), inputs.as_slice()) {
+                    if destination.length == Some(0) || source.length == Some(0) {
+                        return vec![Value::default()];
+                    }
+                    let destination_type = self.typ(*dst, frame);
+                    let source_type = self.typ(*src, frame);
+                    let item = match (destination_type.storage_shape(), source_type.storage_shape()) {
+                        (Type::Slice(elem), Type::Slice(_)) => {
+                            if self.reference_type(elem, 0) || self.contains_callback(elem, 0) {
+                                // copy is shallow. Snapshot all possible source cells before
+                                // updating the destination, including when ranges overlap.
+                                let from = self.indexed(self.locations(source), "[]");
+                                self.load_memory(state, &from, elem, at)
+                            } else { Value::default() }
+                        }
+                        (Type::Slice(elem), Type::String { .. }) if !self.reference_type(elem, 0) => Value::default(),
+                        _ => {
+                            self.gap(at, "bulk copy needs resolved slice element types");
+                            return vec![Value::default()];
+                        }
+                    };
+                    // Scalar copies also write. Carry that fact through helper
+                    // summaries so their callers can check the backing owner.
+                    let to = self.indexed(self.locations(destination), "[]");
+                    self.store_memory(state, frame, &to, &item, at, false);
+                } else {
+                    self.gap(at, "bulk copy needs a resolved source and destination");
                 }
                 return vec![Value::default()];
             }
@@ -807,7 +1415,11 @@ impl Check<'_, '_> {
             }
             _ => {}
         }
-        if self.r.denotes_type(callee) || self.r.logical_constructor(at).is_some() {
+        // Only the reviewed primitive contracts above rearrange arguments.
+        // Ordinary call plans retain the original expressions and order.
+        let args = original_args;
+        let inputs = original_inputs;
+        if constructor {
             let typ = self.typ(at, frame);
             if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
                 for input in &inputs {
@@ -823,36 +1435,36 @@ impl Check<'_, '_> {
                 }];
             }
             if matches!(typ.storage_shape(), Type::Union(..)) {
-                if let Some(arg) = args.first() {
-                    let source = self.typ(*arg, frame);
-                    let key = variant_key(&source);
-                    return vec![Value {
-                        fields: BTreeMap::from([(
-                            key,
-                            inputs.into_iter().next().unwrap_or_default(),
-                        )]),
-                        ..Value::default()
-                    }];
-                }
+                let mut value = inputs.into_iter().next().unwrap_or_default();
+                self.union_value(&mut value, &typ, args.first().copied(), at, frame);
+                return vec![value];
             }
             return vec![inputs.into_iter().next().unwrap_or_default()];
         }
-        let callable = self.expr(state, frame, callee, depth + 1);
+        let callable = callable.unwrap_or_else(|| self.expr(state, frame, callee, depth + 1));
         if !callable.callable_guarded {
-            frame
-                .callback_preconditions
-                .extend(callable.callbacks.iter().cloned());
+            frame.invoked_callbacks.extend(callable.callbacks.iter().cloned());
         }
-        if callable.callable & NIL != 0 {
-            self.issue(
-                at,
-                None,
-                frame,
-                "callback may be nil at this call; initialize it or guard it against nil",
-            );
+        if callable.callable == NIL && callable.callbacks.is_empty() {
+            self.issue(at, None, frame, "callback is nil at this call; initialize it or guard it against nil");
+        } else if callable.callable & NIL != 0
+            || (!callable.callbacks.is_empty() && !callable.callable_guarded)
+        {
+            // Ordinary helper summaries initially assume non-null inputs. An
+            // incoming callback is still a runtime value in its checked body.
+            self.callback_guards.entry(callee.file).or_default().insert(callee.node);
         }
-        let mut plans = self.r.call_plans(at, &frame.bindings);
-        if !callable.targets.is_empty() {
+        // A branch may select either a named function or a caller-supplied one.
+        // Only the declared callback contract is common to every such target.
+        let runtime_target = callable.opaque_callable || !callable.callbacks.is_empty();
+        let mut plans = if runtime_target { Vec::new() } else { self.r.call_plans(at, &frame.bindings) };
+        if !runtime_target && !callable.targets.is_empty()
+            && self
+                .typ(callee, frame)
+                .storage_shape()
+                .signature()
+                .is_some()
+        {
             plans = self.r.call_plans_for_targets(
                 at,
                 &frame.bindings,
@@ -860,6 +1472,21 @@ impl Check<'_, '_> {
             );
         }
         plans.retain(|plan| self.kind(plan.procedure) == "Procedure");
+        if !plans.is_empty() && plans.iter().all(|p| crate::purity::io_target(self.r, p.procedure)) {
+            self.issue(at, None, frame, &format!("pure code cannot call '{}' because it performs I/O", self.text(callee)));
+            return vec![];
+        }
+        if !plans.is_empty()
+            && plans
+                .iter()
+                .all(|p| crate::purity::llvm_primitive(self.r, p.procedure))
+        {
+            for input in &inputs {
+                self.valid(state, input, at, frame);
+            }
+            let count = self.r.fields(plans[0].signature, "results").len();
+            return vec![Value::default(); count];
+        }
         let mut output: Vec<Value> = vec![];
         if !plans.is_empty() {
             let original = state.clone();
@@ -872,14 +1499,9 @@ impl Check<'_, '_> {
                 }];
             }
             for plan in plans {
-                let mut summary = self.procedure(
-                    plan.procedure,
-                    plan.bindings.clone(),
-                    EntryFacts::new(),
-                    depth + 1,
-                );
                 let mut branch = original.clone();
                 let mut actuals = vec![];
+                let params = self.r.fields(plan.signature, "params");
                 let variadics = self
                     .role(plan.procedure, "type")
                     .and_then(|signature| self.role(signature, "params"))
@@ -918,10 +1540,15 @@ impl Check<'_, '_> {
                     });
                     let pack = variadics.get(i) == Some(&true) && !packed;
                     for (j, actual) in actual.iter().enumerate() {
-                        let v = arguments
+                        let mut v = arguments
                             .get(actual)
                             .cloned()
                             .unwrap_or_else(|| self.expr(&mut branch, frame, *actual, depth + 1));
+                        if let Some(t) = params.get(i).and_then(|(_,t)| *t) {
+                            let typ = self.r.specialized_type(t, &plan.bindings);
+                            let dest = if pack {typ.element().unwrap_or(&typ)} else {&typ};
+                            self.union_value(&mut v, dest, Some(*actual), at, frame);
+                        }
                         if pack {
                             value.fields.insert(format!("[{j}]"), v);
                         } else {
@@ -944,182 +1571,17 @@ impl Check<'_, '_> {
                     }
                     actuals.push(value);
                 }
-                if !summary.pointer_conditions.is_empty() || !summary.callback_conditions.is_empty()
-                {
-                    let facts = self.entry_facts(&branch, &actuals, at);
-                    if !facts.is_empty() {
-                        summary =
-                            self.procedure(plan.procedure, plan.bindings.clone(), facts, depth + 1);
-                    }
-                }
-                let input_state = branch.clone();
-                for required in &summary.pointer_preconditions {
-                    let pointer = self.project_input(&mut branch, &actuals, required, at);
-                    frame.pointer_preconditions.extend(
-                        pointer
-                            .refs
-                            .iter()
-                            .filter(|origin| matches!(origin, Origin::Input(..)))
-                            .cloned(),
-                    );
-                    if pointer.pointer & NIL != 0 {
-                        self.issue(
-                            at,
-                            None,
-                            frame,
-                            "pointer argument may be nil at an access in the called procedure",
-                        );
-                    } else if pointer.pointer == 0 {
-                        self.gap(at, "pointer argument validity could not be established");
-                    }
-                }
-                frame
-                    .pointer_conditions
-                    .extend(summary.pointer_conditions.iter().flat_map(|required| {
-                        self.project_input(&mut branch, &actuals, required, at)
-                            .refs
-                            .into_iter()
-                            .filter(|o| matches!(o, Origin::Input(..)))
-                    }));
-                frame
-                    .callback_conditions
-                    .extend(summary.callback_conditions.iter().flat_map(|required| {
-                        self.project_input(&mut branch, &actuals, required, at)
-                            .callbacks
-                    }));
-                for required in &summary.callback_preconditions {
-                    let callback = self.project_input(&mut branch, &actuals, required, at);
-                    frame
-                        .callback_preconditions
-                        .extend(callback.callbacks.iter().cloned());
-                    if callback.callable & NIL != 0 {
-                        self.issue(at,None,frame,"callback argument may be nil at a call in the called procedure; guard it against nil");
-                    } else if callback.callable == 0 {
-                        self.gap(
-                            at,
-                            "callback argument initialization could not be established",
-                        );
-                    }
-                }
-                for (released, read) in &summary.conflicts {
-                    let released = self.project_input(&mut branch, &actuals, released, at);
-                    let read = self.project_input(&mut branch, &actuals, read, at);
-                    for a in &released.refs {
-                        for b in &read.refs {
-                            if a == b {
-                                self.issue(
-                                    at,
-                                    Some(a),
-                                    frame,
-                                    "callee may read storage after releasing an aliased argument",
-                                );
-                            } else if matches!(a, Origin::Input(..))
-                                && matches!(b, Origin::Input(..))
-                            {
-                                frame.conflicts.insert((a.clone(), b.clone()));
-                                self.gap(at,"callee release/read ordering requires a disjoint-input alias proof");
-                            }
-                        }
-                    }
-                }
-                for origin in &summary.reads {
-                    let value = self.project_input(&mut branch, &actuals, origin, at);
-                    self.valid(&branch, &value, at, frame);
-                }
-                for (origin, life) in &summary.input_life {
-                    if life & DEAD != 0 {
-                        let value = self.project_input(&mut branch, &actuals, origin, at);
-                        self.release(&mut branch, &value, at, frame);
-                        if life & LIVE != 0 {
-                            for origin in value.refs {
-                                *branch.life.entry(origin).or_default() |= LIVE;
-                            }
-                        }
-                    }
-                }
-                let mut transfer = Transfer {
+                self.apply_callee(
+                    &mut branch,
+                    frame,
                     at,
-                    slot: 0,
-                    pure: self.r.sources[plan.procedure.file]
-                        .node(plan.procedure.node)
-                        .data["pure"]
-                        == true,
-                    owners: BTreeMap::new(),
-                    input_state,
-                    opaque_types: summary.opaque_types.clone(),
-                };
-                for (location, value) in &summary.writes {
-                    let Origin::Input(i, path) = &location.owner else {
-                        continue;
-                    };
-                    let mut projection = path.clone();
-                    projection.extend(location.path.clone());
-                    let destinations = self.input_destinations(
-                        &mut transfer.input_state,
-                        &actuals,
-                        *i,
-                        &projection,
-                        at,
-                    );
-                    let mut write_transfer = Transfer {
-                        pure: false,
-                        ..transfer.clone()
-                    };
-                    let value =
-                        self.instantiate(&mut branch, value, &actuals, &mut write_transfer, 0);
-                    self.store_memory(
-                        &mut branch,
-                        &destinations,
-                        &value,
-                        at,
-                        summary.definite_writes.contains(location),
-                    );
-                    transfer.slot = write_transfer.slot;
-                    transfer.owners = write_transfer.owners;
-                }
-                output.resize(output.len().max(summary.results.len()), Value::default());
-                for (out, result) in output.iter_mut().zip(&summary.results) {
-                    out.join(&self.instantiate(&mut branch, result, &actuals, &mut transfer, 0));
-                }
-                let mut pending = summary.graph.clone();
-                for _ in 0..=summary.graph.len().min(MAX_FACTS) {
-                    let ready = pending
-                        .keys()
-                        .filter(|key| transfer.owners.contains_key(&key.owner))
-                        .cloned()
-                        .collect::<Vec<_>>();
-                    if ready.is_empty() {
-                        break;
-                    }
-                    for key in ready {
-                        let value = pending.remove(&key).unwrap_or_default();
-                        let owner = transfer.owners[&key.owner].clone();
-                        let value =
-                            self.instantiate(&mut branch, &value, &actuals, &mut transfer, 0);
-                        let locations = self
-                            .locations(&owner)
-                            .into_iter()
-                            .map(|mut location| {
-                                location.path.extend(key.path.clone());
-                                location
-                            })
-                            .collect();
-                        self.store_memory(&mut branch, &locations, &value, at, true);
-                    }
-                }
-                for (origin, life) in &summary.escaped_life {
-                    if let Some(mapped) = transfer.owners.get(origin) {
-                        for owner in &mapped.refs {
-                            branch.life.insert(owner.clone(), *life);
-                        }
-                    } else if matches!(origin, Origin::Stack(..)) {
-                        branch.life.insert(origin.clone(), *life);
-                    }
-                }
-                if !summary.complete {
-                    self.gap(at, "callee has unresolved safety obligations");
-                }
-                branch.stopped = summary.terminates;
+                    plan.procedure,
+                    &plan.bindings,
+                    &actuals,
+                    depth,
+                    &mut 0,
+                    &mut output,
+                );
                 if let Some(joined) = &mut joined {
                     State::join(joined, &branch);
                 } else {
@@ -1185,6 +1647,187 @@ impl Check<'_, '_> {
             ..Value::default()
         }]
     }
+    pub(super) fn apply_callee(
+        &mut self,
+        branch: &mut State,
+        frame: &mut Frame,
+        at: Ref,
+        procedure: Ref,
+        bindings: &Substitutions,
+        actuals: &[Value],
+        depth: usize,
+        next_slot: &mut usize,
+        output: &mut Vec<Value>,
+    ) {
+        let mut summary = self.procedure(procedure, bindings.clone(), EntryFacts::new(), depth + 1);
+        if !summary.pointer_conditions.is_empty() || !summary.callback_conditions.is_empty() {
+            let facts = self.entry_facts(branch, actuals, at);
+            if !facts.is_empty() {
+                summary = self.procedure(procedure, bindings.clone(), facts, depth + 1);
+            }
+        }
+        let input_state = branch.clone();
+        self.check_effect_aliases(branch, actuals, &summary, at);
+        for required in &summary.pointer_preconditions {
+            let pointer = self.project_input(branch, actuals, required, at);
+            frame.pointer_preconditions.extend(
+                pointer
+                    .refs
+                    .iter()
+                    .filter(|origin| matches!(origin, Origin::Input(..)))
+                    .cloned(),
+            );
+            if pointer.pointer & NIL != 0
+                && !(pointer.pointer == NIL | NON_NIL
+                    && !pointer.pointer_guarded
+                    && !pointer.refs.is_empty()
+                    && pointer.refs.iter().all(|o| matches!(o, Origin::Input(..))))
+            {
+                self.issue(
+                    at,
+                    None,
+                    frame,
+                    "pointer argument may be nil at an access in the called procedure",
+                );
+            } else if pointer.pointer == 0 {
+                self.gap(at, "pointer argument validity could not be established");
+            }
+        }
+        frame
+            .pointer_conditions
+            .extend(summary.pointer_conditions.iter().flat_map(|required| {
+                self.project_input(branch, actuals, required, at)
+                    .refs
+                    .into_iter()
+                    .filter(|o| matches!(o, Origin::Input(..)))
+            }));
+        frame.callback_conditions.extend(
+            summary
+                .callback_conditions
+                .iter()
+                .flat_map(|required| self.project_input(branch, actuals, required, at).callbacks),
+        );
+        for origin in &summary.invoked_callbacks {
+            let callback = self.project_input(branch, actuals, origin, at);
+            frame.invoked_callbacks.extend(callback.callbacks);
+            if callback.callable == 0 {
+                self.gap(at, "callback argument initialization could not be established");
+            }
+        }
+        for (released, read) in &summary.conflicts {
+            let released = self.project_input(branch, actuals, released, at);
+            let read = self.project_input(branch, actuals, read, at);
+            for a in &released.refs {
+                for b in &read.refs {
+                    if a == b {
+                        self.issue(
+                            at,
+                            Some(a),
+                            frame,
+                            "callee may read storage after releasing an aliased argument",
+                        );
+                    } else if matches!(a, Origin::Input(..)) && matches!(b, Origin::Input(..)) {
+                        frame.conflicts.insert((a.clone(), b.clone()));
+                        self.gap(
+                            at,
+                            "callee release/read ordering requires a disjoint-input alias proof",
+                        );
+                    }
+                }
+            }
+        }
+        for origin in &summary.reads {
+            let value = self.project_input(branch, actuals, origin, at);
+            self.valid(branch, &value, at, frame);
+        }
+        for (origin, life) in &summary.input_life {
+            if life & DEAD != 0 {
+                let value = self.project_input(branch, actuals, origin, at);
+                self.release(branch, &value, at, frame);
+                if life & LIVE != 0 {
+                    for origin in value.refs {
+                        *branch.life.entry(origin).or_default() |= LIVE;
+                    }
+                }
+            }
+        }
+        let mut transfer = Transfer {
+            at,
+            slot: *next_slot,
+            pure: self.r.sources[procedure.file].node(procedure.node).data["pure"] == true,
+            owners: BTreeMap::new(),
+            input_state,
+            opaque_types: summary.opaque_types.clone(),
+        };
+        for (location, value) in &summary.writes {
+            let Origin::Input(i, path) = &location.owner else {
+                continue;
+            };
+            let mut projection = path.clone();
+            projection.extend(location.path.clone());
+            let destinations =
+                self.input_destinations(&mut transfer.input_state, actuals, *i, &projection, at);
+            let mut write_transfer = Transfer {
+                pure: false,
+                ..transfer.clone()
+            };
+            let value = self.instantiate(branch, value, actuals, &mut write_transfer, 0);
+            self.store_memory(
+                branch,
+                frame,
+                &destinations,
+                &value,
+                at,
+                summary.definite_writes.contains(location),
+            );
+            transfer.slot = write_transfer.slot;
+            transfer.owners = write_transfer.owners;
+        }
+        output.resize(output.len().max(summary.results.len()), Value::default());
+        for (out, result) in output.iter_mut().zip(&summary.results) {
+            out.join(&self.instantiate(branch, result, actuals, &mut transfer, 0));
+        }
+        let mut pending = summary.graph.clone();
+        for _ in 0..=summary.graph.len().min(MAX_FACTS) {
+            let ready = pending
+                .keys()
+                .filter(|key| transfer.owners.contains_key(&key.owner))
+                .cloned()
+                .collect::<Vec<_>>();
+            if ready.is_empty() {
+                break;
+            }
+            for key in ready {
+                let value = pending.remove(&key).unwrap_or_default();
+                let owner = transfer.owners[&key.owner].clone();
+                let value = self.instantiate(branch, &value, actuals, &mut transfer, 0);
+                let locations = self
+                    .locations(&owner)
+                    .into_iter()
+                    .map(|mut location| {
+                        location.path.extend(key.path.clone());
+                        location
+                    })
+                    .collect();
+                self.store_memory(branch, frame, &locations, &value, at, true);
+            }
+        }
+        for (origin, life) in &summary.escaped_life {
+            if let Some(mapped) = transfer.owners.get(origin) {
+                for owner in &mapped.refs {
+                    branch.life.insert(owner.clone(), *life);
+                }
+            } else if matches!(origin, Origin::Stack(..)) {
+                branch.life.insert(origin.clone(), *life);
+            }
+        }
+        if !summary.complete {
+            self.gap(at, "callee has unresolved safety obligations");
+        }
+        *next_slot = transfer.slot;
+        branch.stopped = summary.terminates;
+    }
+
     fn instantiate(
         &mut self,
         state: &mut State,
@@ -1223,7 +1866,7 @@ impl Check<'_, '_> {
             transfer.slot += 1;
         }
         if !value.callbacks.is_empty() {
-            out.callable = if value.targets.is_empty() {
+            out.callable = if value.targets.is_empty() && !value.opaque_callable {
                 value.callable & NIL
             } else {
                 value.callable
@@ -1232,6 +1875,7 @@ impl Check<'_, '_> {
                 let callback =
                     self.project_input(&mut transfer.input_state, inputs, origin, transfer.at);
                 out.callable |= callback.callable;
+                out.opaque_callable |= callback.opaque_callable;
                 out.targets.extend(&callback.targets);
                 out.callbacks.extend(callback.callbacks);
             }
@@ -1253,9 +1897,8 @@ impl Check<'_, '_> {
                     out.join(&value);
                     mapped.insert(origin.clone(), value);
                 }
-                Origin::Owned(..) | Origin::Opaque(..) | Origin::Static
-                    if transfer.pure
-                        || matches!(origin, Origin::Owned(..) | Origin::Opaque(..)) =>
+                origin if matches!(origin, Origin::Owned(..) | Origin::Opaque(..))
+                    || transfer.pure && (matches!(origin, Origin::Static) || self.promoted_default_literal(origin)) =>
                 {
                     let previous = if transfer.pure {
                         pure_owner.clone()

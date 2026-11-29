@@ -112,6 +112,9 @@ scratch_allocate :: proc(data:rawptr,mode:runtime.Allocator_Mode,size,alignment:
     if old_memory!=nil && (mode==.Free||mode==.Resize||mode==.Resize_Non_Zeroed) && old_memory not_in s.allocations {
         panic("Pure scratch received an invalid or already freed pointer",loc)
     }
+    if (mode==.Alloc||mode==.Alloc_Non_Zeroed||mode==.Resize||mode==.Resize_Non_Zeroed) && size<0 {
+        panic("Pure allocation size overflow",loc)
+    }
     if s.backing.procedure==nil {panic("Pure scratch allocation failed",loc)}
     result,err:=s.backing.procedure(s.backing.data,mode,size,alignment,old_memory,old_size,loc)
     #partial switch mode {
@@ -148,8 +151,7 @@ validate :: proc "contextless"($T:typeid,$Result:bool,$Depth:int,$Site:string) {
     else when intrinsics.type_is_boolean(T)||intrinsics.type_is_numeric(T)||intrinsics.type_is_enum(T)||intrinsics.type_is_bit_set(T) {}
     else when intrinsics.type_is_cstring(T)||intrinsics.type_is_cstring16(T)||intrinsics.type_is_string16(T) {
         #panic("Unsupported pure value type: cstring, cstring16 and string16 are not supported; use UTF-8 string values"+Site)
-    }
-    else when intrinsics.type_is_string(T) {
+    } else when intrinsics.type_is_string(T) {
         when Result {#panic("Contextless compile-time procedures cannot return strings/slices; use fn or a contextful proc"+Site)}
     } else when intrinsics.type_is_slice(T) {
         when Result {#panic("Contextless compile-time procedures cannot return strings/slices; use fn or a contextful proc"+Site)}
@@ -237,9 +239,9 @@ promote :: proc(value:$T, allocator:runtime.Allocator)->T {
 }
 
 allocate_slice :: proc($T:typeid/[]$E,count:int,nonnull:bool=true)->T {
-    assert(count>=0&&(size_of(E)==0||count<=max(int)/max(1,size_of(E))),"Pure result allocation size overflow")
+    if count<0 || count>max(int)/max(1,size_of(E)) {panic("Pure result allocation size overflow")}
     if !nonnull {
-        assert(count==0||size_of(E)==0,"Null slice storage requires zero-sized elements")
+        if count!=0 && size_of(E)!=0 {panic("Null slice storage requires zero-sized elements")}
         return T((cast([^]E)nil)[:count])
     }
     storage,err:=runtime.mem_alloc_bytes(max(1,count*size_of(E)),align_of(E))
@@ -291,15 +293,15 @@ clone_elements :: proc(dst,src:rawptr,elem:^runtime.Type_Info,count:int,allocato
     }
 }
 
-clone_at :: proc(dst,src:rawptr,info:^runtime.Type_Info,allocator:runtime.Allocator,depth:int,scratch:^Scratch=nil) {
+clone_at :: proc(dst,src:rawptr,original:^runtime.Type_Info,allocator:runtime.Allocator,depth:int,scratch:^Scratch=nil) {
     if depth>24 {panic("Pure result nesting limit exceeded")}
     for item in compiler_logical_values {
-        if item.id==info.id && item.clone!=nil {
+        if item.id==original.id && item.clone!=nil {
             if scratch!=nil {item.promote(dst,src,allocator,scratch)} else {item.clone(dst,src,allocator)}
             return
         }
     }
-    info:=runtime.type_info_base(info)
+    info:=runtime.type_info_base(original)
     #partial switch item in info.variant {
     case typeinfo.Type_Info_Boolean,typeinfo.Type_Info_Integer,typeinfo.Type_Info_Rune,typeinfo.Type_Info_Float,
          typeinfo.Type_Info_Complex,typeinfo.Type_Info_Quaternion,typeinfo.Type_Info_Enum,typeinfo.Type_Info_Bit_Set,typeinfo.Type_Info_Procedure:
@@ -373,12 +375,7 @@ clone_soa :: proc(dst,src:rawptr,info:^runtime.Type_Info,s:typeinfo.Type_Info_St
     if s.soa_kind==.Dynamic {capacity=(cast(^int)offset(src,int(s.offsets[columns+1])))^}
     if count<0 || capacity<count {panic("Invalid pure SOA result")}
     align:=s.soa_base_type.align
-    total:=0
-    for col in 0..<columns {
-        _,elem:=typeinfo.soa_column(s,src,col)
-        if capacity>(max(int)-total-(align-1))/max(1,elem.size) {panic("Pure SOA result size overflow")}
-        total=runtime.align_forward_int(total+elem.size*capacity,align)
-    }
+    total:=checked_soa_size(s,capacity)
     block:rawptr
     if total>0 {
         first,_:=typeinfo.soa_column(s,src,0)
@@ -407,10 +404,10 @@ clone_soa :: proc(dst,src:rawptr,info:^runtime.Type_Info,s:typeinfo.Type_Info_St
 // alias its buffers; destroying two aliases is a programmer ownership error.
 destroy :: proc(value:$T,allocator:=context.allocator) {destroy_at(any(value).data,type_info_of(T),allocator,0)}
 
-destroy_at :: proc(src:rawptr,info:^runtime.Type_Info,allocator:runtime.Allocator,depth:int) {
+destroy_at :: proc(src:rawptr,original:^runtime.Type_Info,allocator:runtime.Allocator,depth:int) {
     if depth>24 {panic("Pure result nesting limit exceeded")}
-    for item in compiler_logical_values {if item.id==info.id && item.destroy!=nil {item.destroy(src);return}}
-    info:=runtime.type_info_base(info)
+    for item in compiler_logical_values {if item.id==original.id && item.destroy!=nil {item.destroy(src);return}}
+    info:=runtime.type_info_base(original)
     #partial switch item in info.variant {
     case typeinfo.Type_Info_Boolean,typeinfo.Type_Info_Integer,typeinfo.Type_Info_Rune,typeinfo.Type_Info_Float,
          typeinfo.Type_Info_Complex,typeinfo.Type_Info_Quaternion,typeinfo.Type_Info_Enum,typeinfo.Type_Info_Bit_Set,typeinfo.Type_Info_Procedure:
@@ -462,7 +459,7 @@ destroy_at :: proc(src:rawptr,info:^runtime.Type_Info,allocator:runtime.Allocato
 // Maybe unions. Their native integer tag selects the recursively owned payload.
 union_variant :: proc(value:rawptr,info:typeinfo.Type_Info_Union)->^runtime.Type_Info {
     if len(info.variants)==0 {return nil}
-    assert(info.tag_type!=nil,"Unsupported pure union representation")
+    if info.tag_type==nil {panic("Unsupported pure union representation")}
     pointer:=offset(value,int(info.tag_offset))
     tag:u64
     switch info.tag_type.size {
@@ -473,7 +470,7 @@ union_variant :: proc(value:rawptr,info:typeinfo.Type_Info_Union)->^runtime.Type
     case:panic("Unsupported pure union tag")
     }
     if !info.no_nil {if tag==0{return nil};tag-=1}
-    assert(tag<u64(len(info.variants)),"Invalid pure union tag")
+    if tag>=u64(len(info.variants)) {panic("Invalid pure union tag")}
     return info.variants[int(tag)]
 }
 

@@ -2148,7 +2148,7 @@ main::proc(){
                 self.assertFalse(any(e.get('code') in {'Syntax','Declaration'} for e in value['params']['diagnostics']),value)
 
     def test_allocated_run_hover_and_unsaved_constant_diagnostic(self):
-        text='package main\nimport pure "thor:pure"\nnames::fn()->[]string{result:=make([]string,1);result[0]="hello";return result}\nmain::proc(){result:=#run names();pure.destroy(result)}\n'
+        text='package main\nimport pure "thor:pure"\nnames::fn()->[]string{result:=make([]string,1);result[0]=f"hello";return result}\nmain::proc(){result:=#run names();pure.destroy(result)}\n'
         client,main=self.open(text)
         self.assertIn('result: []string',self.hover(client,main,text,'result:=#run')['contents']['value'])
         self.assertIn('pure.destroy',self.hover(client,main,text,'names')['contents']['value'])
@@ -2211,7 +2211,7 @@ main::proc(){result:=square(SIZE);data:[SIZE]int;assert(work(3)==9);_=result;_=d
 
     def test_cached_imported_result_changes_with_unsaved_contents(self):
         text='package main\nimport "library"\nVALUE::#run library.work()\n#assert(VALUE=="old")\nmain::proc(){}\n'
-        original='package library\nwork::fn()->string{return "old"}\n'
+        original='package library\nwork::fn()->string{return f"old"}\n'
         client,main=self.open(text.replace('VALUE=="old"','VALUE=="wrong"'),{'library/main.thor':original})
         client.diagnostic(main.as_uri(),contains='assertion')
         client.send('textDocument/didChange',{'textDocument':{'uri':main.as_uri(),'version':2},'contentChanges':[{'text':text}]})

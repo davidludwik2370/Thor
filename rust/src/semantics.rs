@@ -345,6 +345,10 @@ struct Metadata {
 pub(crate) type RecordFields = Arc<[(String, Type)]>;
 pub fn is_scope(source: &Source, id: NodeId) -> bool {
     let node = source.node(id);
+    // Declaration-form #switch is lowered to `when` branches, whose
+    // declarations inhabit the enclosing scope rather than a case scope.
+    if node.kind == "Case" && node.parent.and_then(|p| source.node(p).parent)
+        .is_some_and(|p| source.node(p).kind == "CompileSwitch") { return false; }
     if node.kind == "Block"
         && node.parent.is_some_and(|parent| {
             matches!(
@@ -377,6 +381,31 @@ pub fn scope(source: &Source, id: NodeId) -> NodeId {
         .unwrap_or(NodeId(0))
 }
 impl<'a> Resolver<'a> {
+    pub(crate) fn promotes_results(&mut self, signature: Ref) -> bool {
+        let source = &self.sources[signature.file];
+        if !matches!(
+            source.node(signature.node).data["calling_convention"].as_str(),
+            None | Some("" | "odin")
+        ) {
+            return false;
+        }
+        let Some(fields) = source.role(signature.node, "results") else {
+            return false;
+        };
+        source
+            .node(fields)
+            .children
+            .iter()
+            .filter_map(|field| {
+                source
+                    .role(*field, "type")
+                    .or_else(|| source.role(*field, "default"))
+            })
+            .any(|node| {
+                let typ = self.specialized_type(Ref { node, ..signature }, &Substitutions::new());
+                self.owns_result_storage(&typ, &mut HashSet::new())
+            })
+    }
     pub(crate) fn owns_result_storage(&mut self, typ: &Type, seen: &mut HashSet<Type>) -> bool {
         if !seen.insert(typ.clone()) {
             return false;
@@ -942,6 +971,11 @@ impl<'a> Resolver<'a> {
         let source = &self.sources[r.file];
         let span = source.node(r.node).span;
         for ancestor in source.ancestors(r.node) {
+            if source.node(ancestor).kind == "CompileSwitch" {
+                if self.compile_switch_selected(Ref { node: ancestor, ..r }, &Substitutions::new())
+                    .is_some_and(|selected| !selected.contains(span)) { return false; }
+                continue;
+            }
             if source.node(ancestor).kind != "When" {
                 continue;
             }
@@ -1402,6 +1436,8 @@ impl<'a> Resolver<'a> {
         let n = s.node(r.node);
         let child = |name: &str| s.role(r.node, name).map(|node| Ref { file: r.file, node });
         match n.kind.as_str() {
+            "Directive" if matches!(s.text(r.node), "#caller_expression" | "#procedure") => Type::String { name: "string".into(), untyped: false },
+            "Call" if child("callee").is_some_and(|c| s.text(c.node)=="#caller_expression") => Type::String { name: "string".into(), untyped: false },
             "Directive" if s.text(r.node)=="#caller_location" => self
                 .package_symbol(r,"base:runtime","Source_Code_Location")
                 .and_then(|i|self.symbols[i].value.map(|node|Ref{file:self.symbols[i].reference.file,node}))
@@ -1625,23 +1661,7 @@ impl<'a> Resolver<'a> {
                 let output = child("output")
                     .map(|r| self.type_of(r))
                     .unwrap_or(Type::Unknown);
-                let output = if n.data["spread"] == true {
-                    output.element().cloned().unwrap_or(Type::Unknown)
-                } else {
-                    output.defaulted()
-                };
-                if let Some(values) = self
-                    .evaluated
-                    .get(&r)
-                    .and_then(|value| value["values"].as_array())
-                {
-                    Type::Array {
-                        elem: Box::new(output),
-                        length: Some(values.len() as i128),
-                    }
-                } else {
-                    Type::Slice(Box::new(output))
-                }
+                self.comprehension_sequence(r, output)
             }
             "SetType" => Type::Set(Box::new(
                 s.group(r.node, "args")

@@ -30,6 +30,131 @@ pub(super) fn same_storage(a: &Origin, b: &Origin) -> bool {
 }
 
 impl Check<'_, '_> {
+    pub(super) fn nonzero_type(&mut self, typ: &Type, depth: usize) -> bool {
+        if depth > 24 {
+            return false;
+        }
+        match typ.storage_shape() {
+            Type::Scalar { .. }
+            | Type::Enum(_)
+            | Type::Pointer(_)
+            | Type::Function(..)
+            | Type::Procedure(_)
+            | Type::Slice(_)
+            | Type::Dynamic(_)
+            | Type::String { .. }
+            | Type::BigInteger
+            | Type::BigRational => true,
+            Type::Array {
+                length: Some(n),
+                elem,
+            }
+            | Type::Vector {
+                length: Some(n),
+                elem,
+            } => *n > 0 && self.nonzero_type(elem, depth + 1),
+            Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) => self
+                .r
+                .record_fields(typ)
+                .iter()
+                .any(|(_, t)| self.nonzero_type(t, depth + 1)),
+            _ => false,
+        }
+    }
+
+    pub(super) fn contract_arguments(
+        &mut self,
+        at: Ref,
+        name: &str,
+        args: &[Ref],
+        values: &[Value],
+    ) -> (Vec<Ref>, Vec<Value>) {
+        let slots: &[&[&str]] = match name {
+            "make" => &[&["T", "type"], &["len"], &["cap"]],
+            "clone" | "new_clone" => &[&["a", "s", "data", "value", "x"]],
+            "delete" => &[&["array", "str", "m", "data"]],
+            "free" => &[&["ptr", "data"]],
+            "copy" => &[&["dst"], &["src"]],
+            "resize" => &[&["array", "a"], &["length", "len"]],
+            "reserve" => &[&["array", "a"], &["capacity", "cap"]],
+            "append" => &[&["array"]],
+            _ => return (args.to_vec(), values.to_vec()),
+        };
+        let positional = args
+            .iter()
+            .enumerate()
+            .filter(|(_, arg)| self.kind(**arg) != "FieldValue")
+            .map(|(i, _)| i)
+            .collect::<Vec<_>>();
+        let mut indices = vec![];
+        for (slot, names) in slots.iter().enumerate() {
+            let named = args.iter().position(|arg| {
+                self.argument_name(*arg)
+                    .is_some_and(|field| names.contains(&self.text(field)))
+            });
+            if let Some(index) = named.or_else(|| positional.get(slot).copied()) {
+                indices.push(index);
+            }
+        }
+        if name == "append" {
+            for (index, arg) in args.iter().enumerate() {
+                if indices.contains(&index) {
+                    continue;
+                }
+                if self.kind(*arg) == "FieldValue" {
+                    if self.argument_name(*arg).is_some_and(|f| self.text(f) == "arg") {
+                        indices.push(index);
+                        continue;
+                    }
+                    if self.argument_name(*arg)
+                        .is_some_and(|f| self.text(f) != "loc")
+                    {
+                        self.gap(
+                            at,
+                            "named variadic append needs an element-pack ownership contract",
+                        );
+                    }
+                    continue;
+                }
+                indices.push(index);
+            }
+        }
+        (
+            indices.iter().map(|i| self.argument_value(args[*i])).collect(),
+            indices.iter().map(|i| values[*i].clone()).collect(),
+        )
+    }
+
+    pub(super) fn check_effect_aliases(
+        &mut self,
+        state: &State,
+        inputs: &[Value],
+        summary: &Summary,
+        at: Ref,
+    ) {
+        if summary.writes.is_empty() {
+            return;
+        }
+        fn visit(value: &Value, seen: &mut BTreeSet<Origin>) -> bool {
+            let mut repeated = false;
+            for origin in &value.refs {
+                repeated |= !seen.insert(origin.clone());
+            }
+            for field in value.fields.values() {
+                repeated |= visit(field, seen);
+            }
+            repeated
+        }
+        let mut seen = BTreeSet::new();
+        for input in inputs {
+            let data = self.snapshot(state, input, at, &mut BTreeSet::new(), 0);
+            if visit(&data, &mut seen) {
+                self.gap(at, "a helper's writes may alias another input path; the effect ordering is unproved");
+                return;
+            }
+        }
+    }
+
     pub(super) fn contains_callback(&mut self, typ: &Type, depth: usize) -> bool {
         if depth > 24 {
             return true;
@@ -59,12 +184,14 @@ impl Check<'_, '_> {
         owner: &Origin,
         path: &[String],
     ) -> Type {
-        let mut typ = state
-            .opaque_types
-            .get(owner)
-            .cloned()
-            .unwrap_or(Type::Unknown);
-        for key in path {
+        let (mut typ, prefix): (Type, &[String]) = match owner {
+            Origin::Input(index, prefix) => (
+                self.input_types.last().and_then(|types| types.get(*index)).cloned().unwrap_or(Type::Unknown),
+                prefix,
+            ),
+            _ => (state.opaque_types.get(owner).cloned().unwrap_or(Type::Unknown), &[]),
+        };
+        for key in prefix.iter().chain(path) {
             if key.starts_with('@') {
                 continue;
             }
@@ -82,11 +209,183 @@ impl Check<'_, '_> {
         typ
     }
     pub(super) fn constant_size(&mut self, at: Ref, frame: &Frame) -> Option<usize> {
-        let at = self.role(at, "value").unwrap_or(at);
+        let at = self.argument_value(at);
         match self.r.constant_value(at, &frame.bindings, None) {
             Some(Constant::Integer(i)) => usize::try_from(i).ok(),
             _ => None,
         }
+    }
+    /// A fixed-capacity array owns its cells inline. Appending or shifting can
+    /// change which element is selected, but cannot relocate its backing.
+    pub(super) fn fixed_sequence_call(
+        &mut self,
+        state: &mut State,
+        frame: &mut Frame,
+        at: Ref,
+        name: &str,
+        args: &[Ref],
+        inputs: &[Value],
+    ) -> Option<Vec<Value>> {
+        let header = args
+            .iter()
+            .position(|arg| {
+                self.argument_name(*arg)
+                    .is_some_and(|field| self.text(field) == "array")
+            })
+            .or_else(|| args.iter().position(|arg| self.kind(*arg) != "FieldValue"))?;
+        let expression = self.argument_value(args[header]);
+        let pointer_type = self.typ(expression, frame);
+        let Type::Pointer(array) = pointer_type.storage_shape() else {
+            return None;
+        };
+        let Type::Fixed { elem, .. } = array.storage_shape() else {
+            return None;
+        };
+        let pointer = &inputs[header];
+        if name == "clear" {
+            // Odin accepts a nil header. For a live header it writes only
+            // the length. Existing slice views still refer to the same cells.
+            frame.pointer_conditions.extend(pointer.refs.iter()
+                .filter(|origin| matches!(origin, Origin::Input(..))).cloned());
+            if pointer.pointer != NIL {
+                let mut live = pointer.clone();
+                live.pointer_guarded = true;
+                live.pointer = NON_NIL;
+                self.pointer_access(state, &live, at, frame);
+                let length = self.locations(pointer).into_iter().map(|mut cell| {
+                    cell.path.push("<fixed-length>".into());
+                    cell
+                }).collect();
+                self.store_memory(state, frame, &length, &Value::default(), at, false);
+            }
+            return Some(vec![]);
+        }
+        self.pointer_access(state, pointer, at, frame);
+        let cells = self.indexed(self.locations(pointer), "[]");
+        if name == "append" {
+            for (index, (arg, input)) in args.iter().zip(inputs).enumerate() {
+                if index == header {
+                    continue;
+                }
+                let expr = self.argument_value(*arg);
+                let item = if self.kind(expr) == "Unary"
+                    && self.r.sources[expr.file].node(expr.node).op == "**"
+                {
+                    let operand = self.role(expr, "expr")?;
+                    let typ = self.typ(operand, frame);
+                    if !matches!(typ.storage_shape(), Type::Array { .. } | Type::Struct(_) | Type::Record(..) | Type::Anonymous(_))
+                        || input.unknown || input.opaque.is_some() || !input.refs.is_empty()
+                    {
+                        self.gap(expr, "spread append needs a resolved inline array or record");
+                        continue;
+                    }
+                    let mut joined = Value::default();
+                    for item in input.fields.values() {
+                        joined.join(item)
+                    }
+                    joined
+                } else if self.argument_name(*arg)
+                    .is_some_and(|field| self.text(field) == "args")
+                    || self.r.sources[at.file]
+                        .node(at.node)
+                        .spans
+                        .get("ellipsis")
+                        .is_some_and(|span| {
+                            self.r.sources[expr.file].node(expr.node).span.start >= span.end
+                        })
+                {
+                    self.valid_head(state, input, at, frame);
+                    let source = self.indexed(self.locations(input), "[]");
+                    self.load_memory(state, &source, elem, at)
+                } else {
+                    input.clone()
+                };
+                self.valid(state, &item, at, frame);
+                if cells.iter().any(|cell| matches!(cell.owner, Origin::Input(..))) {
+                    let mut origins = BTreeSet::new();
+                    item.origins(&mut origins);
+                    if let Some(origin) = origins.iter().find(|owner| matches!(owner, Origin::Stack(site)
+                        if crate::purediagnostics::procedure_owner(self.r.sources, *site) == Some(frame.procedure)))
+                    {
+                        self.issue(at, Some(origin), frame, "cannot store a reference to local stack storage through an input");
+                    }
+                }
+                self.store_memory(state, frame, &cells, &item, at, false);
+            }
+            return Some(vec![Value::default()]);
+        }
+        let mut item = self.load_memory(state, &cells, elem, at);
+        if name.starts_with("pop_front") {
+            self.store_memory(state, frame, &cells, &item, at, false);
+        }
+        if name.ends_with("_safe") {
+            item.join(&self.zero(elem, 0));
+            Some(vec![item, Value::default()])
+        } else {
+            Some(vec![item])
+        }
+    }
+
+    // A zero-initialized local used only for native append and a direct
+    // return cannot have outstanding views during growth. Its backing can be
+    // modeled by one logical owner even when several iterations relocate it.
+    fn exclusive_append_local(&mut self, symbol: Ref, procedure: Ref) -> bool {
+        if let Some(proof) = self.exclusive_append_locals.get(&symbol) { return *proof; }
+        let source = &self.r.sources[procedure.file];
+        let proof = (|| {
+            if symbol.file != procedure.file { return false; }
+            let Some(decl) = source.node(symbol.node).parent else { return false };
+            let local = source.node(decl).kind == "Declaration" && source.group(decl, "values").is_empty();
+            let named_result = source.role(procedure.node, "type").and_then(|sig| source.role(sig, "results"))
+                .is_some_and(|results| source.node(decl).parent == Some(results))
+                && source.role(decl, "default").is_none();
+            if !(local || named_result) || source.group(decl, "names") != [symbol.node]
+                || source.role(decl, "type").is_none() { return false; }
+            let Some(body) = source.role(procedure.node,"body") else { return false };
+            for node in source.descendants(body) {
+                if node == symbol.node || source.node(node).kind != "Ident" || source.text(node) != source.text(symbol.node) { continue; }
+                let Some(parent) = source.node(node).parent else { return false };
+                if source.ancestors(node).take_while(|p| *p != body).any(|p| matches!(source.node(p).kind.as_str(),"Procedure" | "Defer")) { return false; }
+                if source.node(parent).kind == "Return" && source.group(parent,"values") == [node] { continue; }
+                if source.node(parent).kind != "Unary" || source.node(parent).op != "&" { return false; }
+                let Some(call) = source.node(parent).parent else { return false };
+                if source.node(call).kind != "Call" || source.group(call,"args").first() != Some(&parent)
+                    || crate::purity::builtin_call(self.r, Ref{node:call,..procedure}).as_deref() != Some("append") { return false; }
+            }
+            true
+        })();
+        self.exclusive_append_locals.insert(symbol, proof);
+        proof
+    }
+    /// Exact-number compound assignment replaces the digits. Reuse the
+    /// binding's logical lifetime only when no use can retain its old digits.
+    pub(super) fn private_accumulator(&mut self, target: Ref, procedure: Ref) -> bool {
+        if self.kind(target) != "Ident" { return false; }
+        let local = self.symbol(target);
+        if let Some(known) = self.private_accumulators.get(&local) {return *known;}
+        let source = &self.r.sources[procedure.file];
+        let proven = (|| {
+            if local.file != procedure.file {return Some(false);}
+            let decl = source.node(local.node).parent?;
+            let body = source.role(procedure.node,"body")?;
+            if source.node(decl).kind != "Declaration" || source.group(decl,"names") != [local.node]
+                || !source.is_descendant(decl,body) {return Some(false);}
+            for node in source.descendants(body) {
+                if node==local.node || source.node(node).kind!="Ident" || source.text(node)!=source.text(local.node) {continue;}
+                let parent=source.node(node).parent?;
+                if source.ancestors(node).take_while(|n|*n!=body).any(|n|source.node(n).kind=="Procedure") {return Some(false);}
+                match source.node(parent).kind.as_str() {
+                    "Assignment" if source.group(parent,"lhs")==[node] && source.node(parent).op!="=" => {},
+                    "Return" if source.group(parent,"values")==[node] => {},
+                    "Call" if source.group(parent,"args")==[node]
+                        && crate::purity::builtin_call(self.r,Ref{node:parent,..procedure}).as_deref()==Some("delete") => {},
+                    _=> return Some(false),
+                }
+            }
+            Some(true)
+        })().unwrap_or(false);
+        self.private_accumulators.insert(local,proven);
+        proven
     }
     pub(super) fn grow(
         &mut self,
@@ -133,8 +432,24 @@ impl Check<'_, '_> {
         }
         let old = self.load_memory(state, &locations, array, at);
         self.valid_head(state, &old, at, frame);
+        if name == "append" && !self.reference_type(elem, 0) && !self.contains_callback(elem, 0) {
+            let location = locations.first().unwrap();
+            if let Origin::Stack(local) = location.owner {
+                if location.path == ["^"] && self.exclusive_append_local(local, frame.procedure) {
+                    for item in &inputs[1..] { self.valid(state, item, at, frame); }
+                    let owner = Origin::Owned(local, 0);
+                    state.life.insert(owner.clone(), LIVE);
+                    let header = Value { refs:BTreeSet::from([owner]), ..Value::default() };
+                    self.store_memory(state, frame, &locations, &header, at, true);
+                    return;
+                }
+            }
+        }
         let length = old.length.or_else(|| old.refs.is_empty().then_some(0));
         let capacity = old.capacity.or_else(|| old.refs.is_empty().then_some(0));
+        let byte_strings = name == "append"
+            && matches!(elem.storage_shape(),Type::Scalar{name,..} if matches!(name.as_str(),"u8"|"byte"))
+            && args.get(1).is_some_and(|arg| self.typ(*arg,frame).storage_shape().is_string());
         let amount = if name == "append" {
             if self.r.sources[at.file]
                 .node(at.node)
@@ -144,10 +459,17 @@ impl Check<'_, '_> {
                 self.gap(at, "spread append needs a bounded element-copy contract");
                 return;
             }
-            Some(inputs.len().saturating_sub(1))
+            if byte_strings {
+                args[1..].iter().try_fold(0usize,|total,arg| {
+                    let Constant::Text(text) = self.r.constant_value(*arg,&frame.bindings,None)? else {return None};
+                    total.checked_add(text.len())
+                })
+            } else {
+                Some(inputs.len().saturating_sub(1))
+            }
         } else {
             args.get(1).and_then(|arg| {
-                let arg = self.role(*arg, "value").unwrap_or(*arg);
+                let arg = self.argument_value(*arg);
                 match self.r.constant_value(arg, &frame.bindings, None) {
                     Some(Constant::Integer(n)) => usize::try_from(n.max(0)).ok(),
                     _ => None,
@@ -177,6 +499,10 @@ impl Check<'_, '_> {
         if name == "append" {
             for (i, item) in inputs.iter().skip(1).enumerate() {
                 self.valid(state, item, at, frame);
+                // The string overload copies bytes. Its source storage must
+                // survive a potentially relocating append, but no string
+                // descriptor becomes an element of the destination.
+                if byte_strings {continue;}
                 let key = length
                     .and_then(|len| len.checked_add(i))
                     .map(|n| format!("[{n}]"))
@@ -187,7 +513,7 @@ impl Check<'_, '_> {
                 } else {
                     item.clone()
                 };
-                self.store_memory(state, &cells, &item, at, key != "[]");
+                self.store_memory(state, frame, &cells, &item, at, key != "[]");
             }
             new.length = required;
         } else if name == "resize" {
@@ -198,21 +524,21 @@ impl Check<'_, '_> {
                 if new_len > old_len && new_len - old_len <= MAX_FACTS {
                     for i in old_len..new_len {
                         let cells = self.indexed(self.locations(&new), &format!("[{i}]"));
-                        self.store_memory(state, &cells, &zero, at, true);
+                        self.store_memory(state, frame, &cells, &zero, at, true);
                     }
                 } else if new_len > old_len {
                     self.gap(at, "resize initialization exceeds the element budget");
                 }
             } else {
                 let cells = self.indexed(self.locations(&new), "[]");
-                self.store_memory(state, &cells, &zero, at, false);
+                self.store_memory(state, frame, &cells, &zero, at, false);
             }
             new.length = required;
         }
         if !stable {
             new.capacity = required;
         }
-        self.store_memory(state, &locations, &new, at, true);
+        self.store_memory(state, frame, &locations, &new, at, true);
         if let Some(nil_state) = nil_state {
             state.join(&nil_state);
         }
@@ -321,6 +647,7 @@ impl Check<'_, '_> {
         match typ.storage_shape() {
             Type::Function(..) => Value {
                 callable: NIL | NON_NIL,
+                opaque_callable: true,
                 ..Value::default()
             },
             Type::Array { .. } | Type::Fixed { .. } | Type::Vector { .. } => {
@@ -359,6 +686,14 @@ impl Check<'_, '_> {
                     );
                 }
                 value
+            }
+            Type::Soa(elem) if !self.reference_type(elem, 0) && !self.contains_callback(elem, 0) => {
+                // All columns share one allocation. Plain row fields carry no
+                // individual owners that would need mapping between columns.
+                let owner = Origin::Opaque(at, slot, path);
+                state.life.entry(owner.clone()).or_insert(LIVE);
+                state.opaque_types.insert(owner.clone(), typ.clone());
+                Value { refs: BTreeSet::from([owner]), ..Value::default() }
             }
             Type::Slice(_)
             | Type::Dynamic(_)

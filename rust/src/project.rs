@@ -135,6 +135,7 @@ pub struct Project {
     pub errors: HashMap<String, String>,
     pub editor_info: Vec<Value>,
     fn_safety_diagnostics: Vec<Value>,
+    fn_safety_proofs: Option<crate::fnsafety::Proofs>,
     pub evaluated: BTreeMap<crate::semantics::Ref, Value>,
     pub timings: BTreeMap<&'static str, f64>,
     pub specialized: crate::specialization::Cases,
@@ -304,6 +305,7 @@ impl Project {
         drop(sources);
     }
     pub fn new(mut options: Options) -> Result<Self> {
+        options.fn_safety = options.fn_safety.enforced(&options.flags);
         let _phase = crate::profile::span("project.load");
         options.entry = absolute(&options.entry)?;
         if !options.entry.exists() && !options.overlays.contains_key(&options.entry) {
@@ -402,6 +404,7 @@ impl Project {
             errors: HashMap::new(),
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
+            fn_safety_proofs: None,
             evaluated: BTreeMap::new(),
             timings: BTreeMap::new(),
             specialized: BTreeMap::new(),
@@ -656,17 +659,26 @@ impl Project {
             self.retain_resolver(resolver);
             (deferred, instances)
         } else {(false, Default::default())};
+        let mut fn_safety_failure=None;
         if self.options.fn_safety.enabled() {
             let mut resolver = self.resolver();
             resolver.prepare_contexts();
             resolver.set_evaluations(self.evaluated.clone());
             if let Some(plan) = &self.evaluation { crate::specialization::Specializations::apply_bindings(&plan.bindings, &mut resolver); }
             resolver.callback_instances = callback_instances.clone();
-            let diagnostics = crate::fnsafety::analyze(&mut resolver, self.options.fn_safety)?;
+            let analysis = crate::fnsafety::analyze(&mut resolver, self.options.fn_safety, self.evaluation.as_ref());
             self.retain_resolver(resolver);
-            self.fn_safety_diagnostics = diagnostics;
+            match analysis {
+                Ok(analysis)=>{
+                    self.fn_safety_diagnostics=analysis.diagnostics;
+                    self.fn_safety_proofs=(self.options.fn_safety==crate::fnsafety::Mode::Strict).then_some(analysis.proofs);
+                }
+                Err(error)=>fn_safety_failure=Some(error),
+            }
         }
-        self.schedule_evaluations()?;
+        // Known permission/ownership violations retain their specific messages.
+        // Never execute automatic or explicit evaluation after a failed proof.
+        if fn_safety_failure.is_none() {self.schedule_evaluations()?;}
         self.check_no_alloc()?;
         self.backend_runtime = runtimeview::prepare(&self.options.root,self.options.native_policy_probe
             &&self.options.flags.iter().any(|flag|flag=="-vet-tabs"))?;
@@ -730,6 +742,15 @@ impl Project {
             purity.parallel_callbacks.extend(extra.parallel_callbacks);
             purity.entry_roots.extend(extra.entry_roots);
         }
+        if fn_safety_failure.is_some() {
+            for root in purity.faults.keys() {purity.validate(&resolver,*root)?;}
+            if let Some(error)=fn_safety_failure.as_ref() {
+                if error.diagnostics.iter().any(|d|d["code"]=="thor/fn-safety"
+                    && d["msgs"][0].as_str().is_some_and(|message|message.ends_with("because it performs I/O"))) {
+                    return Err(fn_safety_failure.take().unwrap());
+                }
+            }
+        }
         if let Some(plan) = &self.evaluation {
             for request in &plan.requests {
                 purity.validate(&resolver, *request)?;
@@ -780,16 +801,6 @@ impl Project {
                 LoweringNotes { operation: None, related: notes },
             );
         }
-        let sdk = sdkmirror::SdkMirror::plan(
-            &resolver,
-            &purity,
-            &mut self.collections,
-            &self.destination,
-            &self.options.overlays,
-            (&self.options.root.join("runtime"), &self.backend_runtime),
-            self.evaluation.as_ref(),
-        )?;
-        self.native_environment = sdk.environment.clone();
         for (root, faults) in &privileges.pure_faults {
             if let Some(fault) = faults.first() {
                 let source = &self.sources[fault.operation.file];
@@ -823,6 +834,46 @@ impl Project {
                 "unresolved native generic slice branch specialization",
             ));
         }
+        let mut diagnostic_workspace = None;
+        if let Some(error) = fn_safety_failure.as_mut() {
+            // A stack escape discovered by both analyses should retain the
+            // same original call-chain diagnostic as the native purity guard.
+            let mut explained_calls = Vec::new();
+            for (site, message) in &borrowing.escapes {
+                let position = crate::purediagnostics::position(&self.sources, *site);
+                for diagnostic in &mut error.diagnostics {
+                    if diagnostic["pos"] == position {
+                        diagnostic["msgs"] = json!([message]);
+                        self.pure_type_context(diagnostic, *site, false);
+                        explained_calls.push(diagnostic["pos"].clone());
+                    }
+                }
+            }
+            error.diagnostics.retain(|d| !(d["code"] == "thor/fn-safety-unverified"
+                && explained_calls.contains(&d["pos"])
+                && d["msgs"][0].as_str().is_some_and(|msg| msg.starts_with("fn safety: cannot prove callee has unresolved safety obligations."))));
+            // With an ill-typed program, missing type and ownership facts are
+            // often consequences of a more specific native diagnostic. Generate
+            // only a disposable check input. Evaluation was suppressed above.
+            // A compile-time helper must always keep the original proof error.
+            if self.evaluation.is_some() || (!error.diagnostics.iter().any(|d|d["code"]=="thor/fn-safety-unverified") && purity.conditional.is_empty()) ||
+                self.sources.iter().any(|s|s.thor && !s.excluded && s.info["features"].as_array().into_iter().flatten().any(|f|f["kind"]=="Run")) {
+                return Err(fn_safety_failure.take().unwrap());
+            }
+            let scratch=nativechecks::Scratch::new()?;
+            self.destination=canonicalize(&scratch.0)?.join("source");
+            diagnostic_workspace=Some(scratch);
+        }
+        let sdk = sdkmirror::SdkMirror::plan(
+            &resolver,
+            &purity,
+            &mut self.collections,
+            &self.destination,
+            &self.options.overlays,
+            (&self.options.root.join("runtime"), &self.backend_runtime),
+            self.evaluation.as_ref(),
+        )?;
+        self.native_environment = sdk.environment.clone();
         let first = self
             .sources
             .iter()
@@ -1012,7 +1063,7 @@ impl Project {
                 sdkmirror::remove_file_or_link(&path)?;
             }
         }
-        if self.file_entry {
+        let target = if self.file_entry {
             self.outputs
                 .iter()
                 .find(|(_, (file, _))| self.sources[*file].path == self.options.entry)
@@ -1026,7 +1077,41 @@ impl Project {
                 })
                 .map(|(path, _)| path.parent().unwrap().to_path_buf())
                 .ok_or_else(|| Error::new("entry package excluded by target"))
+        }?;
+        if let Some(mut failure)=fn_safety_failure {
+            let mut command=Command::new(&self.frontend.odin);
+            command.envs(&self.native_environment).arg("check").arg(&target);
+            if self.file_entry {command.arg("-file");}
+            let flags=self.native_flags();
+            command.args(flags.iter().filter(|flag|!flag.starts_with("-out:")));
+            if self.frontend.test && !flags.iter().any(|f| f.starts_with("-build-mode:")) {
+                command.arg("-build-mode:test");
+            } else if !flags.iter().any(|f| f == "-no-entry-point") {
+                // This auxiliary check diagnoses source expressions. Requiring
+                // a main would hide the original error in library fragments.
+                command.arg("-no-entry-point");
+            }
+            command.arg("-json-errors");
+            if let Ok(output)=command.output() {
+                if !output.status.success() && output.status.code().is_some() {
+                    let packet=crate::compiler_output::decode(&output.stderr,false,crate::compiler_output::reporting(&flags));
+                    if let Some(errors)=packet["errors"].as_array() {
+                        let translated=self.translate(errors);
+                        let definite:Vec<_>=translated.into_iter().filter(|d|d["type"]=="error" &&
+                            d["pos"]["file"].as_str().is_some_and(|f|self.sources.iter().any(|s|s.thor && s.path==Path::new(f)))).collect();
+                        if !definite.is_empty() {
+                            // A more specific native type error can explain a proof
+                            // gap. Keep independently established lifetime defects.
+                            failure.diagnostics.retain(|d|d["code"]=="thor/fn-safety");
+                            failure.diagnostics.extend(definite);
+                        }
+                    }
+                }
+            }
+            drop(diagnostic_workspace);
+            return Err(failure);
         }
+        Ok(target)
     }
     pub fn set_evaluation(&mut self, plan: crate::evaluation::Plan) {
         self.evaluation = Some(plan);
@@ -1527,6 +1612,8 @@ impl Project {
             let mut error=error.clone();
             if error["stage"] == "vet" { return (error, None, None); }
             let mut purity_cause = None;
+            let fn_safety_guard = error["msgs"].as_array().into_iter().flatten()
+                .filter_map(Value::as_str).any(|message| message.contains("fn_safety_instance_"));
             let pure_site=error["msgs"].as_array().into_iter().flatten().filter_map(Value::as_str)
                 .find_map(|message|self.pure_error_sites.iter().find(|(token,_)|message.contains(token.as_str())).map(|(_,site)|*site));
             let mut messages = error["msgs"].as_array().into_iter().flatten().filter_map(Value::as_str);
@@ -1564,6 +1651,10 @@ impl Project {
             if let Some(messages)=error["msgs"].as_array_mut(){for message in messages{
                 if let Some(text)=message.as_str(){let mut text=self.remap_references(text);for (generated,original) in &expression_texts{if text.trim()==generated.trim(){let indent=&text[..text.len()-text.trim_start().len()];text=format!("{indent}{original}");break;}}for (token,replacement) in &self.errors{if text.contains(token){text=replacement.clone();break;}}*message=json!(text);}
             }}
+            if fn_safety_guard {
+                error["code"] = json!("thor/fn-safety-unverified");
+                error["stage"] = json!("thor");
+            }
             if let Some((token, site)) = permission_site {
                 // Odin can report the same guard from the emitted expression and its
                 // type witness. Both refer to the source operation that emitted it.

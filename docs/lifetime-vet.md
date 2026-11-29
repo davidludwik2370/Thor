@@ -48,8 +48,9 @@ shapes keep unverified findings. Up to eight inspectable runtime callback target
 are checked individually. Nil callback bindings and invalid result storage are
 checked at their original source locations.
 
-The [mandatory fn safety plan](fn-memory-safety-plan.md) records the audit,
-remaining proof boundaries and proposed split between regular builds and vet.
+Checked builds enforce the [fn memory-safety contract](fn-memory-safety.md)
+independently of vet. Vet also analyzes ordinary procedures and reports
+uncertain lifetimes and possible leaks.
 
 ## Reporting incomplete analyses
 

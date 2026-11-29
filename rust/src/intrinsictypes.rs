@@ -180,6 +180,9 @@ impl Resolver<'_> {
         }
         if index == 0 {
             match name.as_str() {
+                "type_proc_parameter_count" | "type_proc_return_count" | "type_struct_field_count"
+                | "type_union_variant_count" | "type_variant_index_of" | "type_field_bit_size"
+                | "type_field_bit_offset" => return Some(Type::scalar("int")),
                 "read_cycle_counter" | "read_cycle_counter_frequency" => {
                     return Some(Type::scalar("i64"))
                 }

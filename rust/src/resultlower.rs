@@ -357,7 +357,7 @@ impl Lower<'_, '_> {
                 continue;
             };
             let Some((bindings, callback, parameters)) =
-                resulttypes::bind_default(self.resolver, self.reference(id), signature, query)
+                resulttypes::bind_default(self.resolver, self.reference(id), signature, query, &Default::default())
             else {
                 continue;
             };

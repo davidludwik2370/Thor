@@ -133,6 +133,7 @@ pub(super) struct Inputs<'a> {
     override_runtime: bool,
     odin_sequence_bounds: bool,
     sources: &'a [Source],
+    fn_safety_proofs: Option<&'a crate::fnsafety::Proofs>,
     type_probes: &'a BTreeMap<crate::semantics::Ref, Vec<String>>,
     type_probe_imports: &'a BTreeMap<usize, BTreeMap<String, String>>,
     evaluated: &'a BTreeMap<crate::semantics::Ref, Value>,
@@ -170,6 +171,7 @@ impl<'a> Inputs<'a> {
             override_runtime: project.options.comptime.overrides_runtime(),
             odin_sequence_bounds: project.options.odin_compatible,
             sources: &project.sources,
+            fn_safety_proofs: project.fn_safety_proofs.as_ref(),
             type_probes: &project.type_probes,
             type_probe_imports: &project.type_probe_imports,
             evaluated: &project.evaluated,
@@ -197,6 +199,7 @@ impl<'a> Inputs<'a> {
         lower.odin_sequence_bounds |= self.odin_sequence_bounds;
         if self.native_checks { lower.strip_native_vet_tags(); }
         lower.remap_imports(job.imports.clone());
+        if let Some(proofs) = self.fn_safety_proofs { lower.apply_fn_safety_proofs(proofs)?; }
         lower.apply_type_probes(
             self.type_probes
                 .iter()

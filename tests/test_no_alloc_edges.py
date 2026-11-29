@@ -138,11 +138,11 @@ class NoAllocEdgeTests(unittest.TestCase):
 
     def test_owned_data_remains_rejected_after_type_refinements(self):
         for decl,body in [
-            ('import "thor:basic" / Integer\nread::proc(values:[]$T){tail:=values[1:];_=tail[0]}','values:[]Integer;read(values)'),
-            ('import "thor:basic" / Integer\nread::proc(p:^[1]Integer){_=p[0]}','read(nil)'),
-            ('import "thor:basic" / Integer\nread::proc(p:[^][1]Integer){_=p[0]}','read(nil)'),
-            ('import "thor:basic" / Integer\nneg::proc(x:$T)->T{return -x}','value:Integer;_=neg(value)'),
-            ('import "thor:basic" / Integer\nPair::struct{x:Integer}\nread::proc(p:Pair){}','read(({2}))'),
+            ('read::proc(values:[]$T){tail:=values[1:];_=tail[0]}','values:[]Integer;read(values)'),
+            ('read::proc(p:^[1]Integer){_=p[0]}','read(nil)'),
+            ('read::proc(p:[^][1]Integer){_=p[0]}','read(nil)'),
+            ('neg::proc(x:$T)->T{return -x}','value:Integer;_=neg(value)'),
+            ('Pair::struct{x:Integer}\nread::proc(p:Pair){}','read(({2}))'),
         ]:
             with self.subTest(decl=decl):self.check(body,decl,fail='no_alloc:')
 

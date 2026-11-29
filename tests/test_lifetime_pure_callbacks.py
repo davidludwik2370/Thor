@@ -1,5 +1,6 @@
 """Lifetime vet respects checked pure callback types without hiding body errors."""
 import unittest
+import json
 
 from tests import test_lifetime_vet as base
 from tests import test_rust_compiler as native
@@ -12,6 +13,13 @@ class PureCallbackLifetimeTests(unittest.TestCase):
     vet = base.LifetimeVetTests.vet
     codes = base.LifetimeVetTests.codes
     compare = native.RustCompilerTests.compare
+
+    def assert_fn_rejected(self, body):
+        self.source.write_text('package main\n'+body)
+        result=self.invoke('rust','check',flags=['--comptime=required','-json-errors'])
+        self.assertEqual(result.returncode,1,result.stdout+result.stderr)
+        findings=json.loads(result.stderr)['errors']
+        self.assertTrue(any(f.get('code','').startswith('thor/fn-safety') and f['type']=='error' for f in findings),findings)
 
     def test_unresolved_pure_callback_has_no_global_reference_effects(self):
         for outer in ('fn', 'proc'):
@@ -58,14 +66,16 @@ main :: proc() {}
                             and 'global reference state' in str(finding) for finding in findings), findings)
 
     def test_known_pure_callback_body_is_still_checked_for_lifetime_errors(self):
-        codes = self.codes('''bad :: fn(x: int) -> int {
+        body='''bad :: fn(x: int) -> int {
     values := make([]int, 1)
     delete(values)
     return values[0] + x
 }
 apply :: fn(x: int, callback: fn(int) -> int) -> int { callback(x) }
 main :: proc() { _ = apply(1, bad) }
-''', flags=['--unverified'])
+'''
+        self.assert_fn_rejected(body)
+        codes=self.codes(body,flags=['--unverified','--fn-safety=off','-no-bounds-check'])
         self.assertIn('thor/lifetime', codes)
 
     def test_known_pure_reader_still_checks_its_borrowed_arguments(self):
@@ -122,7 +132,8 @@ main :: proc() {
         self.assertEqual(self.codes(code, prefix=prefix, flags=['--unverified']), [])
         bad=code.replace('slice.clone(values) }\nmain',
                          'out:=slice.clone(values); delete(out); return out }\nmain')
-        self.assertIn('thor/lifetime', self.codes(bad, prefix=prefix, flags=['--unverified']))
+        self.assert_fn_rejected(prefix+'\n'+bad)
+        self.assertIn('thor/lifetime', self.codes(bad, prefix=prefix, flags=['--unverified', '--fn-safety=off', '-no-bounds-check']))
 
     def test_pure_promotion_duplicates_returned_aliases(self):
         code = '''Pair :: struct { first, second: []int }
@@ -145,9 +156,10 @@ main :: proc() {
     def test_return_promotion_checks_conditional_and_deferred_release(self):
         for release in ('if flag { delete(values) }', 'defer delete(values)'):
             with self.subTest(release=release):
-                findings=self.vet('bad::fn(flag:bool)->[]int { values:=make([]int,2); '+release+
-                                  ';return values }\nmain::proc(){}', flags=['--unverified'])
-                self.assertTrue(any(f.get('code') in ('thor/lifetime', 'thor/lifetime-unknown') for f in findings), findings)
+                body='bad::fn(flag:bool)->[]int { values:=make([]int,2); '+release+';return values }\nmain::proc(){}'
+                self.assert_fn_rejected(body)
+                findings=self.vet(body,flags=['--unverified','--fn-safety=off','-no-bounds-check'])
+                self.assertTrue(any(f.get('code') in ('thor/lifetime','thor/lifetime-unknown') for f in findings),findings)
 
     def test_caller_aliases_and_opaque_proc_effects_remain_checked(self):
         code='''main::proc(){ values:=make([]int,2); alias:=values; delete(values); delete(alias) }'''
@@ -195,7 +207,8 @@ main::proc(){_=apply(callback=square)}'''
     return flag ? first : second
 }
 main::proc(){}'''
-        codes=self.codes(code,flags=['--unverified'])
+        self.assert_fn_rejected(code)
+        codes=self.codes(code,flags=['--unverified','--fn-safety=off','-no-bounds-check'])
         self.assertIn('thor/lifetime-unknown',codes)
         self.assertNotIn('thor/lifetime',codes)
 

@@ -42,6 +42,11 @@ class NativeFeatureVetTests(unittest.TestCase):
                                     ('-vet-cast','x:=1','cast(int)x','unneeded cast')]:
             with self.subTest(flag=flag):self.check(decl+';fmt.println(f"{'+expr+'}")',flag,fail=error)
 
+    def test_checked_fn_allocation_helpers_accept_native_vet(self):
+        self.check('fmt.println(work(3))', '-vet-unused-imports',
+                   declarations='work :: fn(n:int)->int {xs:=make([]int,n);defer delete(xs);return len(xs)}',
+                   flags=['-strict-style','-vet-shadowing','-warnings-as-errors'])
+
     def test_comprehension_reads_and_shadowing_are_checked_in_caller(self):
         for flag,decl,expr,error in [('-vet-nil-deref','p:^int','p^','always nil'),
                                     ('-vet-uninitialized','x:int=---','x','before anything'),

@@ -82,6 +82,7 @@ impl Project {
                 "entry":self.options.entry,"file_entry":self.file_entry,"flags":flags,
                 "test":self.frontend.test,"target":self.frontend.target,"overlays":self.options.overlays,
                 "collections":self.collections,"sources":sources,"expression":expression,"mode":mode,"comptime":self.options.comptime.name(),
+                "fn_safety":self.options.fn_safety.name(),"fn_safety_contract":"valid-input-v2",
                 "odin_compatible":self.options.odin_compatible,
                 "results":context.results.iter().collect::<Vec<_>>(),"skips":context.skips.iter().collect::<Vec<_>>(),
                 "bindings":bindings(context.bindings),"cases":cases,"frames":frames,

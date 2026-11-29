@@ -141,6 +141,38 @@ VALUE::#run work()
         (root/'input/data.txt').write_text('different data')
         self.assertEqual(self.report(self.again(root))['hits'],0)
 
+    def test_fn_can_read_embedded_strings_and_byte_slices_through_aliases(self):
+        declarations = '''
+TEXT :: #load("data.txt", string)
+BYTES :: #load("data.txt")
+Words :: []u16
+WORDS :: #load("data.txt", Words)
+size :: fn() -> int {
+    alias := TEXT
+    len(alias) + len(BYTES) + len(WORDS)
+}
+N :: #run size()
+'''
+        source = self.program('if N != 10 || size() != 10 { panic("embedded length") }', declarations)
+        self.invoke(source, files={'data.txt': 'abcd'})
+
+    def test_embedded_bytes_only_become_writable_after_cloning(self):
+        declarations = 'import "core:slice"\nBYTES :: #load("data.txt")\n'
+        for statement, helper, message in (
+            ('alias[0]=0', '', 'read-only static storage'),
+            ('_=copy(alias, []u8{0})', '', 'read-only static storage'),
+            ('write(alias)', 'write::proc(dst:[]u8){_=copy(dst,"x")}\n', 'read-only static storage'),
+            ('delete(alias)', '', 'requires an allocated owner'),
+        ):
+            with self.subTest(statement=statement):
+                source = self.program('_=use()', declarations + helper +
+                    'use::fn()->int{alias:=BYTES;' + statement + ';return len(alias)}\n')
+                self.invoke(source, files={'data.txt':'abcd'}, command='check',
+                            flags=['--comptime=required'], fail=message)
+        source = self.program('if use()!=1 || BYTES[0]!=97 {panic("embedded copy")}', declarations +
+            'use::fn()->u8{alias:=slice.clone(BYTES);defer delete(alias);alias[0]=1;return alias[0]}\n')
+        self.invoke(source, files={'data.txt':'abcd'})
+
     def test_failed_evaluations_are_not_published_and_unwritable_cache_is_optional(self):
         source=self.program('_=VALUE','bad::fn()->int{assert(false);return 0}\nVALUE::#run bad()\n')
         root,result=self.invoke(source,command='check',flags=['--cache-report'],fail='#run execution failed')

@@ -184,12 +184,12 @@ pub(crate) fn resolve(
     callback: Option<Ref>,
 ) -> Option<Results> {
     if callback.is_none() && crate::parallelcompile::is_call(resolver, call) {
-        return mapped_call(resolver, call);
+        return mapped_call(resolver, call, bindings);
     }
     resolve_inner(resolver, call, bindings, callback, false).0
 }
 
-fn mapped_call(resolver: &mut Resolver<'_>, call: Ref) -> Option<Results> {
+fn mapped_call(resolver: &mut Resolver<'_>, call: Ref, outer: &Substitutions) -> Option<Results> {
     let callee = Ref {
         node: resolver.sources[call.file].role(call.node, "callee")?,
         ..call
@@ -207,7 +207,7 @@ fn mapped_call(resolver: &mut Resolver<'_>, call: Ref) -> Option<Results> {
     for signature in &signatures {
         for query in default_queries(resolver, *signature) {
             let (bindings, callback, parameters) =
-                bind_default(resolver, call, *signature, &query)?;
+                bind_default(resolver, call, *signature, &query, outer)?;
             let result = resolve_default(resolver, call, query.call, &bindings, callback).0?;
             let fields = if result.fields.is_empty() {
                 vec![]
@@ -215,7 +215,7 @@ fn mapped_call(resolver: &mut Resolver<'_>, call: Ref) -> Option<Results> {
                 let typ = parameters
                     .get(&query.name)
                     .filter(|arg| **arg != query.query)
-                    .map(|arg| resolver.type_of(*arg))
+                    .map(|arg| resolver.specialized_type(*arg, outer))
                     .unwrap_or_else(|| packed_type(&result));
                 vec![("v0".into(), Type::Slice(Box::new(typ)))]
             };
@@ -537,6 +537,7 @@ pub(crate) fn bind_default(
     site: Ref,
     signature: Ref,
     query: &DefaultQuery,
+    outer: &Substitutions,
 ) -> Option<(Substitutions, Ref, HashMap<String, Ref>)> {
     let args = resolver.sources[site.file]
         .group(site.node, "args")
@@ -553,7 +554,7 @@ pub(crate) fn bind_default(
         .map(|group| {
             group
                 .first()
-                .map(|arg| resolver.type_of(*arg))
+                .map(|arg| resolver.specialized_type(*arg, outer))
                 .unwrap_or(Type::Unknown)
         })
         .collect::<Vec<_>>();

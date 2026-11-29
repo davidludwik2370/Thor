@@ -1,58 +1,27 @@
 # Mandatory memory safety for fn
 
-This plan follows the November 28, 2026 audit of pure-function and callback vetting.
-The implemented changes improve vet's diagnostics. A future mandatory compiler
-check would establish the safety contract described here.
+This document records the design and prototype audit. The
+[memory-safety contract](fn-memory-safety.md) describes the rules ordinary
+builds now enforce, including checks at indirect callback invocation. The
+compiler at `86a359a` is the opt-in baseline for the build-time comparison.
 
-The follow-up [fast fn safety prototype](fn-safety-prototype.md) is opt-in. Its
-coverage, explicit proof gaps, regression tests and cold/warm build measurements
-are documented separately. Mandatory checking remains a future change.
-
-The second prototype round adds source-order switch edges, finite tagged union
-narrowing, shared heap cells, field/element helper effects and bounded recursive
-fixed points. It also checks ordered release/read alias conflicts and preserves
-pre-call aliases and dangling stored references across helper calls. These rules
-are exercised by [flow regressions](../tests/test_fn_safety_flow.py) and
-[live TLS diagnostics](../tests/test_fn_safety_tls.py).
-
-The third prototype round adds managed numeric storage, ordinary dynamic-array
-growth and relocation, typed opaque result ownership, finite local graph
-backedges and cached nullable-entry effects. These contracts and their explicit
-remaining boundaries are documented in the prototype and exercised in
-[test_fn_safety_contracts.py](../tests/test_fn_safety_contracts.py). The supported
-public type set is unchanged; these improvements do not turn `strict` into a
-memory-safety certificate.
+The coverage developed in three rounds: local liveness and callback checks;
+switches, heap effects and bounded recursive summaries; then managed numeric
+storage, relocation, opaque/cyclic graphs and nullable entries. Mandatory checking
+adds fail-closed type/operation boundaries, native generic-instantiation guards,
+and allocation arithmetic guards that survive assertion elision.
 
 ## Gate for mandatory checking
 
-The goal remains a regular-build guarantee for every accepted `fn`, under the
-valid-input and trusted-runtime assumptions below. A successful benchmark is
-necessary for making checks mandatory, but cannot establish that guarantee.
-The current flag remains opt-in until the following obligations are closed:
+Making this rule the default requires regression validation and a fresh cold/warm
+build-cost comparison against the 5% target. Timing alone is not evidence of
+safety. The contract's [executable coverage](fn-memory-safety.md#executable-coverage)
+links the adversarial tests and describes the trusted backend/runtime boundary.
 
-* Complete the supported-operation contracts, especially reference-containing
-  copies, container growth/relocation, custom allocators, projected addresses
-  and native/library boundaries. Each operation must preserve a checked
-  invariant or produce an explicit unresolved obligation.
-* Validate liveness and borrow invalidation for repeated allocation generations,
-  cyclic/opaque heap graphs and path-dependent owner correlations. Budget
-  exhaustion must reject the attempted proof rather than imply acceptance.
-* Finish a systematic control-flow and lowering review, including conditional
-  cleanup, callbacks, implicit returns, heap effects and recursive assumptions.
-  Existing permissions, checked indexing, result promotion and scratch/OOM
-  failure paths are part of the trusted boundary and need matching tests.
-* Make the future rule for disabling bounds/type checks enforceable at every
-  memory access. Retain the necessary native checks or require a static proof;
-  optional assertion elision must not remove a required safety check.
-* Re-run default/required/aggressive/override and cold/warm cache conformance,
-  cross-platform checks, adversarial alias tests and the build-cost experiment.
-
-An eventual mandatory checker must reject unresolved obligations, including in
-unused function bodies and instantiated generic/callback code. There is no plan
-to introduce an unsafe `fn` form; unrestricted code belongs in `proc`. This is a
-goal for the completed checker, not a claim about the experimental `strict` flag.
-Ordinary `proc` callers still need to satisfy each function's entry contract;
-proving arbitrary callers safe is a separate extension of the boundary.
+An unused generic template is not executable. Concrete instances must match the
+checked proof inventory even when Odin introduces them through native inference.
+Unresolved effects, unsupported operations and exhausted proof budgets remain
+errors. Ordinary `proc` callers must satisfy each function's valid-input contract.
 
 ## Audit findings and corrections
 
@@ -98,7 +67,7 @@ callback, compile-time and lifetime suites provide the surrounding regressions.
 The alias-result runtime oracles run with assertions enabled, disabled, and with
 unchecked release flags. Their verdicts use explicit conditionals and panics.
 
-## Proposed guarantee
+## Original design rationale
 
 Every accepted `fn` would preserve memory safety for inputs satisfying its entry
 contract. Borrowed storage must be initialized, valid for its declared type,

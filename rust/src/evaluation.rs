@@ -127,7 +127,11 @@ impl Plan {
         let Some(view) = self.files.get(&source.path) else {
             return false;
         };
+        let contains = |root: NodeId| root == node || source.is_descendant(node, root);
         view.retains(source, node)
+            || view.request.as_ref().is_some_and(|request|
+                contains(request.expression) || request.batch.iter().copied().any(contains))
+            || view.entry.as_ref().is_some_and(|entry| contains(entry.origin))
             || view
                 .request
                 .as_ref()

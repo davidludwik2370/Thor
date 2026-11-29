@@ -1,32 +1,30 @@
 # Fast fn safety prototype
 
-The fast liveness checker is experimental and disabled by default. It is a
-prototype of one part of the [fn safety plan](fn-memory-safety-plan.md), and does
-not establish a memory-safety guarantee. The optional analysis does not change generated runtime code. The accompanying
-regular-build correction classifies `free` as consuming caller storage, so a
-checked helper shares its caller's scratch instead of rejecting a valid free
-through an unrelated temporary allocator.
+The checker described here began as an optional prototype. The current normative
+rules are in the [fn memory-safety contract](fn-memory-safety.md): normal checked
+builds enforce strict checking, assuming valid inputs. The benchmark narratives
+later in this file are historical measurements of the prototype, not the current
+performance gate.
 
 ```sh
-thor build . --fn-safety=prototype
-thor check . --fn-safety=strict
-thor build . --fn-safety=off
+thor build .                         # strict checked contract
+thor build . -no-bounds-check         # explicitly drops the full guarantee
 ```
 
-Both `--fn-safety=prototype` and `--fn-safety prototype` work. The modes are:
+The legacy `--fn-safety` option accepts `strict`, `prototype`, and `off`, with
+either `=` or a separate argument. `strict` is the default. Checked builds also
+enforce strict when the other values are supplied. Only an explicitly unchecked
+build (`-no-bounds-check`) can use `prototype` to report gaps as information or
+`off` to skip the extra lifetime pass. Established purity and ownership rules
+remain active.
 
-| Mode | Behavior |
-| --- | --- |
-| `off` | Default. Skip the new analysis. |
-| `prototype` | Reject detected lifetime/callback defects. Report incomplete checks as information with code `thor/fn-safety-unverified`. |
-| `strict` | Also reject every reported incomplete check. This is a development setting for the prototype, not a safety certificate. |
+TLS uses the same default and preserves original diagnostic locations, severity
+and unsaved recovery. Proof gaps have code `thor/fn-safety-unverified` and cannot
+be suppressed using `vet_ignore` or vet's unverified-summary policy.
 
-Use `check` or `build` to inspect the complete informational diagnostics. TLS
-accepts the same flag through its compiler arguments and preserves diagnostic
-locations, severity and unsaved recovery. Proof gaps are explicit and independent
-of vet's `--unverified` summary policy. They cannot be suppressed with `vet_ignore`.
+## Historical prototype coverage
 
-## Coverage
+The following sections describe the opt-in builds used for the original experiments.
 
 The checker follows allocated owners and borrowed aliases through local
 bindings, value-record fields, slice views, multi-value declarations and
@@ -144,15 +142,12 @@ The budgets are four loop-state passes, sixteen recursive-summary rounds,
 eight callback alternatives, 64 AST nesting levels and 64 active procedure
 specializations, sixteen nullable entry contexts per concrete procedure,
 512 storage/liveness facts per frame and 32,768 frame steps.
-Type/aggregate traversal is limited to 24 levels. These are prototype limits,
-not source-language restrictions. Unmodeled value correlations can also require
-additional precision before general-purpose mandatory checking is appropriate.
-
-`strict` rejects the gaps this prototype knows how to identify. Complete safety
-also needs the remaining obligations from the plan, including full heap/borrow
-invalidation, exact allocator/initialization contracts, native helper contracts,
-complete control-flow semantics, and validated lowering/runtime boundaries.
-Neither mode currently promises that an accepted program is memory safe.
+Type/aggregate traversal was limited to 24 levels in the prototype.
+Its strict mode rejected the gaps the prototype could identify. The original
+experiment left heap invalidation, allocator and initialization contracts,
+native helpers, control flow and runtime lowering as obligations for the
+subsequent implementation. The current rules are in the
+[fn memory-safety contract](fn-memory-safety.md).
 
 ## Managed storage and entry contracts
 
@@ -208,9 +203,9 @@ The executable contracts are in [compiler tests](../tests/test_fn_safety_contrac
 and [TLS tests](../tests/test_fn_safety_tls.py). They include checked runtime,
 assertion-disabled and unchecked-release oracles, aliases, generic callbacks,
 nested results, `#run` cache revalidation, and unchanged generated-source checks.
-The extra analysis remains opt-in pending the full mandatory-checking gate.
+This round kept the extra analysis opt-in.
 
-## Performance experiment
+## Historical performance experiment
 
 The experiment compares the same release compiler with the pass disabled and
 enabled. Paired build order alternates to reduce first/second-run bias. Cold
@@ -263,9 +258,8 @@ indexed/indirect aliases. `examples/parallel` currently uses `proc` callbacks
 and has no user `fn` roots, so it measures the quick skip path. None of these
 coverage counters constitutes a safety certificate.
 
-The checker remains **disabled by default** despite meeting the measured timing
-target. Switch/control-flow completeness, heap effects and the other limitations
-above must be addressed and validated before mandatory checking is appropriate.
+The checker remained disabled by default in that revision. The next round
+addressed switch control flow and heap effects.
 
 [Raw timing pairs, intervals, counters, gaps and validation inventory](benchmarks/fn-safety-prototype-2026-11-28.json)
 are retained with the compiler binary hash. All temporary benchmark caches and
@@ -314,20 +308,25 @@ tests cover switches, recursive calls, aliases and heap operations.
 include the final binary hash, all paired timings, intervals, counters and
 selected test names. Temporary programs and caches were cleaned automatically.
 
-The measured performance leaves room for regular-build checking. It remains
-opt-in because a zero-gap prototype result still does not certify every memory
-operation. The [mandatory-checking gate](fn-memory-safety-plan.md#gate-for-mandatory-checking)
+This experiment met the performance target. The checker remained opt-in at
+that revision because several memory operations still lacked proof rules. The [mandatory-checking gate](fn-memory-safety-plan.md#gate-for-mandatory-checking)
 records the remaining requirements. A completed mandatory checker must reject
 unproved cases instead of introducing an unsafe `fn` form.
 
 Reproduce the experiment after building the release compiler:
 
 ```sh
+fn_baseline_dir=$(mktemp -d)
+git worktree add --detach "$fn_baseline_dir/upstream" 86a359a
+python3 "$fn_baseline_dir/upstream/tools/build_compiler.py"
 python3 tools/build_compiler.py
 python3 tools/benchmark_fn_safety.py \
+  --baseline-revision 86a359a --baseline-compiler "$fn_baseline_dir/upstream/rust/target/release/thor-rust" \
   --project hilo_test=~/Code/Thor/hilo_test \
   --project poker_pmap=~/Code/Thor/poker_pmap \
   --repeats 7 --output /tmp/fn-safety-benchmark.json
+git worktree remove --force "$fn_baseline_dir/upstream"
+rmdir "$fn_baseline_dir"
 ```
 
 The focused tests are `tests.test_fn_safety` and `tests.test_fn_safety_tls`.
@@ -375,6 +374,6 @@ compiler/source hashes and the validation inventory. The strengthened nullable
 benchmark retains its earlier callback-only measurements for comparison.
 Temporary caches and generated programs were removed automatically.
 
-The checker remains disabled by default. The measured cost is below target;
-remaining proof obligations and trusted-runtime validation, rather than this
-sample's performance, prevent making it mandatory.
+This prototype revision shipped with checking disabled by default. Its results
+cover the prototype only. The mandatory checker requires its own correctness
+and performance measurements.

@@ -74,7 +74,13 @@ pub(crate) fn count(r: &mut Resolver<'_>, at: Ref) -> Option<usize> {
 
 // Only transparent expression wrappers preserve a result's assignment slot.
 // A return, call argument or stored aggregate supplies no discarded target.
-pub(crate) fn targets(r: &mut Resolver<'_>, mut at: Ref, n: usize) -> Vec<Option<Ref>> {
+pub(crate) fn targets(r: &mut Resolver<'_>, at: Ref, n: usize) -> Vec<Option<Ref>> {
+    contextual_targets(r, at, n, None)
+}
+
+// With a signature, also resolve a return slot to its type annotation. A switch
+// arm can inherit this context; its selector and case tests cannot.
+pub(crate) fn contextual_targets(r: &mut Resolver<'_>, mut at: Ref, n: usize, signature: Option<Ref>) -> Vec<Option<Ref>> {
     let empty = vec![None; n];
     let mut offset = 0;
     loop {
@@ -105,9 +111,9 @@ pub(crate) fn targets(r: &mut Resolver<'_>, mut at: Ref, n: usize) -> Vec<Option
                 };
                 at.node = parent;
             }
-            "Declaration" | "Assignment" | "SwitchResults" => {
+            "Return" | "Declaration" | "Assignment" | "SwitchResults" => {
                 let role = match node.kind.as_str() {
-                    "Declaration" => "values",
+                    "Declaration" | "Return" => "values",
                     "Assignment" => "rhs",
                     _ => "args",
                 };
@@ -122,6 +128,8 @@ pub(crate) fn targets(r: &mut Resolver<'_>, mut at: Ref, n: usize) -> Vec<Option
                 };
                 let targets = s.group(parent, target_role).to_vec();
                 let wrapper = node.kind == "SwitchResults";
+                let returning = node.kind == "Return";
+                if returning && signature.is_none() {return empty;}
                 for value in &values[..index] {
                     let Some(size) = count(r, Ref { node: *value, ..at }) else {
                         return empty;
@@ -131,6 +139,10 @@ pub(crate) fn targets(r: &mut Resolver<'_>, mut at: Ref, n: usize) -> Vec<Option
                 if wrapper {
                     at.node = parent;
                     continue;
+                }
+                if returning {
+                    let results = r.fields(signature.unwrap(), "results");
+                    return (0..n).map(|i|results.get(offset+i).and_then(|(_,t)|*t)).collect();
                 }
                 return (0..n)
                     .map(|i| {

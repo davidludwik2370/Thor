@@ -99,9 +99,11 @@ copy::fn(flag:bool)->[]int {
 main::proc(){}
 '''
         client,main=self.open(text,checker_args='--vet=lifetime,leak --unverified --comptime=required')
-        findings=client.diagnostic(main.as_uri(),code='thor/lifetime-unknown')
-        findings=[f for f in findings if f.get('code')=='thor/lifetime-unknown']
-        self.assertTrue(any(f['range']['start']==self.position(text,'return values',7) for f in findings),findings)
+        findings=client.diagnostic(main.as_uri(),code='thor/fn-safety')
+        self.assertTrue(any(f.get('code')=='thor/fn-safety'
+                            and 'released' in f['message']
+                            and f['range']['start']==self.position(text,'return values',0)
+                            for f in findings),findings)
         fixed=text.replace('if flag {delete(values)}','_=flag')
         client.notifications.clear()
         client.send('textDocument/didChange',{'textDocument':{'uri':main.as_uri(),'version':2},'contentChanges':[{'text':fixed}]})

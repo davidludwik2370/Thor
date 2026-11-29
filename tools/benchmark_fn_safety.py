@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paired opt-in fn safety build costs, using disposable cold/warm caches.
+"""Paired mandatory fn safety build costs, using disposable cold/warm caches.
 
 Cold means an empty compiler data cache, with the installed frontend already
 available. OS caches are left alone. No project sources or executable outputs
@@ -31,16 +31,21 @@ def invoke(compiler, source, mode, cache, output, profile=None):
     output.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env.pop('THOR_PROFILE', None)
+    # Each release executable discovers the frontend and runtime in its own
+    # checkout. A developer's installed THOR_ROOT would mix the two revisions.
+    env.pop('THOR_ROOT', None)
+    # SDK and runtime syntax lookups use the shared cache root even when the
+    # project has --cache-dir. Give both revisions the same cache conditions.
+    env['THOR_CACHE_DIR'] = str(cache)
     if profile is not None:
         env['THOR_PROFILE'] = str(profile)
     start = time.perf_counter()
     result = subprocess.run(command(compiler, source, mode, cache, output),
                             capture_output=True, text=True, env=env, timeout=180)
     elapsed = time.perf_counter()-start
-    packet = json.loads(result.stderr) if result.stderr.strip() else {'errors': []}
     if result.returncode:
         raise RuntimeError(f'{source.name} ({mode}) failed: {result.stderr[-6000:]}')
-    return elapsed, packet
+    return elapsed, json.loads(result.stderr) if result.stderr.strip() else {'errors': []}
 
 
 def interval(values):
@@ -49,31 +54,34 @@ def interval(values):
     return [samples[49], samples[1949]]
 
 
-def measure(compiler, source, directory, repeats):
+def measure(compiler, source, directory, repeats, baseline_compiler=None):
+    if baseline_compiler is None:
+        raise ValueError('Supply the release compiler from before mandatory fn checks')
     result = {}
-    caches = {mode: directory/('warm-'+mode) for mode in ('off', 'prototype')}
-    outputs = {mode: directory/('output-'+mode) for mode in ('off', 'prototype')}
+    compilers={'off':baseline_compiler,'strict':compiler}
+    caches = {mode: directory/('warm-'+mode) for mode in ('off', 'strict')}
+    outputs = {mode: directory/('output-'+mode) for mode in ('off', 'strict')}
     for mode in caches:
-        invoke(compiler, source, mode, caches[mode], outputs[mode])
+        invoke(compilers[mode], source, mode, caches[mode], outputs[mode])
     for temperature in ('cold', 'warm'):
         pairs = []
         for repeat in range(repeats):
             pair = {}
-            order = ('off', 'prototype') if repeat % 2 == 0 else ('prototype', 'off')
+            order = ('off', 'strict') if repeat % 2 == 0 else ('strict', 'off')
             for mode in order:
                 if temperature == 'cold':
                     with tempfile.TemporaryDirectory(prefix='cold-', dir=directory) as cache:
-                        seconds, _ = invoke(compiler, source, mode, Path(cache), outputs[mode])
+                        seconds, _ = invoke(compilers[mode], source, mode, Path(cache), outputs[mode])
                 else:
-                    seconds, _ = invoke(compiler, source, mode, caches[mode], outputs[mode])
+                    seconds, _ = invoke(compilers[mode], source, mode, caches[mode], outputs[mode])
                 pair[mode] = seconds
-            pair['overhead_percent'] = 100*(pair['prototype']/pair['off']-1)
-            pair['extra_ms'] = 1000*(pair['prototype']-pair['off'])
+            pair['overhead_percent'] = 100*(pair['strict']/pair['off']-1)
+            pair['extra_ms'] = 1000*(pair['strict']-pair['off'])
             pairs.append(pair)
         ratios = [pair['overhead_percent'] for pair in pairs]
         result[temperature] = {
             'off_median_seconds': statistics.median(p['off'] for p in pairs),
-            'prototype_median_seconds': statistics.median(p['prototype'] for p in pairs),
+            'strict_median_seconds': statistics.median(p['strict'] for p in pairs),
             'paired_overhead_percent': statistics.median(ratios),
             'paired_extra_ms': statistics.median(p['extra_ms'] for p in pairs),
             'bootstrap_95_percent_interval': interval(ratios),
@@ -81,8 +89,17 @@ def measure(compiler, source, directory, repeats):
             'pairs': pairs,
         }
     profile = directory/'profile.json'
-    _, diagnostics = invoke(compiler, source, 'prototype', caches['prototype'], outputs['prototype'], profile)
+    _, diagnostics = invoke(compiler, source, 'strict', caches['strict'], outputs['strict'], profile)
     data = json.loads(profile.read_text())
+    # Report warm cache behavior for both revisions. A parser process here
+    # means a source needed parsing despite the workload's previous builds.
+    baseline_profile = directory/'baseline-profile.json'
+    invoke(baseline_compiler, source, 'off', caches['off'], outputs['off'], baseline_profile)
+    result['warm_parser'] = {
+        mode: {k: info.get('counters', {}).get('parser.'+k, 0)
+               for k in ('source_requests', 'syntax_cache_hits', 'processes')}
+        for mode, info in (('off', json.loads(baseline_profile.read_text())), ('strict', data))
+    }
     result['analysis'] = {
         'seconds': data.get('stages', {}).get('analysis.fn_safety', {}).get('inclusive_seconds', 0),
         'passes': data.get('stages', {}).get('analysis.fn_safety', {}).get('calls', 0),
@@ -115,6 +132,8 @@ def contract_sources():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler', type=Path, default=ROOT/'rust/target/release/thor-rust')
+    parser.add_argument('--baseline-compiler',type=Path,required=True,help='release executable from before mandatory fn checks')
+    parser.add_argument('--baseline-revision', required=True, help='Git revision used to build the baseline executable')
     parser.add_argument('--project', action='append', default=[], metavar='NAME=PATH')
     parser.add_argument('--repeats', type=int, default=7)
     parser.add_argument('--output', type=Path, required=True)
@@ -122,6 +141,8 @@ def main():
     if args.repeats < 3:
         parser.error('--repeats must be at least 3')
     compiler = args.compiler.resolve()
+    if hashlib.sha256(compiler.read_bytes()).digest() == hashlib.sha256(args.baseline_compiler.read_bytes()).digest():
+        parser.error('the baseline and candidate executables must come from distinct builds')
     projects = dict(item.split('=', 1) for item in args.project)
     projects = {name: Path(path).expanduser().resolve() for name,path in projects.items()}
     projects.setdefault('parallel', ROOT/'examples/parallel')
@@ -174,22 +195,32 @@ def main():
             (project/'main.thor').write_text(source)
             projects[name]=project
         for name,path in projects.items():
-            with tempfile.TemporaryDirectory(prefix=name+'-', dir=base) as workspace:
-                results[name] = measure(compiler, path, Path(workspace), args.repeats)
+            try:
+                with tempfile.TemporaryDirectory(prefix=name+'-', dir=base) as workspace:
+                    results[name] = measure(compiler, path, Path(workspace), args.repeats, args.baseline_compiler.resolve())
+            except (RuntimeError, subprocess.TimeoutExpired) as error:
+                results[name] = {'error': str(error)}
+                print(name, error, flush=True)
+                continue
             print(name, {t:round(results[name][t]['paired_overhead_percent'],2) for t in ('cold','warm')}, flush=True)
+    passed = all('error' not in result and all(result[t]['median_within_5_percent'] for t in ('cold', 'warm'))
+                 for result in results.values())
     report = {
-        'schema': 1, 'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest(),
+        'schema': 2, 'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest(),
+        'baseline_compiler_sha256':hashlib.sha256(args.baseline_compiler.read_bytes()).hexdigest(),
         'host': {'system': platform.system(), 'machine': platform.machine(), 'release': platform.release()},
-        'method': {'paired_repeats': args.repeats, 'order': 'alternating off/prototype',
-                   'cold': 'empty temporary compiler data cache; installed frontend and OS caches retained',
+        'method': {'paired_repeats': args.repeats, 'order': 'alternating off/strict',
+                   'cold': 'empty temporary project and SDK caches; installed frontend and OS caches retained',
                    'warm': 'one warmup per mode, independent reusable temporary caches',
-                   'runtime': 'generated source unchanged; no runtime instrumentation',
+                   'runtime': 'each revision uses its own frontend, lowerer, and runtime',
+                   'enabled_mode':'strict','baseline':'prior release compiler with the optional fn safety pass off', 'baseline_revision':args.baseline_revision,
                    'target_percent': 5, 'comptime': 'normal (default)', 'odin_workers': 1},
-        'workloads': results,
+        'passed': passed, 'workloads': results,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2)+'\n')
+    return 0 if passed else 1
 
 
 if __name__=='__main__':
-    main()
+    raise SystemExit(main())

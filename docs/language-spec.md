@@ -7,10 +7,11 @@ Start with the [Odin compatibility requirement](extension-contracts.md#odin-comp
 [required evaluation and cache consistency](extension-contracts.md#required-evaluation-and-cache-consistency),
 and [vet edits across configurations](extension-contracts.md#vet---apply-across-configurations).
 Their [conformance tests](../tests/test_extension_contracts.py) compile the examples printed in the specification.
-The optional [fast fn safety prototype](fn-safety-prototype.md) has separate
-[flow/liveness regressions](../tests/test_fn_safety_flow.py). It supplements the
-mandatory purity and result-ownership rules; it is disabled by default and does
-not yet certify accepted functions as memory safe.
+The [fn memory-safety contract](fn-memory-safety.md) specifies the
+checks enforced in ordinary builds, their valid-input assumptions and how
+the compiler handles proof gaps. Its executable coverage includes
+[flow/liveness regressions](../tests/test_fn_safety_flow.py) and
+[fail-closed boundary tests](../tests/test_fn_safety_guarantee.py).
 The [extension index](../README.md#thor-extensions) links each remaining feature to an example exercised by the [README suite](../tests/test_readme_examples.py).
 
 ## Feature references

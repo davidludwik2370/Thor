@@ -5,6 +5,10 @@ package thor_comprehension
 import "base:intrinsics"
 import "base:runtime"
 import "thor:sets"
+import "thor:allocsize"
+
+checked_count :: allocsize.checked_count
+check_append_extent :: allocsize.check_append_extent
 
 first_sequence :: proc "contextless"(value:$T)->intrinsics.type_elem_type(T) where intrinsics.type_is_array(T)||intrinsics.type_is_slice(T)||intrinsics.type_is_dynamic_array(T)||intrinsics.type_is_fixed_capacity_dynamic_array(T) {return {}}
 first_map :: proc "contextless"(value:$S/map[$K]$V)->K {return {}}
@@ -37,13 +41,15 @@ append_one :: proc(target:^[dynamic]$T,value:T,loc:=#caller_location) {
     backing:=target.allocator
     if backing.procedure==nil {backing=context.allocator}
     target.allocator={checked_allocate,&backing}
-    count,err:=append(target,value)
+    check_append_extent(size_of(T),len(target),cap(target),1,true)
+    count,err:=runtime.append_elem(target,value)
     target.allocator=backing
     if err!=nil||count!=1 {delete(target^);target^={};panic("Comprehension allocation failed",loc)}
 }
 
 finish_slice :: proc(target:^[dynamic]$T,loc:=#caller_location)->[]T {
     backing:=context.allocator
+    checked_count(size_of(T),len(target^))
     result,err:=make([]T,len(target^),runtime.Allocator{checked_allocate,&backing})
     if err!=nil||len(result)!=len(target^) {
         delete(result);delete(target^);target^={}

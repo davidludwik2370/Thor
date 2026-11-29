@@ -7,28 +7,7 @@ impl Purity<'_, '_> {
         llvm_primitive(self.r, candidate)
     }
     pub(super) fn intrinsic_name(&self, callee: Ref, seen: &mut HashSet<Ref>) -> Option<String> {
-        if !seen.insert(callee) {
-            return None;
-        }
-        if let Some(name) = self.r.library_member(callee, "base:intrinsics") {
-            return Some(name);
-        }
-        if self.kind(callee) == "Paren" {
-            return self
-                .role(callee, "expr")
-                .and_then(|r| self.intrinsic_name(r, seen));
-        }
-        let symbol = &self.r.symbols[self.r.symbol(callee)?];
-        if !symbol.constant || symbol.immutable {
-            return None;
-        }
-        let value = Ref {
-            file: symbol.reference.file,
-            node: symbol.value?,
-        };
-        matches!(self.kind(value), "Ident" | "Selector" | "Paren")
-            .then(|| self.intrinsic_name(value, seen))
-            .flatten()
+        intrinsic_name(self.r, callee, seen)
     }
     pub(super) fn intrinsic_allowed(name: &str) -> bool {
         SCALAR.contains(&name)
@@ -36,6 +15,39 @@ impl Purity<'_, '_> {
             || name.starts_with("type_is_")
             || name.starts_with("type_has_")
     }
+}
+
+pub(crate) fn intrinsic_name(
+    r: &Resolver<'_>,
+    callee: Ref,
+    seen: &mut HashSet<Ref>,
+) -> Option<String> {
+    if !seen.insert(callee) {
+        return None;
+    }
+    if let Some(name) = r.library_member(callee, "base:intrinsics") {
+        return Some(name);
+    }
+    let source = &r.sources[callee.file];
+    if source.node(callee.node).kind == "Paren" {
+        return source
+            .role(callee.node, "expr")
+            .and_then(|node| intrinsic_name(r, Ref { node, ..callee }, seen));
+    }
+    let symbol = &r.symbols[r.symbol(callee)?];
+    if !symbol.constant || symbol.immutable {
+        return None;
+    }
+    let value = Ref {
+        file: symbol.reference.file,
+        node: symbol.value?,
+    };
+    matches!(
+        r.sources[value.file].node(value.node).kind.as_str(),
+        "Ident" | "Selector" | "Paren"
+    )
+    .then(|| intrinsic_name(r, value, seen))
+    .flatten()
 }
 
 pub(crate) fn llvm_primitive(r: &Resolver<'_>, candidate: Ref) -> bool {

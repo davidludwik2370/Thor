@@ -230,13 +230,26 @@ main::proc(){cb:F=square;if len(os.args)>1{cb=triple};n:=len(os.args);fmt.printl
                 for name in ['apply_fn','apply_proc','constant_fn','constant_proc'] if re.search(r'(?:\.|::)'+name+r'(?=[:"(])',head)}
         self.assertEqual(set(bodies),{'apply_fn','apply_proc','constant_fn','constant_proc'},'\n'.join(head for head,_ in re.findall(r'^(define[^\n]+)\n(.*?)^}',ir,re.M|re.S) if 'apply' in head or 'constant' in head))
         for name,(head,body) in bodies.items():
-            self.assertEqual(len(re.findall(r'\bcall[^\n]* %[^\n]*\(',body)),int(name.startswith('apply')),(head,body))
+            # The nil path can invoke Odin's void panic handler. The successful
+            # path dispatches exactly once through the integer-returning callback.
+            calls = re.findall(r'\bcall\s+(?:\w+cc\s+)?i\d+\s+%[^\s(]+\(', body)
+            self.assertEqual(len(calls), int(name.startswith('apply')), (head, body))
             self.assertNotIn('scratch',body)
             self.assertNotIn('clone',body)
-        fn_args=bodies['apply_fn'][0].rsplit('"(',1)[1]
-        proc_args=bodies['apply_proc'][0].rsplit('"(',1)[1]
-        self.assertEqual(fn_args,proc_args)
-        self.assertEqual(bodies['constant_fn'][0].rsplit('"(',1)[1],bodies['constant_proc'][0].rsplit('"(',1)[1])
+        # LLVM infers different read/capture attributes for a checked function
+        # whose panic path can read context. Compare its native calling shape.
+        def abi(name):
+            head = bodies[name][0]
+            prefix, args = head.rsplit('"(', 1)
+            calling = re.search(r'(?:\w+cc\s+)?i\d+(?=\s+@)', prefix).group()
+            params = tuple(arg.strip().split()[0] for arg in re.findall(
+                r'((?:i\d+|ptr)\s+[^%]*%[\w.]+)(?=[,)])', args))
+            return calling, params
+        self.assertEqual(abi('apply_fn'), abi('apply_proc'))
+        self.assertEqual(abi('constant_fn'), abi('constant_proc'))
+        self.assertRegex(abi('apply_fn')[1][0], r'^i\d+$')
+        self.assertEqual(abi('apply_fn')[1][1], 'ptr')
+        self.assertRegex(abi('constant_fn')[1][0], r'^i\d+$')
 
     def test_generic_record_callback_type_arguments(self):
         self.compare('''package main

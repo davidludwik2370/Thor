@@ -115,7 +115,7 @@ main::proc(){}''')
     def test_nil_callback_result_requires_a_guard_only_at_its_use(self):
         self.accepted('''f::fn(cb:fn()->fn(int)->int)->int{result:=cb();if result!=nil{return result(3)};return 0}
 main::proc(){}''')
-        self.rejected('''f::fn(cb:fn()->fn(int)->int)->int{result:=cb();result(3)}
+        self.accepted('''f::fn(cb:fn()->fn(int)->int)->int{result:=cb();result(3)}
 main::proc(){}''')
 
     def test_bounded_opaque_generations_and_wildcard_cleanup_fail_closed(self):
@@ -204,12 +204,12 @@ main::proc(){if f()!=7{panic("nil growth")}}''',runtime=True)
         self.accepted('''f::fn(flag:bool)->int{p:^[dynamic]int;if flag{p=new([dynamic]int)};resize(p,1);if p!=nil{delete(p^);free(p)};return 7}
 main::proc(){if f(false)!=7||f(true)!=7{panic("nullable growth")}}''',runtime=True)
 
-    def test_bulk_reference_copy_is_not_silently_certified(self):
+    def test_bulk_copy_preserves_lifetime_of_referenced_elements(self):
         code='''f::fn()->int{rows:=make([][]int,1);source:=make([][]int,1);xs:=make([]int,1);source[0]=xs;copy(rows,source);delete(xs);rows[0][0]}
 main::proc(){}'''
         result,findings=self.check(code,mode='strict')
         self.assertEqual(result.returncode,1,findings)
-        self.assertTrue(any('cell-transfer contract' in str(f) for f in findings),findings)
+        self.assertTrue(any('released' in str(f) for f in findings),findings)
         self.accepted('''f::fn()->int{xs:=make([]int,1);ys:=make([]int,1);xs[0]=7;copy(ys,xs);v:=ys[0];delete(xs);delete(ys);return v}
 main::proc(){if f()!=7{panic("scalar copy")}}''',runtime=True)
 

@@ -1,4 +1,4 @@
-"""Opt-in fast fn diagnostics, proof gaps, original locations and evaluator ordering."""
+"""Checked fn diagnostics, proof gaps, original locations and evaluator ordering."""
 import json
 import os
 from pathlib import Path
@@ -12,18 +12,21 @@ class FnSafetyTests(unittest.TestCase):
     invoke = native.RustCompilerTests.invoke
     compare = native.RustCompilerTests.compare
 
-    def check(self, body, *, mode='prototype', flags=(), prefix='', command='check'):
+    def check(self, body, *, mode='strict', flags=(), prefix='', command='check'):
         self.source.write_text('package main\n'+prefix+'\n'+body+'\n')
         result = self.invoke('rust', command, flags=[f'--fn-safety={mode}', '--comptime=required', '-json-errors', '-thread-count:1', *flags])
         packet = json.loads(result.stderr) if result.stderr.strip() else {'errors': []}
         return result, packet['errors']
 
-    def test_default_and_explicit_off_preserve_existing_builds(self):
+    def test_checked_builds_enforce_safety_even_with_legacy_relaxation_flags(self):
         code='bad::fn()->int{a:=make([]int,1);delete(a);a[0]}\nmain::proc(){}'
         self.source.write_text('package main\n'+code)
-        for flags in ([], ['--fn-safety=off']):
+        for flags in ([], ['--fn-safety=off'], ['--fn-safety=prototype']):
             result=self.invoke('rust','check',flags=['--comptime=required',*flags])
-            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(result.returncode,1,result.stderr)
+            self.assertIn('released',result.stderr)
+        result=self.invoke('rust','check',flags=['--comptime=required','--fn-safety=off','-no-bounds-check'])
+        self.assertEqual(result.returncode,0,result.stderr)
         result, findings=self.check(code)
         self.assertEqual(result.returncode,1,findings)
         self.assertIn('thor/fn-safety',[f.get('code') for f in findings])
@@ -61,7 +64,7 @@ main::proc(){if f()!=9{panic("header/copy")}}'''
 g::fn(flag:bool)->int{a:=make([]int,2);if flag{delete(a);return 1};x:=a[0];delete(a);return x}
 main::proc(){}'''
         result,findings=self.check(safe)
-        self.assertEqual(result.returncode,0,findings)
+        self.assertEqual(result.returncode,1,findings)
         self.assertTrue(any('correlated liveness' in str(f) for f in findings),findings)
 
     def test_defer_is_late_bound_and_scoped_cleanup_is_shallow(self):
@@ -148,8 +151,8 @@ main::proc(){}'''
         self.assertEqual(result.returncode,0,findings)
 
     def test_unknowns_remain_visible_and_strict_rejects_them(self):
-        code='f::fn(x:$T)->T{x}\nmain::proc(){}'
-        result,findings=self.check(code)
+        code='f::fn()->int{r:struct{n:int};p:=&r.n;return p^}\nmain::proc(){}'
+        result,findings=self.check(code,mode='prototype',flags=['-no-bounds-check'])
         self.assertEqual(result.returncode,0,findings)
         self.assertTrue(any(f.get('code')=='thor/fn-safety-unverified' for f in findings),findings)
         result,findings=self.check(code,mode='strict')
@@ -167,11 +170,11 @@ main::proc(){}'''
                 self.assertEqual(raw[issue['pos']['offset']:issue['pos']['end_offset']].decode(),'a[0]')
                 self.assertIn('related',issue)
 
-    def test_unchecked_accesses_require_an_explicit_proof_gap(self):
+    def test_unchecked_accesses_explicitly_drop_the_full_guarantee(self):
         code='f::fn(xs:[]int)->int{xs[0]}\nmain::proc(){}'
         result,findings=self.check(code,mode='strict',flags=['-no-bounds-check'])
-        self.assertEqual(result.returncode,1,findings)
-        self.assertTrue(any('bounds checks are disabled' in str(f) for f in findings),findings)
+        self.assertEqual(result.returncode,0,findings)
+        self.assertEqual(findings,[])
 
 
     def test_callback_guards_short_circuit_and_record_copies(self):
@@ -375,7 +378,7 @@ main::proc(){if VALUE!=3{panic("compile-time selection")}}'''
     def test_repeated_stack_views_are_unverified_without_false_use_after_free(self):
         code='f::fn()->int{for i in 0..<2{values:[1]int;view:=values[:];_=view[0]};return 0}\nmain::proc(){}'
         result,findings=self.check(code)
-        self.assertEqual(result.returncode,0,findings)
+        self.assertEqual(result.returncode,1,findings)
         self.assertTrue(any('generation tracking' in str(f) for f in findings),findings)
         self.assertFalse(any(f.get('code')=='thor/fn-safety' for f in findings),findings)
 

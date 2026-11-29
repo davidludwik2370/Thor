@@ -20,6 +20,70 @@ pub(super) fn joined(exits: Vec<Exit>) -> Vec<Exit> {
 }
 
 impl Check<'_, '_> {
+    fn branch_control(&mut self, at: Ref) -> Control {
+        let source = &self.r.sources[at.file];
+        let op = source.node(at.node).op.as_str();
+        if op == "fallthrough" {
+            return Control::Fallthrough;
+        }
+        let label = self.role(at, "label").map(|label| self.text(label));
+        for parent in source.ancestors(at.node) {
+            let kind = source.node(parent).kind.as_str();
+            if kind == "Procedure" {
+                break;
+            }
+            let loop_target = matches!(kind, "For" | "Range");
+            let target = Ref { node: parent, ..at };
+            let matches_label = label.is_none_or(|expected|
+                self.role(target, "label").is_some_and(|l| self.text(l) == expected));
+            if !matches_label {
+                continue;
+            }
+            if op == "continue" && loop_target {
+                return Control::Continue(target);
+            }
+            if op == "break" && (loop_target || matches!(kind, "Switch" | "CompileSwitch" | "TypeSwitch")
+                || label.is_some() && matches!(kind, "Block" | "If")) {
+                return Control::Break(target);
+            }
+        }
+        self.gap(at, "branch target cannot be resolved within this procedure");
+        Control::Stop
+    }
+
+    // Odin returns the last status and preserves the current named results
+    // on failure. Both edges see the effects of evaluating the operand once.
+    fn declaration_or_return(&mut self, state: &mut State, frame: &mut Frame, at: Ref,
+                             depth: usize) -> Option<(Vec<Value>, Exit)> {
+        let call = self.role(at, "expr").filter(|r| self.kind(*r) == "Call")?;
+        let sig = self.role(frame.procedure, "type")?;
+        let last = frame.result_names.len().checked_sub(1)?;
+        let mut success = self.values(state, frame, call, depth + 1);
+        let status = success.pop().unwrap_or_default();
+        let destination = self.declared_result_type(sig, last, &frame.bindings);
+        let source = self.r.specialized_result(call, success.len(), &frame.bindings);
+        if !destination.resolved() || destination.defaulted() != source.defaulted() {
+            self.gap(at, "or_return needs a resolved, matching result status");
+        }
+        let mut failure = state.clone();
+        let mut values = vec![];
+        for (index, name) in frame.result_names.clone().into_iter().enumerate() {
+            let value = if index == last {
+                if let Some(name) = name {
+                    self.assign(&mut failure, frame, name, status.clone(), depth + 1);
+                }
+                status.clone()
+            } else if let Some(name) = name {
+                self.expr(&mut failure, frame, name, depth + 1)
+            } else {
+                let typ = self.declared_result_type(sig, index, &frame.bindings);
+                self.zero(&typ, 0)
+            };
+            values.push(value);
+        }
+        Some((success, Exit { state: failure, control: Control::Return, values, at }))
+    }
+
     pub(super) fn branch_status(
         &mut self,
         procedure: Ref,
@@ -58,12 +122,27 @@ impl Check<'_, '_> {
         procedure: Ref,
         bindings: Substitutions,
         entry: EntryFacts,
-        _depth: usize,
+        depth: usize,
     ) -> Summary {
         let key = (procedure, bindings.clone(), entry.clone());
         if let Some(summary) = self.summaries.get(&key) {
             crate::profile::count("fn_safety.summary_hits", 1);
             return summary.clone();
+        }
+        // Keep ordinary shallow proofs cheap, and collapse a deep reference-free
+        // suffix iteratively before recursive analysis can exhaust its stack.
+        if self.active.len() >= 8 && self.scalar_graph(procedure, &bindings) {
+            let count = self
+                .role(procedure, "type")
+                .map(|s| self.r.fields(s, "results").len())
+                .unwrap_or(0);
+            let summary = Summary {
+                results: vec![Value::default(); count],
+                complete: true,
+                ..Summary::default()
+            };
+            self.summaries.insert(key, summary.clone());
+            return summary;
         }
         if !entry.is_empty()
             && self
@@ -105,14 +184,16 @@ impl Check<'_, '_> {
         let mut frame = Frame {
             procedure,
             bindings,
+            result_names: vec![],
             steps: 0,
+            initial_generation: self.generation,
             uncertain: 0,
             reads: BTreeSet::new(),
             conflicts: BTreeSet::new(),
-            callback_preconditions: BTreeSet::new(),
             pointer_preconditions: BTreeSet::new(),
             pointer_conditions: BTreeSet::new(),
             callback_conditions: BTreeSet::new(),
+            invoked_callbacks: BTreeSet::new(),
         };
         match self.branch_status(procedure, &frame.bindings) {
             Some(false) => {
@@ -141,6 +222,13 @@ impl Check<'_, '_> {
             return Summary::default();
         };
         self.entries.push(entry);
+        self.entry_defaults.push(
+            if self.r.sources[procedure.file].node(procedure.node).data["pure"] == true {
+                NIL | NON_NIL
+            } else {
+                NON_NIL
+            },
+        );
         let fields = self.r.fields(signature, "params");
         let mut parameters = vec![];
         if let Some(params) = self.role(signature, "params") {
@@ -160,12 +248,14 @@ impl Check<'_, '_> {
                 ));
             }
         }
+        let mut input_types = Vec::with_capacity(parameters.len());
         for (i, name) in parameters.iter().enumerate() {
             let typ = fields
                 .get(i)
                 .and_then(|(_, typ)| *typ)
                 .map(|at| self.r.specialized_type(at, &frame.bindings))
-                .unwrap_or(Type::Unknown);
+                .unwrap_or_else(|| self.typ(*name, &frame));
+            self.checked_shape(&typ, *name, 0);
             let value = self.input(&typ, i, 0);
             let mut origins = BTreeSet::new();
             value.origins(&mut origins);
@@ -173,8 +263,16 @@ impl Check<'_, '_> {
                 state.life.insert(origin, LIVE);
             }
             state.env.insert(self.symbol(*name), value);
+            input_types.push(typ);
         }
+        self.input_types.push(input_types);
         if let Some(results) = self.role(signature, "results") {
+            for (_, annotation) in self.r.fields(signature, "results") {
+                if let Some(annotation) = annotation {
+                    let typ = self.r.specialized_type(annotation, &frame.bindings);
+                    self.checked_shape(&typ, annotation, 0);
+                }
+            }
             let children = self.r.sources[results.file]
                 .node(results.node)
                 .children
@@ -182,31 +280,42 @@ impl Check<'_, '_> {
                 .copied()
                 .collect::<Vec<_>>();
             for field in children {
-                for name in self.group(
-                    Ref {
-                        node: field,
-                        ..results
-                    },
-                    "names",
-                ) {
+                let field = Ref { node: field, ..results };
+                if self.kind(field) != "Field" { continue; }
+                let names = self.group(field, "names");
+                if names.is_empty() { frame.result_names.push(None); }
+                for name in names {
+                    // The frontend represents an unnamed result using a
+                    // synthetic `_` name whose span overlaps its type.
+                    if self.r.sources[name.file]
+                        .names
+                        .get(self.r.sources[name.file].node(name.node).name)
+                        == "_"
+                    {
+                        frame.result_names.push(None);
+                        continue;
+                    }
+                    frame.result_names.push(Some(name));
                     let typ = self.typ(name, &frame);
-                    let value = self.zero(&typ, 0);
+                    self.checked_shape(&typ, name, 0);
+                    let value = if let Some(default) = self.role(field, "default") {
+                        if self.group(field, "names").len() != 1 {
+                            self.gap(
+                                default,
+                                "multiple named result defaults need an evaluation-order contract",
+                            );
+                        }
+                        self.expr(&mut state, &mut frame, default, 0)
+                    } else {
+                        self.zero(&typ, 0)
+                    };
                     state.env.insert(self.symbol(name), value);
                 }
             }
         }
         let pure = self.r.sources[procedure.file].node(procedure.node).data["pure"] == true;
         let exits = if let Some(body) = self.role(procedure, "body") {
-            if self.r.sources[procedure.file].shared_native {
-                self.gap(
-                    procedure,
-                    "native callee implementation has no reviewed fast safety contract",
-                );
-                vec![]
-            } else {
-                // AST nesting and interprocedural depth have separate bounds.
-                self.statement(state, &mut frame, body, pure, 0)
-            }
+            self.statement(state, &mut frame, body, pure, depth)
         } else {
             self.gap(procedure, "callee implementation is unavailable");
             vec![]
@@ -224,14 +333,29 @@ impl Check<'_, '_> {
         summary.definite_writes = exits
             .iter()
             .filter(|e| e.control != Control::Stop)
-            .map(|e| e.state.written.clone())
+            .map(|e| e.state.definitely_written.clone())
             .reduce(|a, b| a.intersection(&b).cloned().collect())
             .unwrap_or_default();
+        let promoted = frame.result_names.iter().any(Option::is_some) && self.r.promotes_results(signature);
         for mut exit in exits {
             if exit.control == Control::Stop {
                 continue;
             }
+            if promoted && exit.control == Control::Return {
+                // Owned fn results are promoted after user defers. An ordinary
+                // helper can also execute natively, where Odin snapshots the
+                // return value before running those same defers.
+                for (value, name) in exit.values.iter_mut().zip(frame.result_names.clone()) {
+                    if let Some(name) = name {
+                        let final_value = self.expr(&mut exit.state, &mut frame, name, depth + 1);
+                        if pure { *value = final_value; } else { value.join(&final_value); }
+                    }
+                }
+            }
             for (origin, life) in &mut exit.state.life {
+                if pure && self.promoted_default_literal(origin) {
+                    continue;
+                }
                 if let Origin::Stack(origin) = origin {
                     if self.r.sources[origin.file]
                         .ancestors(origin.node)
@@ -244,6 +368,18 @@ impl Check<'_, '_> {
                 }
             }
             for value in &exit.values {
+                let mut origins = BTreeSet::new();
+                value.origins(&mut origins);
+                if origins.iter().any(|origin| {
+                    matches!(origin, Origin::Stack(_))
+                        && exit
+                            .state
+                            .life
+                            .get(origin)
+                            .is_some_and(|life| life & DEAD != 0)
+                }) {
+                    self.issue(exit.at,None,&frame,"cannot return borrowed storage from a local value; allocate an explicit owned clone");
+                }
                 self.valid(&exit.state, value, exit.at, &mut frame);
             }
             summary.results.resize(
@@ -348,10 +484,10 @@ impl Check<'_, '_> {
             .retain(|origin, _| exported_types.contains(origin));
         summary.reads = frame.reads;
         summary.conflicts = frame.conflicts;
-        summary.callback_preconditions = frame.callback_preconditions;
         summary.pointer_preconditions = frame.pointer_preconditions;
         summary.pointer_conditions = frame.pointer_conditions;
         summary.callback_conditions = frame.callback_conditions;
+        summary.invoked_callbacks = frame.invoked_callbacks;
         let mut escaped = BTreeSet::new();
         for value in summary
             .results
@@ -366,6 +502,8 @@ impl Check<'_, '_> {
             .retain(|origin, _| escaped.contains(origin));
         summary.complete = before == self.generation;
         self.entries.pop();
+        self.entry_defaults.pop();
+        self.input_types.pop();
         self.active.remove(&key);
         self.summaries.insert(key, summary.clone());
         summary
@@ -381,7 +519,13 @@ impl Check<'_, '_> {
         if self.kind(target) == "Ident" && self.text(target) == "_" {
             return;
         }
-        if self.kind(target) == "Ident"
+        // On another branch an externally backed cell may still contain its
+        // typed entry value. Preserve this lazily, at the first explicit store.
+        if self.kind(target) == "Ident" && state.aliases.contains_key(&self.symbol(target)) {
+            if let Some(locations) = self.target_locations(state, frame, target, depth + 1) {
+                self.store_memory(state, frame, &locations, &value, target, true);
+            }
+        } else if self.kind(target) == "Ident"
             && self
                 .binding_path(target)
                 .is_none_or(|(_, path)| path.is_empty())
@@ -393,10 +537,10 @@ impl Check<'_, '_> {
                 path: vec!["^".into()],
             };
             if state.heap.contains_key(&location) {
-                self.store_memory(state, &BTreeSet::from([location]), &value, target, true);
+                self.store_memory(state, frame, &BTreeSet::from([location]), &value, target, true);
             }
         } else if let Some(locations) = self.target_locations(state, frame, target, depth + 1) {
-            self.store_memory(state, &locations, &value, target, true);
+            self.store_memory(state, frame, &locations, &value, target, true);
         } else {
             self.gap(target, "assignment has no bounded storage location");
         }
@@ -566,7 +710,7 @@ impl Check<'_, '_> {
             return normal(state);
         }
         let kind = self.kind(at).to_string();
-        match kind.as_str() {
+        let mut exits = match kind.as_str() {
             "Block" | "Case" => {
                 let start = state.deferred.len();
                 let children = if kind == "Case" {
@@ -576,6 +720,7 @@ impl Check<'_, '_> {
                         .node(at.node)
                         .children
                         .iter()
+                        .filter(|node| self.role(at, "label").is_none_or(|label| label.node != **node))
                         .map(|node| Ref { node: *node, ..at })
                         .collect()
                 };
@@ -604,12 +749,7 @@ impl Check<'_, '_> {
                     while exit.state.deferred.len() > start {
                         let (cleanup, _) = exit.state.deferred.pop().unwrap();
                         if self.kind(cleanup) == "Ident" {
-                            let value = exit
-                                .state
-                                .env
-                                .get(&self.symbol(cleanup))
-                                .cloned()
-                                .unwrap_or_default();
+                            let value = self.expr(&mut exit.state, frame, cleanup, depth + 1);
                             self.release(&mut exit.state, &value, cleanup, frame);
                         } else {
                             let actions = self.statement(
@@ -619,45 +759,62 @@ impl Check<'_, '_> {
                                 false,
                                 depth + 1,
                             );
-                            if let Some(action) = actions.first() {
-                                exit.state = action.state.clone();
+                            let mut continuing =
+                                actions.iter().filter(|a| a.control == Control::Next);
+                            if let Some(first) = continuing.next() {
+                                exit.state = first.state.clone();
+                                for action in continuing {
+                                    exit.state.join(&action.state);
+                                }
+                            } else {
+                                exit.control = Control::Stop;
+                                exit.state.stopped = true;
+                                break;
+                            }
+                            if actions
+                                .iter()
+                                .any(|a| !matches!(a.control, Control::Next | Control::Stop))
+                            {
+                                self.gap(
+                                    cleanup,
+                                    "deferred control transfer has no verified cleanup contract",
+                                );
                             }
                         }
-                    }
-                    let locals = exit
-                        .state
-                        .life
-                        .keys()
-                        .filter(|origin| {
-                            if let Origin::Stack(origin) = origin {
-                                let source = &self.r.sources[origin.file];
-                                source.ancestors(origin.node).find(|node| {
-                                    matches!(source.node(*node).kind.as_str(), "Block" | "Case")
-                                }) == Some(at.node)
-                                    && origin.file == at.file
-                            } else {
-                                false
-                            }
-                        })
-                        .cloned()
-                        .collect::<Vec<_>>();
-                    for local in locals {
-                        exit.state.life.insert(local, DEAD);
                     }
                 }
                 exits
             }
             "Declaration" => {
                 let names = self.group(at, "names");
+                if !names.is_empty() && names.iter().all(|name| self.r.denotes_type(*name)) {
+                    return normal(state);
+                }
                 let expressions = self.group(at, "values");
                 let mut values = vec![];
-                for expression in expressions {
+                let mut exits = vec![];
+                for &expression in &expressions {
+                    if self.kind(expression) == "OrReturn" && expressions.len() == 1 {
+                        if let Some((success, failure)) = self.declaration_or_return(&mut state, frame, expression, depth + 1) {
+                            exits.push(failure);
+                            values.extend(success);
+                            continue;
+                        }
+                    }
                     values.extend(self.values(&mut state, frame, expression, depth + 1));
                 }
                 let scoped = crate::scoped::names(&self.r.sources[at.file], at.node);
                 for (i, name) in names.iter().enumerate() {
+                    if self.text(*name) == "_" {
+                        continue;
+                    }
                     let typ = self.typ(*name, frame);
+                    if !self.r.denotes_type(*name) {
+                        self.checked_shape(&typ, *name, 0);
+                    }
                     let mut value = values.get(i).cloned().unwrap_or_else(|| self.zero(&typ, 0));
+                    let expr = (expressions.len() == names.len()).then(|| expressions[i]);
+                    self.union_value(&mut value, &typ, expr, *name, frame);
                     if i < values.len()
                         && matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational)
                     {
@@ -671,11 +828,13 @@ impl Check<'_, '_> {
                         state.deferred.push((*name, Value::default()));
                     }
                 }
-                normal(state)
+                exits.extend(normal(state));
+                exits
             }
             "Assignment" => {
                 let mut values = vec![];
-                for expression in self.group(at, "rhs") {
+                let expressions = self.group(at, "rhs");
+                for &expression in &expressions {
                     values.extend(self.values(&mut state, frame, expression, depth + 1));
                 }
                 let compound = self.r.sources[at.file].node(at.node).op != "=";
@@ -683,15 +842,22 @@ impl Check<'_, '_> {
                 // Numeric lowering owns every RHS before releasing any LHS.
                 // In particular a,b=b,a must clone both old values first.
                 for (slot, (target, value)) in targets.iter().zip(values.iter_mut()).enumerate() {
+                    let target_type = self.typ(*target, frame);
+                    let expr = (expressions.len() == targets.len()).then(|| expressions[slot]);
+                    self.union_value(value, &target_type, expr, *target, frame);
                     if matches!(
-                        self.typ(*target, frame).storage_shape(),
+                        target_type.storage_shape(),
                         Type::BigInteger | Type::BigRational
                     ) {
                         self.valid(&state, value, at, frame);
                         // A zero RHS does not make a compound result zero:
                         // x += 0 still produces an independently owned x.
                         if compound || !value.big_empty {
-                            *value = self.fresh(&mut state, at, slot);
+                            if compound && self.private_accumulator(*target, frame.procedure) {
+                                *value = Value {refs:BTreeSet::from([Origin::Owned(self.symbol(*target),0)]), ..Value::default()};
+                            } else {
+                                *value = self.fresh(&mut state, at, slot);
+                            }
                         }
                     }
                 }
@@ -703,6 +869,9 @@ impl Check<'_, '_> {
                     if big {
                         let old = self.expr(&mut state, frame, target, depth + 1);
                         self.release(&mut state, &old, at, frame);
+                        if compound && self.private_accumulator(target, frame.procedure) {
+                            state.life.insert(Origin::Owned(self.symbol(target),0),LIVE);
+                        }
                     }
                     if compound && !big {
                         let typ = self.typ(target, frame);
@@ -724,7 +893,7 @@ impl Check<'_, '_> {
                     self.role(at, "expr").into_iter().collect()
                 };
                 let mut values = vec![];
-                for expression in expressions {
+                for &expression in &expressions {
                     values.extend(self.values(&mut state, frame, expression, depth + 1));
                 }
                 if kind == "Return" && values.is_empty() {
@@ -759,24 +928,25 @@ impl Check<'_, '_> {
                 }
                 if returning {
                     if let Some(signature) = self.role(frame.procedure, "type") {
-                        let results = self.r.fields(signature, "results");
+                        let one_to_one = values.len() == expressions.len();
                         for (i, value) in values.iter_mut().enumerate() {
-                            let typ = results
-                                .get(i)
-                                .and_then(|(_, typ)| *typ)
-                                .map(|r| self.r.specialized_type(r, &frame.bindings))
-                                .unwrap_or(Type::Unknown);
+                            let typ = self.declared_result_type(signature, i, &frame.bindings);
+                            self.union_value(value, &typ, one_to_one.then(|| expressions[i]), at, frame);
                             if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
                                 self.valid(&state, value, at, frame);
                                 if !value.big_empty {
                                     *value = self.fresh(&mut state, at, i);
                                 }
                             }
+                            if frame.uncertain != 0 && (self.reference_type(&typ, 0)
+                                || self.contains_callback(&typ, 0)) {
+                                value.unknown = true;
+                            }
                         }
                     }
-                    if frame.uncertain != 0 {
-                        for value in &mut values {
-                            value.unknown = true;
+                    for (name, value) in frame.result_names.clone().into_iter().zip(&values) {
+                        if let Some(name) = name {
+                            self.assign(&mut state, frame, name, value.clone(), depth + 1);
                         }
                     }
                     for value in &values {
@@ -813,13 +983,14 @@ impl Check<'_, '_> {
                     }
                 }
                 let condition = self.role(at, "cond");
-                if let Some(condition) = condition {
-                    self.expr(&mut state, frame, condition, depth + 1);
+                if kind == "If" {
+                    if let Some(condition) = condition {
+                        self.expr(&mut state, frame, condition, depth + 1);
+                    }
                 }
                 let selected =
                     condition.and_then(|cond| self.r.context_condition(cond, &frame.bindings));
                 if kind == "When" && selected.is_none() {
-                    self.gap(at, "compile-time branch is not yet selected");
                     frame.uncertain += 1;
                 }
                 let mut exits = vec![];
@@ -841,6 +1012,16 @@ impl Check<'_, '_> {
                 }
                 if kind == "When" && selected.is_none() {
                     frame.uncertain -= 1;
+                    // A native predicate may be unavailable to Thor. A return
+                    // from each branch has already been checked independently.
+                    // Distinct continuing states could expose different bindings
+                    // in Odin's enclosing scope, so keep those unresolved.
+                    let mut continuing = exits.iter().filter(|e| !matches!(e.control, Control::Return | Control::Stop));
+                    if let Some(first) = continuing.next() {
+                        if continuing.any(|e|e.control!=first.control || e.state!=first.state) {
+                            self.gap(at, "compile-time branch selection affects the continuing ownership state");
+                        }
+                    }
                 }
                 if let Some(first) = exits.first() {
                     if exits
@@ -856,59 +1037,202 @@ impl Check<'_, '_> {
                 joined(exits)
             }
             "For" | "Range" => {
-                // The range source is evaluated once below, including its
-                // helper effects. Replaying it would invent repeated cleanup.
-                for role in ["init", "cond"] {
-                    if let Some(expr) = self.role(at, role) {
-                        if self.kind(expr) == "Declaration" {
-                            if let Some(exit) = self
-                                .statement(state.clone(), frame, expr, false, depth + 1)
-                                .first()
-                            {
-                                state = exit.state.clone();
-                            }
-                        } else {
-                            self.expr(&mut state, frame, expr, depth + 1);
+                if let Some(init) = self.role(at, "init") {
+                    let exits = self.statement(state.clone(), frame, init, false, depth + 1);
+                    if exits.len() != 1 || exits[0].control != Control::Next {
+                        self.gap(init, "loop initialization has unsupported control effects");
+                    }
+                    if let Some(exit) = exits.first() {
+                        state = exit.state.clone();
+                    }
+                }
+                // A range descriptor is captured once, but its backing storage
+                // and current element are read at each iteration.
+                let range = self.role(at, "expr").map(|expr| {
+                    let mut value = self.expr(&mut state, frame, expr, depth + 1);
+                    let mut typ = self.typ(expr, frame);
+                    if let Type::Pointer(inner) = typ.storage_shape() {
+                        self.pointer_access(&state, &value, expr, frame);
+                        if self.r.multipointer(expr, 0) != Some(false) {
+                            self.gap(
+                                expr,
+                                "range over an unbounded pointer has no storage-extent proof",
+                            );
                         }
+                        if matches!(
+                            inner.storage_shape(),
+                            Type::Slice(_) | Type::Dynamic(_) | Type::String { .. }
+                        ) {
+                            let locations = self.locations(&value);
+                            value = self.load_memory(&mut state, &locations, inner, expr);
+                        }
+                        typ = *inner.clone();
                     }
-                }
-                if let Some(expr) = self.role(at, "expr") {
-                    let value = self.expr(&mut state, frame, expr, depth + 1);
-                    self.valid(&state, &value, at, frame);
-                    let item = value.fields.get("[]").cloned().unwrap_or(value);
-                    for (i, name) in self.group(at, "names").into_iter().enumerate() {
-                        state.env.insert(
-                            self.symbol(name),
-                            if i == 0 {
-                                item.clone()
-                            } else {
-                                Value::default()
-                            },
-                        );
+                    let by_reference = self
+                        .group(at, "names")
+                        .first()
+                        .is_some_and(|name| self.kind(*name) == "Unary");
+                    if (by_reference || (self.kind(expr) == "Ident" && matches!(typ.storage_shape(), Type::Array{..})))
+                        && value.refs.is_empty() {
+                        if self.kind(expr) != "Ident" {
+                            self.gap(expr, "reference iteration needs a stable backing location");
+                        }
+                        value = self.local_address(&mut state, expr, at);
                     }
-                }
+                    (expr, value, typ)
+                });
+                let condition = self.role(at, "cond");
+                // Odin snapshots a slice value's length. A pointer/dynamic
+                // header can change on a backedge, so it still needs the
+                // fixed-point proof. Enumerate small reference-bearing ranges
+                // to distinguish each element's owner, including on cleanup.
+                let count = range.as_ref().and_then(|(expr, value, typ)| {
+                    if self.kind(*expr) == "Binary" && self.r.sources[expr.file].node(expr.node).op == "..<" {
+                        let low = self.role(*expr, "left")?;
+                        let high = self.role(*expr, "right")?;
+                        if let (Some(Constant::Integer(low)), Some(Constant::Integer(high))) = (
+                            self.r.constant_value(low, &frame.bindings, None),
+                            self.r.constant_value(high, &frame.bindings, None),
+                        ) {
+                            let length = usize::try_from(high.checked_sub(low)?.max(0)).ok()?;
+                            return (length <= 64).then_some(length);
+                        }
+                        return None;
+                    }
+                    if matches!(self.typ(*expr, frame).storage_shape(), Type::Pointer(_))
+                        || !typ.element().is_some_and(|t| self.reference_type(t, 0) || self.contains_callback(t, 0)) {
+                        return None;
+                    }
+                    match typ.storage_shape() {
+                        Type::Slice(_) => value.length,
+                        Type::Array {length: Some(n), ..} => usize::try_from(*n).ok(),
+                        _ => None,
+                    }.filter(|n| *n <= 64)
+                });
+                let outer_exact = state.exact_range;
+                state.exact_range = count.is_some();
                 let initial = state.clone();
                 let mut back = state;
                 let mut outward = vec![];
                 let mut stable = false;
-                for _ in 0..4 {
+                for iteration in 0..count.unwrap_or(4) {
                     let old = back.clone();
+                    let mut head = back.clone();
+                    if let Some(condition) = condition {
+                        self.expr(&mut head, frame, condition, depth + 1);
+                    }
+                    if head.stopped {
+                        break;
+                    }
+                    if let Some((expr, value, typ)) = &range {
+                        let key = count.map(|n| {
+                            let i = if self.r.sources[at.file].node(at.node).op=="reverse" {n-1-iteration} else {iteration};
+                            format!("[{i}]")
+                        }).unwrap_or_else(|| "[]".into());
+                        self.valid_head(&head, value, *expr, frame);
+                        if typ.element().is_some()
+                            || matches!(typ.storage_shape(), Type::String { .. })
+                        {
+                            self.check_bounds(*expr, frame);
+                        }
+                        let item = if let Some(elem) = typ.element() {
+                            if !value.refs.is_empty() {
+                                let locations = self.indexed(self.locations(value), &key);
+                                self.load_memory(&mut head, &locations, elem, *expr)
+                            } else if count.is_some() {
+                                if let Some((site, slot, mut path)) = value.opaque.clone() {
+                                    path.push(key.clone());
+                                    self.owned_shape(&mut head, elem, site, slot, path, 0)
+                                } else {
+                                    value.fields.get(&key).or_else(|| value.fields.get("[]")).cloned().unwrap_or_else(|| self.zero(elem, 0))
+                                }
+                            } else {
+                                let mut item = Value::default();
+                                for field in value.fields.values() {
+                                    item.join(field);
+                                }
+                                item
+                            }
+                        } else {
+                            Value::default()
+                        };
+                        for (i, name) in self.group(at, "names").into_iter().enumerate() {
+                            let symbol = self.symbol(name);
+                            if i == 0 && self.kind(name) == "Unary" {
+                                head.aliases
+                                    .insert(symbol, self.indexed(self.locations(value), &key));
+                            }
+                            head.env.insert(
+                                symbol,
+                                if i == 0 {
+                                    item.clone()
+                                } else {
+                                    Value::default()
+                                },
+                            );
+                        }
+                    }
+                    let selected =
+                        condition.and_then(|cond| self.r.context_condition(cond, &frame.bindings));
+                    if count.is_none() && selected != Some(true) {
+                        let mut no = head.clone();
+                        if condition.is_none_or(|cond| self.refine(&mut no, cond, false, frame)) {
+                            outward.extend(normal(no));
+                        }
+                    }
+                    if selected == Some(false)
+                        || condition.is_some_and(|cond| !self.refine(&mut head, cond, true, frame))
+                    {
+                        stable = true;
+                        break;
+                    }
+                    let mut continuing = vec![];
                     if let Some(body) = self.role(at, "body") {
-                        for exit in self.statement(back.clone(), frame, body, false, depth + 1) {
+                        let comprehension = self.r.sources[at.file].node(at.node).data
+                            ["comprehension"]
+                            .as_u64()
+                            .map(|node| Ref {
+                                node: NodeId(node as usize),
+                                ..at
+                            });
+                        let effects = if let Some(owner) = comprehension {
+                            self.comprehension_item(head, frame, owner, depth + 1)
+                        } else {
+                            self.statement(head, frame, body, false, depth + 1)
+                        };
+                        for exit in effects {
                             match exit.control {
-                                Control::Next | Control::Continue => back.join(&exit.state),
-                                Control::Break => outward.extend(normal(exit.state)),
+                                Control::Next => continuing.push(exit),
+                                Control::Continue(target) if target == at => continuing.push(Exit{control:Control::Next,..exit}),
+                                Control::Break(target) if target == at => outward.extend(normal(exit.state)),
                                 _ => outward.push(exit),
                             }
                         }
                     }
-                    if let Some(post) = self.role(at, "post") {
-                        if let Some(exit) = self
-                            .statement(back.clone(), frame, post, false, depth + 1)
-                            .first()
-                        {
-                            back.join(&exit.state);
+                    if count.is_some() {
+                        if let Some(exit) = joined(continuing).into_iter().next() {
+                            back = exit.state;
+                            continue;
                         }
+                        stable = true;
+                        break;
+                    }
+                    for exit in joined(continuing) {
+                        let mut next = exit.state;
+                        if let Some(post) = self.role(at, "post") {
+                            let effects =
+                                self.statement(next.clone(), frame, post, false, depth + 1);
+                            if effects.len() != 1 || effects[0].control != Control::Next {
+                                self.gap(
+                                    post,
+                                    "loop post statement has unsupported control effects",
+                                );
+                            }
+                            if let Some(effect) = effects.first() {
+                                next = effect.state.clone();
+                            }
+                        }
+                        back.join(&next);
                     }
                     back.join(&initial);
                     if back == old {
@@ -916,50 +1240,46 @@ impl Check<'_, '_> {
                         break;
                     }
                 }
-                if !stable {
+                if count.is_some() {
+                    if !stable && !back.stopped {outward.extend(normal(back));}
+                } else if !stable {
                     self.gap(at, "loop ownership state did not converge in four passes");
                 }
-                outward.extend(normal(back));
+                for exit in &mut outward { exit.state.exact_range = outer_exact; }
                 joined(outward)
             }
             "Switch" | "CompileSwitch" | "TypeSwitch" => {
                 self.switch(state, frame, at, tail, depth + 1)
             }
-            "Branch" => vec![Exit {
+            "Branch" | "Other" if matches!(self.r.sources[at.file].node(at.node).op.as_str(),
+                "break" | "continue" | "fallthrough") => vec![Exit {
                 state,
                 values: vec![],
                 at,
-                control: match self.r.sources[at.file].node(at.node).op.as_str() {
-                    "break" => Control::Break,
-                    "continue" => Control::Continue,
-                    "fallthrough" => Control::Fallthrough,
-                    _ => {
-                        self.gap(at, "branch transfer is unresolved");
-                        Control::Stop
-                    }
-                },
+                control: self.branch_control(at),
             }],
-            "Other"
-                if matches!(
-                    self.text(at).trim().trim_end_matches(';').trim(),
-                    "break" | "continue" | "fallthrough"
-                ) =>
-            {
-                let control = if self.text(at).trim().starts_with("break") {
-                    Control::Break
-                } else if self.text(at).trim().starts_with("continue") {
-                    Control::Continue
-                } else {
-                    Control::Fallthrough
-                };
-                vec![Exit {
-                    state,
-                    control,
-                    values: vec![],
-                    at,
-                }]
+            "Using" => {
+                for value in self.group(at, "values") {
+                    let mut base = value;
+                    while self.kind(base) == "Paren" {
+                        let Some(inner) = self.role(base, "expr") else {
+                            break;
+                        };
+                        base = inner;
+                    }
+                    let typ = self.typ(base, frame);
+                    if self.kind(base) != "Ident" || matches!(typ.storage_shape(), Type::Pointer(_))
+                    {
+                        self.gap(
+                            at,
+                            "using needs a stable value-record binding for its field aliases",
+                        );
+                    }
+                    self.expr(&mut state, frame, value, depth + 1);
+                }
+                normal(state)
             }
-            "Empty" | "Using" => normal(state),
+            "Empty" => normal(state),
             _ => {
                 self.gap(
                     at,
@@ -967,6 +1287,39 @@ impl Check<'_, '_> {
                 );
                 normal(state)
             }
+        };
+        if matches!(
+            kind.as_str(),
+            "Block"
+                | "Case"
+                | "For"
+                | "Range"
+                | "If"
+                | "When"
+                | "Switch"
+                | "CompileSwitch"
+                | "TypeSwitch"
+        ) {
+            for exit in &mut exits {
+                if exit.control == Control::Break(at) {
+                    exit.control = Control::Next;
+                }
+                for (origin, life) in &mut exit.state.life {
+                    let Origin::Stack(symbol) = origin else {
+                        continue;
+                    };
+                    let source = &self.r.sources[symbol.file];
+                    if symbol.file == at.file
+                        && source
+                            .ancestors(symbol.node)
+                            .find(|node| crate::semantics::is_scope(source, *node))
+                            == Some(at.node)
+                    {
+                        *life = DEAD;
+                    }
+                }
+            }
         }
+        exits
     }
 }

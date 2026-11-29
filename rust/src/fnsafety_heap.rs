@@ -6,6 +6,11 @@ pub(super) fn stored(state: &State, location: &Location) -> Option<Value> {
     if let Some(value) = state.heap.get(location) {
         return Some(value.clone());
     }
+    if let Origin::Stack(symbol) = &location.owner {
+        if location.path == ["^"] {
+            return state.env.get(symbol).cloned();
+        }
+    }
     let (last, prefix) = location.path.split_last()?;
     if last.starts_with('[') && last != "[]" {
         let mut path = prefix.to_vec();
@@ -24,6 +29,25 @@ pub(super) fn stored(state: &State, location: &Location) -> Option<Value> {
             path: prefix.to_vec(),
         },
     ) {
+        if parent.unknown {
+            return Some(Value {
+                unknown: true,
+                ..Value::default()
+            });
+        }
+        if last == "[]" {
+            // Compound literals initially keep their indexed cells inline. A
+            // runtime index can read any one of them, including a prior alias.
+            return parent
+                .fields
+                .into_iter()
+                .filter(|(key, _)| key.starts_with('['))
+                .map(|(_, value)| value)
+                .reduce(|mut combined, value| {
+                    combined.join(&value);
+                    combined
+                });
+        }
         if let Some(value) = parent.fields.get(last).or_else(|| {
             last.starts_with('[')
                 .then(|| parent.fields.get("[]"))
@@ -32,18 +56,18 @@ pub(super) fn stored(state: &State, location: &Location) -> Option<Value> {
             return Some(value.clone());
         }
     }
-    if last.starts_with('[') && last != "[]" {
-        let mut path = prefix.to_vec();
-        path.push("[]".into());
-        return state
-            .heap
-            .get(&Location {
-                owner: location.owner.clone(),
-                path,
-            })
-            .cloned();
-    }
     None
+}
+
+/// An unmaterialized input or callback-result cell still contains the
+/// caller's value. A weak write may leave that value in place.
+pub(super) fn before_write(state: &State, location: &Location, initial: Option<&Value>) -> Value {
+    stored(state, location).or_else(||initial.cloned()).unwrap_or_else(|| Value {
+        unknown: matches!(location.owner, Origin::Input(..) | Origin::Opaque(..)),
+        pointer: NIL,
+        callable: NIL,
+        ..Value::default()
+    })
 }
 
 fn overlap(a: &[String], b: &[String]) -> bool {
@@ -78,7 +102,12 @@ impl Check<'_, '_> {
                     .cloned(),
             );
         }
-        if value.pointer & NIL != 0 {
+        if value.pointer & NIL != 0
+            && !(value.pointer == NIL | NON_NIL
+                && !value.pointer_guarded
+                && !value.refs.is_empty()
+                && value.refs.iter().all(|o| matches!(o, Origin::Input(..))))
+        {
             self.issue(
                 at,
                 None,
@@ -90,7 +119,14 @@ impl Check<'_, '_> {
         }
     }
     pub(super) fn check_bounds(&mut self, at: Ref, _frame: &Frame) {
-        let mut enabled = !self.r.flags.iter().any(|flag| flag == "-no-bounds-check");
+        // The native global switch disables even explicit #bounds_check.
+        // A lexical annotation must not be mistaken for a static proof.
+        if self.r.flags.iter().any(|flag| flag == "-no-bounds-check") {
+            // Explicit command-line opt-out of the full memory-safety
+            // guarantee. Other ownership/liveness checks still apply.
+            return;
+        }
+        let mut enabled = true;
         let source = &self.r.sources[at.file];
         for node in std::iter::once(at.node).chain(source.ancestors(at.node)) {
             match source.node(node).data["bounds_check"].as_i64() {
@@ -116,12 +152,115 @@ impl Check<'_, '_> {
                 break;
             }
         }
-        if !enabled {
+        if !enabled && self.guarded_string_slice(at).is_none() {
             self.gap(
                 at,
                 "bounds checks are disabled and a static bounds proof is unavailable",
             );
         }
+    }
+
+    fn length_operand(&self, node: Ref) -> Option<Ref> {
+        if self.kind(node) != "Call" || !self.r.native_builtin(self.role(node, "callee")?, "len") {
+            return None;
+        }
+        let args = self.group(node, "args");
+        let [arg] = args.as_slice() else {
+            return None;
+        };
+        (self.kind(*arg) == "Ident").then_some(self.symbol(*arg))
+    }
+
+    /// A prefix range needs only len(whole) >= len(part). Prove that
+    /// fact from the actual predicate body and a direct return in its true arm.
+    /// Restrict both arguments to string parameters passed by value; there is
+    /// no intervening statement that could replace either header.
+    fn guarded_string_slice(&mut self, at: Ref) -> Option<()> {
+        if self.kind(at) != "Slice" || self.role(at, "max").is_some() {
+            return None;
+        }
+        let source = &self.r.sources[at.file];
+        let mut ancestors = source.ancestors(at.node);
+        let ret = ancestors.next()?;
+        let block = ancestors.next()?;
+        let branch = ancestors.next()?;
+        if source.node(ret).kind != "Return"
+            || source.group(ret, "values") != [at.node]
+            || source.node(block).children.as_slice() != [ret]
+            || source.node(branch).kind != "If"
+            || source.role(branch, "body") != Some(block)
+        {
+            return None;
+        }
+        let cond = self.role(Ref { node: branch, ..at }, "cond")?;
+        if self.kind(cond) != "Call" {
+            return None;
+        }
+        let args = self.group(cond, "args");
+        let [whole, part] = args.as_slice() else {
+            return None;
+        };
+        if ![whole, part].iter().all(|arg| {
+            self.kind(**arg) == "Ident"
+                && self
+                    .r
+                    .symbol(**arg)
+                    .is_some_and(|i| self.r.symbols[i].parameter)
+                && matches!(self.r.type_of(**arg).storage_shape(), Type::String { .. })
+        }) {
+            return None;
+        }
+        let base = self.role(at, "expr")?;
+        if self.kind(base) != "Ident" || self.symbol(base) != self.symbol(*whole) {
+            return None;
+        }
+        let low = self.role(at, "low")?;
+        if self.role(at, "high").is_some() || self.length_operand(low)? != self.symbol(*part) {
+            return None;
+        }
+        let callee = self.role(cond, "callee")?;
+        let target = direct_procedure(self.r, callee)?;
+        let signature = self.role(target, "type")?;
+        let params = self.role(signature, "params")?;
+        let params = self.r.sources[params.file]
+            .node(params.node)
+            .children
+            .iter()
+            .flat_map(|n| self.group(Ref { node: *n, ..params }, "names"))
+            .collect::<Vec<_>>();
+        let [first, second] = params.as_slice() else {
+            return None;
+        };
+        let body = self.role(target, "body")?;
+        let [statement] = self.r.sources[body.file]
+            .node(body.node)
+            .children
+            .as_slice()
+        else {
+            return None;
+        };
+        let ret = Ref {
+            node: *statement,
+            ..body
+        };
+        if self.kind(ret) != "Return" {
+            return None;
+        }
+        let values = self.group(ret, "values");
+        let [value] = values.as_slice() else {
+            return None;
+        };
+        let cmp = if self.r.sources[value.file].node(value.node).op == "&&" {
+            self.role(*value, "left")?
+        } else {
+            *value
+        };
+        if self.kind(cmp) != "Binary" || self.r.sources[cmp.file].node(cmp.node).op != ">=" {
+            return None;
+        }
+        (self.length_operand(self.role(cmp, "left")?)? == self.symbol(*first)
+            && self.length_operand(self.role(cmp, "right")?)? == self.symbol(*second))
+        .then_some(())
     }
     pub(super) fn target_locations(
         &mut self,
@@ -135,6 +274,18 @@ impl Check<'_, '_> {
         }
         match self.kind(at) {
             "Ident" => {
+                if let Some(locations) = state.aliases.get(&self.symbol(at)).cloned() {
+                    self.valid_head(
+                        state,
+                        &Value {
+                            refs: locations.iter().map(|l| l.owner.clone()).collect(),
+                            ..Value::default()
+                        },
+                        at,
+                        frame,
+                    );
+                    return Some(locations);
+                }
                 let (root, path) = self.binding_path(at)?;
                 let value = self.local_address(state, root, at);
                 Some(
@@ -178,8 +329,23 @@ impl Check<'_, '_> {
                 ) {
                     self.target_locations(state, frame, base, depth + 1)?
                 } else {
-                    let value = self.expr(state, frame, base, depth + 1);
-                    self.valid(state, &value, at, frame);
+                    let mut value = self.expr(state, frame, base, depth + 1);
+                    if let Type::Pointer(inner) = typ.storage_shape() {
+                        self.pointer_access(state, &value, at, frame);
+                        if self.r.multipointer(base, 0) != Some(false) {
+                            self.gap(at, "unbounded or unresolved pointer indexing has no storage-extent proof");
+                        }
+                        if matches!(
+                            inner.storage_shape(),
+                            Type::Slice(_) | Type::Dynamic(_) | Type::String { .. }
+                        ) {
+                            let locations = self.locations(&value);
+                            value = self.load_memory(state, &locations, inner, at);
+                        }
+                    }
+                    // Resolving the destination reads its header. A replaced
+                    // element may already have released its old payload.
+                    self.valid_head(state, &value, at, frame);
                     self.locations(&value)
                 };
                 if let Some(index) = self.role(at, "index") {
@@ -286,7 +452,12 @@ impl Check<'_, '_> {
                 if let Origin::Input(i, path) = &location.owner {
                     let mut path = path.clone();
                     path.extend(location.path.clone());
-                    self.input_path(typ, *i, path, 0)
+                    if typ.is_unknown() {
+                        let element = self.projected_type(state, &location.owner, &location.path);
+                        self.input_path(&element, *i, path, 0)
+                    } else {
+                        self.input_path(typ, *i, path, 0)
+                    }
                 } else if let Origin::Opaque(site, slot, path) = &location.owner {
                     let mut path = path.clone();
                     path.extend(location.path.clone());
@@ -370,6 +541,7 @@ impl Check<'_, '_> {
     pub(super) fn store_memory(
         &mut self,
         state: &mut State,
+        frame: &Frame,
         locations: &BTreeSet<Location>,
         value: &Value,
         at: Ref,
@@ -379,17 +551,34 @@ impl Check<'_, '_> {
             && locations.len() == 1
             && !locations.iter().any(|l| l.path.iter().any(|p| p == "[]"));
         for location in locations {
+            if location.owner == Origin::Static {
+                self.issue(at, None, frame, "write may target read-only static storage; clone it before writing");
+                continue;
+            }
             if location.path.len() > 24 || state.heap.len() + state.life.len() > MAX_FACTS {
                 self.gap(at, "heap storage exceeded the bounded fact budget");
                 continue;
             }
+            // Any write, including one replayed from a nested procedure, may
+            // be skipped on another branch. Retain the typed entry projection.
+            if let Origin::Input(index, base) = &location.owner {
+                if !state.initial_cells.contains_key(location) {
+                    let typ = self.projected_type(state, &location.owner, &location.path);
+                    if !typ.is_unknown() {
+                        let mut path = base.clone();
+                        path.extend_from_slice(&location.path);
+                        state.initial_cells.insert(location.clone(), self.input_path(&typ, *index, path, 0));
+                    }
+                }
+            }
             if strong {
+                state.definitely_written.insert(location.clone());
                 state.heap.retain(|key, _| {
                     !(key.owner == location.owner && key.path.starts_with(&location.path))
                 });
                 state.heap.insert(location.clone(), value.clone());
             } else {
-                let previous = stored(state, location).unwrap_or_default();
+                let previous = before_write(state, location, state.initial_cells.get(location));
                 let mut combined = previous;
                 combined.join(value);
                 state.heap.insert(location.clone(), combined);
@@ -421,6 +610,18 @@ impl Check<'_, '_> {
     }
     pub(super) fn local_address(&mut self, state: &mut State, base: Ref, at: Ref) -> Value {
         let symbol = self.symbol(base);
+        if let Some(locations) = state.aliases.get(&symbol) {
+            return Value {
+                refs: locations.iter().map(|l| l.owner.clone()).collect(),
+                locations: locations.clone(),
+                pointer: NON_NIL,
+                view: true,
+                ..Value::default()
+            };
+        }
+        self.stack_address(state, symbol, at)
+    }
+    pub(super) fn stack_address(&mut self, state: &mut State, symbol: Ref, at: Ref) -> Value {
         let origin = Origin::Stack(symbol);
         if state.life.get(&origin).is_some_and(|life| life & DEAD != 0) {
             self.gap(at, "repeated stack storage needs generation tracking");
@@ -650,7 +851,13 @@ impl Check<'_, '_> {
         };
         let (path, contents) = match typ.storage_shape() {
             Type::Pointer(elem) => {
-                value.pointer = NON_NIL;
+                // A zero-byte allocation is permitted to return nil. Positive
+                // allocations use the scratch allocator's terminating OOM guard.
+                value.pointer = if self.nonzero_type(elem, 0) {
+                    NON_NIL
+                } else {
+                    NIL | NON_NIL
+                };
                 (
                     vec!["^".into()],
                     initial.unwrap_or_else(|| self.zero(elem, 0)),

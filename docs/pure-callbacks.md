@@ -68,8 +68,14 @@ contract. Foreign/bodyless declarations cannot promise pure callback values.
 As elsewhere in Thor, these rules are not a general memory-safety guarantee
 against undefined behavior in unsafe native code.
 
-Callbacks use the Odin calling convention. Nil callbacks are permitted; check
-for nil before invoking an optional callback. To disambiguate a resultless type
+Callbacks use the Odin calling convention. Passing or storing nil is valid.
+In a checked `fn`, an indirect call tests a possibly nil target before invoking
+it. A nil target traps with `Cannot call a nil fn callback`, including during
+`#run`. An explicit `if cb != nil` can give nil a useful fallback and discharge
+the check. An ordinary `proc` invoking a callback directly remains responsible
+for checking it. [Memory-safety contract](fn-memory-safety.md)
+
+To disambiguate a resultless type
 alias from a call to an ordinary identifier named `fn`, write
 `Action :: #type fn()` (or `Action :: fn() -> ()`). Parameter annotations such as
 `callback: fn()` need no disambiguation.

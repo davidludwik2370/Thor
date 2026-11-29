@@ -299,4 +299,8 @@ class RustSchedulingTests(unittest.TestCase):
             'import "core:fmt"\nwork::fn(n:int)->int{return n+1}'),output='9\n')
 
     def test_evaluated_comprehension_length_is_available_for_generic_inference(self):
-        self.compare(self.program('fmt.println(COUNT)', 'import "core:fmt"\nVALUES::[x+1 for x in 0..<3]\ncount::fn(a:[$N]int)->int{return len(a)}\nCOUNT::count(VALUES)'),output='3\n')
+        prefix = ('import "core:fmt"\nVALUES::[x+1 for x in 0..<3]\n'
+                  'count::fn(a:[$N]int)->int{return len(a)}\n')
+        for expression in ('count(VALUES)', '#run count(VALUES)'):
+            with self.subTest(expression=expression):
+                self.compare(self.program('fmt.println(COUNT)', prefix+'COUNT::'+expression), output='3\n')

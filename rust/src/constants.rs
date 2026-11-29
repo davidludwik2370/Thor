@@ -307,8 +307,10 @@ impl Resolver<'_> {
                 let typ = bindings
                     .get(s.text(args[0]))
                     .cloned()
-                    .or_else(|| self.primitive(arg))?;
-                self.simple_size(&typ).map(Constant::Integer)
+                    .or_else(|| self.primitive(arg));
+                typ.as_ref().and_then(|typ|self.simple_size(typ))
+                    .or_else(||self.homogeneous_record_size(arg))
+                    .map(Constant::Integer)
             }
             "Ident" if s.text(r.node) == "true" => Some(Constant::Boolean(true)),
             "Ident" if s.text(r.node) == "false" => Some(Constant::Boolean(false)),
@@ -419,6 +421,31 @@ impl Resolver<'_> {
             _ => None,
         }
     }
+    // In an ordinary struct of identical primitive fields, each field's
+    // size is a multiple of its alignment, including the last one. Mixed
+    // layouts, explicit directives and polymorphic records remain native.
+    fn homogeneous_record_size(&self, arg: Ref) -> Option<i128> {
+        let symbol = &self.symbols[self.symbol(arg)?];
+        if !symbol.constant || symbol.parameter {return None;}
+        let source = &self.sources[symbol.reference.file];
+        let owner = symbol.value?;
+        if source.node(owner).kind != "StructType" || source.text(owner).split_once('{')?.0.trim() != "struct" {return None;}
+        let fields = source.role(owner, "fields").map(|list|source.node(list).children.as_slice())
+            .unwrap_or_else(||source.group(owner,"fields"));
+        let mut element = None;
+        let mut count = 0i128;
+        for &field in fields {
+            if source.node(field).kind != "Field" || source.text(field).contains('#') {return None;}
+            let typ = self.primitive(Ref{file:symbol.reference.file,node:source.role(field,"type")?})?;
+            if !matches!(&typ,Type::Scalar{..}) || element.as_ref().is_some_and(|old|old!=&typ) {return None;}
+            element = Some(typ);
+            let names = source.group(field,"names");
+            if names.is_empty() {return None;}
+            count = count.checked_add(names.len() as i128)?;
+        }
+        self.simple_size(&element?)?.checked_mul(count)
+    }
+
     pub(crate) fn simple_size(&self, typ: &Type) -> Option<i128> {
         let pointer = match self
             .flags

@@ -10,6 +10,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 #[path = "pureintrinsics.rs"]
 mod pureintrinsics;
 pub(crate) use pureintrinsics::llvm_primitive;
+pub(crate) fn deterministic_intrinsic(r: &Resolver<'_>, callee: Ref) -> Option<String> {
+    pureintrinsics::intrinsic_name(r,callee,&mut HashSet::new()).filter(|name|intrinsic_allowed(name))
+}
 pub(crate) fn intrinsic_allowed(name: &str) -> bool {
     Purity::intrinsic_allowed(name)
 }
@@ -925,23 +928,7 @@ impl<'a, 'r> Purity<'a, 'r> {
                         selected += 1;
                         continue;
                     }
-                    let owner = &self.r.sources[candidate.file];
-                    let declaration = owner.node(candidate.node).parent;
-                    let name = declaration
-                        .and_then(|decl| owner.group(decl, "names").first())
-                        .map(|name| owner.text(*name))
-                        .unwrap_or("");
-                    let odin = owner.info["odin_root"].as_str().map(std::path::Path::new);
-                    let native_fmt =
-                        odin.is_some_and(|odin| owner.path.starts_with(odin.join("core/fmt")));
-                    let basic = owner.path.parent()
-                        == Some(
-                            self.r.runtime_root().join("basic")
-                                .as_path(),
-                        );
-                    if native_fmt && IO.contains(&name)
-                        || basic && ["print", "input", "read", "write"].contains(&name)
-                    {
+                    if io_target(self.r, candidate) {
                         if native_selection {
                             let body=self.role(candidate,"body").unwrap();
                             self.facts.checked.insert(candidate);
@@ -1245,6 +1232,17 @@ impl<'a, 'r> Purity<'a, 'r> {
         }
     }
 }
+/// Native overload resolution can select a library procedure through an alias.
+pub(crate) fn io_target(r: &Resolver<'_>, candidate: Ref) -> bool {
+    let source = &r.sources[candidate.file];
+    let Some(name) = source.node(candidate.node).parent
+        .and_then(|d| source.group(d, "names").first()).map(|n| source.text(*n)) else { return false };
+    let fmt = IO.contains(&name) && source.info["odin_root"].as_str().is_some_and(|root|
+        source.path.starts_with(std::path::Path::new(root).join("core/fmt")));
+    fmt || (["print", "input", "read", "write"].contains(&name)
+        && source.path.parent() == Some(r.runtime_root().join("basic").as_path()))
+}
+
 pub(crate) const IO: &[&str] = &[
     "print",
     "println",

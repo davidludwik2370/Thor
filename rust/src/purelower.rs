@@ -214,14 +214,7 @@ impl Lower<'_, '_> {
                 .as_str()
                 .unwrap_or(""),
         );
-        let owned = contextual
-            && results
-                .iter()
-                .filter_map(|result| result.annotation.or(result.default))
-                .any(|node| {
-                    let typ = self.resolver.specialized_type(self.reference(node), &crate::semantics::Substitutions::new());
-                    self.resolver.owns_result_storage(&typ, &mut HashSet::new())
-                });
+        let owned = self.resolver.promotes_results(self.reference(signature));
         let Some(body) = self.source.role(root.node, "body") else {
             return Ok(());
         };

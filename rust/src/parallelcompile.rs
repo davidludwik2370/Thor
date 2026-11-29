@@ -125,9 +125,8 @@ pub(crate) fn callback(r: &mut Resolver<'_>, call: Ref, outer: &Substitutions) -
             ..candidate
         };
         for query in crate::resulttypes::default_queries(r, signature) {
-            let (mut bindings, argument, _) =
-                crate::resulttypes::bind_default(r, call, signature, &query)?;
-            bindings.extend(outer.clone());
+            let (bindings, argument, _) =
+                crate::resulttypes::bind_default(r, call, signature, &query, outer)?;
             // Mutable procedure values cannot inherit an initializer's effects.
             if r.symbol(argument).is_some_and(|index| {
                 let symbol = &r.symbols[index];

@@ -47,6 +47,8 @@ mod ownershiplower;
 mod purecallbacklower;
 #[path = "purelower.rs"]
 mod purelower;
+#[path = "purememory.rs"]
+mod purememory;
 #[path = "pureproofs.rs"]
 mod pureproofs;
 #[path = "purebig.rs"]
@@ -139,6 +141,22 @@ pub(crate) fn temporary_fstring_argument(resolver: &mut Resolver, site: Ref) -> 
     None
 }
 
+/// Exact default f-string cleanup boundary, shared with the fn safety proof.
+pub(crate) fn temporary_fstring_root(resolver: &mut Resolver, site: Ref) -> Option<NodeId> {
+    let call = temporary_fstring_argument(resolver, site)?;
+    let source = &resolver.sources[site.file];
+    let mut root = call;
+    let switches = source.ancestors(call).filter(|p| matches!(source.node(*p).kind.as_str(), "SwitchExpr" | "CompileSwitchExpr"))
+        .map(|p| source.node(p).span).collect::<Vec<_>>();
+    for parent in source.ancestors(call) {
+        let kind = source.node(parent).kind.as_str();
+        if matches!(kind, "Call" | "FieldValue" | "Paren" | "Interpolation" | "Binary" | "Unary" | "Ternary" | "WhenExpr" | "Index" | "Slice" | "Selector" | "Deref" | "Compound" | "SwitchExpr" | "CompileSwitchExpr" | "SwitchResults" | "FallbackList" | "Cast" | "AutoCast" | "OrElse" | "OrPanic") { root = parent; }
+        else if matches!(kind, "Case" | "Block" | "ExpressionStatement") && switches.iter().any(|span| span.contains(source.node(parent).span)) {continue;}
+        else {break;}
+    }
+    Some(root)
+}
+
 #[derive(Clone, Debug)]
 pub struct Hint {
     pub constant_literal:bool,
@@ -163,6 +181,7 @@ pub struct Lower<'a, 'r> {
     helpers: BTreeMap<(NodeId, String, String), Code>,
     prefix: String,
     checked_mode: bool,
+    callback_guards: HashSet<NodeId>,
     pub override_runtime: bool,
     pub odin_sequence_bounds: bool,
     checked_targets: BTreeMap<NodeId, Vec<Ref>>,
@@ -270,6 +289,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             helpers: BTreeMap::new(),
             prefix: source.prefix.clone(),
             checked_mode: false,
+            callback_guards: HashSet::new(),
             override_runtime: false,
             odin_sequence_bounds: source.uses_odin_bounds(),
             checked_targets: BTreeMap::new(),
@@ -1082,6 +1102,10 @@ impl<'a, 'r> Lower<'a, 'r> {
         }
         self.checked_mode = old;
         let mut code = result?.annotated(self.source.node(id).kind.as_str());
+        if self.checked_mode && self.querying == 0 && self.callback_guards.contains(&id) {
+            let module = self.module("pure");
+            code = Code::concat([self.g(format!("{module}.checked_callback("), id), code, self.g(")", id)]);
+        }
         let node = self.source.node(id);
         if node.kind == "Assignment"
             && (node.data["bounds_check"].as_i64().unwrap_or_default() != 0
@@ -1221,6 +1245,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             }
         }
         if let Some(code)=self.pure_big_storage(id,expected.clone(),constant)?{return Ok(code);}
+        if let Some(code)=self.pure_memory_call(id)?{return Ok(code);}
         if self.checked_mode
             && kind == "ExpressionStatement"
             && !self.pure_panic_busy.contains(&id)
@@ -2947,63 +2972,12 @@ impl<'a, 'r> Lower<'a, 'r> {
         Ok(self.helper_call(id, &name, args))
     }
     fn discover_fstrings(&mut self) {
-        const EXPRESSIONS: &[&str] = &[
-            "Call",
-            "FieldValue",
-            "Paren",
-            "Interpolation",
-            "Binary",
-            "Unary",
-            "Ternary",
-            "WhenExpr",
-            "Index",
-            "Slice",
-            "Selector",
-            "Deref",
-            "Compound",
-            "SwitchExpr",
-            "CompileSwitchExpr",
-            "SwitchResults",
-            "FallbackList",
-            "Cast",
-            "AutoCast",
-            "OrElse",
-            "OrPanic",
-        ];
         for (i, node) in self.source.nodes.iter().enumerate() {
             let id = NodeId(i);
             if node.kind != "Interpolation" || node.data["manual_lifetime"] == true {
                 continue;
             }
-            let argument = temporary_fstring_argument(self.resolver, Ref { file: self.file, node: id });
-            if let Some(call) = argument {
-                let mut root = call;
-                let switches = self
-                    .source
-                    .ancestors(call)
-                    .filter(|parent| {
-                        matches!(
-                            self.source.node(*parent).kind.as_str(),
-                            "SwitchExpr" | "CompileSwitchExpr"
-                        )
-                    })
-                    .map(|parent| self.source.node(parent).span)
-                    .collect::<Vec<_>>();
-                for parent in self.source.ancestors(call) {
-                    if EXPRESSIONS.contains(&self.source.node(parent).kind.as_str()) {
-                        root = parent;
-                    } else if matches!(
-                        self.source.node(parent).kind.as_str(),
-                        "Case" | "Block" | "ExpressionStatement"
-                    ) && switches
-                        .iter()
-                        .any(|span| span.contains(self.source.node(parent).span))
-                    {
-                        continue;
-                    } else {
-                        break;
-                    }
-                }
+            if let Some(root) = temporary_fstring_root(self.resolver, Ref {file: self.file, node: id}) {
                 self.fstring_plans.entry(root).or_default().insert(id);
             }
         }

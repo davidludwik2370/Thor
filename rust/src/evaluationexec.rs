@@ -486,6 +486,7 @@ impl Project {
             errors: HashMap::new(),
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
+            fn_safety_proofs: None,
             evaluated: context.results.clone(),
             specialized: context.cases.clone(),
             evaluation_scheduled: true,

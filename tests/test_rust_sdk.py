@@ -64,6 +64,9 @@ work::fn(values:[]int)->int{return library.last(values)}
                      command='check',fail='-1')
 
     def test_native_owned_results_and_ordinary_views_keep_separate_lifetimes(self):
+        self.compare(self.program('_=work("value 3")','''import "core:strings"
+work::fn(text:string)->string{return strings.trim_prefix(text,"value ")}
+'''), command='check', fail='borrowed storage')
         self.tracked(self.program('''bytes:=make([]byte,7);defer delete(bytes)
 copy(bytes,"value 3");text:=string(bytes)
 owned:=work(text);defer delete(owned)
@@ -71,7 +74,8 @@ view:=strings.trim_prefix(text,"value ")
 bytes[6]='4'
 if owned!="3"||view!="4"{panic("SDK owned result")}
 ''','''import "core:strings"
-work::fn(text:string)->string{return strings.trim_prefix(text,"value ")}
+import pure "thor:pure"
+work::fn(text:string)->string{return pure.clone(strings.trim_prefix(text,"value "))}
 '''))
 
     def test_sdk_overlays_are_inputs_without_rewriting_the_installed_file(self):

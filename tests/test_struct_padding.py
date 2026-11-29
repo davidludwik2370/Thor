@@ -164,7 +164,7 @@ produce::fn()->Box{values:=make([]int,2);values[0]=7;return {values=values}}
             self.compare(self.program('x:=Pad{};_=inspect(x)',
                 'Pad::struct{_:^int,number:int}\nunpack::expand_values\n'
                 'inspect::fn(value:$T)->int{pointer,_:='+expression+';return pointer^}\n'),
-                command='check',fail='Pure code')
+                command='check',fail='cannot expose reference-containing padded records')
         for expression in ('value==value','transmute(u128)value'):
             result='bool' if '==' in expression else 'u128'
             self.compare(self.program('', 'Pad::struct{_:^int,number:int}\ninspect::fn(value:Pad)->'+result+'{return '+expression+'}\n'),
@@ -172,7 +172,7 @@ produce::fn()->Box{values:=make([]int,2);values[0]=7;return {values=values}}
         for typ in ('[]int','[dynamic]int','struct{values:[]int}'):
             self.compare(self.program('','Pad::struct{_:'+typ+',number:int}\n'
                 'inspect::fn(value:Pad)->int{buffer,_:=expand_values(value);_=buffer;return 0}\n'),
-                command='check',fail='Pure code')
+                command='check',fail='cannot expose reference-containing padded records')
         self.run_both('''
 if safe(Pad{number=4})!=4 || local()!=6 || RUN!=4 {panic("safe expansion")}
 ''','''Pad::struct{_:int,number:int}

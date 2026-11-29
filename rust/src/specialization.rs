@@ -209,6 +209,8 @@ impl TypeCode {
                 code.push_str(&source.raw[cursor..span.end]);
                 return Ok(code);
             }
+            Type::Soa(elem)=>return Ok(format!("#soa[]{}",self.render(elem,r)?)),
+            Type::SoaStorage(storage)=>return Ok(format!("#soa{}",self.render(storage,r)?)),
             Type::Constant(Constant::Integer(value)) => return Ok(value.to_string()),
             Type::Constant(Constant::Boolean(value)) => return Ok(value.to_string()),
             Type::Scalar { name, .. } | Type::String { name, .. } => return Ok(name.clone()),

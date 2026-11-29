@@ -53,7 +53,7 @@ choose::fn(n:int)->[]int{return switch n{case 0:make([]int,2);case:make([]int,3)
 f::fn(n:int)->int{cb:=switch n{case 0:square;case:triple};rows:=choose(n);v:=cb(len(rows));delete(rows);return v}
 main::proc(){if f(0)!=4||f(1)!=9{panic("owner callback")}}'''
         self.accepted(code,runtime=True)
-        self.rejected(code.replace('case:triple','case:nil'))
+        self.accepted(code.replace('case:triple','case:nil'))
 
     def test_compile_switch_generic_selection_and_run(self):
         code='''choose::fn(xs:[]$T)->T{return #switch T{case int:xs[0];case:xs[1]}}
@@ -147,7 +147,7 @@ main::proc(){if f()!=0{panic("query")}}'''
 main::proc(){}''')
         self.rejected('''f::fn(i:int)->int{rows:=make([][]int,2);xs:=make([]int,1);ys:=make([]int,1);rows[0]=xs;rows[i]=ys;delete(xs);rows[0][0]}
 main::proc(){}''')
-        self.rejected('''square::fn(x:int)->int{x*x}
+        self.accepted('''square::fn(x:int)->int{x*x}
 f::fn(i:int)->int{callbacks:=make([]fn(int)->int,2);callbacks[i]=square;callbacks[0](3)}
 main::proc(){}''')
 
@@ -264,8 +264,8 @@ main::proc(){_=f(3)}'''
             emitted.append(Path(result.stdout.strip()).read_text())
         self.assertEqual(emitted[0],emitted[1])
 
-    def test_nested_fn_cannot_pass_a_nil_callback_to_a_required_contract(self):
-        self.rejected('''apply::fn(cb:fn(int)->int)->int{cb(3)}
+    def test_forwarding_a_nil_callback_and_directly_invoking_a_known_nil(self):
+        self.accepted('''apply::fn(cb:fn(int)->int)->int{cb(3)}
 f::fn()->int{cb:fn(int)->int;apply(cb)}
 main::proc(){}''')
         self.rejected('''identity::proc(cb:fn(int)->int)->fn(int)->int{return cb}
