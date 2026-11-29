@@ -89,6 +89,132 @@ main :: proc() {
 ''', flags=['--unverified'])
         self.assertIn('thor/lifetime', codes)
 
+    def test_entry_checks_follow_only_selected_elements_of_nested_views(self):
+        for target in ('count', 'cb'):
+            for window, expected in [('1:', []), ('0:0', []), (':1', ['thor/lifetime'])]:
+                with self.subTest(target=target, window=window):
+                    body = """
+count :: fn(rows: [][]int) -> int { len(rows) }
+exercise :: proc(cb: fn([][]int)->int) {
+    left := make([]int, 4)
+    right ~:= make([]int, 4)
+    rows := [2][]int{left[:], right[:]}
+    view := rows[WINDOW]
+    delete(left)
+    _ = TARGET(view)
+}
+main :: proc(){exercise(count)}
+""".replace('WINDOW', window).replace('TARGET', target)
+                    self.assertEqual(self.codes(body, checks='lifetime', flags=['--unverified']), expected)
+
+    def test_unknown_write_in_disjoint_subview(self):
+        base = """count :: fn(rows:[][]int)->int {len(rows)}
+use :: proc(i:int){
+    dead:=make([]int,2); live~:=make([]int,2)
+    rows:=[3][]int{live,live,live}
+    suffix:=rows[1:]; suffix[i]=dead
+    selected:=rows[WINDOW]; delete(dead); _=count(selected)
+}
+main :: proc(){}"""
+        for window, expected in [(':1', []), ('1:1', []), ('2:', ['thor/lifetime-unknown'])]:
+            with self.subTest(window=window):
+                self.assertEqual(self.codes(base.replace('WINDOW',window), checks='lifetime',
+                                            flags=['--unverified']), expected)
+
+        # Indexing either window at an unknown position must keep the weak
+        # write when the ranges overlap, including unequal, overlapping ranges.
+        base = base.replace('selected:=rows[WINDOW]', 'selected:=[][]int{rows[WINDOW][i]}')
+        for window, expected in [(':1', []), (':2', ['thor/lifetime-unknown']), ('2:', ['thor/lifetime-unknown'])]:
+            with self.subTest(element_window=window):
+                self.assertEqual(self.codes(base.replace('WINDOW',window), checks='lifetime',
+                                            flags=['--unverified']), expected)
+
+    def test_conditional_cleanup_scalar_copy_and_replacement(self):
+        prefix = 'import "core:os"'
+        base = """size :: fn(row: []int) -> int { len(row) }
+main :: proc(){
+    owner := make([]int, 2)
+    alias := owner[:]
+    copied := alias[0]
+    CLEANUP
+    _ = size(alias)
+    _ = copied
+}"""
+        for cleanup, expected in [
+            ('if len(os.args)>1 {delete(owner)}', ['thor/lifetime-unknown']),
+            ('delete(owner); alias=nil', []),
+            ('alias=make([]int,2); delete(owner); defer delete(alias)', []),
+        ]:
+            with self.subTest(cleanup=cleanup):
+                self.assertEqual(self.codes(base.replace('CLEANUP', cleanup), prefix=prefix,
+                                            checks='lifetime', flags=['--unverified']), expected)
+
+    def test_dynamic_views_and_closed_alias_choices(self):
+        base = """count :: fn(row: []int) -> int { len(row) }
+exercise :: proc(flag:bool, n:int) {
+    xs:=make([]int,3)
+    BODY
+    _=count(view)
+}
+main :: proc(){}"""
+        for body, code in [
+            ('view:=xs[n:]; delete(xs)', 'thor/lifetime'),
+            ('view:=xs; if flag {view=xs[1:]}; delete(xs)', 'thor/lifetime'),
+            ('ys:=make([]int,3); view:=xs; if flag {view=ys}; delete(xs); delete(ys)', 'thor/lifetime'),
+            ('ys~:=make([]int,3); view:=xs; if flag {view=ys}; delete(xs)', 'thor/lifetime-unknown'),
+            ('view:[]int; if flag {view=xs}; delete(xs)', 'thor/lifetime-unknown'),
+        ]:
+            with self.subTest(body=body):
+                self.assertEqual(self.codes(base.replace('BODY',body), checks='lifetime',
+                                            flags=['--unverified']), [code])
+
+    def test_checked_fn_header_only_exception_is_local_to_the_proven_call(self):
+        body = """size :: fn(xs:[]int)->int{len(xs)}
+safe :: fn()->int{xs:=make([]int,3);view:=xs[1:];delete(xs);return size(view)}
+main :: proc(){if safe()!=2{panic("header")}}"""
+        self.assertEqual(self.codes(body, checks='lifetime', flags=['--unverified']), [])
+        self.assertEqual(self.codes(body.replace('safe :: fn', 'safe :: proc'),
+                                    checks='lifetime'), ['thor/lifetime'])
+        self.assert_fn_rejected(body.replace('len(xs)', 'xs[0]'))
+        self.assert_fn_rejected('''read :: fn(cb:fn([]int)->int)->int {
+    xs:=make([]int,3); view:=xs[1:]; delete(xs); return cb(view)
+}
+main :: proc(){}''')
+
+    def test_named_argument_cleanup_and_ignored_padding(self):
+        bad = """take :: proc(row:[]int)->int { delete(row); return 2 }
+ignore :: fn(n:int, row:[]int)->int { n }
+main :: proc(){ row:=make([]int,3); view:=row[1:]; _=ignore(row=view,n=take(row)) }"""
+        self.assertEqual(self.codes(bad, checks='lifetime'), ['thor/lifetime'])
+        good = """Row :: struct{n:int, _:[]int}
+read :: fn(row:Row)->int{row.n}
+main :: proc(){xs:=make([]int,3);row:=Row{1,xs};delete(xs);_=read(row)}"""
+        self.assertEqual(self.codes(good, checks='lifetime', flags=['--unverified']), [])
+
+    def test_proc_wrappers_preserve_fn_entry_contract_and_control_flow(self):
+        body = """ignore :: fn(row: []int) -> int { 8 }
+wrap :: proc(row: []int, call_it: bool) -> int {
+    if call_it { return ignore(row) }
+    return 3
+}
+again :: proc(row: []int, flag: bool) -> int { return wrap(row, flag) }
+main :: proc(){row:=make([]int,3);delete(row);_=again(row,FLAG)}"""
+        for flag, expected in [('true', ['thor/lifetime']), ('false', [])]:
+            with self.subTest(flag=flag):
+                self.assertEqual(self.codes(body.replace('FLAG', flag), checks='lifetime',
+                                            flags=['--unverified']), expected)
+
+    def test_effectful_callback_target_precedes_argument_evaluation(self):
+        prefix = """C :: fn(int)->int
+identity :: fn(n:int)->int{n}
+pick :: proc(row:[]int, cb:C)->C { EFFECT; return cb }
+main :: proc(){row:=make([]int,2);_=pick(row,identity)(ARG)}"""
+        bad = prefix.replace('EFFECT', 'delete(row)').replace('ARG', 'row[0]')
+        self.assertIn('thor/lifetime', self.codes(bad, checks='lifetime'))
+        good = ('take :: proc(row:[]int)->int { n:=row[0]; delete(row); return n }\n'
+                +prefix.replace('EFFECT', '_=row[0]').replace('ARG', 'take(row)'))
+        self.assertEqual(self.codes(good, checks='lifetime', flags=['--unverified']), [])
+
     def test_opaque_pure_readers_preserve_live_input_aliases(self):
         code = '''Reader :: fn([]int) -> int
 Alias :: Reader

@@ -176,6 +176,12 @@ main::proc(){
         elif stage == 'acceptance':
             self.command('native-gate', [sys.executable, 'tools/test_compiler.py',
                 '--output', self.output / 'native-gate.json'], timeout=7200)
+        elif stage == 'fn-safety':
+            tls = Path(os.environ.get('THOR_TEST_TLS_BINARY') or self.root / 'tls/bin/tls.exe').resolve()
+            self.packet['tls'] = {'path': str(tls), 'sha256': hashlib.sha256(tls.read_bytes()).hexdigest()}
+            self.command('native-gate', [sys.executable, 'tools/test_compiler.py', '--match',
+                r'^tests\.(test_fn_safety|test_fn_result_ownership|test_lifetime_pure_callbacks|test_pure_callbacks)',
+                '--output', self.output / 'fn-safety-gate.json'], timeout=5400)
         elif stage == 'allocation':
             self.command('native-gate', [sys.executable, 'tools/test_compiler.py', '--match',
                 r'^tests\.test_no_alloc', '--output', self.output / 'allocation-gate.json'], timeout=1800)
@@ -244,7 +250,7 @@ main::proc(){
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', required=True, choices=['preflight', 'build', 'build-rust', 'smoke',
-        'rust-units', 'tls-units', 'tls-unchecked', 'focused', 'regressions', 'acceptance', 'tls-transport', 'tls-hover', 'tls-regressions', 'allocation', 'windows-native', 'debugger-full',
+        'rust-units', 'tls-units', 'tls-unchecked', 'focused', 'regressions', 'acceptance', 'tls-transport', 'tls-hover', 'tls-regressions', 'fn-safety', 'allocation', 'windows-native', 'debugger-full',
         'debugger', 'editor', 'editor-live'])
     options = parser.parse_args()
     if os.name != 'nt':

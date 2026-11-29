@@ -80,8 +80,7 @@ make_response_message_error :: proc(id: RequestId, error: ResponseError) -> Resp
 
 RequestThreadData :: struct {
 	reader: ^Reader,
-	writer: ^Writer,
-	logger: ^log.Logger,
+	logger: log.Logger,
 }
 
 Request :: struct {
@@ -94,6 +93,7 @@ Request :: struct {
 
 requests_semaphore: sync.Sema
 requests_mutex: sync.Mutex
+input_finished: bool // protected by requests_mutex
 
 requests: [dynamic]Request
 deletings: [dynamic]Request
@@ -107,13 +107,17 @@ thread_request_main :: proc(data: rawptr) {
 
 	request_data := cast(^RequestThreadData)data
 
-	for common.config.running {
-		context.logger = request_data.logger^
-
+	context.logger = request_data.logger
+	defer {
+		sync.mutex_lock(&requests_mutex)
+		input_finished = true
+		sync.mutex_unlock(&requests_mutex)
+		sync.sema_post(&requests_semaphore)
+	}
+	for {
 		header, success := read_and_parse_header(request_data.reader)
 
-		if (!success) {
-			log.error("Failed to read and parse header")
+		if !success {
 			return
 		}
 
@@ -161,6 +165,7 @@ thread_request_main :: proc(data: rawptr) {
 			continue
 		}
 
+		is_exit := method == "exit"
 		sync.mutex_lock(&requests_mutex)
 
 		spall.trace("request", fmt.tprint(method, id))
@@ -180,6 +185,8 @@ thread_request_main :: proc(data: rawptr) {
 		sync.mutex_unlock(&requests_mutex)
 
 		free_all(context.temp_allocator)
+		// The exit notification ends the stream even when the client keeps stdin open.
+		if is_exit do return
 	}
 }
 
@@ -194,7 +201,9 @@ read_and_parse_header :: proc(reader: ^Reader) -> (Header, bool) {
 		strings.builder_reset(&builder)
 
 		if !read_until_delimiter(reader, '\n', &builder) {
-			log.error("Failed to read with delimiter")
+			if found_content_length || strings.builder_len(builder) != 0 {
+				log.error("Incomplete LSP header")
+			}
 			return header, false
 		}
 
@@ -366,6 +375,9 @@ consume_requests :: proc(config: ^common.Config, writer: ^Writer) -> bool {
 
 	for i := 0; i < request_index; i += 1 {
 		pop_front(&requests)
+	}
+	if input_finished && len(requests) == 0 {
+		config.running = false
 	}
 
 	sync.mutex_unlock(&requests_mutex)

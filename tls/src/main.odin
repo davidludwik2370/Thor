@@ -26,20 +26,16 @@ os_write :: proc(handle: rawptr, data: []byte) -> (int, int) {
 
 //Note(Daniel, Should look into handling errors without crashing from parsing)
 
-request_thread: ^thread.Thread
-
-logger: ^log.Logger
-
-
 run :: proc(reader: ^server.Reader, writer: ^server.Writer) {
 	common.config.collections = make(map[string]string)
 	common.config.running = true
 
-	logger = new(log.Logger)
+	logger := server.create_lsp_logger(writer, log.Level.Error)
+	defer server.destroy_lsp_logger(&logger)
+	context.logger = logger
 
 	request_thread_data := server.RequestThreadData {
 		reader = reader,
-		writer = writer,
 		logger = logger,
 	}
 
@@ -52,31 +48,22 @@ run :: proc(reader: ^server.Reader, writer: ^server.Writer) {
 	server.requests = make([dynamic]server.Request, context.allocator)
 	server.deletings = make([dynamic]server.Request, context.allocator)
 
-	request_thread = thread.create_and_start_with_data(cast(rawptr)&request_thread_data, server.thread_request_main)
-
-	logger^ = server.create_lsp_logger(writer, log.Level.Error)
-
-	{
-		context.logger = logger^
-		log.error("Starting Thor Language Server", VERSION)
-	}
-
-	context.logger = logger^
+	request_thread := thread.create_and_start_with_data(&request_thread_data, server.thread_request_main)
+	log.error("Starting Thor Language Server", VERSION)
 	server.create_and_start_check_worker(writer)
 
 
 	for common.config.running {
 		if common.config.verbose {
 			//Currently letting verbose use error, since some ast prints causes crashes - most likely a bug in core:fmt.
-			logger^ = server.create_lsp_logger(writer, log.Level.Info)
+			context.logger.lowest_level = log.Level.Info
 		} else {
-			logger^ = server.create_lsp_logger(writer, log.Level.Error)
+			context.logger.lowest_level = log.Level.Error
 		}
-
-		context.logger = logger^
 
 		server.consume_requests(&common.config, writer)
 	}
+	thread.destroy(request_thread)
 	// Join the checker before releasing the configuration and document state
 	// its current snapshot may still be using.
 	server.stop_check_worker()

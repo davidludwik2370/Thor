@@ -11,6 +11,7 @@ const MAX_PROCEDURES: usize = 64;
 pub(super) struct Summary {
     pub results: usize,
     pub borrowed: Vec<bool>,
+    pub calls_borrowing_fn: bool,
     pub reads: Vec<bool>,
     pub writes: Vec<bool>,
     pub globals: BTreeSet<Ref>,
@@ -147,6 +148,7 @@ impl Analysis<'_, '_> {
         Some(Proof {
             summary: Summary {
                 results: results.len(),
+                calls_borrowing_fn: false,
                 reads: vec![false; borrowed.len()],
                 writes: vec![false; borrowed.len()],
                 globals: BTreeSet::new(),
@@ -254,6 +256,21 @@ impl Analysis<'_, '_> {
         if failed {
             self.summaries.entries.insert(key, None);
             return None;
+        }
+        // Include cached callees and recursive components. The bit only grows.
+        loop {
+            let changed: Vec<_> = component.iter().filter_map(|(key, proof)| {
+                let nested = !proof.summary.calls_borrowing_fn && proof.edges.iter().any(|(target, _)| {
+                    component.get(target).map(|p| &p.summary)
+                        .or_else(|| self.summaries.entries.get(target).and_then(Option::as_ref))
+                        .is_some_and(|s| s.calls_borrowing_fn)
+                });
+                nested.then(|| key.clone())
+            }).collect();
+            if changed.is_empty() { break; }
+            for key in changed {
+                component.get_mut(&key).unwrap().summary.calls_borrowing_fn = true;
+            }
         }
         // Propagate data reads through parameter forwarding, including cycles.
         // Masks only grow, so this closes in at most the number of parameter bits.
@@ -674,6 +691,15 @@ impl Analysis<'_, '_> {
                     let plan = &plans[0];
                     if self.r.sources[plan.procedure.file].shared_native {
                         return false;
+                    }
+                    if self.r.sources[plan.procedure.file].node(plan.procedure.node).data["pure"] == true
+                        && args.iter().any(|arg| {
+                            let actual = self.role(*arg, "value").unwrap_or(*arg);
+                            let typ = self.typ(actual, f);
+                            !self.inline_type(&typ, 0)
+                        })
+                    {
+                        proof.summary.calls_borrowing_fn = true;
                     }
                     let target = (plan.procedure, plan.bindings.clone());
                     proof.projection_edges.push((target.clone(),plan.arguments.iter().map(|g|g.first().and_then(|a|self.summary_projection(*a,proof))).collect()));

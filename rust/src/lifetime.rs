@@ -204,6 +204,12 @@ impl Value {
                     {
                         v.merge(item)
                     }
+                    Key::Range(other_low, other_high)
+                        if high.into_iter().chain(other_high).all(|end| end > low.max(other_low)) =>
+                    {
+                        v.merge(item);
+                        v.invalidate();
+                    }
                     Key::Item(None) => {
                         v.merge(item);
                         v.invalidate();
@@ -441,22 +447,30 @@ impl State {
         if p.start == Some(0) && p.end.is_none() {
             return value;
         }
-        let mut fields = BTreeMap::new();
+        let mut fields = BTreeMap::<Key, Value>::new();
+        let low = p.start.unwrap_or(0);
         for (key, mut item) in value.fields {
-            match (key, p.start) {
-                (Key::Item(Some(index)), Some(start)) => {
-                    if index >= start && p.end.is_none_or(|end| index < end) {
-                        fields.insert(Key::Item(Some(index - start)), item);
+            let projected = match key {
+                Key::Item(Some(index)) => {
+                    if index < low || p.end.is_some_and(|end| index >= end) { continue; }
+                    Key::Item(p.start.map(|start| index - start))
+                }
+                Key::Item(None) | Key::Range(..) => {
+                    let (from, to) = match key {
+                        Key::Range(from, to) => (low.max(from), to),
+                        _ => (low, None),
+                    };
+                    let to = to.into_iter().chain(p.end).min();
+                    if to.is_some_and(|end| end <= from) { continue; }
+                    item.invalidate();
+                    match p.start {
+                        Some(start) => Key::Range(from - start, to.map(|end| end - start)),
+                        None => Key::Item(None),
                     }
                 }
-                (Key::Item(None), _) => {
-                    item.invalidate();
-                    fields.insert(Key::Item(None), item);
-                }
-                (key, _) => {
-                    fields.insert(key, item);
-                }
-            }
+                key => key,
+            };
+            fields.entry(projected).or_default().merge(&item);
         }
         value.fields = fields;
         value.unknown |= p.start.is_none();
@@ -1161,6 +1175,55 @@ impl Analysis<'_, '_> {
     fn direct(&mut self, state: &State, v: &Value, at: Ref) {
         let ps = v.refs.iter().cloned().collect::<Vec<_>>();
         let _ = self.read_many(state, &ps, at, v.unknown);
+    }
+    /// A fn borrows the whole logical input, including the elements of the
+    /// passed view. Track certainty per edge: alternative owners of one slice
+    /// differ from independent fields of a struct.
+    fn fn_input(&mut self, state: &State, value: &Value, at: Ref) {
+        if !self.lifetime || !value.has_refs() {
+            return;
+        }
+        const RELEASED: &str = "fn argument refers to storage whose lifetime has ended";
+        let mut pending = vec![(value.clone(), true)];
+        let mut seen = BTreeSet::new();
+        while let Some((value, certain)) = pending.pop() {
+            let closed = !value.unknown || value.choice;
+            let all_dead = certain && closed && !value.may_nil && !value.refs.is_empty()
+                && value.refs.iter().all(|p| state.cells.get(&p.id).is_some_and(|c| c.life == DEAD));
+            if all_dead {
+                let first = value.refs.first().unwrap().id;
+                let origin = value.refs.iter().all(|p| p.id == first).then_some(first);
+                // A forwarding fn receives the same broken borrow. Point to the
+                // original caller once, before the value reaches its callback.
+                let already_reported = origin.is_some() && self.findings.iter().rev().any(|f| {
+                    f.origin == origin && f.message == RELEASED && self.active.iter().any(|(_, call)| *call == f.at)
+                });
+                if !already_reported {
+                    self.report(at, origin, true, "lifetime", RELEASED);
+                }
+            } else {
+                for p in &value.refs {
+                    let Some(cell) = state.cells.get(&p.id) else { continue };
+                    if cell.life & DEAD != 0 {
+                        self.report(at, Some(p.id), false, "lifetime",
+                            "fn argument may refer to released storage on this path");
+                    }
+                    if cell.life & LIVE != 0 {
+                        let definite_contents = certain && !value.unknown && !value.may_nil
+                            && value.refs.len() == 1 && !cell.uncertain;
+                        if seen.insert((p.clone(), definite_contents)) && cell.value.has_refs() {
+                            pending.push((state.read(p), definite_contents));
+                        }
+                    }
+                }
+            }
+            for (key, field) in value.fields {
+                if !matches!(&key, Key::Field(name) if name == "_") && field.has_refs() {
+                    let exact = !matches!(key, Key::Item(None) | Key::Range(..));
+                    pending.push((field, certain && !value.unknown && exact));
+                }
+            }
+        }
     }
     fn valid(&mut self, state: &State, v: &Value, at: Ref) {
         let ids = state.reachable([v.clone()]);
@@ -1891,6 +1954,7 @@ impl Analysis<'_, '_> {
                 let high = self
                     .role(at, "high")
                     .map(|high| self.r.constant_value(high, &f.bindings, None));
+                let closed_backing = !v.unknown || v.choice;
                 v.refs = v
                     .refs
                     .into_iter()
@@ -1910,7 +1974,7 @@ impl Analysis<'_, '_> {
                         }
                         p.interior |= p.start.is_some_and(|start| start != 0);
                         if p.start.is_none() || high.as_ref().is_some_and(Option::is_none) {
-                            v.unknown=true;v.choice=false;v.file_status=None;v.truth=None;
+                            v.unknown=true;v.choice=closed_backing;v.file_status=None;v.truth=None;
                         }
                         p
                     })
@@ -2233,6 +2297,10 @@ impl Analysis<'_, '_> {
         {
             return vec![];
         }
+        // A computed target can release an argument's backing storage. Conversely,
+        // an argument can replace a callback slot after its target was captured.
+        let ordinary = builtin.is_none() && library.is_none() && !cloning && !self.r.denotes_type(callee);
+        let captured = ordinary.then(|| self.value(state, f, callee, depth + 1));
         let args = self.group(at, "args");
         let mut evaluated = HashMap::new();
         let mut vs = vec![];
@@ -3087,7 +3155,7 @@ impl Analysis<'_, '_> {
         // Resolve visible concrete callbacks as well as aliases/overloads. Call
         // arguments are evaluated once, before binding defaults and parameters.
         let mut plans = self.r.call_plans(at, &f.bindings);
-        let callable = self.value(state, f, callee, depth + 1);
+        let callable = captured.unwrap_or_else(|| self.value(state, f, callee, depth + 1));
         if callable.nil_procedure {
             let definite = callable.procedures.is_empty() && !callable.unknown;
             self.report(at, None, definite, "lifetime", if definite { "call through a nil procedure value" } else { "runtime procedure target may be nil" });
@@ -4273,6 +4341,23 @@ impl Analysis<'_, '_> {
         inputs: Vec<Value>,
         bindings: Substitutions,
     ) -> Vec<Exit> {
+        let pure = self.r.sources[proc.file].node(proc.node).data["pure"] == true;
+        if pure && self.lifetime && inputs.iter().any(Value::has_refs) {
+            if let Some(&(_, call)) = self.active.last() {
+                let caller = &self.r.sources[call.file];
+                let inside_fn = caller.ancestors(call.node).map(|id| caller.node(id))
+                    .find(|node| node.kind == "Procedure")
+                    .is_some_and(|node| node.data["pure"] == true);
+                // Checked fn callers may use an inspectable header-only helper
+                // after release. Its actual reads are verified below. Ordinary
+                // callers must supply live arguments even to such helpers.
+                if !inside_fn {
+                    for value in &inputs {
+                        self.fn_input(&state, value, call);
+                    }
+                }
+            }
+        }
         if let Some(summary) = self.neutral_summary(proc, &bindings) {
             let mut global_ok = true;
             for global in &summary.globals {
@@ -4295,7 +4380,14 @@ impl Analysis<'_, '_> {
             }
             let mut graph_reads=vec![None;inputs.len()];
             let mut projection_reads=vec![None;inputs.len()];
-            if global_ok
+            // A header-only summary may hide a nested fn entry contract.
+            // Replay the body for suspect inputs so branches and projections
+            // decide which references actually reach the call.
+            let replay = summary.calls_borrowing_fn && self.lifetime && inputs.iter().any(Value::has_refs)
+                && state.cells.values().any(|c| c.life & DEAD != 0)
+                && state.reachable(inputs.iter().cloned()).iter()
+                    .any(|id| state.cells.get(id).is_some_and(|c| c.life & DEAD != 0));
+            if global_ok && !replay
                 && inputs.iter().enumerate().all(|(i, v)| {
                     if (summary.reads.get(i)==Some(&true)||summary.writes.get(i)==Some(&true))&&self.raw_summary_input(&state,v){return false;}
                     if summary.projected.get(i)==Some(&true) {
@@ -4368,7 +4460,6 @@ impl Analysis<'_, '_> {
         let reference_inputs = inputs.iter().any(Value::has_refs);
         self.frames += 1;
         let id = self.frames;
-        let pure = self.r.sources[proc.file].node(proc.node).data["pure"] == true;
         let outer_allocator = state.allocator.clone();
         let scratch = if pure {
             let scratch = self.object(

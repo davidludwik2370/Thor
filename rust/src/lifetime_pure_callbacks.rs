@@ -125,7 +125,13 @@ impl Analysis<'_, '_> {
         for (arg, value) in args.iter().zip(values) {
             let actual = self.role(*arg, "value").unwrap_or(*arg);
             let typ = self.typ(actual, f);
-            self.consume(state, value, at, &typ, 0);
+            self.fn_input(state, value, at);
+            if Self::cstring_type(&typ) {
+                self.check_termination(state, value, at);
+            }
+            if let Some(bytes) = value.bytes_len {
+                self.memory_read(state, value, bytes, at);
+            }
             if value.unknown
                 && !value.caller_tail
                 && !value.has_refs()

@@ -267,6 +267,16 @@ clone_node :: proc(node: ^ast.Node, allocator: mem.Allocator, unique_strings: ^m
 		r.type = cast(^ast.Proc_Type)clone_type(cast(^ast.Node)r.type, allocator, unique_strings)
 		r.body = nil
 		r.where_clauses = clone_type(r.where_clauses, allocator, unique_strings)
+	case ^ast.Asm_Template:
+		// As with a proc body, the index needs the signature, not the instructions.
+		// The parser releases their arena as soon as this file has been indexed.
+		r.derived_expr = r
+		r.token = tokenizer.Token{kind = .Asm, text = "asm", pos = r.pos}
+		r.type = auto_cast clone_type(r.type, allocator, unique_strings)
+		if r.type != nil {
+			r.type.tok = r.token
+		}
+		r.specs, r.clobbers, r.instructions = nil, nil, nil
 	case ^ast.Helper_Type:
 		r.type = clone_type(r.type, allocator, unique_strings)
 	case ^ast.Type_Cast:

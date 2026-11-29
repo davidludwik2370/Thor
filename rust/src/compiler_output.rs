@@ -49,13 +49,16 @@ pub fn has_source_errors(packet: &Value) -> bool {
 }
 
 /// Native file-private generic specializations can collide when Odin splits
-/// generated helpers across LLVM modules. A single module avoids that linker bug.
+/// generated helpers across LLVM modules. RAD Link can also discard the read-only
+/// section referenced by a specialized callback. Both link in a single module.
 pub(crate) fn generic_module_collision(packet: &Value) -> bool {
     !has_source_errors(packet) && packet["errors"].as_array().into_iter().flatten()
         .flat_map(|error| error["msgs"].as_array().into_iter().flatten())
         .filter_map(Value::as_str)
         .any(|message| message.lines().any(|line|
-            line.contains("duplicate symbol") && line.contains("::") && line.contains(":proc(")))
+            (line.contains("duplicate symbol") && line.contains("::") && line.contains(":proc("))
+                || (line.trim_start().starts_with("Error(031):")
+                    && line.contains(".obj: relocating against symbol that is in a removed section (symbol: .rdata, reloc-section: .text "))))
 }
 
 pub fn reporting(flags: &[String]) -> bool {
@@ -78,6 +81,17 @@ mod tests {
             || has_source_errors(&json!({"errors":[warning, toolchain]})) {
             panic!("source failures were confused with warnings or native failure details");
         }
+    }
+    #[test]
+    fn only_known_unlocated_radlink_relocations_request_one_module() {
+        let text = "Error(031): helper.obj: relocating against symbol that is in a removed section (symbol: .rdata, reloc-section: .text 0x1, reloc-index: 0x8)";
+        let packet = decode(text.as_bytes(), false, false);
+        assert!(generic_module_collision(&packet));
+        let other = text.replace(".rdata", ".custom");
+        let unrelated = decode(other.as_bytes(), false, false);
+        assert!(!generic_module_collision(&unrelated));
+        let located = json!({"errors":[{"type":"error","pos":{"file":"main.thor"},"msgs":[text]}]});
+        assert!(!generic_module_collision(&located));
     }
     #[test]
     fn mixed_progress_keeps_primary_diagnostics() {

@@ -55,7 +55,7 @@ read_sized :: proc(reader: ^Reader, data: []u8) -> (ok: bool) {
 
 		read, err_code = reader.reader_fn(reader.reader_context, data[n:])
 
-		ok = err_code == 0
+		ok = err_code == 0 && read > 0
 
 		n += read
 	}

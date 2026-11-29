@@ -8,6 +8,7 @@ from pathlib import Path
 import queue
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -17,25 +18,23 @@ from unittest.mock import patch
 from tests.native_paths import file_uri_key, normalize_lsp_uris, thor_launcher, native_test_compiler, process_running
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / 'tls' / 'bin' / ('tls.exe' if os.name == 'nt' else 'tls')
+if os.environ.get('THOR_TEST_TLS_PREBUILT') == '1' and os.environ.get('THOR_TEST_TLS_BINARY'):
+    BINARY = Path(os.environ['THOR_TEST_TLS_BINARY']).resolve()
 THOR = Path(os.environ.get('THOR_TEST_COMPILER', thor_launcher()))
 
 
 class Client:
+    INITIALIZE_TIMEOUT = 60
+
     def __init__(self, directory, *, compiler=True, compiler_command=None, unused_imports=False, refresh=False, vet=False, checker_args="", collections=None, initialization_options=None):
         self.directory = directory
         self.messages = queue.Queue()
         self.notifications = []
         self.server_requests = []
         self.sequence = 0
-        self.log = tempfile.TemporaryFile()
-        self.process = subprocess.Popen([str(BINARY)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        stderr=self.log, cwd=directory,
-                                        env={**os.environ, 'OLS_BUILTIN_FOLDER': str(ROOT / 'tls' / 'builtin')})
-        self.reader = threading.Thread(target=self.read, daemon=True)
-        self.reader.start()
         odin = os.environ.get('THOR_ODIN', 'odin')
-        odin_root = subprocess.check_output([odin, 'root'], text=True).strip()
-        self.capabilities = self.request('initialize', {
+        odin_root = subprocess.check_output([odin, 'root'], text=True, timeout=15).strip()
+        params = {
             'processId': os.getpid(), 'rootUri': directory.as_uri(),
             'workspaceFolders': [{'uri': directory.as_uri(), 'name': 'test'}],
             'capabilities': {'workspace': {'inlayHint': {'refreshSupport': refresh},
@@ -51,8 +50,25 @@ class Client:
                 'enable_unused_imports_on_change': unused_imports, 'enable_auto_import': False,
                 'enable_checker_workspace_diagnostics': False, 'thread_count': 1,
                 'checker_args': ('--vet ' if vet else '')+checker_args, **(initialization_options or {})}
-        })['capabilities']
-        self.send('initialized', {})
+        }
+        self.log = tempfile.TemporaryFile()
+        try:
+            self.process = subprocess.Popen(
+                [str(BINARY)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, cwd=directory,
+                env={**os.environ, 'OLS_BUILTIN_FOLDER': str(ROOT / 'tls' / 'builtin')})
+        except BaseException:
+            self.log.close()
+            raise
+        self.reader = threading.Thread(target=self.read, daemon=True)
+        self.reader.start()
+        try:
+            # A first launch also indexes the SDK before replying.
+            self.capabilities = self.request('initialize', params, timeout=self.INITIALIZE_TIMEOUT)['capabilities']
+            self.send('initialized', {})
+        except BaseException:
+            # No test cleanup is registered until construction succeeds.
+            self._reap()
+            raise
 
     def read(self):
         try:
@@ -101,13 +117,22 @@ class Client:
             self.notifications.append(value)
         return value
 
-    def request(self, method, params):
+    def request(self, method, params, *, timeout=15):
         self.sequence += 1
         identifier = self.sequence
         self.send(method, params, identifier)
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + timeout
         while True:
-            value = self.next(max(0.01, deadline - time.monotonic()))
+            try:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise queue.Empty
+                value = self.next(remaining)
+            except queue.Empty:
+                recent = [n['params'].get('message') for n in self.notifications
+                          if n.get('method') == 'window/logMessage']
+                raise TimeoutError(f'TLS {method} timed out after {timeout}s '
+                                   f'(exit code {self.process.poll()}, recent logs {recent[-3:]})') from None
             if value.get('id') == identifier and 'method' not in value:
                 if 'error' in value:
                     raise AssertionError(value['error'])
@@ -139,25 +164,52 @@ class Client:
                 raise AssertionError('Timed out waiting for matching diagnostics. '
                                      'Recent reports '+json.dumps(reports[-3:])[:4000]) from None
 
-    def close(self):
+    def _reap(self):
         if self.process.poll() is None:
-            try:
+            self.process.kill()
+        self.process.wait(timeout=5)
+        try:
+            self.process.stdin.close()
+        except BrokenPipeError:
+            pass
+        self.reader.join(timeout=5)
+        self.process.stdout.close()
+        self.log.close()
+
+    def close(self):
+        if self.log.closed:
+            return
+        try:
+            if self.process.poll() is None:
                 self.request('shutdown', None)
                 self.send('exit', None)
-                # Finish the protocol with EOF as well as the exit notification.
                 self.process.stdin.close()
-                self.process.wait(timeout=5)
-            except Exception:
-                self.process.kill()
-                self.process.wait(timeout=5)
-        if not self.process.stdin.closed:
-            self.process.stdin.close()
-        self.process.stdout.close()
-        self.reader.join(timeout=1)
-        self.log.close()
+            code = self.process.wait(timeout=5)
+            if code != 0:
+                self.log.seek(0)
+                raise AssertionError(f'TLS exited with {code} (0x{code & 0xffffffff:08X})\n'
+                                     + self.log.read().decode(errors='replace')[-4000:])
+        finally:
+            self._reap()
 
 
 class ClientTimeoutTests(unittest.TestCase):
+    def test_initialize_timeout_reaps_server_and_releases_workspace(self):
+        # A live peer that accepts stdin but never replies, independent of the SDK.
+        popen = subprocess.Popen
+        def stalled_peer(argv, **kwargs):
+            return popen([sys.executable, '-c', 'import sys; sys.stdin.buffer.read()'], **kwargs)
+        client = Client.__new__(Client)
+        with tempfile.TemporaryDirectory(prefix='tls-stalled-') as folder:
+            with patch.object(subprocess, 'check_output', return_value=folder), \
+                 patch.object(subprocess, 'Popen', side_effect=stalled_peer), \
+                 patch.object(Client, 'INITIALIZE_TIMEOUT', 0.1):
+                with self.assertRaisesRegex(TimeoutError, 'TLS initialize timed out'):
+                    client.__init__(Path(folder).resolve())
+            self.assertIsNotNone(client.process.poll())
+            self.assertFalse(client.reader.is_alive())
+            self.assertTrue(client.process.stdin.closed and client.process.stdout.closed and client.log.closed)
+
     def test_diagnostic_timeout_reports_unexpected_diagnostics(self):
         client = Client.__new__(Client)
         uri = 'file:///fixture/main.thor'
@@ -169,6 +221,42 @@ class ClientTimeoutTests(unittest.TestCase):
 
 
 class TLSTests(unittest.TestCase):
+    def test_indexed_asm_shutdown_exit_code(self):
+        text = 'package main\nimport "native"\nmain :: proc() { _ = native.marker }\n'
+        library = '''package native
+marker :: 42
+increment :: asm(x: u64) -> (y: u64) [x -> y = %rax] {
+    inc %rax
+}
+'''
+        client, main = self.open(text, {'native/library.odin': library}, compiler=False)
+        hover = self.hover(client, main, text, 'marker')
+        self.assertIn('42', json.dumps(hover))
+        client.close()
+        self.assertEqual(client.process.returncode, 0)
+
+    def test_shutdown_transport_finishes_with_exit_or_eof(self):
+        for keep_stdin_open in (True, False):
+            with self.subTest(keep_stdin_open=keep_stdin_open), tempfile.TemporaryDirectory() as folder:
+                client = Client(Path(folder).resolve(), compiler=False)
+                try:
+                    if keep_stdin_open:
+                        reply = client.request('shutdown', None)
+                        self.assertIsNone(reply)
+                        client.send('exit', None)
+                    else:
+                        # A request already framed before EOF must still receive its reply.
+                        client.send('shutdown', None, 101)
+                        client.process.stdin.close()
+                        response = client.next()
+                        while response.get('id') != 101:
+                            response = client.next()
+                        self.assertIsNone(response['result'])
+                    code = client.process.wait(timeout=5)
+                    self.assertEqual(code, 0)
+                finally:
+                    client._reap()
+
     def test_removed_conditional_directive_errors_and_unsaved_native_when_recovery(self):
         for prefix, needle in [('#if true', 'if'), ('when false {} #else', 'else')]:
             with self.subTest(prefix=prefix):

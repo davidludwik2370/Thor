@@ -10,7 +10,10 @@ errors and operations whose safety it cannot establish within its proof limits.
 for their declared types. A borrowed slice or string must refer to accessible
 storage that stays live throughout the call. For example, given a three-element
 slice, a function can check that index two is in bounds. The length still says
-three if an ordinary caller has already freed the backing allocation. The caller
+three if an ordinary caller has already freed the backing allocation. Within
+checked `fn` code, the compiler can prove a narrower requirement for a known
+helper. For example, after `delete(xs)`, a helper that only returns `len(xs)`
+can safely inspect the header. An opaque callback still requires live storage. The caller
 must also prevent concurrent mutation that would invalidate a borrow or race
 with the function's accesses. A non-nil callback must implement its declared
 `fn` contract.

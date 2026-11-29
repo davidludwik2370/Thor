@@ -17,8 +17,14 @@ must be native Windows builds; WSL does not validate Windows behavior.
 .\tools\windows_validation.ps1 -Stage preflight,build,smoke
 .\tools\windows_validation.ps1 -Stage rust-units,tls-units,tls-unchecked
 .\tools\windows_validation.ps1 -Stage focused,tls-transport,editor
+.\tools\windows_validation.ps1 -Stage fn-safety
 .\tools\windows_validation.ps1 -Stage debugger
 ```
+
+The `fn-safety` stage exercises the candidate compiler, including its TLS
+diagnostics. It uses the locally built TLS by default. To test interoperability
+with an installed release, set `THOR_TEST_TLS_BINARY` to that release's TLS
+executable. The stage records the selected path and SHA-256 in its report.
 
 The optional `acceptance` stage runs the complete maintained compiler gate.
 `build-rust` rebuilds the native compiler/examples without replacing a running

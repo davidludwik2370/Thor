@@ -21,6 +21,26 @@ class FnSafetyTLSTests(unittest.TestCase):
                                                'contentChanges': [{'text': fixed}]})
         client.diagnostic(path.as_uri(), empty=True)
 
+    def test_proc_passing_released_view_reports_the_call_and_recovers(self):
+        text = """package main
+size :: fn(row:[]int)->int {len(row)}
+main :: proc(){
+    row:=make([]int,3); view:=row[1:]; delete(row)
+    _=size(view)
+}
+"""
+        client, path = self.open(text, checker_args='--vet=lifetime --comptime=required')
+        uri = path.as_uri()
+        findings = client.diagnostic(uri, code='thor/lifetime')
+        fault = next(f for f in findings if f.get('code') == 'thor/lifetime')
+        self.assertEqual(fault['range']['start'], self.position(text, 'size(view)', 0))
+        self.assertEqual(fault['range']['end'], self.position(text, 'size(view)', len('size(view)')))
+        changed = text.replace('delete(row)', 'defer delete(row)')
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                              'contentChanges': [{'text': changed}]})
+        client.diagnostic(uri, empty=True)
+
     def test_alias_lifetime_error_and_unsaved_recovery(self):
         text='// 😀 source\npackage main\nf::fn()->int{a:=make([]int,1);b:=a;delete(a);b[0]}\nmain::proc(){}\n'
         client,path=self.open(text,checker_args='--fn-safety=prototype --comptime=required')

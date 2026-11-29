@@ -3,6 +3,7 @@ package server
 
 import "core:fmt"
 import "core:mem"
+import "core:reflect"
 import "core:odin/ast"
 import parser "thor:parser"
 import path "core:path/slashpath"
@@ -785,6 +786,8 @@ free_ast_node :: proc(node: ^ast.Node, allocator: mem.Allocator) {
 		free_ast(n.type, allocator)
 		free_ast(n.body, allocator)
 		free_ast(n.where_clauses, allocator)
+	case ^ast.Asm_Template:
+		free_ast(n.type, allocator)
 	case ^ast.Comp_Lit:
 		free_ast(n.type, allocator)
 		free_ast(n.elems, allocator)
@@ -1002,7 +1005,7 @@ free_ast_node :: proc(node: ^ast.Node, allocator: mem.Allocator) {
 		free_ast(n.row_index, allocator)
 		free_ast(n.column_index, allocator)
 	case:
-		panic(fmt.aprintf("free Unhandled node kind: %v", node.derived))
+		panic(fmt.aprintf("Unhandled indexed AST node during cleanup: %v", reflect.union_variant_type_info(node.derived).id))
 	}
 
 	mem.free(node, allocator)

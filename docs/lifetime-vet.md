@@ -41,6 +41,15 @@ ownership still receive their usual checks. For example, `func(val)` with
 `func: fn(int) -> int` needs no global-effect review. An unresolved
 `proc(int) -> int` still requires that review because it can access global state.
 
+A `fn` borrows its arguments for the duration of the call. Vet checks the
+ordinary caller's tracked storage even when the function only uses `len` or ignores
+the argument. For a slice of slices, the outer backing and the rows within
+the passed view must be live. A checked `fn` caller can use a stale header
+with an inspectable helper when the compiler proves that the call is safe,
+such as a helper that only returns `len(row)`. An independent copy of a scalar element remains
+usable after its source is released. If cleanup happened on only some paths,
+`thor vet --unverified` shows the possible lifetime issue.
+
 Pure callback inputs retain their borrowed ownership. Supported opaque result
 types receive independently owned result graphs, including flat slices, strings,
 dynamic arrays, ordinary records and small fixed arrays. More complex unresolved
