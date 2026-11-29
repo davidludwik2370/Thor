@@ -14,6 +14,8 @@ the compiler handles proof gaps. Its executable coverage includes
 [fail-closed boundary tests](../tests/test_fn_safety_guarantee.py).
 The [extension index](../README.md#thor-extensions) links each remaining feature to an example exercised by the [README suite](../tests/test_readme_examples.py).
 
+The [transpiler coverage inventory](transpiler-conformance.md) maps these rules to their test oracles and records the bounds of the generated evaluation-order checks.
+
 ## Feature references
 
 The accepted Integer/Rational extension and its staged implementation are

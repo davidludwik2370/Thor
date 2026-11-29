@@ -366,22 +366,45 @@ impl Lower<'_, '_> {
         );
         let mut substitutions = vec![];
         for id in s.descendants(body) {
+            // The inner Odin procedure discards its native return values. Its
+            // promotion defer reads these live slots after the user's defers.
+            // Spell deferred slot writes as ordinary writes through an address
+            // so Odin does not diagnose them as ineffective native returns.
+            if s.node(id).kind == "Assignment" && s.node(id).op == "=" && s.ancestors(id)
+                .take_while(|node| s.node(*node).kind != "Procedure")
+                .any(|node| s.node(node).kind == "Defer")
+                && s.ancestors(id).find(|node| s.node(*node).kind == "Procedure") == Some(proc)
+            {
+                for &target in s.group(id, "lhs") {
+                    let name = self.unparen(target);
+                    if s.node(name).kind == "Ident" && self.resolver.symbol(self.reference(name))
+                        .is_some_and(|symbol| self.resolver.symbols[symbol].result)
+                    {
+                        let slot = self.g(format!("(&{})^", s.text(name)), name);
+                        substitutions.push((name, self.switch_replacements.insert(name, slot)));
+                    }
+                }
+            }
             if s.node(id).kind == "Directive"
                 && s.names.get(s.node(id).name) == "procedure"
                 && s.ancestors(id)
                     .find(|node| s.node(*node).kind == "Procedure")
                     == Some(proc)
             {
-                self.switch_replacements.insert(id, self.g(&procedure, id));
-                substitutions.push(id);
+                let literal = self.g(&procedure, id);
+                substitutions.push((id, self.switch_replacements.insert(id, literal)));
             }
         }
         self.pure_busy.insert(proc);
         let block = self.render(body, None, false);
         self.pure_busy.remove(&proc);
         self.body_prologues.remove(&body);
-        for id in substitutions {
-            self.switch_replacements.remove(&id);
+        for (id, previous) in substitutions.into_iter().rev() {
+            if let Some(code) = previous {
+                self.switch_replacements.insert(id, code);
+            } else {
+                self.switch_replacements.remove(&id);
+            }
         }
         let block = block?;
         let parameter_code = self.render(params, None, false)?;

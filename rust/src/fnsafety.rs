@@ -175,7 +175,9 @@ struct State {
     temporaries: BTreeMap<Ref, BTreeSet<Origin>>,
     collections: BTreeMap<Ref, Value>,
     life: BTreeMap<Origin, u8>,
-    deferred: Vec<(Ref, Value)>,
+    // One witnessed explicit cleanup per owner for source diagnostics.
+    releases: BTreeMap<Origin, Ref>,
+    deferred: Vec<Ref>,
     stopped: bool,
     heap: BTreeMap<Location, Value>,
     initial_cells: BTreeMap<Location, Value>,
@@ -187,6 +189,9 @@ struct State {
 impl State {
     fn join(&mut self, other: &Self) {
         self.stopped &= other.stopped;
+        for (owner, site) in &other.releases {
+            self.releases.entry(owner.clone()).or_insert(*site);
+        }
         for (root, owners) in &other.temporaries {
             self.temporaries
                 .entry(*root)
@@ -219,7 +224,7 @@ impl State {
         // Conditional defers cannot be represented as unconditional cleanup.
         for entry in &other.deferred {
             if !self.deferred.contains(entry) {
-                self.deferred.push(entry.clone());
+                self.deferred.push(*entry);
             }
         }
         let keys = self
@@ -266,6 +271,11 @@ enum Control {
     Continue(Ref),
     Fallthrough,
     Stop,
+}
+enum StorageUse {
+    Read,
+    Cleanup,
+    Return(usize),
 }
 #[derive(Clone)]
 struct Exit {
@@ -1154,6 +1164,10 @@ impl Check<'_, '_> {
         self.gaps.insert((at, message.into()));
     }
     fn issue(&mut self, at: Ref, origin: Option<&Origin>, frame: &Frame, message: &str) {
+        self.issue_with_release(at, origin, None, frame, message);
+    }
+    fn issue_with_release(&mut self, at: Ref, origin: Option<&Origin>, release: Option<Ref>,
+                          frame: &Frame, message: &str) {
         if frame.uncertain != 0 {
             self.gap(at, message);
             return;
@@ -1166,16 +1180,21 @@ impl Check<'_, '_> {
             format!("fn safety: {message}"),
         );
         error.diagnostics[0]["code"] = json!("thor/fn-safety");
+        let mut notes = Vec::new();
+        if let Some(site) = release.filter(|site| *site != at) {
+            notes.push(crate::purediagnostics::note(self.r.sources, site, "This cleanup released the storage."));
+        }
         if let Some(
             Origin::Owned(origin, _) | Origin::Opaque(origin, _, _) | Origin::Stack(origin),
         ) = origin
         {
-            error.diagnostics[0]["related"] = json!([crate::purediagnostics::note(
+            notes.push(crate::purediagnostics::note(
                 self.r.sources,
                 *origin,
                 "This storage originated here."
-            )]);
+            ));
         }
+        if !notes.is_empty() { error.diagnostics[0]["related"] = json!(notes); }
         self.issues
             .insert((at, false, message.into()), error.diagnostics.remove(0));
     }
@@ -1227,6 +1246,15 @@ impl Check<'_, '_> {
         result
     }
     fn valid(&mut self, state: &State, value: &Value, at: Ref, frame: &mut Frame) {
+        self.check_live(state, value, at, frame, StorageUse::Read);
+    }
+    fn result_label(&self, frame: &Frame, index: usize) -> String {
+        frame.result_names.get(index).copied().flatten()
+            .map(|name| format!("'{}'", self.text(name)))
+            .unwrap_or_else(|| (index + 1).to_string())
+    }
+    fn check_live(&mut self, state: &State, value: &Value, at: Ref, frame: &mut Frame,
+                  usage: StorageUse) {
         if state.stopped {
             return;
         }
@@ -1260,23 +1288,31 @@ impl Check<'_, '_> {
                 if value.refs.len() > 1
                     && state.life.get(&origin).is_some_and(|life| life & LIVE != 0)
                 {
-                    self.gap(
-                        at,
-                        "branch-dependent owner selection requires correlated liveness facts",
-                    );
+                    if let StorageUse::Return(index) = usage {
+                        let label = self.result_label(frame, index);
+                        self.gap(at, &format!("whether result {label} still refers to live storage after the branches join. Return separately from each branch to keep its owner and cleanup together"));
+                    } else {
+                        self.gap(at, "branch-dependent owner selection requires correlated liveness facts");
+                    }
                 } else {
-                    self.issue(
-                        at,
-                        Some(&origin),
-                        frame,
-                        "storage was released on a reachable path before this use",
-                    );
+                    let message = match usage {
+                        StorageUse::Return(index) => {
+                            let label = self.result_label(frame, index);
+                            format!("cannot return result {label}: its storage was released on a reachable path")
+                        }
+                        StorageUse::Cleanup => "storage was already released on a reachable path before this cleanup".into(),
+                        StorageUse::Read => "storage was released on a reachable path before this use".into(),
+                    };
+                    self.issue_with_release(at, Some(&origin), state.releases.get(&origin).copied(), frame, &message);
                 }
             }
         }
     }
     fn valid_head(&mut self, state: &State, value: &Value, at: Ref, frame: &mut Frame) {
-        self.valid(
+        self.check_head(state, value, at, frame, StorageUse::Read);
+    }
+    fn check_head(&mut self, state: &State, value: &Value, at: Ref, frame: &mut Frame, usage: StorageUse) {
+        self.check_live(
             state,
             &Value {
                 refs: value.refs.clone(),
@@ -1285,12 +1321,13 @@ impl Check<'_, '_> {
             },
             at,
             frame,
+            usage,
         );
     }
     fn release(&mut self, state: &mut State, value: &Value, at: Ref, frame: &mut Frame) {
         // delete/free are shallow. Dangling child payloads do not make freeing
         // an otherwise live outer allocation an access to those payloads.
-        self.valid_head(state, value, at, frame);
+        self.check_head(state, value, at, frame, StorageUse::Cleanup);
         if value.refs.is_empty() && !value.fields.is_empty() {
             let mut origins = BTreeSet::new();
             value.origins(&mut origins);
@@ -1324,7 +1361,9 @@ impl Check<'_, '_> {
                     "cleanup requires an allocated owner",
                 );
             }
-            state.life.insert(origin.clone(), DEAD);
+            if state.life.insert(origin.clone(), DEAD) != Some(DEAD) {
+                state.releases.insert(origin.clone(), at);
+            }
         }
     }
     fn fresh(&mut self, state: &mut State, at: Ref, slot: usize) -> Value {
@@ -1347,6 +1386,7 @@ impl Check<'_, '_> {
             );
         }
         state.life.insert(origin.clone(), LIVE);
+        state.releases.remove(&origin);
         Value {
             refs: BTreeSet::from([origin]),
             ..Value::default()
@@ -1375,4 +1415,71 @@ fn variant_key(typ: &Type) -> String {
         "<variant:{}>",
         serde_json::to_string(typ).unwrap_or_default()
     )
+}
+
+#[cfg(test)]
+mod branch_alias_tests {
+    use super::*;
+
+    // A concrete path has one backing allocation per alias and one liveness
+    // bit per allocation. It has no concept of an abstract join or uncertainty.
+    #[derive(Clone, Copy, Debug)]
+    struct Path {
+        backing: [usize; 2],
+        live: [bool; 2],
+    }
+
+    fn symbol(index: usize) -> Ref {
+        Ref { file: 0, node: NodeId(index) }
+    }
+
+    fn owner(index: usize) -> Origin {
+        Origin::Owned(symbol(index), 0)
+    }
+
+    impl Path {
+        fn checker_state(self) -> State {
+            let mut state = State::default();
+            for (i, live) in self.live.into_iter().enumerate() {
+                state.life.insert(owner(i), if live { LIVE } else { DEAD });
+            }
+            for (i, backing) in self.backing.into_iter().enumerate() {
+                let value = Value { refs: BTreeSet::from([owner(backing)]), ..Value::default() };
+                state.env.insert(symbol(2 + i), value);
+            }
+            state
+        }
+    }
+
+    #[test]
+    fn join_preserves_both_branch_aliases_and_lifetimes() {
+        let mut paths = Vec::new();
+        for x in 0..2 {
+            for y in 0..2 {
+                for a in [false, true] {
+                    for b in [false, true] {
+                        paths.push(Path { backing: [x, y], live: [a, b] });
+                    }
+                }
+            }
+        }
+        // All 16 x 16 ordered pairs. Either arm may be the one that frees
+        // an owner, and both aliases may designate that same owner.
+        for left in &paths {
+            for right in &paths {
+                let mut joined = left.checker_state();
+                joined.join(&right.checker_state());
+                for path in [left, right] {
+                    for i in 0..2 {
+                        let backing = owner(path.backing[i]);
+                        let refs = &joined.env[&symbol(2 + i)].refs;
+                        assert!(refs.contains(&backing), "lost alias {i}: {left:?} / {right:?}");
+                        let required = if path.live[i] { LIVE } else { DEAD };
+                        assert_ne!(joined.life[&owner(i)] & required, 0,
+                                   "lost lifetime of owner {i}: {left:?} / {right:?}");
+                    }
+                }
+            }
+        }
+    }
 }

@@ -65,7 +65,9 @@ g::fn(flag:bool)->int{a:=make([]int,2);if flag{delete(a);return 1};x:=a[0];delet
 main::proc(){}'''
         result,findings=self.check(safe)
         self.assertEqual(result.returncode,1,findings)
-        self.assertTrue(any('correlated liveness' in str(f) for f in findings),findings)
+        finding, = findings
+        self.assertEqual(finding['code'], 'thor/fn-safety-unverified')
+        self.assertIn('whether result 1 still refers to live storage after the branches join', finding['msgs'][0])
 
     def test_defer_is_late_bound_and_scoped_cleanup_is_shallow(self):
         safe='''f::fn()->int{a:=make([]int,1);defer delete(a);a=make([]int,2);a[0]}

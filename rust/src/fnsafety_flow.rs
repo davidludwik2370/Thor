@@ -1,9 +1,36 @@
 use super::*;
 
 pub(super) fn joined(exits: Vec<Exit>) -> Vec<Exit> {
+    join_results(exits, &[])
+}
+
+// Keep at most two alternatives for a given continuation. This matters when
+// merging their result slots would pair one arm's owner with the other arm's
+// cleanup. All paths still undergo normal statement, defer and return checks.
+pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit> {
+    if exits.len() < 2 {
+        return exits;
+    }
     let mut result: Vec<Exit> = vec![];
     for exit in exits {
-        if let Some(existing) = result.iter_mut().find(|e| e.control == exit.control) {
+        // A return site carries both its selected result and the cleanup
+        // registrations it actually reached. Preserve that association until
+        // the procedure has unwound and checked the caller-visible values.
+        let mut alternatives = result.iter_mut().filter(|e| e.control == exit.control
+            && (exit.control != Control::Return ||
+                (e.at == exit.at && e.state.deferred == exit.state.deferred)));
+        let existing = alternatives.next().and_then(|first| {
+            if !matches!(exit.control, Control::Next | Control::Return)
+                || !different_released_results(&first.state, &exit.state, names)
+            {
+                Some(first)
+            } else {
+                // Once both slots are occupied, widen the second one with
+                // every additional alternative. Never discard a path.
+                alternatives.next()
+            }
+        });
+        if let Some(existing) = existing {
             existing.state.join(&exit.state);
             existing.values.resize(
                 existing.values.len().max(exit.values.len()),
@@ -17,6 +44,24 @@ pub(super) fn joined(exits: Vec<Exit>) -> Vec<Exit> {
         }
     }
     result
+}
+
+fn different_released_results(left: &State, right: &State, names: &[Option<Ref>]) -> bool {
+    if left.releases.is_empty() && right.releases.is_empty() {
+        return false;
+    }
+    names.iter().flatten().any(|name| {
+        // Taking the address of a named result materializes its stack slot.
+        let slot = (!left.heap.is_empty() || !right.heap.is_empty()).then(|| Location {
+            owner: Origin::Stack(*name),
+            path: vec!["^".into()],
+        });
+        let a = slot.as_ref().and_then(|key| left.heap.get(key)).or_else(|| left.env.get(name));
+        let b = slot.as_ref().and_then(|key| right.heap.get(key)).or_else(|| right.env.get(name));
+        let (Some(a), Some(b)) = (a, b) else { return false; };
+        a.refs != b.refs && a.refs.union(&b.refs).any(|origin|
+            left.releases.contains_key(origin) || right.releases.contains_key(origin))
+    })
 }
 
 impl Check<'_, '_> {
@@ -53,9 +98,10 @@ impl Check<'_, '_> {
 
     // Odin returns the last status and preserves the current named results
     // on failure. Both edges see the effects of evaluating the operand once.
-    fn declaration_or_return(&mut self, state: &mut State, frame: &mut Frame, at: Ref,
+    fn split_or_return(&mut self, state: &mut State, frame: &mut Frame, at: Ref,
                              depth: usize) -> Option<(Vec<Value>, Exit)> {
-        let call = self.role(at, "expr").filter(|r| self.kind(*r) == "Call")?;
+        let call = crate::fallbacks::unparen(self.r, self.role(at, "expr")?);
+        if self.kind(call) != "Call" { return None; }
         let sig = self.role(frame.procedure, "type")?;
         let last = frame.result_names.len().checked_sub(1)?;
         let mut success = self.values(state, frame, call, depth + 1);
@@ -81,7 +127,40 @@ impl Check<'_, '_> {
             };
             values.push(value);
         }
-        Some((success, Exit { state: failure, control: Control::Return, values, at }))
+        let control = if failure.stopped { Control::Stop } else { Control::Return };
+        Some((success, Exit { state: failure, control, values, at }))
+    }
+
+    // A whole RHS can exit before the destination is written. Keep that
+    // state, with the old named results, apart from the successful assignment.
+    fn rhs_values(&mut self, state: &mut State, frame: &mut Frame, expressions: &[Ref],
+                  depth: usize) -> (Vec<Value>, Vec<Exit>) {
+        if let [expr] = expressions {
+            let expr = crate::fallbacks::unparen(self.r, *expr);
+            if self.kind(expr) == "OrReturn" {
+                if let Some((values, failure)) = self.split_or_return(state, frame, expr, depth) {
+                    return (values, vec![failure]);
+                }
+            }
+        }
+        let values = expressions.iter().flat_map(|expr| self.values(state, frame, *expr, depth)).collect();
+        (values, vec![])
+    }
+
+    pub(super) fn after_init(&mut self, state: State, frame: &mut Frame, at: Ref,
+                             depth: usize) -> (Option<State>, Vec<Exit>) {
+        let Some(init) = self.role(at, "init") else { return (Some(state), vec![]); };
+        let mut active: Option<State> = None;
+        let mut exits = vec![];
+        for exit in self.statement(state, frame, init, false, depth + 1) {
+            if exit.control == Control::Next {
+                if let Some(prior) = &mut active { prior.join(&exit.state); }
+                else { active = Some(exit.state); }
+            } else {
+                exits.push(exit);
+            }
+        }
+        (active, exits)
     }
 
     pub(super) fn branch_status(
@@ -367,7 +446,7 @@ impl Check<'_, '_> {
                     }
                 }
             }
-            for value in &exit.values {
+            for (index, value) in exit.values.iter().enumerate() {
                 let mut origins = BTreeSet::new();
                 value.origins(&mut origins);
                 if origins.iter().any(|origin| {
@@ -380,15 +459,15 @@ impl Check<'_, '_> {
                 }) {
                     self.issue(exit.at,None,&frame,"cannot return borrowed storage from a local value; allocate an explicit owned clone");
                 }
-                self.valid(&exit.state, value, exit.at, &mut frame);
+                self.check_live(&exit.state, value, exit.at, &mut frame, StorageUse::Return(index));
             }
             summary.results.resize(
                 summary.results.len().max(exit.values.len()),
                 Value::default(),
             );
-            for (out, value) in summary.results.iter_mut().zip(exit.values) {
+            for (index, (out, value)) in summary.results.iter_mut().zip(exit.values).enumerate() {
                 let value = self.snapshot(&exit.state, &value, exit.at, &mut BTreeSet::new(), 0);
-                self.valid(&exit.state, &value, exit.at, &mut frame);
+                self.check_live(&exit.state, &value, exit.at, &mut frame, StorageUse::Return(index));
                 out.join(&value);
             }
             for origin in &inputs {
@@ -724,30 +803,35 @@ impl Check<'_, '_> {
                         .map(|node| Ref { node: *node, ..at })
                         .collect()
                 };
-                let mut exits = normal(state);
+                let mut active = normal(state);
+                let mut exits = vec![];
                 for (i, child) in children.iter().enumerate() {
                     let mut next = vec![];
-                    for exit in exits {
-                        if exit.control != Control::Next {
-                            next.push(exit);
-                        } else {
-                            next.extend(self.statement(
-                                exit.state,
-                                frame,
-                                *child,
-                                tail && i + 1 == children.len(),
-                                depth + 1,
-                            ));
+                    for path in active {
+                        for exit in self.statement(path.state, frame, *child,
+                            tail && i + 1 == children.len(), depth + 1) {
+                            if exit.control == Control::Next {
+                                next.push(exit);
+                            } else {
+                                exits.push(exit);
+                            }
                         }
                     }
-                    exits = joined(next);
+                    active = join_results(next, &frame.result_names);
+                    if active.is_empty() { break; }
+                }
+                exits.extend(active);
+                // Native when (and a declaration-form #switch) selects
+                // statements in the enclosing scope, including their defers.
+                if !crate::semantics::is_scope(&self.r.sources[at.file], at.node) {
+                    return exits;
                 }
                 for exit in &mut exits {
                     if exit.control == Control::Stop {
                         continue;
                     }
                     while exit.state.deferred.len() > start {
-                        let (cleanup, _) = exit.state.deferred.pop().unwrap();
+                        let cleanup = exit.state.deferred.pop().unwrap();
                         if self.kind(cleanup) == "Ident" {
                             let value = self.expr(&mut exit.state, frame, cleanup, depth + 1);
                             self.release(&mut exit.state, &value, cleanup, frame);
@@ -791,18 +875,7 @@ impl Check<'_, '_> {
                     return normal(state);
                 }
                 let expressions = self.group(at, "values");
-                let mut values = vec![];
-                let mut exits = vec![];
-                for &expression in &expressions {
-                    if self.kind(expression) == "OrReturn" && expressions.len() == 1 {
-                        if let Some((success, failure)) = self.declaration_or_return(&mut state, frame, expression, depth + 1) {
-                            exits.push(failure);
-                            values.extend(success);
-                            continue;
-                        }
-                    }
-                    values.extend(self.values(&mut state, frame, expression, depth + 1));
-                }
+                let (values, mut exits) = self.rhs_values(&mut state, frame, &expressions, depth + 1);
                 let scoped = crate::scoped::names(&self.r.sources[at.file], at.node);
                 for (i, name) in names.iter().enumerate() {
                     if self.text(*name) == "_" {
@@ -825,18 +898,15 @@ impl Check<'_, '_> {
                     }
                     state.env.insert(self.symbol(*name), value);
                     if scoped.contains(&name.node) {
-                        state.deferred.push((*name, Value::default()));
+                        state.deferred.push(*name);
                     }
                 }
                 exits.extend(normal(state));
                 exits
             }
             "Assignment" => {
-                let mut values = vec![];
                 let expressions = self.group(at, "rhs");
-                for &expression in &expressions {
-                    values.extend(self.values(&mut state, frame, expression, depth + 1));
-                }
+                let (mut values, mut exits) = self.rhs_values(&mut state, frame, &expressions, depth + 1);
                 let compound = self.r.sources[at.file].node(at.node).op != "=";
                 let targets = self.group(at, "lhs");
                 // Numeric lowering owns every RHS before releasing any LHS.
@@ -883,7 +953,8 @@ impl Check<'_, '_> {
                     }
                     self.assign(&mut state, frame, target, value, depth + 1);
                 }
-                normal(state)
+                exits.extend(normal(state));
+                exits
             }
             "Return" | "ExpressionStatement" => {
                 let returning = kind == "Return" || tail;
@@ -892,41 +963,15 @@ impl Check<'_, '_> {
                 } else {
                     self.role(at, "expr").into_iter().collect()
                 };
-                let mut values = vec![];
-                for &expression in &expressions {
-                    values.extend(self.values(&mut state, frame, expression, depth + 1));
-                }
-                if kind == "Return" && values.is_empty() {
-                    if let Some(signature) = self
-                        .role(frame.procedure, "type")
-                        .and_then(|s| self.role(s, "results"))
-                    {
-                        let children = self.r.sources[signature.file]
-                            .node(signature.node)
-                            .children
-                            .iter()
-                            .copied()
-                            .collect::<Vec<_>>();
-                        for field in children {
-                            for name in self.group(
-                                Ref {
-                                    node: field,
-                                    ..signature
-                                },
-                                "names",
-                            ) {
-                                values.push(
-                                    state
-                                        .env
-                                        .get(&self.symbol(name))
-                                        .cloned()
-                                        .unwrap_or_default(),
-                                );
-                            }
-                        }
+                let (mut values, mut exits) = self.rhs_values(&mut state, frame, &expressions, depth + 1);
+                // A bare return snapshots the actual slots without assigning
+                // to them. This also observes writes through local slot aliases.
+                if kind == "Return" && expressions.is_empty() {
+                    for name in frame.result_names.clone() {
+                        values.push(name.map(|name| self.expr(&mut state, frame, name, depth + 1))
+                            .unwrap_or_default());
                     }
-                }
-                if returning {
+                } else if returning {
                     if let Some(signature) = self.role(frame.procedure, "type") {
                         let one_to_one = values.len() == expressions.len();
                         for (i, value) in values.iter_mut().enumerate() {
@@ -949,9 +994,9 @@ impl Check<'_, '_> {
                             self.assign(&mut state, frame, name, value.clone(), depth + 1);
                         }
                     }
-                    for value in &values {
-                        self.valid(&state, value, at, frame);
-                    }
+                    // Expression reads (including managed-number clones) have
+                    // been checked. The exit checks the caller-visible backing
+                    // after cleanup, which may replace a named result header.
                 }
                 let control = if state.stopped {
                     Control::Stop
@@ -960,28 +1005,23 @@ impl Check<'_, '_> {
                 } else {
                     Control::Next
                 };
-                vec![Exit {
+                exits.push(Exit {
                     state,
                     control,
                     values: if returning { values } else { vec![] },
                     at,
-                }]
+                });
+                exits
             }
             "Defer" => {
                 if let Some(stmt) = self.role(at, "stmt") {
-                    state.deferred.push((stmt, Value::default()));
+                    state.deferred.push(stmt);
                 }
                 normal(state)
             }
             "If" | "When" => {
-                if let Some(init) = self.role(at, "init") {
-                    if let Some(exit) = self
-                        .statement(state.clone(), frame, init, false, depth + 1)
-                        .first()
-                    {
-                        state = exit.state.clone();
-                    }
-                }
+                let (active, mut exits) = self.after_init(state, frame, at, depth);
+                let Some(mut state) = active else { return exits; };
                 let condition = self.role(at, "cond");
                 if kind == "If" {
                     if let Some(condition) = condition {
@@ -993,7 +1033,6 @@ impl Check<'_, '_> {
                 if kind == "When" && selected.is_none() {
                     frame.uncertain += 1;
                 }
-                let mut exits = vec![];
                 for (yes, role) in [(true, "body"), (false, "else")] {
                     if selected.is_some_and(|selected| selected != yes) {
                         continue;
@@ -1023,29 +1062,20 @@ impl Check<'_, '_> {
                         }
                     }
                 }
-                if let Some(first) = exits.first() {
-                    if exits
-                        .iter()
-                        .any(|exit| exit.state.deferred != first.state.deferred)
-                    {
+                let mut continuing = exits.iter().filter(|exit| exit.control == Control::Next);
+                if let Some(first) = continuing.next() {
+                    if continuing.any(|exit| exit.state.deferred != first.state.deferred) {
                         self.gap(
                             at,
                             "conditional defer registration needs path-dependent cleanup facts",
                         );
                     }
                 }
-                joined(exits)
+                join_results(exits, &frame.result_names)
             }
             "For" | "Range" => {
-                if let Some(init) = self.role(at, "init") {
-                    let exits = self.statement(state.clone(), frame, init, false, depth + 1);
-                    if exits.len() != 1 || exits[0].control != Control::Next {
-                        self.gap(init, "loop initialization has unsupported control effects");
-                    }
-                    if let Some(exit) = exits.first() {
-                        state = exit.state.clone();
-                    }
-                }
+                let (active, mut outward) = self.after_init(state, frame, at, depth);
+                let Some(mut state) = active else { return outward; };
                 // A range descriptor is captured once, but its backing storage
                 // and current element are read at each iteration.
                 let range = self.role(at, "expr").map(|expr| {
@@ -1113,7 +1143,6 @@ impl Check<'_, '_> {
                 state.exact_range = count.is_some();
                 let initial = state.clone();
                 let mut back = state;
-                let mut outward = vec![];
                 let mut stable = false;
                 for iteration in 0..count.unwrap_or(4) {
                     let old = back.clone();
@@ -1218,21 +1247,17 @@ impl Check<'_, '_> {
                         break;
                     }
                     for exit in joined(continuing) {
-                        let mut next = exit.state;
                         if let Some(post) = self.role(at, "post") {
-                            let effects =
-                                self.statement(next.clone(), frame, post, false, depth + 1);
-                            if effects.len() != 1 || effects[0].control != Control::Next {
-                                self.gap(
-                                    post,
-                                    "loop post statement has unsupported control effects",
-                                );
+                            for effect in self.statement(exit.state, frame, post, false, depth + 1) {
+                                if effect.control == Control::Next {
+                                    back.join(&effect.state);
+                                } else {
+                                    outward.push(effect);
+                                }
                             }
-                            if let Some(effect) = effects.first() {
-                                next = effect.state.clone();
-                            }
+                        } else {
+                            back.join(&exit.state);
                         }
-                        back.join(&next);
                     }
                     back.join(&initial);
                     if back == old {
@@ -1246,7 +1271,7 @@ impl Check<'_, '_> {
                     self.gap(at, "loop ownership state did not converge in four passes");
                 }
                 for exit in &mut outward { exit.state.exact_range = outer_exact; }
-                joined(outward)
+                join_results(outward, &frame.result_names)
             }
             "Switch" | "CompileSwitch" | "TypeSwitch" => {
                 self.switch(state, frame, at, tail, depth + 1)

@@ -920,6 +920,10 @@ impl Check<'_, '_> {
             "Directive" | "Implicit" | "ImplicitSelector" | "TypeidType" | "PolyType"
             | "ArrayType" | "SliceType" | "DynamicArrayType" | "StructType" | "ProcedureType"
             | "PointerType" | "MapType" | "SetType" => Value::default(),
+            "OrReturn" => {
+                self.gap(at, "which storage reaches the caller on this or_return exit. Write the status check and early return as separate statements");
+                Value { unknown: true, ..Value::default() }
+            }
             _ => {
                 self.gap(
                     at,

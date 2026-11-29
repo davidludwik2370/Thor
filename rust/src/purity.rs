@@ -893,7 +893,9 @@ impl<'a, 'r> Purity<'a, 'r> {
             } else if plans.is_empty() {
                 let missing_name = self.missing_identifier(callee) || self.missing_namespace(callee);
                 if !missing_name && !self.native_argument_error(call, callee, bindings) {
-                    if self.invalid_record_call(callee, bindings) {
+                    if self.kind(callee) == "Call" && matches!(target_type.storage_shape(), Type::Procedure(_)) {
+                        self.fault(root, call, via, "Pure code cannot call a computed proc value with unknown effects. Use a fn callback type or a directly resolved procedure.");
+                    } else if self.invalid_record_call(callee, bindings) {
                         self.fault(root, callee, via, "Pure code requires a resolved direct call to an eligible procedure; indirect, foreign and unknown calls are forbidden.");
                     } else {
                         self.gap(root, call);

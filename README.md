@@ -553,7 +553,7 @@ defer delete(squares)
 fmt.println(squares)
 ```
 
-A bare runtime comprehension returns an owned slice. Explicit slice, dynamic-array, set and map constructors are supported. Leading `..` flattens one level or merges map entries. Copies are shallow; free separately owned elements as needed. Eligible constant comprehensions produce fixed arrays without runtime allocation.
+A bare runtime comprehension returns an owned slice. Explicit slice, dynamic-array, set and map constructors are supported. Leading `..` flattens one level or merges map entries. Copies are shallow; free separately owned elements as needed. Eligible constant comprehensions produce fixed arrays without runtime allocation. As in an Odin loop, iterating over an addressable fixed array observes changes to elements the loop has yet to visit. An array returned by value supplies a snapshot.
 
 [Constructors, flattening and compile-time arrays](docs/comprehensions.md).
 
@@ -856,7 +856,7 @@ fmt.println(square(number))
 
 The Odin procedure has the same result but does not enforce purity. Thor rejects I/O, ambient mutable state, escaping mutation and unverified calls, including transitive effects. Supported scratch allocation is allowed: purity does not imply allocation-free execution. A `fn` that returns allocated data must construct or explicitly clone it. It can forward an owned helper result directly. To return a tail of an input slice, write `slice.clone(values[1:])`. Fixed SOAs and SOA slice inputs support read-only row and column access. Use `pure.destroy` for nested owned results.
 
-Ordinary builds check `fn` owners, aliases and callback calls before runtime or `#run`. Callers must supply live storage. Calling a possibly nil callback is guarded at the point of invocation. Passing `-no-bounds-check` makes the caller responsible for indexing and slice bounds. [Memory-safety contract and measured build cost](docs/fn-memory-safety.md)
+Ordinary builds check `fn` owners, aliases and callback calls before runtime or `#run`. Callers must supply valid inputs and keep borrowed storage live throughout the call. At a shared return, two branches can select different owners for a named result and each free the other allocation. Thor checks the caller-visible result after deferred cleanup. Calling a possibly nil callback is guarded at the point of invocation. Passing `-no-bounds-check` makes the caller responsible for indexing and slice bounds. [Memory-safety contract and measured build cost](docs/fn-memory-safety.md)
 
 [Purity and supported values](docs/purity-diagnostics.md), [result ownership](docs/language-guide.md#pure-functions-and-compile-time-execution).
 
@@ -976,7 +976,7 @@ result := Result{3, true}
 fmt.println(result.value, result.valid)
 ```
 
-The query does not execute the call or its arguments. One result yields its exact type; several yield a struct with result names, or `v0`, `v1`, etc. No-result calls are errors. The Odin example defines the record manually; Thor derives and checks it against the actual procedure.
+`result_type_of` checks the whole call without running it. Its arguments and the expression that selects the procedure are also unevaluated. A single result keeps its exact type. Multiple results become struct fields with the declared names, or `v0`, `v1`, etc. for unnamed results. A call with no results is an error. The Odin example spells out the record that Thor derives.
 
 [Result-type query reference](runtime/intrinsics/README.md).
 
@@ -1696,7 +1696,7 @@ See [vet checks and suppression policy](docs/compiler-guide.md#thor-vetting), [i
 code --profile Thor /path/to/project
 ```
 
-TLS provides completion, hover with type sizes and target-dependence labels, signature help, definitions, references/rename, semantic highlighting and compiler-backed diagnostics for unsaved text. Thor colors are optional and apply to Thor tokens; normal OLS owns `.odin` files.
+TLS provides completion, hover with type sizes and target-dependence labels, signature help, definitions, references/rename, semantic highlighting and compiler-backed diagnostics for unsaved text. For a named result that refers to freed storage, the diagnostic highlights the return and links to the cleanup and allocation when their locations are known. Thor colors are optional and apply to Thor tokens. Standard OLS handles `.odin` files.
 
 Run/debug shortcuts are **Cmd+R / Cmd+Shift+R** on macOS and **Ctrl+R / Ctrl+Shift+R** elsewhere. Debugging maps breakpoints and stepping to original `.thor` lines. Trust your own project when VS Code asks, and reload the window after extension/server updates. Debugger capabilities retain the documented native platform limitations.
 
@@ -1718,7 +1718,7 @@ See the [editor guide](editors/vscode/README.md), [debugger guide](editors/vscod
 
 Thor is experimental; [platform validation](docs/validation/installer-compatibility-2026-11-26.md) records tested configurations and limits. Native `.odin` dependencies retain Odin semantics; `.thor` files add the documented extensions. Unsafe native operations and unverified foreign contracts remain outside any general safety guarantee. Compile-time execution currently runs on the host; cross-target evaluation has documented limits.
 
-Try the [commented tour](examples/demo/demo.thor) with `thor run examples/demo`. Feature-specific runnable programs live under [examples](examples). The [language guide](docs/language-guide.md), [language specification](docs/language-spec.md), [executable extension contracts](docs/extension-contracts.md), [attribute/directive inventory](docs/attributes-and-directives.md) and [compiler guide](docs/compiler-guide.md) provide detailed contracts and limits.
+Try the [commented tour](examples/demo/demo.thor) with `thor run examples/demo`. Feature-specific runnable programs live under [examples](examples). The [language guide](docs/language-guide.md), [language specification](docs/language-spec.md), [executable extension contracts](docs/extension-contracts.md), [attribute/directive inventory](docs/attributes-and-directives.md) and [compiler guide](docs/compiler-guide.md) provide detailed contracts and limits. The [transpiler coverage inventory](docs/transpiler-conformance.md) maps those rules to tests and describes what the bounded checks cover.
 
 For compiler development:
 

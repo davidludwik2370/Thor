@@ -165,18 +165,17 @@ impl Check<'_, '_> {
 
     pub(super) fn switch(
         &mut self,
-        mut state: State,
+        state: State,
         frame: &mut Frame,
         at: Ref,
         tail: bool,
         depth: usize,
     ) -> Vec<Exit> {
-        if let Some(init) = self.role(at, "init") {
-            let exits = self.statement(state.clone(), frame, init, false, depth + 1);
-            if let Some(exit) = exits.into_iter().next() {
-                state = exit.state;
-            }
+        let (active, mut outward) = self.after_init(state, frame, at, depth);
+        if !outward.is_empty() && matches!(self.kind(at), "SwitchExpr" | "CompileSwitchExpr") {
+            self.gap(at, "control transfer from a switch expression initializer needs an enclosing exit");
         }
+        let Some(mut state) = active else { return outward; };
         let subject = self.role(at, "selector").or_else(|| self.role(at, "expr"));
         let switched = subject.map(|expr| self.expr(&mut state, frame, expr, depth + 1));
         let arms = self.switch_arms(at);
@@ -257,7 +256,6 @@ impl Check<'_, '_> {
                 narrowed[i].fields = variants;
             }
         }
-        let mut outward = vec![];
         let mut falling: Option<State> = None;
         for (i, arm) in arms.iter().enumerate() {
             let mut entry = entries[i].take();
@@ -330,7 +328,7 @@ impl Check<'_, '_> {
                             ))
                         }
                     }
-                    exits = flow::joined(next);
+                    exits = flow::join_results(next, &frame.result_names);
                 }
                 exits
             } else {
@@ -364,7 +362,7 @@ impl Check<'_, '_> {
         if falling.is_some() {
             self.gap(at, "fallthrough has no following switch arm");
         }
-        flow::joined(outward)
+        flow::join_results(outward, &frame.result_names)
     }
 
     pub(super) fn switch_values(

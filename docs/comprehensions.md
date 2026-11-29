@@ -24,6 +24,9 @@ in this first version. Typed numeric ranges (`for x:f64 in 0..<10`) and checked 
 indices (`for value,(index:i8) in values`) follow the existing typed-loop rules.
 An `&value` binding has native Odin reference semantics and requires an
 addressable iterable; use `&value` to pass its address to a mutating procedure.
+As in an Odin loop, iterating over an addressable fixed array observes writes to
+elements that the loop has yet to visit. A procedure returning a fixed array by
+value supplies a snapshot. These rules also apply to generic array sources.
 
 A bare runtime comprehension returns a slice. An explicit constructor chooses
 slice, dynamic array, set or map; fixed-array constructors are not supported.

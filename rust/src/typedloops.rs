@@ -8,6 +8,110 @@ impl Lower<'_, '_> {
         self.g(format!("#assert(false, {})", json!(token)), annotation)
     }
 
+    // A normalized subscript ordinarily returns a value. Ranging over an
+    // array projection must retain the same storage as an Odin range.
+    pub(super) fn iteration_projections(&mut self, expr: NodeId) -> Result<Vec<(String, Code)>> {
+        let operand = self.unparen(expr);
+        let kind = self.source.node(operand).kind.as_str();
+        if !matches!(kind, "Index" | "Selector") {
+            return Ok(vec![]);
+        }
+        let mut base = operand;
+        loop {
+            match self.source.node(base).kind.as_str() {
+                "Index" if self.needs_bound(self.role(base, "index")?) => break,
+                "Index" | "Selector" | "Paren" | "Deref" => base = self.role(base, "expr")?,
+                _ => return Ok(vec![]),
+            }
+        }
+        let typ = self.typ(operand);
+        if !(typ.is_unknown() || matches!(typ.storage_shape(), Type::Array { .. } | Type::Fixed { .. })) {
+            return Ok(vec![]);
+        }
+        let mut projections = vec![];
+        if kind == "Index" {
+            let base = self.role(operand, "expr")?;
+            if self.typ(base).is_unknown() {
+                // A map subscript is native syntax even for a signed key. Odin
+                // can range directly over its stored array without a value copy.
+                let map_type = self.native_type(base)?.finish().text;
+                self.meta = true;
+                let key = self.role(operand, "index")?;
+                let map = self.render(base, None, false)?;
+                let index = self.render(key, None, false)?;
+                let entry = self.splice(operand, vec![(self.source.node(base).span, map),
+                    (self.source.node(key).span, index)], vec![])?;
+                projections.push((format!("{}meta.type_is_map({map_type})", self.prefix), entry));
+            }
+        }
+        let condition = self.addressable(operand)?;
+        if condition != "false" {
+            projections.push((condition, self.render_address(operand)?));
+        }
+        Ok(projections)
+    }
+
+    fn splice_iteration(
+        &self, id: NodeId, expr: NodeId, replacements: Vec<(Span, Code)>,
+        projections: Vec<(String, Code)>,
+    ) -> Result<Code> {
+        if projections.is_empty() { return self.splice(id, replacements, vec![]); }
+        let mut value = self.splice(id, replacements.clone(), vec![])?;
+        let span = self.source.node(expr).span;
+        for (condition, projected) in projections.into_iter().rev() {
+            let mut parts = replacements.clone();
+            parts.retain(|(site, _)| *site != span);
+            parts.push((span, projected));
+            let borrowed = self.splice(id, parts, vec![])?;
+            value = if condition == "true" { borrowed } else {
+                Code::concat([self.g(format!("{{when {condition} {{\n"), id), borrowed,
+                    self.g("\n} else {\n", id), value, self.g("\n}}", id)])
+            };
+        }
+        Ok(value)
+    }
+
+    pub(super) fn range_iteration(&mut self, id: NodeId) -> Result<Option<Code>> {
+        let s = self.source;
+        let node = s.node(id);
+        let expr = self.role(id, "expr")?;
+        let mut operand=expr;
+        while s.node(operand).kind=="Paren"{operand=self.role(operand,"expr")?;}
+        // A native interval is range syntax, never a Set value expression.
+        if s.node(operand).kind=="Binary"&&matches!(s.node(operand).op.as_str(),".."|"..<"|"..="|"..."){return Ok(None);}
+        let typ = self.typ(expr);
+        let by_value = !s.group(id, "names").iter().any(|n| s.node(*n).kind == "Unary");
+        let generic = self.sets_enabled() && typ.is_unknown() && by_value && s.node(expr).kind != "Call"
+            && !self.resolver.denotes_type(self.reference(expr));
+        let projections = if by_value { self.iteration_projections(expr)? } else { vec![] };
+        let known_set = matches!(typ, Type::Set(_));
+        if known_set || generic || !projections.is_empty() {
+            let value = self.render(expr, None, false)?;
+            let mut children = vec![];
+            for child in &node.children {
+                if *child != expr {
+                    children.push((s.node(*child).span, self.render(*child, None, false)?));
+                }
+            }
+            let span = s.node(expr).span;
+            let mut native = children.clone();
+            native.push((span, value.clone()));
+            if !generic && !known_set {
+                return Ok(Some(self.splice_iteration(id, expr, native, projections)?));
+            }
+            let sets = self.module("sets");
+            children.push((span, Code::concat([self.g(format!("{sets}.entries("), expr),
+                value, self.g(")", expr)])));
+            let selected = self.splice(id, children, vec![])?;
+            if known_set { return Ok(Some(selected)); }
+            let condition = self.set_trait(expr)?;
+            let native = self.splice_iteration(id, expr, native, projections)?;
+            return Ok(Some(Code::concat([self.g("{when ", id), condition, self.g("{\n", id),
+                selected, self.g("\n} else {\n", id), native, self.g("\n}}", id)])));
+        }
+        Ok(None)
+    }
+
     pub(super) fn typed_loop(&mut self, id: NodeId) -> Result<Option<Code>> {
         let s = self.source;
         let value_type = s.role(id, "value_type");
@@ -213,7 +317,10 @@ impl Lower<'_, '_> {
                 replacements.push((s.node(*child).span, self.render(*child, None, false)?));
             }
         }
-        let loop_code = self.splice(id, replacements, vec![])?;
+        let projections = if index_type.is_some() && !names.iter().any(|n| s.node(*n).kind == "Unary") {
+            self.iteration_projections(expr)?
+        } else { vec![] };
+        let loop_code = self.splice_iteration(id, expr, replacements, projections)?;
         let mut code = vec![self.g("{\n", id)];
         if let Some(init) = init {
             code.extend([self.render(init, None, false)?, self.g("\n{\n", id)]);

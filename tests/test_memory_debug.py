@@ -305,8 +305,14 @@ main::proc(){p:=new(int);free(rawptr(p));assert(p^==1)}
         self.assertIn(str(self.source)+'(3:', result.stderr)
         self.assertNotIn(str(self.output/'main.odin'), result.stderr)
         code = 'package main\nwork :: fn(n:int)->int{return n*n}\nVALUE :: #run work(7)\nmain :: proc(){assert(VALUE==49)}\n'
-        self.build(code, ['-debug', '--cache-report'])
-        self.build(code, ['-debug', '--cache-report', '--track-allocations=off', '--no-sanitize'])
+        # This checks reuse across debug options. Other compiler processes may
+        # skip a write or evict an entry in the shared bounded cache.
+        cache_flags = ['-debug', '--cache-report', '--cache-dir', str(self.root/'cache')]
+        self.build(code, cache_flags)
+        cold = next(json.loads(line)['thor_cache'] for line in self.build_result.stdout.splitlines()
+                    if line.startswith('{"thor_cache"'))
+        self.assertGreater(cold['misses'], 0, cold)
+        self.build(code, [*cache_flags, '--track-allocations=off', '--no-sanitize'])
         stats = next(json.loads(line)['thor_cache'] for line in self.build_result.stdout.splitlines()
                      if line.startswith('{"thor_cache"'))
         self.assertGreater(stats['hits'], 0, stats)

@@ -113,11 +113,20 @@ Deferred actions and scoped cleanups run in reverse registration order on each
 scope exit. A labeled `break` or `continue` runs cleanup in every scope it exits.
 The checker validates the lifetime of returned storage after those actions.
 Odin snapshots a native return value before running defers. A Thor function
-with owned results promotes its result slots after user defers, so a deferred
-replacement of a named slot must also point to live storage. In a declaration such
-as `text := read(ok) or_return`, it checks the failure path with the callee's
-status and the current named results, including changes made by deferred
-actions. The checker evaluates a loop condition again using the storage state at
+with owned results promotes its result slots after user defers. A deferred write
+can replace a named slot, including one whose previous backing was released.
+Reading that old backing while evaluating a return expression is still an error.
+When two branches select different named result owners and free the other allocation,
+they can share a return. The checker keeps up to two ownership states at a join
+when merging them would mix result owners and cleanups. Additional paths can
+still require separate returns to verify.
+The selected branch of a native `when` registers its defers in the enclosing scope.
+An `or_return` in a declaration, assignment or statement can exit with the callee's
+status and the current named results before the next statement or assignment runs.
+This also applies in `if`, `switch` and loop initializers and loop post statements.
+For an `or_return` nested inside a larger expression, an explicit status check
+and early return let the checker follow both paths.
+The checker evaluates a loop condition again using the storage state at
 the end of the previous iteration. A range descriptor is evaluated once, and each item retains its own
 owner. References to loop and block locals expire at that scope's end.
 A pointer to a container header must preserve both the header and payload owners.
@@ -195,7 +204,9 @@ validation or reuse a relaxed proof for a checked build.
 | --- | --- |
 | Default enforcement and unchecked opt-out | [base suite](../tests/test_fn_safety.py), [guarantee boundaries](../tests/test_fn_safety_guarantee.py) |
 | Aliases, views, cleanup, callbacks and cache ordering | [base suite](../tests/test_fn_safety.py) |
+| Reads after a runtime branch, with two allocations and two aliases | [Rust branch-merge invariant](../rust/src/fnsafety.rs), [exhaustive source cases](../tests/test_fn_safety_branches.py). The tests check all 256 pairs of branch states and compare payload reads with both concrete paths, tracking safe rejections that depend on the correlation between alias choice and cleanup. |
 | Switches, heap effects and bounded recursion | [flow suite](../tests/test_fn_safety_flow.py) |
+| LIFO cleanup and the owner returned on each exit | [Bounded ownership and execution oracles](../tests/test_deferred_exits.py) and [TLS diagnostic ranges, cleanup notes and unsaved repairs](../tests/test_deferred_exits_tls.py) |
 | Managed numbers, relocation, opaque/cyclic results and nullable entries | [contract suite](../tests/test_fn_safety_contracts.py) |
 | Repeated conditions, range elements, header pointers, panic arguments and native specialization guards | [guarantee boundaries](../tests/test_fn_safety_guarantee.py) |
 | Live diagnostics, source ranges and unsaved recovery | [TLS suite](../tests/test_fn_safety_tls.py) |

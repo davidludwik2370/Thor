@@ -210,19 +210,12 @@ impl Lower<'_, '_> {
     }
     fn switch_result_condition(&mut self, arm: NodeId, index: usize) -> Result<Code> {
         let arm = self.unparen(arm);
-        let code = self.query_value_switch(arm)?;
+        let signature = self.call_type_query(arm)?;
         self.meta = true;
-        let type_of = self.native("type_of");
         Ok(Code::concat([
-            self.g(
-                format!(
-                    "{}meta.type_proc_return_count({type_of}({}meta.procedure_of(",
-                    self.prefix, self.prefix
-                ),
-                arm,
-            ),
-            code,
-            self.g(format!(")))>{index}"), arm),
+            self.g(format!("{}meta.type_proc_return_count(", self.prefix), arm),
+            signature,
+            self.g(format!(")>{index}"), arm),
         ]))
     }
     fn switch_result_choice(
@@ -265,7 +258,7 @@ impl Lower<'_, '_> {
         Ok(match self.source.node(id).kind.as_str() {
             "SwitchBreak" => 0,
             "SwitchResults" => self.source.group(id, "args").len(),
-            "OrElse"|"FallbackList"=>crate::fallbacks::count(self.resolver,self.reference(id)).unwrap_or(1),
+            "OrElse"|"OrPanic"|"FallbackList"=>crate::fallbacks::count(self.resolver,self.reference(id)).unwrap_or(1),
             "SwitchExpr" | "CompileSwitchExpr" => self.switch_count(id)?,
             "Call" => {
                 if self.diverging(id) {
@@ -709,7 +702,7 @@ impl Lower<'_, '_> {
                 .cloned()
                 .map(|code| Code::concat([self.g("(", arm), code, self.g("){}", arm)])));
         }
-        if self.source.node(arm).kind=="OrElse" {
+        if matches!(self.source.node(arm).kind.as_str(), "OrElse" | "OrPanic") {
             let count=self.arm_count(arm)?;
             let types=self.multi_value_types(arm,count)?;
             return Ok(types.get(index).cloned().map(|code|Code::concat([
@@ -727,19 +720,12 @@ impl Lower<'_, '_> {
                     Ok(None)
                 };
             }
-            let code = self.query_value_switch(arm)?;
+            let signature = self.call_type_query(arm)?;
             self.meta = true;
-            let type_of = self.native("type_of");
             return Ok(Some(Code::concat([
-                self.g(
-                    format!(
-                        "({}meta.type_proc_return_type({type_of}({}meta.procedure_of(",
-                        self.prefix, self.prefix
-                    ),
-                    arm,
-                ),
-                code,
-                self.g(format!(")),{index})){{}}"), arm),
+                self.g(format!("({}meta.type_proc_return_type(", self.prefix), arm),
+                signature,
+                self.g(format!(",{index})){{}}"), arm),
             ])));
         }
         if index == 0 {

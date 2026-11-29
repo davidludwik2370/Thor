@@ -11,6 +11,9 @@ Named results keep their names; unnamed results use `v0`, `v1`, and so on. A
 no-result call is an error. Native Odin still validates argument compatibility,
 overload selection, defaults, and generic constraints.
 
+The target may itself be a computed callback, as in `result_type_of(select_callback()(input()))`.
+Neither the selection nor the argument runs. Odin still checks the complete call.
+
 Queries work through constant aliases and can be used in pure functions and
 compile-time execution. Querying an impure procedure does not make the query
 impure. Type dependencies are retained independently from the procedure's body.

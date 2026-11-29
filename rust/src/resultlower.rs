@@ -5,6 +5,27 @@ use crate::resulttypes::{self, Results};
 use crate::semantics::Substitutions;
 
 impl Lower<'_, '_> {
+    fn computed_callee(&self, callee: NodeId) -> bool {
+        matches!(self.source.node(self.unparen(callee)).kind.as_str(),
+            "Call" | "Index" | "Deref" | "Ternary" | "WhenExpr" | "SwitchExpr" | "CompileSwitchExpr")
+    }
+    // procedure_of specializes a named declaration. A computed callee has
+    // no declaration at that site, but its value already has a concrete ABI.
+    pub(super) fn call_type_query(&mut self, call: NodeId) -> Result<Code> {
+        let callee = self.unparen(self.role(call, "callee")?);
+        let type_of = self.native("type_of");
+        if self.computed_callee(callee) {
+            let target = self.query_value(callee)?;
+            return Ok(Code::concat([self.g(format!("{type_of}("), call), target, self.g(")", call)]));
+        }
+        self.meta = true;
+        let witness = self.comp_witness_sites.remove(&call);
+        let expression = self.query_value(call);
+        if witness { self.comp_witness_sites.insert(call); }
+        let expression = expression?;
+        Ok(Code::concat([self.g(format!("{type_of}({}meta.procedure_of(", self.prefix), call),
+            expression, self.g("))", call)]))
+    }
     fn result_literal(&mut self, callback: Ref) -> Result<Option<Code>> {
         if callback.file != self.file {
             return Ok(None);
@@ -60,15 +81,7 @@ impl Lower<'_, '_> {
         signature: Code,
         results: &Results,
     ) -> Result<Code> {
-        if results.fields.is_empty() {
-            return Err(self.result_error(
-                id,
-                "result_type_of: the call has no return values and therefore no result type.",
-            ));
-        }
-        if !resulttypes::unique_names(results) {
-            return Err(self.result_error(id,"result_type_of: result field names collide. Name the results explicitly or supply an explicit result_type."));
-        }
+        self.validate_result_fields(id, results)?;
         self.meta = true;
         let mut fields = vec![];
         for (index, (name, _)) in results.fields.iter().enumerate() {
@@ -87,6 +100,17 @@ impl Lower<'_, '_> {
             Code::concat(fields),
             self.g("}", id),
         ]))
+    }
+
+    fn validate_result_fields(&self, id: NodeId, results: &Results) -> Result<()> {
+        if results.fields.is_empty() {
+            return Err(self.result_error(id,
+                "result_type_of: the call has no return values and therefore no result type."));
+        }
+        if !resulttypes::unique_names(results) {
+            return Err(self.result_error(id,"result_type_of: result field names collide. Name the results explicitly or supply an explicit result_type."));
+        }
+        Ok(())
     }
 
     pub(super) fn result_query(&mut self, id: NodeId) -> Result<Option<Code>> {
@@ -141,10 +165,39 @@ impl Lower<'_, '_> {
                 self.switch_replacements.remove(&node);
             }
         }
-        let code = self.result_type_code(id, call?, &results)?;
+        let call = call?;
+        let code = if callee.is_some_and(|c| self.computed_callee(c.node)) {
+            self.computed_result_type(id, call, &results)?
+        } else {
+            self.result_type_code(id, call, &results)?
+        };
         Ok(Some(
             code.expansion(&self.source.path, self.source.node(id).span),
         ))
+    }
+
+    // Keep the complete call in an unevaluated type operand so Odin checks
+    // its arguments even though neither the callback factory nor its arguments run.
+    fn computed_result_type(&mut self, id: NodeId, call: Code, results: &Results) -> Result<Code> {
+        self.validate_result_fields(id, results)?;
+        let type_of = self.native("type_of");
+        if results.fields.len() == 1 {
+            return Ok(Code::concat([self.g(format!("{type_of}("), id), call, self.g(")", id)]));
+        }
+        // Odin expands multiple results in argument position. The named helper
+        // supplies that context and infers the concrete type of every field.
+        let name = format!("{}result_pack_{}", self.prefix, id.0);
+        let mut parameters = Vec::new();
+        let mut fields = Vec::new();
+        for (index, (field, _)) in results.fields.iter().enumerate() {
+            let typ = format!("{}T{index}", self.prefix);
+            parameters.push(format!("_: ${typ}"));
+            fields.push(format!("{field}: {typ}"));
+        }
+        let body = self.g(format!("\n{name} :: proc \"contextless\"({}) -> struct {{{}}} {{ return {{}} }}\n",
+            parameters.join(", "), fields.join(", ")), id);
+        self.helpers.insert((self.helper_scope(id), self.prefix.clone(), name.clone()), body);
+        Ok(Code::concat([self.g(format!("{type_of}({name}("), id), call, self.g("))", id)]))
     }
 
     pub(super) fn result_query_field(&mut self, id: NodeId) -> Result<Option<Code>> {

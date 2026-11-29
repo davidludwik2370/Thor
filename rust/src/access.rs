@@ -33,7 +33,7 @@ impl Lower<'_, '_> {
         }
         false
     }
-    fn needs_bound(&mut self, mut id: NodeId) -> bool {
+    pub(super) fn needs_bound(&mut self, mut id: NodeId) -> bool {
         // Translated Odin commands leave both index arithmetic and its checking
         // policy to the backend, including in generic code and slice endpoints.
         if self.odin_sequence_bounds {
@@ -223,7 +223,10 @@ impl Lower<'_, '_> {
             return false;
         };
         match self.source.node(parent).kind.as_str() {
-            "OrElse" | "OrReturn" | "OrBranch" | "OrPanic" => true,
+            // Only the status-producing operand is in optional lookup context.
+            // A sequence index on the fallback side still normalizes negatives.
+            "OrElse" => self.source.role(parent, "x") == Some(id),
+            "OrReturn" | "OrBranch" | "OrPanic" => self.source.role(parent, "expr") == Some(id),
             "Declaration" => {
                 self.source.group(parent, "names").len() > 1
                     && self.source.group(parent, "values").len() == 1

@@ -806,7 +806,7 @@ async function run() {
         assert.ok(!pureError.message.includes('__thor_') && !pureError.message.includes('thor-run-'));
         await replace(pure);
         await eventually(() => vscode.languages.getDiagnostics(testDocument.uri), values => values.length === 0);
-        const allocated = 'package main\nimport pure "thor:pure"\nnames::fn()->[]string{result:=make([]string,1);result[0]="hello";return result}\nmain::proc(){result:=#run names();pure.destroy(result)}\n';
+        const allocated = 'package main\nimport pure "thor:pure"\nnames::fn()->[]string{result:=make([]string,1);result[0]=pure.clone("hello");return result}\nmain::proc(){result:=#run names();pure.destroy(result)}\n';
         await replace(allocated);
         await eventually(() => vscode.commands.executeCommand('vscode.executeHoverProvider', testDocument.uri,
             testDocument.positionAt(allocated.indexOf('result:=#run') + 2)),

@@ -126,84 +126,51 @@ impl Lower<'_, '_> {
             }
         }
         self.captures.push(aliases);
-        let mut replaced = vec![];
-        let witness = (|| -> Result<Code> {
-            let descendants = std::iter::once(output)
-                .chain(s.descendants(output))
-                .collect::<Vec<_>>();
-            for call in descendants.into_iter().rev() {
-                if s.node(call).kind == "Interpolation" {
-                    self.switch_replacements
-                        .insert(call, self.g("string{}", call));
-                    replaced.push(call);
-                } else if s.node(call).kind == "Call" {
-                    let callee = self.role(call, "callee")?;
-                    if let Some(signature) = self.resolver.signature(self.reference(callee)) {
-                        let count = self.resolver.fields(signature, "results").len();
-                        let rendered = self.comp_query(call)?;
-                        let query = |i| {
-                            Code::concat([self.g(format!("({}meta.type_proc_return_type({type_of}({}meta.procedure_of(",self.prefix,self.prefix),call),rendered.clone(),self.g(format!(")),{i})){{}}"),call)])
-                        };
-                        let mut parent = call;
-                        while let Some(p) =
-                            s.node(parent).parent.filter(|p| s.node(*p).kind == "Paren")
-                        {
-                            parent = p;
-                        }
-                        let optional = s.node(parent).parent.is_some_and(|p| {
-                            (s.node(p).kind == "OrElse" && s.role(p, "x") == Some(parent))
-                                || (matches!(
-                                    s.node(p).kind.as_str(),
-                                    "OrPanic" | "OrReturn" | "OrBranch"
-                                ) && s.role(p, "expr") == Some(parent))
-                        });
-                        let optional_single = count == 2
-                            && (self.resolver.sources[signature.file]
-                                .node(signature.node)
-                                .data["optional_ok"]
-                                == true
-                                || self.resolver.sources[signature.file]
-                                    .node(signature.node)
-                                    .data["optional_allocator_error"]
-                                    == true);
-                        let code = if optional && count == 2 {
-                            Code::concat([
-                                self.g(format!("{module}.optional_pair("), call),
-                                query(0),
-                                self.g(", ", call),
-                                query(1),
-                                self.g(")", call),
-                            ])
-                        } else if count == 1 || optional_single {
-                            query(0)
-                        } else {
-                            continue;
-                        };
-                        self.switch_replacements.insert(call, code);
-                        replaced.push(call);
-                    }
-                }
-            }
-            let rendered = self.comp_query(output)?;
-            Ok(if s.node(id).data["spread"] == true {
-                Code::concat([
-                    self.g(format!("[]{type_of}({module}.first("), id),
-                    rendered,
-                    self.g("))", id),
-                ])
-            } else {
-                Code::concat([
-                    self.g(format!("[]{type_of}({}default_value(", self.prefix), id),
-                    rendered,
-                    self.g("))", id),
-                ])
-            })
-        })();
-        for node in replaced {
-            self.switch_replacements.remove(&node);
-        }
+        let sites = std::iter::once(output).chain(s.descendants(output))
+            .filter(|node| matches!(s.node(*node).kind.as_str(), "Call" | "Interpolation"))
+            .collect();
+        let previous = std::mem::replace(&mut self.comp_witness_sites, sites);
+        let rendered = self.comp_query(output);
+        self.comp_witness_sites = previous;
         self.captures.pop();
-        witness
+        let rendered = rendered?;
+        if s.node(id).data["spread"] == true {
+            Ok(Code::concat([self.g(format!("[]{type_of}({module}.first("), id),
+                rendered, self.g("))", id)]))
+        } else {
+            Ok(Code::concat([self.g(format!("[]{type_of}({}default_value(", self.prefix), id),
+                rendered, self.g("))", id)]))
+        }
+    }
+
+    // Render each witness in the active helper's capture scope. Substituting
+    // pre-rendered call text here would embed caller locals inside switch arms.
+    pub(super) fn comp_witness(&mut self, id: NodeId) -> Result<Option<Code>> {
+        let s = self.source;
+        if s.node(id).kind == "Interpolation" { return Ok(Some(self.g("string{}", id))); }
+        let callee = self.role(id, "callee")?;
+        let Some(signature) = self.resolver.signature(self.reference(callee)) else { return Ok(None); };
+        let count = self.resolver.fields(signature, "results").len();
+        let mut operand = id;
+        while let Some(parent) = s.node(operand).parent.filter(|p| s.node(*p).kind == "Paren") {
+            operand = parent;
+        }
+        let unwrapped = s.node(operand).parent.is_some_and(|p| match s.node(p).kind.as_str() {
+            "OrElse" => s.role(p, "x") == Some(operand),
+            "OrPanic" | "OrReturn" | "OrBranch" => s.role(p, "expr") == Some(operand),
+            _ => false,
+        });
+        let data = &self.resolver.sources[signature.file].node(signature.node).data;
+        if count != 1 && !(count == 2 && (unwrapped || data["optional_ok"] == true || data["optional_allocator_error"] == true)) {
+            return Ok(None);
+        }
+        let proc_type = self.call_type_query(id)?;
+        let module = self.module("comprehension");
+        let zero = |i| Code::concat([self.g(format!("({}meta.type_proc_return_type(", self.prefix), id),
+            proc_type.clone(), self.g(format!(",{i})){{}}"), id)]);
+        Ok(Some(if unwrapped && count == 2 {
+            Code::concat([self.g(format!("{module}.optional_pair("), id), zero(0), self.g(",", id), zero(1), self.g(")", id)])
+        } else { zero(0) }))
     }
     pub(super) fn comprehension(
         &mut self,
@@ -322,24 +289,62 @@ impl Lower<'_, '_> {
             }
             let mut emitted=Code::concat(emitted);
             if let Some(condition)=s.role(id,"cond"){let condition=this.render(condition,None,false)?;emitted=Code::concat([this.g("if ",id),condition,this.g(" {\n",id),emitted,this.g("\n}",id)]);}
-            let mut iterable=this.render(source,None,false)?;
-            if let Some(interval)=interval{
+            let mut iterable = if let Some(interval)=interval{
                 let low=format!("{builder}_low");let high=format!("{builder}_high");
                 let lo=this.render(this.role(interval,"left")?,None,false)?;let hi=this.render(this.role(interval,"right")?,None,false)?;
                 let typ=if let Some(annotation)=value_type{this.render(annotation,None,true)?}else{Code::concat([this.g(format!("{type_of}({}default_value(true ? (",this.prefix),id),lo.clone(),this.g(") : (",id),hi.clone(),this.g(")))",id)])};
                 code.extend([this.g(format!("{low}: "),source),typ.clone(),this.g(" = ",source),lo,this.g(format!("\n{high}: "),source),typ,this.g(" = ",source),hi,this.g("\n",source)]);
-                iterable=this.g(format!("{low}{}{high}",s.node(interval).op),source);
-            }else if !this.resolver.denotes_type(this.reference(source))&&!names.iter().any(|name|s.node(*name).kind=="Unary"){
-                let name=format!("{builder}_source");code.extend([this.g(format!("{name} := "),source),iterable,this.g("\n",source)]);
-                iterable=if matches!(this.typ(source),Type::Set(_)){let sets=this.module("sets");this.g(format!("{sets}.entries({name})"),source)}else if this.typ(source).is_unknown(){let sets=this.module("sets");this.g(format!("{sets}.compiler_iterate({name})"),source)}else{this.g(name,source)};
+                this.g(format!("{low}{}{high}",s.node(interval).op),source)
+            } else {
+                this.render(source, None, false)?
+            };
+            // Let Odin range directly over the original storage. Binding an
+            // array to a temporary here copies elements before the first filter.
+            let mut alternatives = vec![];
+            if interval.is_none() && !this.resolver.denotes_type(this.reference(source))
+                && !names.iter().any(|name| s.node(*name).kind == "Unary")
+            {
+                let typ = this.typ(source);
+                if matches!(typ, Type::Set(_)) || typ.is_unknown() {
+                    let sets = this.module("sets");
+                    let entries = Code::concat([this.g(format!("{sets}.entries("), source),
+                        iterable.clone(), this.g(")", source)]);
+                    if typ.is_unknown() {
+                        alternatives.push((this.set_trait(source)?, entries));
+                    } else {
+                        iterable = entries;
+                    }
+                }
+                for (condition, projected) in this.iteration_projections(source)? {
+                    if condition == "true" {
+                        iterable = projected;
+                    } else {
+                        alternatives.push((this.g(condition, source), projected));
+                    }
+                }
             }
             if let Some(annotation)=index_type{
                 let sequence=this.module("sequence");let typ=this.render(annotation,None,true)?;
                 code.extend([this.g(format!("{sequence}.validate_loop_index({type_of}("),annotation),iterable.clone(),this.g("),",annotation),typ.clone(),this.g(")\n",annotation)]);
                 emitted=Code::concat([this.copy(s.node(names[1]).span),this.g(format!(" := {sequence}.checked_loop_index({builder}_index,"),annotation),typ,this.g(format!(",{})\n",this.source_location(annotation)),annotation),emitted]);
             }
-            code.push(this.g("for ",id));for (i,name) in names.iter().enumerate(){if i>0{code.push(this.g(", ",id));}code.push(if i==1&&index_type.is_some(){this.g(format!("{builder}_index"),*name)}else{this.copy(s.node(*name).span)});}
-            code.extend([this.g(" in ",id),iterable,this.g(" {\n",id),emitted,this.g("\n}\n",id)]);
+            let emit_loop = |source: Code| {
+                let mut body = vec![this.g("for ", id)];
+                for (i, name) in names.iter().enumerate() {
+                    if i > 0 { body.push(this.g(", ", id)); }
+                    body.push(if i == 1 && index_type.is_some() {
+                        this.g(format!("{builder}_index"), *name)
+                    } else { this.copy(s.node(*name).span) });
+                }
+                body.extend([this.g(" in ", id), source, this.g(" {\n", id), emitted.clone(), this.g("\n}\n", id)]);
+                Code::concat(body)
+            };
+            let mut loop_code = emit_loop(iterable);
+            for (condition, source) in alternatives.into_iter().rev() {
+                loop_code = Code::concat([this.g("when ", id), condition, this.g(" {\n", id),
+                    emit_loop(source), this.g("} else {\n", id), loop_code, this.g("}\n", id)]);
+            }
+            code.push(loop_code);
             code.push(this.g(match kind{"slice"=>format!("return {result}({module}.finish_slice(&{builder},{}))",this.source_location(id)),"dynamic"=>format!("return {result}({builder})"),_=>format!("return {builder}")},id));
             Ok(Code::concat(code))
         })?;

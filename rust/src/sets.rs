@@ -268,58 +268,7 @@ impl Lower<'_, '_> {
                 }
             }
         }
-        if node.kind == "Range" {
-            let expr = self.role(id, "expr")?;
-            let mut operand=expr;
-            while s.node(operand).kind=="Paren"{operand=self.role(operand,"expr")?;}
-            // A native interval is range syntax, never a Set value expression.
-            if s.node(operand).kind=="Binary"&&matches!(s.node(operand).op.as_str(),".."|"..<"|"..="|"..."){return Ok(None);}
-            let typ = self.typ(expr);
-            let generic = typ.is_unknown()
-                && !self.resolver.denotes_type(self.reference(expr))
-                && s.node(expr).kind != "Call"
-                && !s
-                    .group(id, "names")
-                    .iter()
-                    .any(|name| s.node(*name).kind == "Unary");
-            if matches!(typ, Type::Set(_)) || generic {
-                let sets = self.module("sets");
-                let value = self.render(expr, None, false)?;
-                let iterator = Code::concat([
-                    self.g(format!("{sets}.entries("), expr),
-                    value,
-                    self.g(")", expr),
-                ]);
-                let mut replacements = vec![];
-                for child in &node.children {
-                    let code = if *child == expr {
-                        iterator.clone()
-                    } else {
-                        self.render(*child, None, false)?
-                    };
-                    replacements.push((s.node(*child).span, code));
-                }
-                let selected = self.splice(id, replacements, vec![])?;
-                if !generic {
-                    return Ok(Some(selected));
-                }
-                let condition = self.set_trait(expr)?;
-                let mut replacements = vec![];
-                for child in &node.children {
-                    replacements.push((s.node(*child).span, self.render(*child, None, false)?));
-                }
-                let native = self.splice(id, replacements, vec![])?;
-                return Ok(Some(Code::concat([
-                    self.g("{when ", id),
-                    condition,
-                    self.g("{\n", id),
-                    selected,
-                    self.g("\n} else {\n", id),
-                    native,
-                    self.g("\n}}", id),
-                ])));
-            }
-        }
+
         Ok(None)
     }
 }

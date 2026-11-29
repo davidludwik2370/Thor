@@ -154,7 +154,9 @@ pub(crate) fn temporary_fstring_root(resolver: &mut Resolver, site: Ref) -> Opti
         else if matches!(kind, "Case" | "Block" | "ExpressionStatement") && switches.iter().any(|span| span.contains(source.node(parent).span)) {continue;}
         else {break;}
     }
-    Some(root)
+    // Parentheses perform no work. Keep the real expression as the cleanup
+    // root so a wrapped multi-result call retains its arity (e.g. or_return).
+    Some(crate::fallbacks::unparen(resolver, Ref { node: root, ..site }).node)
 }
 
 #[derive(Clone, Debug)]
@@ -227,6 +229,7 @@ pub struct Lower<'a, 'r> {
     switch_owners: HashSet<NodeId>,
     switch_global_context: usize,
     switch_replacements: HashMap<NodeId, Code>,
+    comp_witness_sites: HashSet<NodeId>,
     body_prologues: BTreeMap<NodeId, Vec<Code>>,
     import_paths: BTreeMap<String, String>,
     declaration_helpers: BTreeMap<NodeId, Vec<Code>>,
@@ -335,6 +338,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             switch_owners: HashSet::new(),
             switch_global_context: 0,
             switch_replacements: HashMap::new(),
+            comp_witness_sites: HashSet::new(),
             body_prologues: BTreeMap::new(),
             import_paths: BTreeMap::new(),
             declaration_helpers: BTreeMap::new(),
@@ -1197,6 +1201,11 @@ impl<'a, 'r> Lower<'a, 'r> {
         if let Some(code) = self.switch_replacements.get(&id) {
             return Ok(code.clone());
         }
+        if self.querying > 0 && !self.comp_witness_sites.is_empty() && self.comp_witness_sites.remove(&id) {
+            let witness = self.comp_witness(id);
+            self.comp_witness_sites.insert(id);
+            if let Some(code) = witness? { return Ok(code); }
+        }
         if self.source.node(id).kind=="Call" {
             if let Some(code)=self.result_query(id)? {return Ok(code);}
         }
@@ -1553,6 +1562,9 @@ impl<'a, 'r> Lower<'a, 'r> {
                         .expansion(&self.source.path, node.span));
                 }
             }
+        }
+        if kind == "Range" {
+            if let Some(code) = self.range_iteration(id)? { return Ok(code); }
         }
         if let Some(code) = self.set_expression(id, constant)? {
             return Ok(code);
@@ -2278,12 +2290,12 @@ impl<'a, 'r> Lower<'a, 'r> {
             let b = self.render(right, None, constant)?;
             return Ok(Code::concat([
                 self.g(
-                    format!("{}({sets}.contains(", if op == "not_in" { "!" } else { "" }),
+                    format!("{}({sets}.contains(value=", if op == "not_in" { "!" } else { "" }),
                     id,
                 ),
-                b,
-                self.g(", ", id),
                 a,
+                self.g(", set=", id),
+                b,
                 self.g("))", id),
             ]));
         }
@@ -2532,22 +2544,12 @@ impl<'a, 'r> Lower<'a, 'r> {
         let mut queries = vec![];
         if count > 1 {
             self.meta = true;
-            self.querying += 1;
-            let rendered = self.render(primary, None, false);
-            self.querying -= 1;
-            let rendered = rendered?;
-            let type_of = self.native("type_of");
+            let signature = self.call_type_query(primary)?;
             for index in 0..count {
                 queries.push(Code::concat([
-                    self.g(
-                        format!(
-                            "{}meta.type_proc_return_type({type_of}({}meta.procedure_of(",
-                            self.prefix, self.prefix
-                        ),
-                        id,
-                    ),
-                    rendered.clone(),
-                    self.g(format!(")),{index})"), id),
+                    self.g(format!("{}meta.type_proc_return_type(", self.prefix), id),
+                    signature.clone(),
+                    self.g(format!(",{index})"), id),
                 ]));
             }
         } else if count == 1 {
@@ -3034,20 +3036,13 @@ impl<'a, 'r> Lower<'a, 'r> {
             Ok(vec![])
         } else if count > 1 {
             self.meta = true;
-            let type_of = self.native("type_of");
-            self.render(id, None, false).map(|code| {
+            self.call_type_query(id).map(|signature| {
                 (0..count - usize::from(optional.is_some()))
                     .map(|index| {
                         Code::concat([
-                            self.g(
-                                format!(
-                                    "{}meta.type_proc_return_type({type_of}({}meta.procedure_of(",
-                                    self.prefix, self.prefix
-                                ),
-                                id,
-                            ),
-                            code.clone(),
-                            self.g(format!(")),{index})"), id),
+                            self.g(format!("{}meta.type_proc_return_type(", self.prefix), id),
+                            signature.clone(),
+                            self.g(format!(",{index})"), id),
                         ])
                     })
                     .collect()
