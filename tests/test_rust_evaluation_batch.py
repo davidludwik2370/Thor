@@ -123,7 +123,7 @@ raise SystemExit(subprocess.run([os.environ['THOR_BATCH_REAL_ODIN'],*args]).retu
 ''')
         driver.chmod(0o755)
         code = self.program('if A!=1||B!=2||C!=3||D!=4{panic("scratch values")}', '''
-measure::fn(value:int)->int{data:=make([]int,128);data[0]=value;return data[0]}
+measure::fn(value:int)->int{data:=make([]int,128);defer delete(data);data[0]=value;return data[0]}
 A::measure(1)
 B::measure(2)
 C::measure(3)

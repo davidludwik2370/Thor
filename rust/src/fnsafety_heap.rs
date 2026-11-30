@@ -2,6 +2,13 @@
 //! independent fields. Unknown indices weakly update overlapping cells.
 use super::*;
 
+pub(super) fn selected_element<'a>(fields: impl Iterator<Item = &'a Value>, state: &State) -> Option<Value> {
+    fields.cloned().reduce(|mut selected, value| {
+        selected.join_alternatives(&value, &state.life, &state.life);
+        selected
+    })
+}
+
 pub(super) fn stored(state: &State, location: &Location) -> Option<Value> {
     if let Some(value) = state.heap.get(location) {
         return Some(value.clone());
@@ -38,15 +45,10 @@ pub(super) fn stored(state: &State, location: &Location) -> Option<Value> {
         if last == "[]" {
             // Compound literals initially keep their indexed cells inline. A
             // runtime index can read any one of them, including a prior alias.
-            return parent
-                .fields
-                .into_iter()
-                .filter(|(key, _)| key.starts_with('['))
-                .map(|(_, value)| value)
-                .reduce(|mut combined, value| {
-                    combined.join(&value);
-                    combined
-                });
+            return selected_element(
+                parent.fields.iter().filter(|(key, _)| key.starts_with('[')).map(|(_, v)| v),
+                state,
+            );
         }
         if let Some(value) = parent.fields.get(last).or_else(|| {
             last.starts_with('[')
@@ -75,6 +77,44 @@ fn overlap(a: &[String], b: &[String]) -> bool {
         && a.iter().zip(b).all(|(a, b)| {
             a == b || a == "[]" && b.starts_with('[') || b == "[]" && a.starts_with('[')
         })
+}
+
+// Include cells still represented inside an inline value in a weak write.
+// Otherwise an exact read can retrieve the old literal field and ignore the
+// write. Keep the wildcard itself whenever some possible indices are implicit.
+fn expand_inline_write(state: &State, locations: &BTreeSet<Location>) -> Option<BTreeSet<Location>> {
+    let mut expanded = BTreeSet::new();
+    for location in locations {
+        let mut paths = vec![Location { owner: location.owner.clone(), path: Vec::new() }];
+        for step in &location.path {
+            let mut next = Vec::new();
+            for mut parent in paths {
+                if step == "[]" {
+                    if let Some(value) = stored(state, &parent) {
+                        let mut count = 0;
+                        for key in value.fields.keys().filter(|k| k.starts_with('[') && *k != "[]") {
+                            let mut cell = parent.clone();
+                            cell.path.push(key.clone());
+                            next.push(cell);
+                            count += 1;
+                            if next.len() > MAX_FACTS { return None; }
+                        }
+                        if count > 0 && value.length == Some(count) && value.opaque.is_none()
+                            && !value.fields.contains_key("[]") {
+                            continue;
+                        }
+                    }
+                }
+                parent.path.push(step.clone());
+                next.push(parent);
+            }
+            if next.len() > MAX_FACTS { return None; }
+            paths = next;
+        }
+        expanded.extend(paths);
+        if expanded.len() > MAX_FACTS { return None; }
+    }
+    Some(expanded)
 }
 fn insert_path(value: &mut Value, path: &[String], item: Value) {
     if let Some((first, rest)) = path.split_first() {
@@ -351,7 +391,7 @@ impl Check<'_, '_> {
                 if let Some(index) = self.role(at, "index") {
                     self.expr(state, frame, index, depth + 1);
                 }
-                let key = self.index_key(self.role(at, "index"), frame);
+                let key = self.index_key(state, self.role(at, "index"), frame);
                 Some(self.indexed(locations, &key))
             }
             "Deref" => {
@@ -376,13 +416,17 @@ impl Check<'_, '_> {
             })
             .collect()
     }
-    pub(super) fn index_key(&mut self, index: Option<Ref>, frame: &Frame) -> String {
+    pub(super) fn index_key(&mut self, state: &State, index: Option<Ref>, frame: &Frame) -> String {
         let Some(index) = index else {
             return "[]".into();
         };
-        let Some(Constant::Integer(mut value)) =
-            self.r.constant_value(index, &frame.bindings, None)
-        else {
+        let induction = if self.kind(index) == "Ident" {
+            state.range_indices.get(&self.symbol(index)).copied()
+        } else { None };
+        let Some(mut value) = induction.or_else(|| match self.r.constant_value(index, &frame.bindings, None) {
+            Some(Constant::Integer(n)) => Some(n),
+            _ => None,
+        }) else {
             return "[]".into();
         };
         if value < 0 {
@@ -516,7 +560,7 @@ impl Check<'_, '_> {
                                 .cloned()
                                 .unwrap_or_default();
                         }
-                        previous.join(item);
+                        previous.join_alternatives(item, &state.life, &state.life);
                         insert_path(&mut value, tail, previous);
                     }
                 } else if key.owner == location.owner
@@ -526,12 +570,12 @@ impl Check<'_, '_> {
                     // An exact initialized cell already includes previous weak
                     // writes. Only wildcard reads need to collect alternatives.
                     if location.path.iter().any(|key| key == "[]") {
-                        value.join(item);
+                        value.join_alternatives(item, &state.life, &state.life);
                     }
                 }
             }
             if let Some(result) = &mut result {
-                result.join(&value);
+                result.join_alternatives(&value, &state.life, &state.life);
             } else {
                 result = Some(value);
             }
@@ -547,6 +591,15 @@ impl Check<'_, '_> {
         at: Ref,
         strong: bool,
     ) {
+        let expanded;
+        let locations = if locations.iter().any(|l| l.path.iter().any(|p| p == "[]")) {
+            let Some(paths) = expand_inline_write(state, locations) else {
+                self.gap(at, "indexed write exceeds the bounded element budget");
+                return;
+            };
+            expanded = paths;
+            &expanded
+        } else { locations };
         let strong = strong
             && locations.len() == 1
             && !locations.iter().any(|l| l.path.iter().any(|p| p == "[]"));
@@ -558,6 +611,33 @@ impl Check<'_, '_> {
             if location.path.len() > 24 || state.heap.len() + state.life.len() > MAX_FACTS {
                 self.gap(at, "heap storage exceeded the bounded fact budget");
                 continue;
+            }
+            // Builtins and ordinary helpers can install a fresh owner just as
+            // a source assignment can, including through a pointer to a field.
+            if !value.refs.is_empty() || !value.fields.is_empty() || value.opaque.is_some() {
+                let binding = match &location.owner {
+                    Origin::Stack(symbol) if self.kind(*symbol) == "Ident" => Some(*symbol),
+                    owner => state.named_owners.get(owner).copied(),
+                };
+                if let Some(name) = binding {
+                    self.bind_owners(state, frame, name, value);
+                }
+            }
+            // Replacing a previously uninspected element of a large, lazily
+            // tracked array must account for the storage it held before the write.
+            if !state.opaque_types.is_empty() && !state.named_owners.is_empty()
+                && location.path.iter().any(|step| step.starts_with('['))
+            {
+                for cut in (1..location.path.len()).rev() {
+                    let prefix = Location {owner: location.owner.clone(), path: location.path[..cut].to_vec()};
+                    let Some((site, slot, path)) = stored(state, &prefix).and_then(|v| v.opaque) else { continue };
+                    let root = Origin::Opaque(site, slot, path);
+                    if let Some(name) = state.named_owners.get(&root).copied() {
+                        let previous = self.load_memory(state, &BTreeSet::from([location.clone()]), &Type::Unknown, at);
+                        self.bind_owners(state, frame, name, &previous);
+                    }
+                    break;
+                }
             }
             // Any write, including one replayed from a nested procedure, may
             // be skipped on another branch. Retain the typed entry projection.
@@ -580,7 +660,7 @@ impl Check<'_, '_> {
             } else {
                 let previous = before_write(state, location, state.initial_cells.get(location));
                 let mut combined = previous;
-                combined.join(value);
+                combined.join_alternatives(value, &state.life, &state.life);
                 state.heap.insert(location.clone(), combined);
                 let keys = state
                     .heap
@@ -602,7 +682,9 @@ impl Check<'_, '_> {
                             .cloned()
                             .unwrap_or_default();
                     }
-                    state.heap.entry(key).or_default().join(&item);
+                    if key != *location {
+                        state.heap.get_mut(&key).unwrap().join_alternatives(&item, &state.life, &state.life);
+                    }
                 }
             }
             state.written.insert(location.clone());
@@ -622,6 +704,7 @@ impl Check<'_, '_> {
         self.stack_address(state, symbol, at)
     }
     pub(super) fn stack_address(&mut self, state: &mut State, symbol: Ref, at: Ref) -> Value {
+        state.range_indices.remove(&symbol);
         let origin = Origin::Stack(symbol);
         if state.life.get(&origin).is_some_and(|life| life & DEAD != 0) {
             self.gap(at, "repeated stack storage needs generation tracking");
@@ -669,11 +752,7 @@ impl Check<'_, '_> {
                         continue;
                     }
                     if key == "[]" {
-                        let mut item = Value::default();
-                        for field in value.fields.values() {
-                            item.join(field)
-                        }
-                        value = item;
+                        value = selected_element(value.fields.values(), state).unwrap_or_default();
                     } else {
                         value = value
                             .fields

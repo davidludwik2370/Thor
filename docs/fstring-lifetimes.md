@@ -39,6 +39,11 @@ format/query consumers as well. The receiving API's ownership contract still
 applies; `f!` does not prove that the value will eventually be freed. Returning or
 storing a reference to a default argument beyond its expression would dangle.
 
+In a `fn`, a named f-string must be released or transferred to the caller on
+every normal exit. For example, use `text ~:= f"item {n}"` for a scoped owner,
+or `text := f"item {n}"` followed by `return text` to transfer ownership.
+The compiler checks this even when the binding is unused.
+
 Ordinary string-returning procedure results are not inferred to be disposable.
 `print(make_string())` retains that API's existing manual contract. Pure function
 scratch cleanup and independent return promotion also retain their existing

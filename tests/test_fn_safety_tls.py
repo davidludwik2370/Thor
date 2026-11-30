@@ -9,6 +9,22 @@ class FnSafetyTLSTests(unittest.TestCase):
     hover=base.TLSTests.hover
     position=staticmethod(base.TLSTests.position)
 
+    def test_named_format_owner_error_and_unsaved_repair(self):
+        text = 'package main\nf::fn(n:int)->string{ /* 🪴 */ x:=f"{n}"; return f"{n}" }\nmain::proc(){}\n'
+        client, path = self.open(text, checker_args='--comptime=required')
+        uri = path.as_uri()
+        findings = client.diagnostic(uri, code='thor/fn-owner-cleanup')
+        issue, = findings
+        self.assertEqual(issue['severity'], 1)
+        self.assertEqual(issue['range']['start'], self.position(text, 'x:=', 0))
+        self.assertEqual(issue['range']['end'], self.position(text, 'x:=', 1))
+        self.assertEqual([n['location']['range']['start'] for n in issue['relatedInformation']],
+                         [self.position(text, 'f"{n}"', 0), self.position(text, 'return f', 0)])
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                               'contentChanges': [{'text': text.replace('x:=', 'x ~:=')}]})
+        client.diagnostic(uri, empty=True)
+
     def test_known_nil_diagnostic_recovers_with_a_runtime_callback(self):
         text = "package main\napply::fn(input:fn()->int)->int{cb:fn()->int;return cb()}\nmain::proc(){}\n"
         client, path = self.open(text, checker_args='--comptime=required')

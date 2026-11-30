@@ -46,7 +46,7 @@ EFFECTS=[
     Case('intrinsic','return int(intrinsics.read_cycle_counter())+n','not an eligible pure operation','intrinsics.read_cycle_counter',prefix='import "base:intrinsics"'),
     Case('borrow_write','input[0]+=1;return input[0]','borrowed from an input','input[0]+=',params='input:[]int',args='[]int{7}'),
     Case('borrow_copy','copy(input,[]int{9});return input[0]','borrowed from an input','copy(',params='input:[]int',args='[]int{7}'),
-    Case('borrow_copy_reordered','local:=make([]int,1);copy(src=local,dst=input);return input[0]','borrowed from an input','copy(',params='input:[]int',args='[]int{7}'),
+    Case('borrow_copy_reordered','local:=make([]int,1);defer delete(local);copy(src=local,dst=input);return input[0]','borrowed from an input','copy(',params='input:[]int',args='[]int{7}'),
     Case('borrow_delete','delete(array=input);return 0','borrowed from an input','delete(',params='input:[]int',args='[]int{7}'),
     Case('borrow_generic_component','local:=input.denominator;delete(local);return 0','borrowed from an input','delete(',
          prefix='ENABLE_BIG::Integer(0)\nRecord::struct{denominator:[]int}',params='input:$T',args='Record{[]int{7}}'),

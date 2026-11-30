@@ -34,6 +34,10 @@ impl Check<'_, '_> {
             Type::Array { elem, .. } | Type::Fixed { elem, .. } | Type::Vector { elem, .. } => {
                 Value {
                     fields: BTreeMap::from([("[]".into(), self.zero(elem, depth + 1))]),
+                    length: match typ.storage_shape() {
+                        Type::Array { length: Some(n), .. } => usize::try_from(*n).ok(),
+                        _ => None,
+                    },
                     ..Value::default()
                 }
             }
@@ -561,23 +565,19 @@ impl Check<'_, '_> {
                     let locations = if kind == "Deref" {
                         self.locations(&value)
                     } else {
-                        let key = self.index_key(self.role(at, "index"), frame);
+                        let key = self.index_key(state, self.role(at, "index"), frame);
                         self.indexed(self.locations(&value), &key)
                     };
                     return self.load_memory(state, &locations, &typ, at);
                 }
                 if kind == "Index" {
-                    let key = self.index_key(self.role(at, "index"), frame);
+                    let key = self.index_key(state, self.role(at, "index"), frame);
                     if let Some((site, slot, mut path)) = value.opaque {
                         path.push(key.clone());
                         return self.owned_shape(state, &typ, site, slot, path, 0);
                     }
                     if key == "[]" {
-                        let mut item = Value::default();
-                        for value in value.fields.values() {
-                            item.join(value);
-                        }
-                        return item;
+                        return heap::selected_element(value.fields.values(), state).unwrap_or_default();
                     }
                     if let Some(item) = value.fields.get(&key).or_else(|| value.fields.get("[]")) {
                         return item.clone();
@@ -629,6 +629,16 @@ impl Check<'_, '_> {
                         value.fields.entry(name).or_default().join(&item);
                     } else if name != "_" {
                         value.fields.insert(name, item);
+                    }
+                }
+                if let Type::Array { length: Some(n), .. } = typ.storage_shape() {
+                    // A fully initialized inline array has no missing zero
+                    // element that a runtime index could select.
+                    if usize::try_from(*n).ok() == value.fields.len().checked_sub(1)
+                        && value.fields.contains_key("[]")
+                        && self.group(at, "elems").iter().all(|e| self.kind(*e) != "FieldValue")
+                    {
+                        value.fields.remove("[]");
                     }
                 }
                 if matches!(typ.storage_shape(), Type::Slice(_))
@@ -713,7 +723,8 @@ impl Check<'_, '_> {
                     .map(|r| self.expr(state, frame, r, depth + 1))
                     .unwrap_or_default();
                 if let Some(r) = self.role(at, "y") {
-                    value.join(&self.expr(&mut other, frame, r, depth + 1));
+                    let alternative = self.expr(&mut other, frame, r, depth + 1);
+                    value.join_alternatives(&alternative, &state.life, &other.life);
                 }
                 if kind == "WhenExpr" {
                     frame.uncertain -= 1;
@@ -998,7 +1009,7 @@ impl Check<'_, '_> {
             if success.len() != defaults.len() {
                 self.gap(at,"fallback result storage shapes do not match");
             }
-            for (value, default) in success.iter_mut().zip(&defaults) { value.join(default); }
+            for (value, default) in success.iter_mut().zip(&defaults) { value.join_alternatives(default, &state.life, &fallback.life); }
             state.join(&fallback);
         }
         success
@@ -1290,11 +1301,11 @@ impl Check<'_, '_> {
             "assert" | "min" | "max" | "abs" | "clamp" => {
                 if matches!(name, "min" | "max") {
                     if let Some(plan) = crate::extremaplan::plan(self.r, at) {
-                        let mut selected = Value::default();
+                        let mut selected = None::<Value>;
                         for ((part, node), input) in plan.parts.iter().zip(&inputs) {
                             self.valid(state, input, at, frame);
                             if matches!(part, crate::extremaplan::Part::Scalar) {
-                                selected.join(input);
+                                if let Some(previous) = &mut selected {previous.join_alternatives(input, &state.life, &state.life);} else {selected = Some(input.clone());}
                                 continue;
                             }
                             let typ = self.typ(Ref {node: *node, ..at}, frame);
@@ -1305,22 +1316,21 @@ impl Check<'_, '_> {
                             if self.reference_type(element, 0) {
                                 // An inline array and a slice store their element
                                 // identities in the value and in its backing cells respectively.
-                                let mut item = Value::default();
-                                if matches!(typ.storage_shape(), Type::Array{..}) {
+                                let item = if matches!(typ.storage_shape(), Type::Array{..}) {
                                     if input.opaque.is_some() {
                                         self.gap(at, "comparison of opaque array elements needs an element-storage proof");
                                     }
-                                    for value in input.fields.values() {item.join(value);}
+                                    heap::selected_element(input.fields.values(), state).unwrap_or_default()
                                 } else {
                                     let locations = self.indexed(self.locations(input), "[]");
-                                    item = self.load_memory(state, &locations, element, at);
-                                }
+                                    self.load_memory(state, &locations, element, at)
+                                };
                                 self.valid(state, &item, at, frame);
-                                selected.join(&item);
+                                if let Some(previous) = &mut selected {previous.join_alternatives(&item, &state.life, &state.life);} else {selected = Some(item); }
                             }
                         }
                         let typ = self.typ(at, frame);
-                        let mut results = vec![if self.reference_type(&typ, 0) {selected} else {Value::default()}];
+                        let mut results = vec![if self.reference_type(&typ, 0) {selected.unwrap_or_default()} else {Value::default()}];
                         if plan.optional { results.push(Value::default()); }
                         return results;
                     }
@@ -1330,11 +1340,10 @@ impl Check<'_, '_> {
                 }
                 let typ = self.typ(at, frame);
                 return vec![if self.reference_type(&typ, 0) {
-                    let mut value = Value::default();
-                    for v in &inputs {
-                        value.join(v);
-                    }
-                    value
+                    inputs.into_iter().reduce(|mut a, b| {
+                        a.join_alternatives(&b, &state.life, &state.life);
+                        a
+                    }).unwrap_or_default()
                 } else {
                     Value::default()
                 }];
@@ -1494,7 +1503,7 @@ impl Check<'_, '_> {
         let mut output: Vec<Value> = vec![];
         if !plans.is_empty() {
             let original = state.clone();
-            let mut joined = None;
+            let mut joined: Option<State> = None;
             if plans.len() > 8 {
                 self.gap(at, "more than eight callback alternatives");
                 return vec![Value {
@@ -1575,6 +1584,7 @@ impl Check<'_, '_> {
                     }
                     actuals.push(value);
                 }
+                let mut branch_output = vec![];
                 self.apply_callee(
                     &mut branch,
                     frame,
@@ -1584,11 +1594,15 @@ impl Check<'_, '_> {
                     &actuals,
                     depth,
                     &mut 0,
-                    &mut output,
+                    &mut branch_output,
                 );
                 if let Some(joined) = &mut joined {
+                    for (value, alternative) in output.iter_mut().zip(branch_output) {
+                        value.join_alternatives(&alternative, &joined.life, &branch.life);
+                    }
                     State::join(joined, &branch);
                 } else {
+                    output = branch_output;
                     joined = Some(branch);
                 }
             }
@@ -1852,22 +1866,34 @@ impl Check<'_, '_> {
         }
         let mut out = Value {
             refs: BTreeSet::new(),
+            conditional: BTreeSet::new(),
             locations: BTreeSet::new(),
             fields: BTreeMap::new(),
             callbacks: BTreeSet::new(),
             ..value.clone()
         };
         if let Some((site, slot, path)) = &value.opaque {
-            let new = Origin::Opaque(transfer.at, transfer.slot, vec![]);
-            if let Some(typ) = transfer
-                .opaque_types
-                .get(&Origin::Opaque(*site, *slot, path.clone()))
-                .cloned()
-            {
-                state.opaque_types.insert(new, typ);
+            let origin = Origin::Opaque(*site, *slot, path.clone());
+            let existing = transfer.owners.get(&origin).and_then(|mapped| mapped.opaque.clone());
+            let root = existing.filter(|_| !transfer.pure).unwrap_or_else(|| {
+                let new = Origin::Opaque(transfer.at, transfer.slot, vec![]);
+                if let Some(typ) = transfer.opaque_types.get(&origin).cloned() {
+                    if matches!(typ.storage_shape(), Type::Array {elem, ..} if self.reference_type(elem, 0)) {
+                        state.life.entry(new.clone()).or_insert(LIVE);
+                    }
+                    state.opaque_types.insert(new, typ);
+                }
+                let root = (transfer.at, transfer.slot, vec![]);
+                transfer.slot += 1;
+                if !transfer.pure {
+                    transfer.owners.insert(origin.clone(), Value { opaque: Some(root.clone()), ..Value::default() });
+                }
+                root
+            });
+            if !transfer.pure && value.conditional.contains(&origin) {
+                out.conditional.insert(Origin::Opaque(root.0, root.1, root.2.clone()));
             }
-            out.opaque = Some((transfer.at, transfer.slot, vec![]));
-            transfer.slot += 1;
+            out.opaque = Some(root);
         }
         if !value.callbacks.is_empty() {
             out.callable = if value.targets.is_empty() && !value.opaque_callable {
@@ -1886,6 +1912,7 @@ impl Check<'_, '_> {
         }
         let mut mapped = BTreeMap::new();
         let mut pure_owner = None;
+        let transfer_conditionals = &value.conditional;
         for origin in &value.refs {
             match origin {
                 Origin::Input(..) => {
@@ -1898,6 +1925,9 @@ impl Check<'_, '_> {
                             .iter()
                             .map(|(origin, typ)| (origin.clone(), typ.clone())),
                     );
+                    if transfer_conditionals.contains(origin) {
+                        out.conditional.extend(value.refs.iter().cloned());
+                    }
                     out.join(&value);
                     mapped.insert(origin.clone(), value);
                 }
@@ -1940,6 +1970,9 @@ impl Check<'_, '_> {
                         pure_owner = Some(fresh.clone());
                         out.view = false;
                     } else {
+                        if transfer_conditionals.contains(origin) {
+                            out.conditional.extend(fresh.refs.iter().cloned());
+                        }
                         transfer.owners.insert(origin.clone(), fresh.clone());
                     }
                     mapped.insert(origin.clone(), fresh.clone());

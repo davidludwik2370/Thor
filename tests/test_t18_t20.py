@@ -89,11 +89,11 @@ TOTAL::#run sum([1,2,3])
     def test_runtime_scratch_allocation_and_early_exits(self):
         self.memory('for i in 0..<8{testing.expect(t,work("input",i)==i+5)}', '''
 work::fn(input:string,n:int)->int{
- data:=make([]int,5)
+ data ~:= make([]int,5)
  original:=[1,2,3,4,5]
  copy(data,original[:])
  data[0]=n
- text:=f"value {n}"
+ text ~:= f"value {n}"
  if n==0{return len(input)}
  return data[0]+len(input)
 }
@@ -221,7 +221,7 @@ assert(VALUE==(MODE==1 ? 9 : 16))
         self.invoke(self.program('context.allocator={procedure=fail_allocate};n:=5;_=work(n)', '''
 import "core:mem"
 fail_allocate::proc(data:rawptr,mode:mem.Allocator_Mode,size,alignment:int,old:rawptr,old_size:int,loc:=#caller_location)->([]byte,mem.Allocator_Error){return nil,.Out_Of_Memory}
-work::fn(n:int)->int{data:=make([]int,n);return len(data)}
+work::fn(n:int)->int{data:=make([]int,n);defer delete(data);return len(data)}
 '''),fail='Pure scratch allocation failed')
 
     def test_run_cycles_cross_target_and_timeout_configuration(self):
@@ -272,7 +272,7 @@ EMPTY::#run is_nil(make([]int,0))
     def test_fn_is_contextual_and_void_functions_work_at_runtime(self):
         self.invoke(self.program('fn:=ordinary;fn();pure_void();assert(VALUE==9)', '''
 ordinary::proc(){}
-pure_void::fn(){data:=make([]int,1);data[0]=1}
+pure_void::fn(){data:=make([]int,1);defer delete(data);data[0]=1}
 square::fn /* signature comment */ (
  value:int,
 ) -> int {return value*value}
@@ -293,11 +293,11 @@ VALUE::#run square(3)
     def test_fresh_copies_preserve_nested_readonly_aliases(self):
         self.memory('a:=[1,2];testing.expect(t,work(a[:])==9&&a[0]==1)', '''
 import "core:slice"
-work::fn(input:[]int)->int{local:=slice.clone(input);local[0]=9;return local[0]}
+work::fn(input:[]int)->int{local:=slice.clone(input);defer delete(local);local[0]=9;return local[0]}
 ''')
         self.invoke(self.program('a:=[1,2];rows:=[a[:]];_=bad(rows[:])', '''
 import "core:slice"
-bad::fn(input:[][]int)->int{local:=slice.clone(input);local[0][0]=9;return 0}
+bad::fn(input:[][]int)->int{local:=slice.clone(input);defer delete(local);local[0][0]=9;return 0}
 '''),command='check',fail='borrowed from an input')
 
     def test_raw_union_storage_is_rejected(self):

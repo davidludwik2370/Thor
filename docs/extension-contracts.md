@@ -77,7 +77,7 @@ main :: proc() {
 }
 ```
 
-This prints `5 11`. Returning a unique whole owned buffer transfers it to the caller without a second payload allocation. User defers run before that storage leaves the function. Scratch storage that is still local is released on exit. A shallow clone suffices here because each element is an integer. For rows containing slices, each nested slice also needs independent backing. `pure.clone` deep-copies supported values and `pure.destroy` releases an owned tree. If a result contains the same owned allocation twice, the returned members must be independently releasable. Dynamic-array results preserve length, capacity and a usable caller allocator. Fixed SOAs and SOA slices follow the same rules for their logical fields. [Counting-allocator, SOA and alias tests](../tests/test_fn_result_ownership.py)
+This prints `5 11`. Returning a unique whole owned buffer transfers it to the caller without a second payload allocation. User defers run before that storage leaves the function. Each named owner must be released or reach a returned value on every normal exit. The scratch allocator also reclaims anonymous intermediate storage. A shallow clone suffices here because each element is an integer. For rows containing slices, each nested slice also needs independent backing. `pure.clone` deep-copies supported values and `pure.destroy` releases an owned tree. If a result contains the same owned allocation twice, the returned members must be independently releasable. Dynamic-array results preserve length, capacity and a usable caller allocator. Fixed SOAs and SOA slices follow the same rules for their logical fields. [Counting-allocator, SOA and alias tests](../tests/test_fn_result_ownership.py)
 
 ### Rejecting a borrowed result
 

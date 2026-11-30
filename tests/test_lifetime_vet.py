@@ -245,9 +245,9 @@ class LifetimeVetTests(unittest.TestCase):
         self.assertIn('thor/lifetime',codes)
 
     def test_pure_scratch_and_return_promotion_are_managed(self):
-        codes=self.codes('get::fn()->[]int{v:=make([]int,2);v[0]=7;unused:=make([]int,1);_=unused;return v}\nmain::proc(){v~:=get();_=v[0]}')
+        codes=self.codes('get::fn()->[]int{v:=make([]int,2);v[0]=7;unused ~:= make([]int,1);_=unused;return v}\nmain::proc(){v~:=get();_=v[0]}')
         self.assertEqual(codes,[])
-        codes=self.codes('get::fn()->int{v:=make([]int,2);v[0]=7;return v[0]}\nmain::proc(){_=get()}')
+        codes=self.codes('get::fn()->int{v ~:= make([]int,2);v[0]=7;return v[0]}\nmain::proc(){_=get()}')
         self.assertEqual(codes,[])
 
     def test_partial_return_ownership_is_unverified(self):

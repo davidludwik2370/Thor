@@ -197,7 +197,8 @@ import pure "thor:pure"
 choose::fn(values:[]int,n:int)->[]int{RETURN switch n{case < 0:switch n{case -1:pure.clone(values);case:pure.clone([]int{7,8})};case:pure.clone([]int{9,10})}}
 pair::fn(values:[]int,n:int)->(data:[]int,count:int){RETURN switch n{case < 0:pure.clone(values),n;case:pure.clone([]int{6,7}),n+1}}
 compiled::fn()->([]int,int){RETURN #switch{case true:pure.clone([]int{4,5}),2;case:undefined,undefined}}
-saved::fn(n:int)->[]int{data:=make([]int,1);data[0]=n;defer data[0]+=1;RETURN switch n{case < 0:pure.clone([]int{0});case:data}}
+incremented::fn(n:int)->[]int{data:=make([]int,1);data[0]=n;defer data[0]+=1;data}
+saved::fn(n:int)->[]int{RETURN switch n{case < 0:pure.clone([]int{0});case:incremented(n)}}
 main::proc(){
  source:=[2,3];n:=-1
  a:=choose(source[:],n);defer pure.destroy(a)

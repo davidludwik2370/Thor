@@ -13,6 +13,7 @@ class CompileTimeParallelMapTests(unittest.TestCase):
 square::proc(x:int)->int{return x*x}
 compute::fn(n:int)->int{
     rows:=basic.pmap([]int{n,n+1},square,workers=2)
+    defer delete(rows)
     return rows[0]+rows[1]
 }
 '''
@@ -104,6 +105,7 @@ compute::fn(x:int)->[][]int{
     rows:=basic.pmap([]int{x,x+1},allocate,workers=2)
     buffer:[]int
     basic.pmap([]Out{{&buffer,x+2}},store,workers=2)
+    defer delete(buffer)
     rows[0][1]+=buffer[0]
     return rows
 }
@@ -262,6 +264,7 @@ compute::fn()->int{
     value:int
     basic.pmap([]^int{&value},set,1)
     rows:=basic.pmap([]int{3},square,int,2)
+    defer delete(rows)
     return value+rows[0]+pmap(1)
 }
 main::proc(){value::#run compute();if value!=18{panic("positional options")}}

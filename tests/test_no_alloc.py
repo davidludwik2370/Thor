@@ -154,9 +154,9 @@ choose::proc{number,text}
 
     def test_scalar_run_and_type_queries_do_not_reject_compiler_work(self):
         self.check('value:=#run work();_=value;_=size_of(make([]int,1))',declarations='''
-work::fn()->int{values:=make([]int,2);values[0]=7;return values[0]}
+work::fn()->int{values ~:= make([]int,2);values[0]=7;return values[0]}
 ''')
-        self.check('value:=#runtime work();_=value',declarations='work::fn()->int{values:=make([]int,2);return len(values)}',fail="builtin 'make'")
+        self.check('value:=#runtime work();_=value',declarations='work::fn()->int{values:=make([]int,2);defer delete(values);return len(values)}',fail="builtin 'make'")
 
     def test_run_owned_result_materialization(self):
         self.check('values:=#run work();_=values',declarations='work::fn()->[]int{return make([]int,2)}',fail='materializing this compile-time result may allocate')

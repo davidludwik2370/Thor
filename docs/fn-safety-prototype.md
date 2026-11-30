@@ -15,8 +15,8 @@ The legacy `--fn-safety` option accepts `strict`, `prototype`, and `off`, with
 either `=` or a separate argument. `strict` is the default. Checked builds also
 enforce strict when the other values are supplied. Only an explicitly unchecked
 build (`-no-bounds-check`) can use `prototype` to report gaps as information or
-`off` to skip the extra lifetime pass. Established purity and ownership rules
-remain active.
+`off` to suppress the additional lifetime diagnostics. Purity, result ownership,
+and cleanup of named allocations remain build requirements.
 
 TLS uses the same default and preserves original diagnostic locations, severity
 and unsaved recovery. Proof gaps have code `thor/fn-safety-unverified` and cannot

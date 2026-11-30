@@ -24,7 +24,7 @@ def unwind(owner, registrations):
                 released[backing] = site
         elif action.startswith('out='):
             owner = action[-1]
-    return owner, duplicates, released.get(owner)
+    return owner, duplicates, released.get(owner), {'a', 'b'} - {owner} - released.keys()
 
 
 def static_cases():
@@ -40,6 +40,7 @@ def fixture(index, case):
     lines = []
     expected = {}
     sites = {}
+    leaks = set()
 
     def emit(code, tag=None):
         if tag:
@@ -51,7 +52,8 @@ def fixture(index, case):
             emit(indent + 'defer ' + action, site)
 
     def expect(owner, registrations, exit_site):
-        _, duplicates, cleanup = unwind(owner, registrations)
+        _, duplicates, cleanup, outstanding = unwind(owner, registrations)
+        leaks.update(outstanding)
         for repeat, previous in duplicates:
             causes, _ = expected.setdefault(sites[repeat], (set(), 'double'))
             causes.add(sites[previous])
@@ -74,7 +76,7 @@ def fixture(index, case):
     emit('    /* 😀 */ ' + ('return b,true' if form == 'explicit' else 'return'), 'final')
     expect('b', [(outer, 'outer'), (late, 'late')], 'final')
     emit('}')
-    return lines, expected
+    return lines, expected, leaks
 
 
 PRELUDE = ['package main', 'gate::fn(ok:bool)->(int,bool){return 1,ok}', 'main::proc(){}']
@@ -112,22 +114,28 @@ class DeferredExitTests(unittest.TestCase):
         cases = [fixture(index, case) for index, case in enumerate(static_cases())]
         self.assertEqual(len(cases), 468)
         for rejecting in (False, True):
-            group = (case for case in cases if bool(case[1]) == rejecting)
+            group = (case for case in cases if bool(case[1] or case[2]) == rejecting)
             while batch := list(itertools.islice(group, 24)):
                 lines = PRELUDE.copy()
                 expected = {}
-                for body, findings in batch:
+                expected_leaks = set()
+                for body, findings, leaks in batch:
                     start = len(lines)
                     expected.update({start + row: ({start + c for c in causes}, kind)
                                      for row, (causes, kind) in findings.items()})
+                    expected_leaks.update((start + 1, owner) for owner in leaks)
                     lines.extend(body)
                 self.source.write_text('\n'.join(lines) + '\n')
                 result = self.invoke('rust', 'check', flags=['--comptime=required', '-json-errors'])
                 self.assertEqual(result.returncode, int(rejecting), result.stderr[:2500])
                 findings = json.loads(result.stderr)['errors'] if result.stderr.strip() else []
                 observed = set()
+                observed_leaks = set()
                 for error in findings:
                     row = error['pos']['line'] - 1
+                    if error.get('code') == 'thor/fn-owner-cleanup':
+                        observed_leaks.add((row, lines[row][error['pos']['column'] - 1]))
+                        continue
                     self.assertEqual(error.get('code'), 'thor/fn-safety', error)
                     self.assertEqual(Path(error['pos']['file']), self.source)
                     self.assertIn(row, expected, (lines[row], error))
@@ -146,6 +154,7 @@ class DeferredExitTests(unittest.TestCase):
                     self.assertEqual(len(causes), 1, error)
                     self.assertTrue(causes <= possible_causes, error)
                     observed.add(row)
+                self.assertEqual(observed_leaks, expected_leaks)
                 self.assertEqual(observed, set(expected),
                                  [lines[i] for i in set(expected) - observed])
 
@@ -180,6 +189,7 @@ class DeferredExitTests(unittest.TestCase):
             result = self.invoke('rust', 'check', flags=['--comptime=required', '-json-errors'])
             self.assertEqual(result.returncode, 1, result.stderr)
             findings = json.loads(result.stderr)['errors']
+            findings = [e for e in findings if e.get('code') != 'thor/fn-owner-cleanup']
             self.assertEqual({e['pos']['line'] for e in findings}, set(expected))
             for error in findings:
                 self.assertEqual(error['code'], 'thor/fn-safety', error)
@@ -233,6 +243,7 @@ main::proc(){
             result = self.invoke('rust', 'check', flags=['--comptime=required', '-json-errors'])
             self.assertEqual(result.returncode, 1, result.stderr)
             errors = json.loads(result.stderr)['errors']
+            errors = [e for e in errors if e.get('code') != 'thor/fn-owner-cleanup']
             self.assertTrue(errors)
             for error in errors:
                 self.assertEqual(error['pos']['line'], 9, error)
@@ -253,12 +264,12 @@ main::proc(){
             sites = set()
             for i, form in enumerate(forms):
                 lines += [f'pick_{i}::fn(flag:bool)->(out:[]int,ok:bool) {{',
-                          '    a:=make([]int,2); b:=make([]int,3); out=a']
+                          '    a:=make([]int,2); out=a']
                 if release:
                     lines.append('    defer delete(a)')
                 lines.append('    /* 😀 */ ' + form)
                 sites.add(len(lines))
-                lines.extend(['    out=b; ok=true; return', '}'])
+                lines.extend([('' if release else '    delete(a); ') + 'out=make([]int,3); ok=true; return', '}'])
             lines.append('main::proc(){')
             for i in range(len(forms)):
                 lines.append(f'{{ a,first:=pick_{i}(false); b,second:=pick_{i}(true); '
@@ -319,8 +330,8 @@ main::proc(){
                 if not safe:
                     errors = json.loads(result.stderr)['errors']
                     self.assertEqual([(e['code'], e['pos']['line']) for e in errors],
-                                     [('thor/fn-safety', 6)], errors)
-                    self.assertIn("cannot return result 'out'", errors[0]['msgs'][0])
+                                     [('thor/fn-owner-cleanup', 3), ('thor/fn-safety', 6)], errors)
+                    self.assertIn("cannot return result 'out'", errors[1]['msgs'][0])
 
     def test_results_are_checked_after_defers_and_expression_reads_before_them(self):
         for tail in ('return', 'return out'):
@@ -492,6 +503,7 @@ def execution_program():
     source = ['''package main
 import "core:fmt"
 import "core:mem"
+import "core:slice"
 gate::fn(ok:bool)->(int,bool){return 1,ok}
 Sample::struct{tag:int, trace:i64, ok:bool}
 ''']
@@ -501,6 +513,7 @@ Sample::struct{tag:int, trace:i64, ok:bool}
     for index, (inner, outer) in enumerate(itertools.product(CHOICES, repeat=2)):
         source.append(f'''pick_{index}::fn(route:int)->(out:[]int, trace:i64, ok:bool) {{
     a:=make([]int,2); b:=make([]int,3); a[0]=17; b[0]=23; out=a; ok=true
+    defer delete(a); defer delete(b); defer out=slice.clone(out)
     {action(1, outer)}
     when true {{ {action(2)} }}
     outer_loop: for _ in 0..<2 {{

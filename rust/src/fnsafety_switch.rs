@@ -188,6 +188,7 @@ impl Check<'_, '_> {
         let mut default = None;
         let type_switch = self.kind(at) == "TypeSwitch";
         let mut narrowed = vec![Value::default(); arms.len()];
+        let mut tags = vec![BTreeSet::new(); arms.len()];
         let mut variants = switched
             .as_ref()
             .map(|v| v.fields.clone())
@@ -213,6 +214,7 @@ impl Check<'_, '_> {
                         variant_key(&typ)
                     };
                     if let Some(value) = variants.remove(&key) {
+                        tags[i].insert(key.clone());
                         entries[i] = rest.clone();
                         if arm.matches.len() == 1 {
                             narrowed[i] = value
@@ -253,6 +255,7 @@ impl Check<'_, '_> {
         if let Some(i) = default {
             entries[i] = rest.take();
             if type_switch {
+                tags[i].extend(variants.keys().cloned());
                 narrowed[i].fields = variants;
             }
         }
@@ -268,6 +271,21 @@ impl Check<'_, '_> {
             }
             let Some(mut entry) = entry else { continue };
             if type_switch {
+                // An opaque callback returns one tagged variant. Owners specific
+                // to other tags were never allocated on this path. A conditional
+                // alias cannot establish which tag its original owner returned.
+                if let Some(subject) = &switched {
+                    for (tag, field) in &subject.fields {
+                        if tags[i].contains(tag) { continue; }
+                        let mut inactive = BTreeSet::new();
+                        field.owned_origins(&mut inactive, true);
+                        for owner in inactive {
+                            if matches!(&owner, Origin::Opaque(_, _, path) if path.contains(tag)) {
+                                entry.life.insert(owner, ABSENT);
+                            }
+                        }
+                    }
+                }
                 for name in self.group(at, "names") {
                     if self.kind(name) == "Unary" {
                         let source = subject.filter(|expr| self.kind(*expr)=="Ident");
@@ -381,7 +399,9 @@ impl Check<'_, '_> {
             }
             values.resize(values.len().max(exit.values.len()), Value::default());
             for (to, from) in values.iter_mut().zip(&exit.values) {
-                to.join(from);
+                if let Some(previous) = &merged {
+                    to.join_alternatives(from, &previous.life, &exit.state.life);
+                } else { *to = from.clone(); }
             }
             if let Some(merged) = &mut merged {
                 merged.join(&exit.state)

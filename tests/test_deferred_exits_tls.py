@@ -15,7 +15,7 @@ def span(lines, row, token):
 
 
 def document(reverse=False, repair=False):
-    lines = model.PRELUDE.copy()
+    lines = [model.PRELUDE[0], 'import "core:slice"', *model.PRELUDE[1:]]
     expected = {}
     for index, (form, bind, owner) in enumerate(itertools.product(
             ('bare', 'explicit', 'or_return'), ('a', 'b'), ('a', 'b'))):
@@ -23,7 +23,9 @@ def document(reverse=False, repair=False):
         cleanup = 'skip' if repair else f'delete({target})'
         # The later defer rebinds out before the earlier cleanup runs.
         case = form, cleanup, 'skip' if form == 'or_return' else 'out=' + bind, 'out=' + bind
-        block, findings = model.fixture(index, case)
+        block, findings, _ = model.fixture(index, case)
+        if repair:
+            block[1] += '; defer delete(a); defer delete(b); defer out=slice.clone(out)'
         start = len(lines)
         block = [line.replace('defer ', '/* 💧 */ defer ')
                  .replace('a:=make', '/* 🌱 */ a:=make') for line in block]
@@ -68,6 +70,7 @@ class DeferredExitTLSTests(unittest.TestCase):
             name = 'buf' if settings.get('reverse') else 'out'
             message = f"cannot return result '{name}'"
             findings = client.diagnostic(uri, code='thor/fn-safety', contains=message)
+            findings = [f for f in findings if f.get('code') != 'thor/fn-owner-cleanup']
             self.assertEqual(len(findings), len(expected), findings)
             seen = set()
             for finding in findings:
@@ -171,6 +174,7 @@ main::proc(){}
                 continue
             message = f"cannot return result '{name}'"
             errors = client.diagnostic(uri, code='thor/fn-safety', contains=message)
+            errors = [e for e in errors if e.get('code') != 'thor/fn-owner-cleanup']
             self.assertTrue(errors)
             for error in errors:
                 self.assertEqual(error['code'], 'thor/fn-safety')

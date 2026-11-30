@@ -33,7 +33,7 @@ main::proc(){
                 value=json.dumps(self.hover(client,main,text,name))
                 self.assertIn(typ,value)
                 self.assertNotIn('__thor_',value)
-        broken=text.replace('->[dynamic]Pos','->[dynamic]^Pos').replace('return points','return nil')
+        broken=text.replace('->[dynamic]Pos','->[dynamic]^Pos').replace('return points','delete(points);return nil')
         client.send('textDocument/didChange',{'textDocument':{'uri':main.as_uri(),'version':2},'contentChanges':[{'text':broken}]})
         errors=client.diagnostic(main.as_uri(),contains='Unsupported pure value type')
         self.assertTrue(any(error['range']['start']==self.position(broken,'->[dynamic]^Pos',2) for error in errors),errors)

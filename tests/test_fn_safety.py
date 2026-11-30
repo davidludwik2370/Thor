@@ -70,7 +70,7 @@ main::proc(){}'''
         self.assertIn('whether result 1 still refers to live storage after the branches join', finding['msgs'][0])
 
     def test_defer_is_late_bound_and_scoped_cleanup_is_shallow(self):
-        safe='''f::fn()->int{a:=make([]int,1);defer delete(a);a=make([]int,2);a[0]}
+        safe='''f::fn()->int{a:=make([]int,1);defer delete(a);delete(a);a=make([]int,2);a[0]}
 g::fn()->int{a~:=make([]int,2);a[0]}
 main::proc(){}'''
         result,findings=self.check(safe,mode='strict')
@@ -228,7 +228,7 @@ main::proc(){a:=[3];_=choose(a[:])}'''
 
     def test_assertion_elision_preserves_original_user_semantics(self):
         code='''release::proc(xs:[]int)->bool{delete(xs);return true}
-f::fn()->int{a:=make([]int,1);assert(release(a));a[0]}
+f::fn()->int{a:=make([]int,1);defer delete(a);assert(release(a));a[0]}
 main::proc(){}'''
         result,findings=self.check(code)
         self.assertEqual(result.returncode,1,findings)

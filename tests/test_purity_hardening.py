@@ -55,8 +55,8 @@ class PurityHardeningTests(unittest.TestCase):
             self.assertNotIn('unknown calls are forbidden',result.stderr)
 
     def test_named_copy_propagates_nested_borrowing_and_clone_aliases_stay_shallow(self):
-        for body in ['local:=make([][]int,1);copy(src=input,dst=local);local[0][0]=9',
-                     'local:=clone(a=input);local[0][0]=9']:
+        for body in ['local:=make([][]int,1);defer delete(local);copy(src=input,dst=local);local[0][0]=9',
+                     'local:=clone(a=input);defer delete(local);local[0][0]=9']:
             text=self.program('data:=[1,2];rows:=[data[:]];_=bad(rows[:])',
                 'import "core:slice"\nclone::(slice.clone)\nbad::fn(input:[][]int)->int{'+body+';return 0}\n')
             self.invoke(text,command='check',flags=['-debug'],fail='borrowed from an input')
@@ -66,7 +66,7 @@ class PurityHardeningTests(unittest.TestCase):
 if VALUE!=9{panic("compile-time copy")}
 ''','''import "core:slice"
 clone::(slice.clone)
-work::fn(input:[]int)->int{local:=clone(a=input);copy(src=[]int{9},dst=local);return local[0]}
+work::fn(input:[]int)->int{local:=clone(a=input);defer delete(local);copy(src=[]int{9},dst=local);return local[0]}
 VALUE::#run work([]int{7})
 never::fn()->int{panic("not called")}
 never_owned::fn()->string{panic("not called")}
@@ -191,7 +191,7 @@ if a!="text"||!a_ok||b!=""||b_ok||VALUE!=4{panic("or_return")}
 ''','''import "thor:pure"
 read::proc(ok:bool)->(string,bool)#optional_ok{return "text",ok}
 work::fn(ok:bool)->(string,bool){text:=read(ok) or_return;return pure.clone(text),true}
-consume::fn()->int{text,ok:=work(true);return ok?len(text):0}
+consume::fn()->int{text,ok:=work(true);defer delete(text);return ok?len(text):0}
 VALUE::#run consume()
 ''')
         for flags in [['-debug'],['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert','--track-allocations=basic']]:
@@ -226,7 +226,7 @@ work::fn(input:$B)->Integer{
     return local
 }
 scalar::fn(input:$B)->int{local:=input;local.value+=1;return local.value}
-consume::fn()->int{input:=Box(Integer){Integer(7)};result:=work(input);return result==8?8:0}
+consume::fn()->int{input:=Box(Integer){Integer(7)};defer delete(input.value);result:=work(input);defer delete(result);return result==8?8:0}
 VALUE::#run consume()
 ''')
         for flags in [['-debug'],['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert','--track-allocations=basic']]:

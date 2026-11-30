@@ -128,6 +128,7 @@ if VALUE!=11||compute(runtime_value)!=14{panic("checked specialization")}
 allocate::proc(x:$T)->[]T{values:=make([]T,2);values[0],values[1]=x,x*2;return values}
 compute::fn(x:i16)->i16{
     rows:=basic.pmap([]i16{x,x+1},allocate,workers=2)
+    defer delete(rows); defer delete(rows[0]); defer delete(rows[1])
     local:i16
     basic.pmap([]^i16{&local},proc(out:^$E){out^+=1})
     return rows[0][1]+rows[1][0]+local

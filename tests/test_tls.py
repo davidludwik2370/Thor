@@ -2202,7 +2202,7 @@ main::proc(){
         self.assertEqual(main.read_text(),text)
 
     def test_pure_reference_iteration_unsaved_diagnostic_and_recovery(self):
-        text='package main\nwork::fn(input:[]int)->int{values:=make([]int,len(input));copy(values,input);for i in 0..<len(values){values[i]+=1};return values[0]}\nmain::proc(){values:=[1,2];_=work(values[:])}\n'
+        text='package main\nwork::fn(input:[]int)->int{values:=make([]int,len(input));defer delete(values);copy(values,input);for i in 0..<len(values){values[i]+=1};return values[0]}\nmain::proc(){values:=[1,2];_=work(values[:])}\n'
         client,main=self.open(text)
         changed=text.replace('for i in 0..<len(values){values[i]+=1}', 'for &value in input{value+=1}')
         client.send('textDocument/didChange',{'textDocument':{'uri':main.as_uri(),'version':2},'contentChanges':[{'text':changed}]})

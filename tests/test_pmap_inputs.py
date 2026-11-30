@@ -164,6 +164,7 @@ calculate::fn(n:int)->int{
     local:=n
     basic.pmap([]^int{&local},write)
     rows:=basic.pmap([]Row{{n,local}},sum)
+    defer delete(rows)
     return rows[0]
 }
 ''')
@@ -187,6 +188,7 @@ if VALUE!=6||compute(runtime_value)!=8{panic("generic pure mapping")}
 twice::fn(x:$T)->T{return x*2}
 compute::fn(x:$T)->T{
     rows:=basic.pmap([]T{x},twice)
+    defer delete(rows)
     return rows[0]
 }
 ''')

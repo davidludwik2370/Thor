@@ -40,7 +40,7 @@ increase :: proc(values: []int) {
 with_helpers :: fn(input: []int) -> int {
     y: int
     set_y(&y)
-    local := make([]int, len(input))
+    local ~:= make([]int, len(input))
     copy(local, input)
     increase(local)
     return y + local[0]

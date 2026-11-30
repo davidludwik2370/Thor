@@ -31,14 +31,14 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
             }
         });
         if let Some(existing) = existing {
-            existing.state.join(&exit.state);
             existing.values.resize(
                 existing.values.len().max(exit.values.len()),
                 Value::default(),
             );
             for (to, from) in existing.values.iter_mut().zip(&exit.values) {
-                to.join(from);
+                to.join_alternatives(from, &existing.state.life, &exit.state.life);
             }
+            existing.state.join(&exit.state);
         } else {
             result.push(exit);
         }
@@ -388,6 +388,7 @@ impl Check<'_, '_> {
                     } else {
                         self.zero(&typ, 0)
                     };
+                    self.bind_owners(&mut state, &frame, name, &value);
                     state.env.insert(self.symbol(name), value);
                 }
             }
@@ -415,6 +416,8 @@ impl Check<'_, '_> {
             .map(|e| e.state.definitely_written.clone())
             .reduce(|a, b| a.intersection(&b).cloned().collect())
             .unwrap_or_default();
+        let mut prior_result_life = BTreeMap::new();
+        let mut prior_result = false;
         let promoted = frame.result_names.iter().any(Option::is_some) && self.r.promotes_results(signature);
         for mut exit in exits {
             if exit.control == Control::Stop {
@@ -465,10 +468,22 @@ impl Check<'_, '_> {
                 summary.results.len().max(exit.values.len()),
                 Value::default(),
             );
+            let mut transferred = BTreeSet::new();
             for (index, (out, value)) in summary.results.iter_mut().zip(exit.values).enumerate() {
                 let value = self.snapshot(&exit.state, &value, exit.at, &mut BTreeSet::new(), 0);
                 self.check_live(&exit.state, &value, exit.at, &mut frame, StorageUse::Return(index));
-                out.join(&value);
+                if !exit.state.named_owners.is_empty() {
+                    value.owned_origins(&mut transferred, true);
+                }
+                if !pure && prior_result {
+                    out.join_alternatives(&value, &prior_result_life, &exit.state.life);
+                } else { out.join(&value); }
+            }
+            for (owner, name) in &exit.state.named_owners {
+                if exit.state.life.get(owner).is_some_and(|life| life & LIVE != 0)
+                    && !transferred.contains(owner) {
+                    self.missing_cleanup(*name, owner, exit.at);
+                }
             }
             for origin in &inputs {
                 let life = exit.state.life.get(origin).copied().unwrap_or(LIVE);
@@ -511,11 +526,9 @@ impl Check<'_, '_> {
                 if reachable.contains(&location.owner)
                     && !matches!(location.owner, Origin::Input(..))
                 {
-                    summary
-                        .graph
-                        .entry(location.clone())
-                        .or_default()
-                        .join(value);
+                    summary.graph.entry(location.clone())
+                        .and_modify(|previous| previous.join_alternatives(value, &prior_result_life, &exit.state.life))
+                        .or_insert_with(|| value.clone());
                 }
             }
             summary.opaque_types.extend(
@@ -534,11 +547,15 @@ impl Check<'_, '_> {
                     let value = heap::stored(&exit.state, location).unwrap_or_default();
                     let value =
                         self.snapshot(&exit.state, &value, exit.at, &mut BTreeSet::new(), 0);
-                    summary
-                        .writes
-                        .entry(location.clone())
-                        .or_default()
-                        .join(&value);
+                    summary.writes.entry(location.clone())
+                        .and_modify(|previous| previous.join_alternatives(&value, &prior_result_life, &exit.state.life))
+                        .or_insert(value);
+                }
+            }
+            if !pure {
+                prior_result = true;
+                for (origin, life) in &exit.state.life {
+                    *prior_result_life.entry(origin.clone()).or_default() |= life;
                 }
             }
         }
@@ -579,6 +596,9 @@ impl Check<'_, '_> {
         summary
             .escaped_life
             .retain(|origin, _| escaped.contains(origin));
+        if !pure {
+            summary.project_local_ownership();
+        }
         summary.complete = before == self.generation;
         self.entries.pop();
         self.entry_defaults.pop();
@@ -587,6 +607,47 @@ impl Check<'_, '_> {
         self.summaries.insert(key, summary.clone());
         summary
     }
+    pub(super) fn bind_owners(&mut self, state: &mut State, frame: &Frame, target: Ref, value: &Value) {
+        if (value.refs.is_empty() && value.fields.is_empty() && value.opaque.is_none()) || !self.roots.contains(&frame.procedure) {
+            return;
+        }
+        let mut owners = BTreeSet::new();
+        value.owned_origins(&mut owners, false);
+        // A dynamic literal or an owned helper result can keep its elements in
+        // heap cells rather than inline fields. A named aggregate owns those
+        // explicitly constructed allocations, too.
+        if !value.view && !state.heap.is_empty() && value.refs.iter().any(|owner|
+            matches!(owner, Origin::Owned(..) | Origin::Stack(_)) &&
+            state.heap.keys().any(|cell| &cell.owner == owner)) {
+            self.snapshot(state, value, target, &mut BTreeSet::new(), 0)
+                .owned_origins(&mut owners, false);
+        }
+        for owner in owners {
+            if state.life.get(&owner).is_some_and(|life| life & LIVE != 0) {
+                state.named_owners.entry(owner).or_insert(target);
+            }
+        }
+    }
+
+    fn missing_cleanup(&mut self, name: Ref, owner: &Origin, exit: Ref) {
+        let message = format!("fn ownership: named allocation '{}' must be released or transferred on every normal exit. Use explicit cleanup, a scoped owner (~:= or ~:>), or return the owner.", self.text(name));
+        let key = (name, false, message.clone());
+        if self.issues.contains_key(&key) { return; }
+        let source = &self.r.sources[name.file];
+        let mut error = Error::at(source, source.node(name.node).span, message);
+        let diagnostic = &mut error.diagnostics[0];
+        diagnostic["code"] = json!("thor/fn-owner-cleanup");
+        let mut notes = vec![];
+        if let Origin::Owned(site, _) | Origin::Opaque(site, _, _) = owner {
+            if *site != name {
+                notes.push(crate::purediagnostics::note(self.r.sources, *site, "The owned storage originates here."));
+            }
+        }
+        notes.push(crate::purediagnostics::note(self.r.sources, exit, "This exit can leave the named allocation outstanding."));
+        diagnostic["related"] = json!(notes);
+        self.issues.insert(key, error.diagnostics.remove(0));
+    }
+
     pub(super) fn assign(
         &mut self,
         state: &mut State,
@@ -598,6 +659,10 @@ impl Check<'_, '_> {
         if self.kind(target) == "Ident" && self.text(target) == "_" {
             return;
         }
+        if self.kind(target) == "Ident" {
+            state.range_indices.remove(&self.symbol(target));
+        }
+        self.bind_owners(state, frame, target, &value);
         // On another branch an externally backed cell may still contain its
         // typed entry value. Preserve this lazily, at the first explicit store.
         if self.kind(target) == "Ident" && state.aliases.contains_key(&self.symbol(target)) {
@@ -740,6 +805,20 @@ impl Check<'_, '_> {
                             entry = entry.and_then(|v| v.fields.get_mut(field));
                         }
                         if let Some(entry) = entry {
+                            if desired == NIL && entry.pointer != 0 {
+                                // If a live allocation always supplies this pointer,
+                                // a nil guard selects the branch where it was absent.
+                                for owner in entry.refs.difference(&entry.conditional) {
+                                    if state.life.get(owner) == Some(&(LIVE | ABSENT)) {
+                                        state.life.insert(owner.clone(), ABSENT);
+                                        for (child, parent) in &state.allocation_parents {
+                                            if parent == owner {
+                                                state.life.insert(child.clone(), ABSENT);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             entry.pointer_guarded = true;
                             entry.callable_guarded = true;
                             for flags in [&mut entry.callable, &mut entry.pointer] {
@@ -896,6 +975,12 @@ impl Check<'_, '_> {
                             value = self.fresh(&mut state, *name, 0);
                         }
                     }
+                    let declaration = self.r.sources[at.file].node(at.node);
+                    if declaration.mutable || declaration.immutable {
+                        self.bind_owners(&mut state, frame, *name, &value);
+                    } else {
+                        value.make_static();
+                    }
                     state.env.insert(self.symbol(*name), value);
                     if scoped.contains(&name.node) {
                         state.deferred.push(*name);
@@ -938,6 +1023,15 @@ impl Check<'_, '_> {
                     );
                     if big {
                         let old = self.expr(&mut state, frame, target, depth + 1);
+                        // A shallow aggregate copy still borrows its input's digits.
+                        // The permission checker diagnoses this write. Creating a new
+                        // owner here would diagnose cleanup for an illegal assignment.
+                        if self.roots.contains(&frame.procedure)
+                            && old.refs.iter().any(|origin| matches!(origin, Origin::Input(..)))
+                            && self.kind(target) != "Ident"
+                        {
+                            continue;
+                        }
                         self.release(&mut state, &old, at, frame);
                         if compound && self.private_accumulator(target, frame.procedure) {
                             state.life.insert(Origin::Owned(self.symbol(target),0),LIVE);
@@ -980,6 +1074,9 @@ impl Check<'_, '_> {
                             if matches!(typ.storage_shape(), Type::BigInteger | Type::BigRational) {
                                 self.valid(&state, value, at, frame);
                                 if !value.big_empty {
+                                    for owner in value.refs.difference(&value.conditional) {
+                                        state.named_owners.remove(owner);
+                                    }
                                     *value = self.fresh(&mut state, at, i);
                                 }
                             }
@@ -1116,6 +1213,7 @@ impl Check<'_, '_> {
                 // header can change on a backedge, so it still needs the
                 // fixed-point proof. Enumerate small reference-bearing ranges
                 // to distinguish each element's owner, including on cleanup.
+                let mut range_start = None;
                 let count = range.as_ref().and_then(|(expr, value, typ)| {
                     if self.kind(*expr) == "Binary" && self.r.sources[expr.file].node(expr.node).op == "..<" {
                         let low = self.role(*expr, "left")?;
@@ -1124,6 +1222,7 @@ impl Check<'_, '_> {
                             self.r.constant_value(low, &frame.bindings, None),
                             self.r.constant_value(high, &frame.bindings, None),
                         ) {
+                            range_start = Some(low);
                             let length = usize::try_from(high.checked_sub(low)?.max(0)).ok()?;
                             return (length <= 64).then_some(length);
                         }
@@ -1154,10 +1253,10 @@ impl Check<'_, '_> {
                         break;
                     }
                     if let Some((expr, value, typ)) = &range {
-                        let key = count.map(|n| {
-                            let i = if self.r.sources[at.file].node(at.node).op=="reverse" {n-1-iteration} else {iteration};
-                            format!("[{i}]")
-                        }).unwrap_or_else(|| "[]".into());
+                        let ordinal = count.map(|n| if self.r.sources[at.file].node(at.node).op == "reverse" {
+                            n - 1 - iteration
+                        } else { iteration });
+                        let key = ordinal.map(|i| format!("[{i}]")).unwrap_or_else(|| "[]".into());
                         self.valid_head(&head, value, *expr, frame);
                         if typ.element().is_some()
                             || matches!(typ.storage_shape(), Type::String { .. })
@@ -1176,17 +1275,22 @@ impl Check<'_, '_> {
                                     value.fields.get(&key).or_else(|| value.fields.get("[]")).cloned().unwrap_or_else(|| self.zero(elem, 0))
                                 }
                             } else {
-                                let mut item = Value::default();
-                                for field in value.fields.values() {
-                                    item.join(field);
-                                }
-                                item
+                                heap::selected_element(value.fields.values(), &head).unwrap_or_default()
                             }
                         } else {
                             Value::default()
                         };
                         for (i, name) in self.group(at, "names").into_iter().enumerate() {
                             let symbol = self.symbol(name);
+                            if self.kind(name) == "Ident" && !head.life.contains_key(&Origin::Stack(symbol)) {
+                                if let Some(index) = ordinal.and_then(|j| match i {
+                                    0 => range_start.and_then(|start| start.checked_add(j as i128)),
+                                    1 => Some(j as i128),
+                                    _ => None,
+                                }) {
+                                    head.range_indices.insert(symbol, index);
+                                }
+                            }
                             if i == 0 && self.kind(name) == "Unary" {
                                 head.aliases
                                     .insert(symbol, self.indexed(self.locations(value), &key));

@@ -20,7 +20,7 @@ alias:=borrow(values);values[0]=7
 if alias[0]!=7{panic("ordinary shallow result")}
 ''','''import "core:slice"
 borrow::proc(values:[]int)->[]int{return values}
-work::fn(values:[]int)->int{copy:=slice.clone(borrow(values));copy[0]=9;return copy[0]}
+work::fn(values:[]int)->int{copy:=slice.clone(borrow(values));defer delete(copy);copy[0]=9;return copy[0]}
 ''')
         for flags in (['-debug'],['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert','--track-allocations=basic']):
             with self.subTest(flags=flags):

@@ -43,7 +43,7 @@ EXPLICIT::#run work(5)
         self.invoke(self.program('n:=3;if work(n)!=10||VALUE!=10{panic("local buffers")}', '''
 fill::proc(data:[]int){for i in 0..<len(data){data[i]=i+4}}
 add::proc(value:^int){value^+=1}
-work::fn(n:int)->int{data:=make([]int,n);fill(data);add(&data[0]);return data[0]+data[1]}
+work::fn(n:int)->int{data:=make([]int,n);defer delete(data);fill(data);add(&data[0]);return data[0]+data[1]}
 VALUE::#run work(3)
 '''),flags=['-debug'])
 
@@ -83,7 +83,7 @@ work::fn(input:[]int)->int{local:=Box{1,input};change(&local);return 0}
     def test_out_parameter_buffers_survive_until_the_enclosing_fn_finishes(self):
         source=self.program('n:=3;if work(n)!=9||VALUE!=9{panic("output storage")}', '''
 allocate::proc(out:^[]int,n:int){out^=make([]int,n);out^[0]=9}
-work::fn(n:int)->int{data:[]int;allocate(&data,n);return data[0]}
+work::fn(n:int)->int{data:[]int;allocate(&data,n);defer delete(data);return data[0]}
 VALUE::#run work(3)
 ''')
         for flags in [['-debug'],['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert','--track-allocations=basic']]:
@@ -95,7 +95,7 @@ VALUE::#run work(3)
         self.invoke(self.program('data:=[1,2];_=work(data[:])', '''
 redirect::proc(out:^[]int,input:[]int){out^=input}
 change::proc(data:[]int){data[0]=99}
-work::fn(input:[]int)->int{local:=make([]int,2);redirect(&local,input);change(local);return 0}
+work::fn(input:[]int)->int{local:=make([]int,2);original:=local;defer delete(original);redirect(&local,input);change(local);return 0}
 '''),command='check',flags=['-debug'],fail='borrowed from an input')
 
     def test_copying_reference_headers_through_a_helper_propagates_borrowing(self):

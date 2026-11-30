@@ -660,7 +660,7 @@ impl Project {
             (deferred, instances)
         } else {(false, Default::default())};
         let mut fn_safety_failure=None;
-        if self.options.fn_safety.enabled() {
+        { // Named-owner obligations also apply to unchecked builds.
             let mut resolver = self.resolver();
             resolver.prepare_contexts();
             resolver.set_evaluations(self.evaluated.clone());
@@ -856,7 +856,8 @@ impl Project {
             // often consequences of a more specific native diagnostic. Generate
             // only a disposable check input. Evaluation was suppressed above.
             // A compile-time helper must always keep the original proof error.
-            if self.evaluation.is_some() || (!error.diagnostics.iter().any(|d|d["code"]=="thor/fn-safety-unverified") && purity.conditional.is_empty()) ||
+            if self.evaluation.is_some() || (!error.diagnostics.iter().any(|d|d["code"]=="thor/fn-safety-unverified"
+                    || d["code"]=="thor/fn-owner-cleanup" && !borrowing.checks.is_empty()) && purity.conditional.is_empty()) ||
                 self.sources.iter().any(|s|s.thor && !s.excluded && s.info["features"].as_array().into_iter().flatten().any(|f|f["kind"]=="Run")) {
                 return Err(fn_safety_failure.take().unwrap());
             }
@@ -1102,7 +1103,7 @@ impl Project {
                         if !definite.is_empty() {
                             // A more specific native type error can explain a proof
                             // gap. Keep independently established lifetime defects.
-                            failure.diagnostics.retain(|d|d["code"]=="thor/fn-safety");
+                            failure.diagnostics.retain(|d|d["code"]=="thor/fn-safety" || d["code"]=="thor/fn-owner-cleanup");
                             failure.diagnostics.extend(definite);
                         }
                     }

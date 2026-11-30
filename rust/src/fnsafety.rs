@@ -55,9 +55,6 @@ impl Mode {
             )),
         }
     }
-    pub fn enabled(self) -> bool {
-        self != Self::Off
-    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Off => "off",
@@ -94,6 +91,8 @@ struct Location {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Value {
     refs: BTreeSet<Origin>,
+    // An alternative selected another value while this owner was still live.
+    conditional: BTreeSet<Origin>,
     fields: BTreeMap<String, Value>,
     targets: BTreeSet<Ref>,
     callable: u8,
@@ -127,6 +126,7 @@ impl Value {
             self.capacity = None;
         }
         self.refs.extend(other.refs.iter().cloned());
+        self.conditional.extend(other.conditional.iter().cloned());
         self.targets.extend(&other.targets);
         self.callable |= other.callable;
         self.opaque_callable |= other.opaque_callable;
@@ -140,6 +140,78 @@ impl Value {
         self.locations.extend(other.locations.iter().cloned());
         for (name, value) in &other.fields {
             self.fields.entry(name.clone()).or_default().join(value);
+        }
+    }
+    fn mark_alternatives(&mut self, other: &Self, left: &BTreeMap<Origin, u8>, right: &BTreeMap<Origin, u8>) {
+        // Large inline arrays have a lazy whole-array identity instead of a
+        // reference for every element. Selecting a different array can lose it.
+        if self.opaque != other.opaque {
+            for (shape, other_life) in [(&self.opaque, right), (&other.opaque, left)] {
+                if let Some((site, slot, path)) = shape {
+                    let owner = Origin::Opaque(*site, *slot, path.clone());
+                    if other_life.get(&owner).is_some_and(|life| life & LIVE != 0) {
+                        self.conditional.insert(owner);
+                    }
+                }
+            }
+        }
+        for owner in self.refs.difference(&other.refs) {
+            if right.get(owner).is_some_and(|life| life & LIVE != 0) {
+                self.conditional.insert(owner.clone());
+            }
+        }
+        for owner in other.refs.difference(&self.refs) {
+            if left.get(owner).is_some_and(|life| life & LIVE != 0) {
+                self.conditional.insert(owner.clone());
+            }
+        }
+        if !self.fields.is_empty() || !other.fields.is_empty() {
+            let empty = Value::default();
+            for (key, field) in &mut self.fields {
+                field.mark_alternatives(other.fields.get(key).unwrap_or(&empty), left, right);
+            }
+            for (key, field) in &other.fields {
+                if !self.fields.contains_key(key) {
+                    self.fields.entry(key.clone()).or_default().mark_alternatives(field, left, right);
+                }
+            }
+        }
+    }
+    fn join_alternatives(&mut self, other: &Self, left: &BTreeMap<Origin, u8>, right: &BTreeMap<Origin, u8>) {
+        self.mark_alternatives(other, left, right);
+        self.join(other);
+    }
+    fn owned_origins(&self, into: &mut BTreeSet<Origin>, definite: bool) {
+        if !definite || !self.view {
+            if let Some((site, slot, path)) = &self.opaque {
+                let owner = Origin::Opaque(*site, *slot, path.clone());
+                if !definite || !self.conditional.contains(&owner) {
+                    into.insert(owner);
+                }
+            }
+            for owner in &self.refs {
+                if matches!(owner, Origin::Owned(..) | Origin::Opaque(..))
+                    && (!definite || !self.conditional.contains(owner))
+                {
+                    into.insert(owner.clone());
+                }
+            }
+        }
+        for field in self.fields.values() {
+            field.owned_origins(into, definite);
+        }
+    }
+    /// Constant-context results are emitted as static Odin data. Keep their
+    /// field and callback shape, but discard the evaluator's scratch identities.
+    fn make_static(&mut self) {
+        if !self.refs.is_empty() {
+            self.refs = BTreeSet::from([Origin::Static]);
+        }
+        self.locations.clear();
+        self.conditional.clear();
+        self.opaque = None;
+        for field in self.fields.values_mut() {
+            field.make_static();
         }
     }
     fn contains_unknown(&self) -> bool {
@@ -170,11 +242,15 @@ impl Value {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct State {
     exact_range: bool,
+    range_indices: BTreeMap<Ref, i128>,
     env: BTreeMap<Ref, Value>,
     aliases: BTreeMap<Ref, BTreeSet<Location>>,
     temporaries: BTreeMap<Ref, BTreeSet<Origin>>,
     collections: BTreeMap<Ref, Value>,
     life: BTreeMap<Origin, u8>,
+    named_owners: BTreeMap<Origin, Ref>,
+    // Successful growth through a nullable pointer implies its parent existed.
+    allocation_parents: BTreeMap<Origin, Origin>,
     // One witnessed explicit cleanup per owner for source diagnostics.
     releases: BTreeMap<Origin, Ref>,
     deferred: Vec<Ref>,
@@ -189,6 +265,19 @@ struct State {
 impl State {
     fn join(&mut self, other: &Self) {
         self.stopped &= other.stopped;
+        self.allocation_parents.retain(|child, parent| {
+            other.life.get(child).is_none_or(|life| life & LIVE == 0)
+                || other.allocation_parents.get(child) == Some(parent)
+        });
+        for (child, parent) in &other.allocation_parents {
+            if self.life.get(child).is_none_or(|life| life & LIVE == 0) {
+                self.allocation_parents.insert(child.clone(), parent.clone());
+            }
+        }
+        self.range_indices.retain(|name, value| other.range_indices.get(name) == Some(value));
+        for (owner, name) in &other.named_owners {
+            self.named_owners.entry(owner.clone()).or_insert(*name);
+        }
         for (owner, site) in &other.releases {
             self.releases.entry(owner.clone()).or_insert(*site);
         }
@@ -208,18 +297,7 @@ impl State {
                 .extend(locations.iter().cloned());
         }
         for (key, value) in &other.env {
-            self.env.entry(*key).or_default().join(value);
-        }
-        let keys = self
-            .life
-            .keys()
-            .chain(other.life.keys())
-            .cloned()
-            .collect::<BTreeSet<_>>();
-        for key in keys {
-            let value = self.life.get(&key).copied().unwrap_or(ABSENT)
-                | other.life.get(&key).copied().unwrap_or(ABSENT);
-            self.life.insert(key, value);
+            self.env.entry(*key).or_default().join_alternatives(value, &self.life, &other.life);
         }
         // Conditional defers cannot be represented as unconditional cleanup.
         for entry in &other.deferred {
@@ -241,11 +319,23 @@ impl State {
             .map(|key| {
                 let initial = self.initial_cells.get(&key);
                 let mut value = heap::before_write(self, &key, initial);
-                value.join(&heap::before_write(other, &key, initial));
+                value.join_alternatives(&heap::before_write(other, &key, initial), &self.life, &other.life);
                 (key, value)
             })
             .collect();
         self.heap = merged;
+        let keys = self
+            .life
+            .keys()
+            .chain(other.life.keys())
+            .cloned()
+            .collect::<BTreeSet<_>>();
+        for key in keys {
+            let value = self.life.get(&key).copied().unwrap_or(ABSENT)
+                | other.life.get(&key).copied().unwrap_or(ABSENT);
+            self.life.insert(key, value);
+        }
+
         self.written.extend(other.written.iter().cloned());
         self.definitely_written
             .retain(|location| other.definitely_written.contains(location));
@@ -301,6 +391,36 @@ struct Summary {
     callback_conditions: BTreeSet<Origin>,
     invoked_callbacks: BTreeSet<Origin>,
     terminates: bool,
+}
+
+impl Summary {
+    // A local allocation exported in just one slot exists for the caller
+    // exactly when it receives that slot. If another result, out parameter
+    // or heap cell can expose it too, keep each slot's conditional identity.
+    fn project_local_ownership(&mut self) {
+        fn count(value: &Value, seen: &mut BTreeSet<Origin>, shared: &mut BTreeSet<Origin>) {
+            let opaque = value.opaque.as_ref().map(|(r, i, p)| Origin::Opaque(*r, *i, p.clone()));
+            for owner in value.refs.iter().chain(opaque.iter()) {
+                if matches!(owner, Origin::Owned(..) | Origin::Opaque(..)) && !seen.insert(owner.clone()) {
+                    shared.insert(owner.clone());
+                }
+            }
+            for field in value.fields.values() { count(field, seen, shared); }
+        }
+        fn project(value: &mut Value, shared: &BTreeSet<Origin>) {
+            value.conditional.retain(|owner| !matches!(owner, Origin::Owned(..) | Origin::Opaque(..)) || shared.contains(owner));
+            for field in value.fields.values_mut() { project(field, shared); }
+        }
+        if self.escaped_life.is_empty() && self.opaque_types.is_empty() { return; }
+        let mut seen = BTreeSet::new();
+        let mut shared = BTreeSet::new();
+        for value in self.results.iter().chain(self.writes.values()).chain(self.graph.values()) {
+            count(value, &mut seen, &mut shared);
+        }
+        for value in self.results.iter_mut().chain(self.writes.values_mut()).chain(self.graph.values_mut()) {
+            project(value, &shared);
+        }
+    }
 }
 #[derive(Clone)]
 struct Frame {
@@ -765,6 +885,10 @@ pub(crate) fn analyze(
     }
     proofs.callback_guards = check.callback_guards;
     let mut diagnostics = check.issues.into_values().collect::<Vec<_>>();
+    if mode == Mode::Off {
+        diagnostics.retain(|d| d["code"] == "thor/fn-owner-cleanup");
+        check.gaps.clear();
+    }
     for (at, message) in check.gaps {
         let source = &check.r.sources[at.file];
         let mut error = Error::at(source, source.node(at.node).span,
@@ -1361,7 +1485,8 @@ impl Check<'_, '_> {
                     "cleanup requires an allocated owner",
                 );
             }
-            if state.life.insert(origin.clone(), DEAD) != Some(DEAD) {
+            let life = if value.conditional.contains(origin) { DEAD | LIVE } else { DEAD };
+            if state.life.insert(origin.clone(), life) != Some(DEAD) {
                 state.releases.insert(origin.clone(), at);
             }
         }

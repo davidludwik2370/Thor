@@ -40,8 +40,8 @@ This is a language and implementation contract. Its trusted components include
 the Thor checker and lowering, the Odin backend, reviewed runtime operations
 and the allocator. Testing supplies evidence for the implementation. A formal
 soundness proof and independent validation of those components would provide
-stronger assurance. Termination, successful allocation, freedom from resource
-leaks and program-wide race freedom are separate properties.
+stronger assurance. Termination, successful allocation, cleanup of arbitrary resources in ordinary procedures
+and program-wide race freedom are separate properties.
 
 ## Unchecked builds
 
@@ -55,7 +55,8 @@ full checked contract.
 The historical `--fn-safety=off` and `--fn-safety=prototype` settings can relax
 analysis only alongside that explicit unchecked flag. All three modes enforce
 `strict` in checked builds. In an explicitly unchecked build, `prototype`
-reports proof gaps as information and `off` skips the additional lifetime pass.
+reports proof gaps as information and `off` suppresses the additional lifetime diagnostics.
+The named-allocation cleanup rule applies in both modes.
 Both preserve the established purity, input-permission and result-ownership
 rules. A source-level `#no_bounds_check` access still requires a static bounds proof
 in a normal build.
@@ -108,6 +109,32 @@ A result requiring backing storage must have an owner created in the function or
 by a verified operation it calls. Borrowed results require an explicit clone;
 proven owned results can be forwarded. This rule also covers nested, named and
 multiple results. See the [ownership contract](extension-contracts.md#ownership-of-fn-results).
+
+### Named allocations
+
+A named allocation inside a `fn` needs an explicit cleanup or a transfer to a result on every reachable normal exit. This applies to declarations, assignments, owned helper and callback results, and early returns. The compiler checks this before optimization or `#run` evaluation in debug and release builds.
+
+```odin
+label :: fn(n: int) -> string {
+    text := f"item {n}"
+    return text
+}
+
+width :: fn(text: string) -> int { len(text) }
+
+label_width :: fn(n: int) -> int {
+    text ~:= f"item {n}"
+    return width(text)
+}
+
+temporary_width :: fn(n: int) -> int { width(f"item {n}") }
+```
+
+In `label` the caller owns the returned string. In `label_width` the scoped declaration releases it on exit. Changing that declaration to `text :=` produces a build error until you add cleanup, such as `defer delete(text)`. In `temporary_width` the compiler releases the anonymous argument after the call.
+
+The obligation follows the allocation. A copy of a string or slice header can release or return the same owner. Rebinding the original name leaves the first allocation outstanding. A deferred delete reads the binding when the defer runs. Borrowed inputs, static strings, and stack arrays need no cleanup. A string in `s :: #run label(7)` is static. With `s := #run label(7)`, each execution creates an owned string and the rule applies. Container deletion and scoped cleanup are shallow, so separately owned elements need their own cleanup or transfer. TLS highlights the binding and links to the allocation and an exit where it can remain outstanding. [Executable ownership cases](../tests/test_fn_named_owners.py)
+
+For a runtime callback returning `[][]int`, `rows := callback()` names the outer slice. After `delete(rows)`, the function’s scratch allocator reclaims unseen inner rows on exit. Binding `row := rows[0]` makes that row an explicit cleanup or transfer obligation. Returning the outer slice after freeing a row it still references is a build error. [Allocation-tracking and rejection tests](../tests/test_fn_named_owners.py)
 
 Deferred actions and scoped cleanups run in reverse registration order on each
 scope exit. A labeled `break` or `continue` runs cleanup in every scope it exits.
@@ -178,6 +205,11 @@ library effects, custom allocators, unsupported custom reference layouts, and
 unmodeled projected-address operations remain errors. Use supported operations,
 make ownership explicit, or use ordinary `proc` code for such cases.
 
+One precision limit arises when a function stores an owner at a runtime index
+and returns the whole array. The checker can lose track of which element
+carries the owner and reject a valid transfer. Storing it at a known index
+allows the checker to verify the returned array.
+
 An unused generic template has no executable specialization to certify. Every
 concrete specialization that native inference emits must match the compiler's
 checked proof inventory. Generated compile-time guards reject an unseen instance,
@@ -207,6 +239,7 @@ validation or reuse a relaxed proof for a checked build.
 | Reads after a runtime branch, with two allocations and two aliases | [Rust branch-merge invariant](../rust/src/fnsafety.rs), [exhaustive source cases](../tests/test_fn_safety_branches.py). The tests check all 256 pairs of branch states and compare payload reads with both concrete paths, tracking safe rejections that depend on the correlation between alias choice and cleanup. |
 | Switches, heap effects and bounded recursion | [flow suite](../tests/test_fn_safety_flow.py) |
 | LIFO cleanup and the owner returned on each exit | [Bounded ownership and execution oracles](../tests/test_deferred_exits.py) and [TLS diagnostic ranges, cleanup notes and unsaved repairs](../tests/test_deferred_exits_tls.py) |
+| Named allocations released or returned on every normal path | The [concrete-path oracle](../tests/test_fn_owner_transfers.py) compares the exact set of outstanding owners for 256 branch, defer and return combinations and 488 indexed cleanup or return combinations. It also checks helper out parameters and whole-array callback results. The [build and runtime fixtures](../tests/test_fn_named_owners.py) cover temporary strings, scoped owners, generic calls and `#run`. |
 | Managed numbers, relocation, opaque/cyclic results and nullable entries | [contract suite](../tests/test_fn_safety_contracts.py) |
 | Repeated conditions, range elements, header pointers, panic arguments and native specialization guards | [guarantee boundaries](../tests/test_fn_safety_guarantee.py) |
 | Live diagnostics, source ranges and unsaved recovery | [TLS suite](../tests/test_fn_safety_tls.py) |

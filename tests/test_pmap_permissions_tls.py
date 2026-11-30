@@ -14,7 +14,7 @@ class ParallelMapPermissionTLSTests(unittest.TestCase):
         text='''package main
 import "thor:basic"
 allocate::proc(x:$T)->[]T{values:=make([]T,2);values[0],values[1]=x,x*2;return values}
-compute::fn(n:i16)->[]i16{rows:=basic.pmap([]i16{n},allocate);return rows[0]}
+compute::fn(n:i16)->[]i16{rows:=basic.pmap([]i16{n},allocate);defer delete(rows);return rows[0]}
 main::proc(){n:i16=3;value:=compute(n);_=value[0];delete(value)}
 '''
         client,main=self.open(text)
@@ -41,6 +41,7 @@ main::proc(){n:i16=3;value:=compute(n);_=value[0];delete(value)}
 import "thor:basic"
 compute::fn(x:i16)->int{
     rows:=basic.pmap([]i16{x},(proc(v:$T)->(values:[]T,ok:bool){data:=make([]T,1);data[0]=v;return data,true}))
+    defer delete(rows); defer delete(rows[0].values)
     _=rows[0].values
     return int(rows[0].values[0])
 }

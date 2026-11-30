@@ -819,8 +819,10 @@ formatters. Other direct calls require inspectable, transitively eligible bodies
 allocator overrides and custom record formatters are rejected. Each checked
 invocation uses private tracking scratch storage, including for interpolation;
 mutating ordinary helpers share the enclosing invocation's scratch lifetime;
-all outstanding internal allocations are released on every return. Ordinary
-`proc` results and named f-string owners retain explicit cleanup. Anonymous
+the scratch allocator releases compiler temporaries on return. A named allocation
+in a `fn` must be released or transferred on every normal exit. Returning an
+owning alias transfers the allocation. A scoped declaration or a deferred delete
+requests cleanup. This build rule also applies with release optimizations. Anonymous
 f-string arguments follow the expression lifetime rule described above.
 
 Every allocated part of a `fn` result needs an explicit owner. Returning an input slice,

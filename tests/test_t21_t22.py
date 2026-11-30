@@ -392,7 +392,7 @@ constrained::fn(input:$T)->T where T in [string,int]{return pure.clone(input)}
 varargs::fn(input:..string)->string{return pure.clone(input[0])}
 local_type::fn(early:bool)->struct{text:string}{
  Local::struct{text:string};item:=Local{f"early"}
- if early{return {item.text}};return {f"late"}
+ if early{return {item.text}};delete(item.text);return {f"late"}
 }
 ''')
 
@@ -432,8 +432,8 @@ both::fn(n:int)->(first:[]int,second:[]int){
 }
 local::fn(n:int)->[]int{
     data:=make([]int,2);data[0],data[1]=n,n+1
-    defer data[0]=9
-    if n>0 do return data
+    if n>0 {defer data[0]=9; return data}
+    delete(data)
     return nil
 }
 ''')
@@ -449,10 +449,10 @@ b,good:=outer(true);testing.expect(t,good&&b=="success");delete(b)
 c,err:=outer_error();testing.expect(t,c=="prefix"&&err.(string)=="failed");delete(c);pure.destroy(err)
 ''','''
 read::fn(ok:bool)->(value:string,success:bool){return f"success",ok}
-outer::fn(ok:bool)->(text:string,success:bool){text=f"before";value:=read(ok) or_return;return value,true}
+outer::fn(ok:bool)->(text:string,success:bool){text=f"before";value:=read(ok) or_return;delete(text);return value,true}
 Error::union{string}
 read_error::fn()->(string,Error){return f"unused",Error(f"failed")}
-outer_error::fn()->(text:string,err:Error){text=f"prefix";value:=read_error() or_return;return value,nil}
+outer_error::fn()->(text:string,err:Error){text=f"prefix";value:=read_error() or_return;delete(text);return value,nil}
 ''')
 
     def test_missing_returns_and_invalid_return_arity_still_fail(self):

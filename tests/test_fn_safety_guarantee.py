@@ -478,8 +478,8 @@ main::proc(){}'''
         self.rejected(safe.replace('defer delete(xs)','delete(xs)'))
 
     def test_compile_time_declarations_have_the_enclosing_storage_scope(self):
-        self.rejected('f::fn()->int{p:=new(int);{#switch 2{case 2:x:=7;p=&x}};p^}\nmain::proc(){}')
-        self.accepted('f::fn()->int{p:=new(int);#switch 2{case 2:x:=7;p=&x};p^}\nmain::proc(){if f()!=7{panic("selected local")}}',runtime=True)
+        self.rejected('f::fn()->int{p:^int;{#switch 2{case 2:x:=7;p=&x}};p^}\nmain::proc(){}')
+        self.accepted('f::fn()->int{p:^int;#switch 2{case 2:x:=7;p=&x};p^}\nmain::proc(){if f()!=7{panic("selected local")}}',runtime=True)
 
     def test_checked_run_cannot_reuse_a_relaxed_cache_entry(self):
         import json

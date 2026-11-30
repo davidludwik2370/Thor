@@ -29,10 +29,15 @@ growing::proc(x:$T)->[]T{v:=make([dynamic]T,2);v[0],v[1]=x,x*2;return v[:]}
 compute::fn(x:i16)->i16{
     jobs:=[]i16{x,x+1}
     a:=basic.pmap(jobs,indexed,workers=2)
+    defer delete(a); defer delete(a[0]); defer delete(a[1])
     b:=basic.pmap(jobs,tupled,workers=2)
+    defer delete(b); defer delete(b[0]); defer delete(b[1])
     c:=basic.pmap(jobs,aliased,workers=2)
+    defer delete(c); defer delete(c[0]); defer delete(c[1])
     d:=basic.pmap(jobs,recorded,workers=2)
+    defer delete(d); defer delete(d[0]); defer delete(d[1])
     e:=basic.pmap(jobs,growing,workers=2)
+    defer delete(e); defer delete(e[0]); defer delete(e[1])
     return a[0][1]+a[1][0]+b[0][1]+b[1][0]+c[0][1]+c[1][0]+d[0][1]+d[1][0]+e[0][1]+e[1][0]
 }
 VALUE::#run compute(i16(4))
@@ -54,22 +59,22 @@ allocate::proc(x:$T)->[]T{v:=make([]T,2);v[0],v[1]=x,x*2;return v}
     def test_generic_array_copy_can_be_mutated_but_slice_alias_cannot(self):
         prefix='''import "thor:basic"
 rewrite::proc(x:$T)->T{local:=x;local[0]+=1;return local}
-compute::fn(input:[2]int)->int{rows:=basic.pmap([][2]int{input},rewrite);return rows[0][0]}
+compute::fn(input:[2]int)->int{rows:=basic.pmap([][2]int{input},rewrite);defer delete(rows);return rows[0][0]}
 VALUE::#run compute([2]int{5,8})
 '''
         self.verify(self.program('input:=[3,7];if compute(input)!=4||input[0]!=3||VALUE!=6{panic("array copy")}',prefix))
-        bad=prefix[:prefix.index('compute::')]+'''compute::fn(input:[]int)->int{rows:=basic.pmap([][]int{input},rewrite);return rows[0][0]}
+        bad=prefix[:prefix.index('compute::')]+'''compute::fn(input:[]int)->int{rows:=basic.pmap([][]int{input},rewrite);defer delete(rows);return rows[0][0]}
 '''
         self.reject(self.program('input:=[3,7];_=compute(input[:])',bad))
 
     def test_inactive_generic_mutation_branch_is_not_an_unconditional_requirement(self):
         prefix='''import "thor:basic"
 calculate::proc(x:$T)->int{when T==i16{return int(x)}else{x[0]=9;return x[0]}}
-compute::fn(x:i16)->int{rows:=basic.pmap([]i16{x},calculate);return rows[0]}
+compute::fn(x:i16)->int{rows:=basic.pmap([]i16{x},calculate);defer delete(rows);return rows[0]}
 VALUE::#run compute(i16(4))
 '''
         self.verify(self.program('x:i16=3;if compute(x)!=3||VALUE!=4{panic("inactive branch")}',prefix))
-        bad=prefix[:prefix.index('compute::')]+'''compute::fn(input:[]int)->int{rows:=basic.pmap([][]int{input},calculate);return rows[0]}
+        bad=prefix[:prefix.index('compute::')]+'''compute::fn(input:[]int)->int{rows:=basic.pmap([][]int{input},calculate);defer delete(rows);return rows[0]}
 '''
         root,result=self.invoke(self.program('input:=[3,7];_=compute(input[:])',bad),command='check',fail='borrowed',flags=['--diagnostic-format=json'])
         errors=json.loads(result.stderr)['errors']
@@ -90,7 +95,9 @@ if result!=EXPECTED||constant!=CONSTANT||x!=INPUT{panic("numeric copy ownership"
 allocate::proc(x:$T)->[]T{v:=make([]T,2);v[0],v[1]=x,x;return v}
 compute::fn(x:TYPE)->TYPE{
     direct:=allocate(x)
+    defer delete(direct); defer delete(direct[0]); defer delete(direct[1])
     rows:=basic.pmap([]TYPE{x},allocate)
+    defer delete(rows); defer delete(rows[0]); defer delete(rows[0][0]); defer delete(rows[0][1])
     direct[0]+=1
     return direct[0]+rows[0][1]
 }
@@ -117,14 +124,14 @@ allocate::proc(x:$T)->[]T{v:=make([]T,2);fill(v,x);return v}
         prefix='''import "thor:basic"
 import "library"
 alias::library.allocate
-compute::fn(x:i16)->i16{rows:=basic.pmap([]i16{x},alias);return rows[0][1]}
+compute::fn(x:i16)->i16{rows:=basic.pmap([]i16{x},alias);defer delete(rows);defer delete(rows[0]);return rows[0][1]}
 VALUE::#run compute(i16(4))
 '''
         self.verify(self.program('x:i16=3;if compute(x)!=6||VALUE!=8{panic("transitive permissions")}',prefix),files=files)
         bad='''import "thor:basic"
 import "library"
 write::proc(x:[]int)->int{library.fill(x,9);return x[0]}
-compute::fn(input:[]int)->int{rows:=basic.pmap([][]int{input},write);return rows[0]}
+compute::fn(input:[]int)->int{rows:=basic.pmap([][]int{input},write);defer delete(rows);return rows[0]}
 '''
         self.reject(self.program('input:=[3,7];_=compute(input[:])',bad),files=files)
 
@@ -143,7 +150,7 @@ z:=#run compute(INPUT+1);defer delete(z)
 if x!=INPUT||y!=EXPECTED||z!=CONSTANT{panic("imported numeric ownership")}
 ''','''import "thor:basic"
 import "library"
-compute::fn(x:TYPE)->TYPE{rows:=basic.pmap([]TYPE{x},library.allocate);return rows[0][1]}
+compute::fn(x:TYPE)->TYPE{rows:=basic.pmap([]TYPE{x},library.allocate);defer delete(rows);defer delete(rows[0]);return rows[0][1]}
 ''').replace('TYPE',typ).replace('INPUT',value).replace('EXPECTED',expected).replace('CONSTANT',constant)
                 self.verify(source,files=files)
 
@@ -152,7 +159,7 @@ compute::fn(x:TYPE)->TYPE{rows:=basic.pmap([]TYPE{x},library.allocate);return ro
             with self.subTest(typ=typ):
                 source=self.program('input:=[]TYPE{INPUT};_=compute(input)','''import "thor:basic"
 mutate::proc(input:[]TYPE)->TYPE{local:=make([]TYPE,len(input));copy(local,input);local[0]+=1;return local[0]}
-compute::fn(input:[]TYPE)->TYPE{rows:=basic.pmap([][]TYPE{input},mutate);return rows[0]}
+compute::fn(input:[]TYPE)->TYPE{rows:=basic.pmap([][]TYPE{input},mutate);defer delete(rows);return rows[0]}
 ''').replace('TYPE',typ).replace('INPUT',value)
                 self.reject(source)
 
@@ -161,7 +168,7 @@ compute::fn(input:[]TYPE)->TYPE{rows:=basic.pmap([][]TYPE{input},mutate);return 
 write::proc(values:[]int,n:int){values[0]=n}
 forward::proc(n:int,values:..[]int){write(n=n,values=values[0])}
 allocate::proc(n:int)->int{fresh:=make([]int,1);forward(n,fresh);return fresh[0]}
-compute::fn(n:int)->int{rows:=basic.pmap([]int{n},allocate);return rows[0]}
+compute::fn(n:int)->int{rows:=basic.pmap([]int{n},allocate);defer delete(rows);return rows[0]}
 VALUE::#run compute(7)
 '''
         self.verify(self.program('n:=3;if compute(n)!=3||VALUE!=7{panic("variadic alias")}',prefix))

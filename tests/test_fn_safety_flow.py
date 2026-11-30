@@ -148,7 +148,7 @@ main::proc(){}''')
         self.rejected('''f::fn(i:int)->int{rows:=make([][]int,2);xs:=make([]int,1);ys:=make([]int,1);rows[0]=xs;rows[i]=ys;delete(xs);rows[0][0]}
 main::proc(){}''')
         self.accepted('''square::fn(x:int)->int{x*x}
-f::fn(i:int)->int{callbacks:=make([]fn(int)->int,2);callbacks[i]=square;callbacks[0](3)}
+f::fn(i:int)->int{callbacks ~:= make([]fn(int)->int,2);callbacks[i]=square;callbacks[0](3)}
 main::proc(){}''')
 
     def test_helper_releases_only_the_selected_record_field(self):

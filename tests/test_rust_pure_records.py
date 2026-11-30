@@ -76,7 +76,7 @@ Outer::struct{using inner:^Inner}
 fill::proc(out:^Outer,n:int){out.values[0]=n}
 '''
         self.tracked(self.program('n:=3;if work(n)!=3{panic("local promoted pointer")}',prefix+'''
-work::fn(n:int)->int{values:=make([]int,1);inner:=Inner{values};outer:=Outer{&inner};fill(&outer,n);return values[0]}
+work::fn(n:int)->int{values:=make([]int,1);defer delete(values);inner:=Inner{values};outer:=Outer{&inner};fill(&outer,n);return values[0]}
 '''))
         self.compare(self.program('values:=[]int{3};_=work(values)',prefix+'''
 work::fn(values:[]int)->int{inner:=Inner{values};outer:=Outer{&inner};fill(&outer,9);return values[0]}

@@ -93,6 +93,7 @@ import "thor:basic" / print
 import "core:slice"
 twice :: fn(n:int) -> int {
     values := make([]int, 2)
+    defer delete(values)
     values[0] = n
     return values[0]*2
 }
@@ -286,6 +287,7 @@ twice::proc(x:$T)->T{return x*2}
 runtime_callback:proc(int)->int=twice
 compute::fn(x:int)->int{
     rows:=parallel.pmap([]int{x,x+1},twice,workers=2)
+    defer delete(rows)
     return rows[1]
 }
 VALUE::#run compute(7)

@@ -100,7 +100,7 @@ if folded[0]!=3||TOTAL!=3||generic_value[0]!=7{panic("helper result")}
 fill::proc(out:^[dynamic]int,n:int){append(out,n)}
 make_one::fn(n:int)->[dynamic]int{result:[dynamic]int;fill(&result,n);return result}
 make_both::fn(n:int)->(a:[dynamic]int,b:[dynamic]int){a=make([dynamic]int,1,11);a[0]=n;b=make_one(n);defer a[0]=9;return}
-consumer::fn()->int{value:=make_one(3);return value[0]}
+consumer::fn()->int{value:=make_one(3);defer delete(value);return value[0]}
 TOTAL::#run consumer()
 generic::fn($E:typeid,value:E)->[dynamic]E{out:[dynamic]E;append(&out,value);return out}
 '''),flags=['--track-allocations=basic'])

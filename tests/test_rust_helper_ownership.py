@@ -67,7 +67,7 @@ work::fn(input:$T)->int{return copy(input)}
     def test_owned_buffer_mutation_keeps_the_callers_allocation_lifetime(self):
         self.run_profiles(self.program('if work(2)!=9{panic("owned helper")}', '''
 set::proc(values:[]int){values[0]=9}
-work::fn(n:int)->int{values:=make([]int,n);set(values);return values[0]}
+work::fn(n:int)->int{values:=make([]int,n);defer delete(values);set(values);return values[0]}
 '''))
 
     def test_out_parameter_stores_preserve_borrowed_backing_storage(self):
@@ -81,7 +81,7 @@ work::fn(input:[]int)->int{box:Box;link(&box,input);box.values[0]=9;return 0}
         self.run_profiles(self.program('if work(2)!=9{panic("out allocation")}', '''
 Box::struct{values:[]int}
 create::proc(out:^Box,n:int){out.values=make([]int,n)}
-work::fn(n:int)->int{box:Box;create(&box,n);box.values[0]=9;return box.values[0]}
+work::fn(n:int)->int{box:Box;create(&box,n);defer delete(box.values);box.values[0]=9;return box.values[0]}
 '''))
 
     def test_append_keeps_reference_elements_borrowed(self):
@@ -139,12 +139,12 @@ work::fn(n:int)->int{x:=n;_=type_of(set(&x));return x}
                                ('import "core:slice" / clone','clone')]:
             with self.subTest(callee=callee):
                 self.run_profiles(self.program('values:=[1,2];if work(values[:])!=9||values[0]!=1{panic("clone buffer")}',
-                    imports+'\nwork::fn(input:[]int)->int{local:='+callee+'(input);local[0]=9;return local[0]}\n'))
+                    imports+'\nwork::fn(input:[]int)->int{local:='+callee+'(input);defer delete(local);local[0]=9;return local[0]}\n'))
 
     def test_reviewed_slice_clone_keeps_nested_reference_elements_borrowed(self):
         self.compare(self.program('values:=[2][]int{{1},{2}};_=work(values[:])','''
 import "core:slice"
-work::fn(input:[][]int)->int{local:=slice.clone(input);local[0][0]=9;return 0}
+work::fn(input:[][]int)->int{local:=slice.clone(input);defer delete(local);local[0][0]=9;return 0}
 '''),command='check',fail='borrowed from an input')
 
     def test_reviewed_string_clone_can_be_deleted_locally(self):

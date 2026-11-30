@@ -70,12 +70,15 @@ class BranchAliasTests(unittest.TestCase):
         while batch := list(itertools.islice(cases, 128)):
             lines = ['package main', 'main :: proc() {}']
             probes = {}
+            expected_cleanup = set()
             for index, ((before, yes, no, after), verdicts) in enumerate(batch):
                 header = (f'branch_{index} :: fn(flag: bool) -> int {{ '
                           'a := make([]int, 2); b := make([]int, 2); x := a; y := b; '
                           f'{statements(before)}if flag {{ {statements(yes)}}} '
                           f'else {{ {statements(no)}}}; {statements(after)}')
                 lines.append(header)
+                live = set().union(*({'a', 'b'} - concrete_path(before + arm + after)[1] for arm in (yes, no)))
+                expected_cleanup.update((len(lines), name) for name in live)
                 # Both reads are side-effect free. Give each its own diagnostic
                 # line so rejecting one cannot conceal a missed read of the other.
                 for alias, probe, verdict in zip(('x', 'y'), ('v := x[0]', 'return v + y[0]'), verdicts):
@@ -88,15 +91,20 @@ class BranchAliasTests(unittest.TestCase):
             findings = json.loads(result.stderr)['errors'] if result.stderr.strip() else []
             self.assertEqual(result.returncode, int(bool(findings)), result.stderr[:1200])
             reported = set()
+            cleanup = set()
             for finding in findings:
                 self.assertEqual(Path(finding['pos']['file']), self.source, finding)
                 line = finding['pos']['line']
+                if finding.get('code') == 'thor/fn-owner-cleanup':
+                    cleanup.add((line, lines[line-1][finding['pos']['column']-1]))
+                    continue
                 self.assertIn(line, probes, finding)
                 self.assertIn(finding.get('code'), ('thor/fn-safety', 'thor/fn-safety-unverified'), finding)
                 message = ' '.join(finding['msgs'])
                 self.assertTrue('released on a reachable path' in message or
                                 'correlated liveness' in message, finding)
                 reported.add(line)
+            self.assertEqual(cleanup, expected_cleanup)
             for line, (verdict, witness) in probes.items():
                 if verdict == 'unsafe':
                     self.assertTrue(line in reported, 'Missed unsafe read:\n' + witness)

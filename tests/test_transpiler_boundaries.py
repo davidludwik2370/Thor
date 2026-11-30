@@ -174,7 +174,7 @@ main::proc(){v:=#run table(INDEX);if v[.Last]!=42{panic("sparse result")}}
     def test_oversized_evaluation_reports_the_limit_with_assertions_disabled(self):
         source = '''package main
 import "thor:pure"
-text::fn(n:int)->string{buf:=make([]u8,n);return pure.clone(string(buf))}
+text::fn(n:int)->string{buf:=make([]u8,n);defer delete(buf);return pure.clone(string(buf))}
 main::proc(){value:=#run text(8388608);defer delete(value)}
 '''
         # Hex encoding doubles the payload before the packet header is added.

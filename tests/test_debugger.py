@@ -1328,7 +1328,7 @@ allocate::proc(x:$T)->[]T{
     values[1]=x*2
     return values
 }
-compute::fn(x:i16)->i16{rows:=basic.pmap([]i16{x},allocate,workers=1);return rows[0][1]}
+compute::fn(x:i16)->i16{rows:=basic.pmap([]i16{x},allocate,workers=1);defer delete(rows);defer delete(rows[0]);return rows[0][1]}
 main::proc(){n:i16=3;if compute(n)!=6{panic("mapping")}}
 '''
         directory,source=self.build(text)

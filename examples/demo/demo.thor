@@ -1094,8 +1094,8 @@ double_value :: fn(value: $T) -> T where T in [int, f32, f64] {
 
 copied_sum :: fn(values: []int) -> int {
     // Inputs are transitively read-only, including slice elements. A fresh
-    // local copy may be changed, and scratch allocations are cleaned up.
-    scratch := make([]int, len(values))
+    // local copy may be changed. The scoped declaration cleans it up on exit.
+    scratch ~:= make([]int, len(values))
     copy(scratch, values)
 
     total := 0
@@ -1121,7 +1121,7 @@ confined_mutation :: fn(input: []int) -> int {
     y: int
     set_local(&y)
 
-    scratch := make([]int, len(input))
+    scratch ~:= make([]int, len(input))
     copy(scratch, input)
     increase_local(scratch)
     return y + scratch[0]

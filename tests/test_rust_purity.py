@@ -21,7 +21,7 @@ work::fn(n:int)->int{value:int;set(&value,n);recurse(&value,2);return value}
     def test_scalar_results_release_local_allocations(self):
         source=self.program('n:=4;fmt.println(work(n))','''import "core:fmt"
 fill::proc(values:[]int){for i in 0..<len(values){values[i]=i+1}}
-work::fn(n:int)->int{values:=make([]int,n);fill(values);return values[n-1]}
+work::fn(n:int)->int{values:=make([]int,n);defer delete(values);fill(values);return values[n-1]}
 ''')
         for flags in (['-debug'],UNCHECKED+['--track-allocations=basic']):
             with self.subTest(flags=flags):
@@ -113,7 +113,7 @@ if a[0]!=9||b!="value 3" {panic("defer results")}
     def test_nested_pure_results_use_the_enclosing_scratch_lifetime(self):
         source=self.program('n:=7;if consume(n)!=7 {panic("nested pure")};text:=named(n);defer delete(text);fmt.println(text)','''import "core:fmt"
 build::fn(n:int)->[]int{values:=make([]int,1);values[0]=n;return values}
-consume::fn(n:int)->int{values:=build(n);return values[0]}
+consume::fn(n:int)->int{values:=build(n);defer delete(values);return values[0]}
 named::fn(n:int)->string{_=n;original:=#procedure;return f"{original}"}
 ''')
         for flags in (['-debug'],UNCHECKED+['--track-allocations=basic']):
@@ -136,7 +136,7 @@ work::fn(n:int)->int{a :> make([]int,n);delete(a);b :> make([]int,n);erase(b);re
             with self.subTest(flags=flags):
                 result=self.compare(source,flags=flags)
                 self.assertEqual(result.stderr,'')
-        prefix='change::proc(values:[]int){if false{delete(values)};values[0]=9}\nwork::fn(n:int)->int{values :> make([]int,n);change(values);return 0}\n'
+        prefix='change::proc(values:[]int){if false{delete(values)};values[0]=9}\nwork::fn(n:int)->int{values :> make([]int,n);defer delete(values);change(values);return 0}\n'
         self.compare(self.program('n:=3;_=work(n)',prefix),command='check',fail='read-only slice')
 
     def test_opaque_casts_and_inferred_procedure_storage_are_rejected(self):

@@ -238,6 +238,7 @@ less::fn(a,b:Card)->bool{return a.num<b.num}
     def test_allocating_and_unknown_callees_keep_scratch_cleanup(self):
         self.source.write_text(self.program('if outer(4)!=4{panic("scratch")}', '''allocate::fn(n:int)->int{
 values:=make([]int,n)
+defer delete(values)
 return len(values)
 }
 outer::fn(n:int)->int{return allocate(n)}

@@ -327,7 +327,7 @@ impl Check<'_, '_> {
     }
 
     // A zero-initialized local used only for native append and a direct
-    // return cannot have outstanding views during growth. Its backing can be
+    // return or cleanup cannot have outstanding views during growth. Its backing can be
     // modeled by one logical owner even when several iterations relocate it.
     fn exclusive_append_local(&mut self, symbol: Ref, procedure: Ref) -> bool {
         if let Some(proof) = self.exclusive_append_locals.get(&symbol) { return *proof; }
@@ -345,7 +345,10 @@ impl Check<'_, '_> {
             for node in source.descendants(body) {
                 if node == symbol.node || source.node(node).kind != "Ident" || source.text(node) != source.text(symbol.node) { continue; }
                 let Some(parent) = source.node(node).parent else { return false };
-                if source.ancestors(node).take_while(|p| *p != body).any(|p| matches!(source.node(p).kind.as_str(),"Procedure" | "Defer")) { return false; }
+                if source.ancestors(node).take_while(|p| *p != body).any(|p| source.node(p).kind == "Procedure") { return false; }
+                if source.node(parent).kind == "Call" && source.group(parent,"args") == [node]
+                    && crate::purity::builtin_call(self.r, Ref {node:parent, ..procedure}).as_deref() == Some("delete") { continue; }
+                if source.ancestors(node).take_while(|p| *p != body).any(|p| source.node(p).kind == "Defer") { return false; }
                 if source.node(parent).kind == "Return" && source.group(parent,"values") == [node] { continue; }
                 if source.node(parent).kind != "Unary" || source.node(parent).op != "&" { return false; }
                 let Some(call) = source.node(parent).parent else { return false };
@@ -440,6 +443,7 @@ impl Check<'_, '_> {
                     let owner = Origin::Owned(local, 0);
                     state.life.insert(owner.clone(), LIVE);
                     let header = Value { refs:BTreeSet::from([owner]), ..Value::default() };
+                    self.bind_owners(state, frame, local, &header);
                     self.store_memory(state, frame, &locations, &header, at, true);
                     return;
                 }
@@ -492,6 +496,11 @@ impl Check<'_, '_> {
                 state.life.insert(owner.clone(), DEAD | LIVE);
             }
             let mut new = self.fresh(state, at, 0);
+            if nil_state.is_some() && pointer.refs.len() == 1 && pointer.conditional.is_empty() {
+                if let Some((child, parent)) = new.refs.first().zip(pointer.refs.first()) {
+                    state.allocation_parents.insert(child.clone(), parent.clone());
+                }
+            }
             self.initialize_heap(state, &mut new, array, Some(contents));
             new.capacity = required;
             new
@@ -537,6 +546,24 @@ impl Check<'_, '_> {
         }
         if !stable {
             new.capacity = required;
+        }
+        if !stable {
+            // A successful growth replaces the backing of the same named
+            // header. Its old aliases can be stale, but only the new backing
+            // still requires cleanup.
+            let mut binding = None;
+            for owner in old.refs.difference(&old.conditional) {
+                binding = binding.or(state.named_owners.remove(owner));
+            }
+            if let Some(name) = binding.or_else(|| match &locations.first()?.owner {
+                Origin::Stack(local) => Some(*local),
+                _ => {
+                    let arg = self.argument_value(*arg);
+                    Some(self.role(arg, "expr").filter(|_| self.kind(arg) == "Unary").unwrap_or(arg))
+                }
+            }) {
+                self.bind_owners(state, frame, name, &new);
+            }
         }
         self.store_memory(state, frame, &locations, &new, at, true);
         if let Some(nil_state) = nil_state {
@@ -650,6 +677,34 @@ impl Check<'_, '_> {
                 opaque_callable: true,
                 ..Value::default()
             },
+            Type::Array { elem, length } if self.reference_type(elem, 0) => {
+                // Even an element the source never indexes can carry an owner.
+                let mut value = Value::default();
+                let remaining = MAX_FACTS.saturating_sub(state.life.len() + state.opaque_types.len());
+                let count = length.and_then(|n| usize::try_from(n).ok());
+                if let Some(count) = count.filter(|n| *n <= remaining) {
+                    for i in 0..count {
+                        let key = format!("[{i}]");
+                        let mut child = path.clone();
+                        child.push(key.clone());
+                        let item = self.owned_shape(state, elem, at, slot, child, depth + 1);
+                        value.fields.insert(key, item);
+                        if i + 1 < count && state.life.len() + state.opaque_types.len() > MAX_FACTS {
+                            self.gap(at, "nested owned array exceeds the bounded element budget");
+                            value.unknown = true;
+                            break;
+                        }
+                    }
+                } else {
+                    // Keep the untouched portion as one obligation. Exact
+                    // elements acquire their own identities when projected.
+                    let root = Origin::Opaque(at, slot, path.clone());
+                    state.life.entry(root.clone()).or_insert(LIVE);
+                    state.opaque_types.insert(root, typ.clone());
+                    value.opaque = Some((at, slot, path));
+                }
+                value
+            }
             Type::Array { .. } | Type::Fixed { .. } | Type::Vector { .. } => {
                 state
                     .opaque_types

@@ -74,7 +74,7 @@ increase_local :: proc(values: []int) { for &value in values { value += 1 } }
 pure_mutation :: fn(input: []int) -> int {
     y: int
     set_local(&y)
-    local := make([]int, len(input))
+    local ~:= make([]int, len(input))
     copy(local, input)
     increase_local(local)
     return y + local[0]
@@ -82,10 +82,10 @@ pure_mutation :: fn(input: []int) -> int {
 }
 PURE_MUTATION :: #run pure_mutation([]int{1, 2})
 pure_work :: fn(text: string, value: int) -> int {
-    buffer := make([]int, 3)
+    buffer ~:= make([]int, 3)
     buffer[0] = value
-    message := f"scratch {buffer[0]}"
-    // All internal allocations are released on return, including named buffers.
+    message ~:= f"scratch {buffer[0]}"
+    // Both named owners are released when this scope exits.
     return len(text) + len(message)
 }
 

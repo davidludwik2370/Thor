@@ -328,9 +328,9 @@ main::proc(){_=apply(callback=square)}'''
 
     def test_selected_return_owner_keeps_possible_release_uncertain(self):
         code='''bad::fn(flag:bool)->[]int{
-    first:=make([]int,1); second:=make([]int,1)
+    first:=make([]int,1)
     delete(first)
-    return flag ? first : second
+    return flag ? first : make([]int,1)
 }
 main::proc(){}'''
         self.assert_fn_rejected(code)

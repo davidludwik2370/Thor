@@ -179,8 +179,8 @@ work::fn(input:[]int)->int{deck:[dynamic;2][]int;put(&deck,'''+source+''');value
 
     def test_fixed_capacity_output_elements_retain_heap_lifetime_but_reject_stack_escape(self):
         prefix='''Rows::[dynamic;2][]int
-publish::proc(out:^Rows,n:int){data:=make([]int,n);data[0]=9;append(out,data)}
-work::fn(n:int)->int{rows:Rows;publish(&rows,n);value:=pop(&rows);return value[0]}
+publish::proc(out:^Rows,n:int)->[]int{data:=make([]int,n);data[0]=9;append(out,data);return data}
+work::fn(n:int)->int{rows:Rows;owner:=publish(&rows,n);defer delete(owner);value:=pop(&rows);return value[0]}
 VALUE::#run work(3)
 '''
         text=self.program('n:=3;if work(n)!=9||VALUE!=9{panic("output lifetime")}',prefix)
@@ -188,7 +188,7 @@ VALUE::#run work(3)
             with self.subTest(flags=flags):
                 _,result=self.invoke(text,flags=flags)
                 self.assertEqual(result.stderr,'')
-        broken=text.replace('data:=make([]int,n)','data:=[1,2]').replace('append(out,data)','append(out,data[:])')
+        broken=text.replace('data:=make([]int,n)','data:=[1,2]').replace('append(out,data);return data','append(out,data[:]);return data[:]')
         errors=self.errors(broken)
         self.assertTrue(any('local stack storage' in ' '.join(error['msgs']) for error in errors),errors)
         self.assert_context(broken,errors,'publish(&rows,n)','work','append(out,data[:])')
