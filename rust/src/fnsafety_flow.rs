@@ -35,10 +35,7 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
                 existing.values.len().max(exit.values.len()),
                 Value::default(),
             );
-            for (to, from) in existing.values.iter_mut().zip(&exit.values) {
-                to.join_alternatives(from, &existing.state.life, &exit.state.life);
-            }
-            existing.state.join(&exit.state);
+            existing.state.join_values(&exit.state, &mut existing.values, &exit.values);
         } else {
             result.push(exit);
         }
@@ -49,6 +46,15 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
 fn different_released_results(left: &State, right: &State, names: &[Option<Ref>]) -> bool {
     if left.releases.is_empty() && right.releases.is_empty() {
         return false;
+    }
+    // Keep placement and lifetime correlated when one arm stores a row and
+    // the other releases it. The same two-alternative budget applies.
+    for (placed, other) in [(left, right), (right, left)] {
+        if placed.has_array_owners && !other.releases.is_empty()
+            && placed.heap.values().any(|v| v.array_owners.iter().any(|o|
+                !placed.releases.contains_key(o) && other.releases.contains_key(o))) {
+            return true;
+        }
     }
     names.iter().flatten().any(|name| {
         // Taking the address of a named result materializes its stack slot.
@@ -475,7 +481,9 @@ impl Check<'_, '_> {
                 if !exit.state.named_owners.is_empty() {
                     value.owned_origins(&mut transferred, true);
                 }
-                if !pure && prior_result {
+                if !prior_result {
+                    *out = value;
+                } else if !pure {
                     out.join_alternatives(&value, &prior_result_life, &exit.state.life);
                 } else { out.join(&value); }
             }
@@ -552,8 +560,8 @@ impl Check<'_, '_> {
                         .or_insert(value);
                 }
             }
+            prior_result = true;
             if !pure {
-                prior_result = true;
                 for (origin, life) in &exit.state.life {
                     *prior_result_life.entry(origin.clone()).or_default() |= life;
                 }

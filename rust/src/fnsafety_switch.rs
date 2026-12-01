@@ -398,15 +398,11 @@ impl Check<'_, '_> {
                 continue;
             }
             values.resize(values.len().max(exit.values.len()), Value::default());
-            for (to, from) in values.iter_mut().zip(&exit.values) {
-                if let Some(previous) = &merged {
-                    to.join_alternatives(from, &previous.life, &exit.state.life);
-                } else { *to = from.clone(); }
-            }
             if let Some(merged) = &mut merged {
-                merged.join(&exit.state)
+                merged.join_values(&exit.state, &mut values, &exit.values);
             } else {
-                merged = Some(exit.state)
+                values = exit.values;
+                merged = Some(exit.state);
             }
         }
         if let Some(merged) = merged {

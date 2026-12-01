@@ -143,6 +143,14 @@ Odin snapshots a native return value before running defers. A Thor function
 with owned results promotes its result slots after user defers. A deferred write
 can replace a named slot, including one whose previous backing was released.
 Reading that old backing while evaluating a return expression is still an error.
+A shared payload read is valid when the selected local header points to live
+storage on every incoming branch. For example, one arm can switch a view to
+`b` and free `a`, while the other keeps reading `a`. Copying the selected
+header preserves this fact, including when a conditional expression, a switch
+expression, or an `or_else` fallback selects it. A later release or possible relocation invalidates
+it for the affected backing, including copies already passed as arguments.
+Cleanup and ownership transfer still require their own proofs.
+
 When two branches select different named result owners and free the other allocation,
 they can share a return. The checker keeps up to two ownership states at a join
 when merging them would mix result owners and cleanups. Additional paths can
@@ -205,10 +213,32 @@ library effects, custom allocators, unsupported custom reference layouts, and
 unmodeled projected-address operations remain errors. Use supported operations,
 make ownership explicit, or use ordinary `proc` code for such cases.
 
-One precision limit arises when a function stores an owner at a runtime index
-and returns the whole array. The checker can lose track of which element
-carries the owner and reject a valid transfer. Storing it at a known index
-allows the checker to verify the returned array.
+A function can transfer a named allocation by storing it at a runtime index
+in a local fixed array and returning the whole array.
+
+```odin
+place :: fn(second: bool) -> [2][]int {
+    row := make([]int, 3)
+    rows: [2][]int
+    i := 1 if second else 0
+    rows[i] = row
+    return rows
+}
+```
+
+Either choice of slot transfers `row` to the caller. The same rule covers
+an inline record field or a nested array element. Overwriting its only
+slot with `nil` leaves `row` outstanding. Deleting `row` while its header
+is still in the returned array leaves a dangling result. Both are build
+errors. Returning only `rows[j]` requires proving the selected element
+carries the owner on every path where that owner needs transferring.
+
+The checker tracks inline array copies independently and accounts for writes
+through views and helper calls. After `rows[i] = row`, clearing `rows[k]` and then deleting `row` is safe
+only if the slot holding `row` was cleared. Two consecutive writes using the
+same index binding are one case the checker recognizes. If equality depends
+on a relationship between index expressions that the checker cannot prove,
+it can still reject a safe return.
 
 An unused generic template has no executable specialization to certify. Every
 concrete specialization that native inference emits must match the compiler's
@@ -236,10 +266,10 @@ validation or reuse a relaxed proof for a checked build.
 | --- | --- |
 | Default enforcement and unchecked opt-out | [base suite](../tests/test_fn_safety.py), [guarantee boundaries](../tests/test_fn_safety_guarantee.py) |
 | Aliases, views, cleanup, callbacks and cache ordering | [base suite](../tests/test_fn_safety.py) |
-| Reads after a runtime branch, with two allocations and two aliases | [Rust branch-merge invariant](../rust/src/fnsafety.rs), [exhaustive source cases](../tests/test_fn_safety_branches.py). The tests check all 256 pairs of branch states and compare payload reads with both concrete paths, tracking safe rejections that depend on the correlation between alias choice and cleanup. |
+| Reads after a runtime branch, with two allocations and two aliases | [Rust branch-merge invariant](../rust/src/fnsafety.rs), [exhaustive source cases](../tests/test_fn_safety_branches.py). The source oracle checks 13,010 safe reads (556 depend on which arm selected the alias), 4,340 unsafe reads and the exact outstanding cleanup obligations. It repeats each read directly, through a helper and in a deferred action. The Rust oracle also checks nested joins and releases between reads. Helper, defer and relocation fixtures check the consuming expression. |
 | Switches, heap effects and bounded recursion | [flow suite](../tests/test_fn_safety_flow.py) |
 | LIFO cleanup and the owner returned on each exit | [Bounded ownership and execution oracles](../tests/test_deferred_exits.py) and [TLS diagnostic ranges, cleanup notes and unsaved repairs](../tests/test_deferred_exits_tls.py) |
-| Named allocations released or returned on every normal path | The [concrete-path oracle](../tests/test_fn_owner_transfers.py) compares the exact set of outstanding owners for 256 branch, defer and return combinations and 488 indexed cleanup or return combinations. It also checks helper out parameters and whole-array callback results. The [build and runtime fixtures](../tests/test_fn_named_owners.py) cover temporary strings, scoped owners, generic calls and `#run`. |
+| Named allocations released or returned on every normal path | The [concrete-path oracle](../tests/test_fn_owner_transfers.py) compares the exact set of outstanding owners for 256 branch, defer and return combinations, 488 indexed cleanup or return combinations, and 390 whole-array transfers. Another 60 cases check immediate and deferred release against the actual returned slots. It also checks helper out parameters and whole-array callback results. The [build and runtime fixtures](../tests/test_fn_named_owners.py) cover temporary strings, scoped owners, generic calls and `#run`. |
 | Managed numbers, relocation, opaque/cyclic results and nullable entries | [contract suite](../tests/test_fn_safety_contracts.py) |
 | Repeated conditions, range elements, header pointers, panic arguments and native specialization guards | [guarantee boundaries](../tests/test_fn_safety_guarantee.py) |
 | Live diagnostics, source ranges and unsaved recovery | [TLS suite](../tests/test_fn_safety_tls.py) |

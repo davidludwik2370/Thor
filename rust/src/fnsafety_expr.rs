@@ -10,6 +10,19 @@ struct Transfer {
     opaque_types: BTreeMap<Origin, Type>,
 }
 
+fn mark_wildcard_owners(value: &mut Value, call: Ref, whole: &mut Vec<Origin>) {
+    for owner in &value.refs {
+        if matches!(owner, Origin::Owned(at, _) | Origin::Opaque(at, _, _) if *at == call) {
+            value.conditional.insert(owner.clone());
+            whole.push(owner.clone());
+        }
+    }
+    if value.refs.is_empty() {
+        for field in value.fields.values_mut() { mark_wildcard_owners(field, call, whole); }
+        whole.append(&mut value.array_owners);
+    }
+}
+
 impl Check<'_, '_> {
     pub(super) fn zero(&mut self, typ: &Type, depth: usize) -> Value {
         if depth > 24 {
@@ -724,12 +737,13 @@ impl Check<'_, '_> {
                     .unwrap_or_default();
                 if let Some(r) = self.role(at, "y") {
                     let alternative = self.expr(&mut other, frame, r, depth + 1);
-                    value.join_alternatives(&alternative, &state.life, &other.life);
+                    state.join_values(&other, std::slice::from_mut(&mut value), std::slice::from_ref(&alternative));
+                } else {
+                    state.join(&other);
                 }
                 if kind == "WhenExpr" {
                     frame.uncertain -= 1;
                 }
-                state.join(&other);
                 value
             }
             "AutoCast" => {
@@ -1009,8 +1023,7 @@ impl Check<'_, '_> {
             if success.len() != defaults.len() {
                 self.gap(at,"fallback result storage shapes do not match");
             }
-            for (value, default) in success.iter_mut().zip(&defaults) { value.join_alternatives(default, &state.life, &fallback.life); }
-            state.join(&fallback);
+            state.join_values(&fallback, &mut success, &defaults);
         }
         success
     }
@@ -1564,6 +1577,8 @@ impl Check<'_, '_> {
                         }
                         if pack {
                             value.fields.insert(format!("[{j}]"), v);
+                        } else if j == 0 {
+                            value = v;
                         } else {
                             value.join(&v);
                         }
@@ -1597,10 +1612,7 @@ impl Check<'_, '_> {
                     &mut branch_output,
                 );
                 if let Some(joined) = &mut joined {
-                    for (value, alternative) in output.iter_mut().zip(branch_output) {
-                        value.join_alternatives(&alternative, &joined.life, &branch.life);
-                    }
-                    State::join(joined, &branch);
+                    State::join_values(joined, &branch, &mut output, &branch_output);
                 } else {
                     output = branch_output;
                     joined = Some(branch);
@@ -1801,9 +1813,8 @@ impl Check<'_, '_> {
             transfer.slot = write_transfer.slot;
             transfer.owners = write_transfer.owners;
         }
-        output.resize(output.len().max(summary.results.len()), Value::default());
-        for (out, result) in output.iter_mut().zip(&summary.results) {
-            out.join(&self.instantiate(branch, result, actuals, &mut transfer, 0));
+        for result in &summary.results {
+            output.push(self.instantiate(branch, result, actuals, &mut transfer, 0));
         }
         let mut pending = summary.graph.clone();
         for _ in 0..=summary.graph.len().min(MAX_FACTS) {
@@ -1833,7 +1844,8 @@ impl Check<'_, '_> {
         for (origin, life) in &summary.escaped_life {
             if let Some(mapped) = transfer.owners.get(origin) {
                 for owner in &mapped.refs {
-                    branch.life.insert(owner.clone(), *life);
+                    if life & DEAD != 0 { branch.set_released(owner, *life); }
+                    else { branch.life.insert(owner.clone(), *life); }
                 }
             } else if matches!(origin, Origin::Stack(..)) {
                 branch.life.insert(origin.clone(), *life);
@@ -1866,7 +1878,10 @@ impl Check<'_, '_> {
         }
         let mut out = Value {
             refs: BTreeSet::new(),
+            read_versions: None,
             conditional: BTreeSet::new(),
+            // Rebuild placement facts below using caller-side identities.
+            array_owners: vec![],
             locations: BTreeSet::new(),
             fields: BTreeMap::new(),
             callbacks: BTreeSet::new(),
@@ -2006,10 +2021,37 @@ impl Check<'_, '_> {
             });
         }
         for (name, field) in &value.fields {
-            out.fields.insert(
-                name.clone(),
-                self.instantiate(state, field, inputs, transfer, depth + 1),
-            );
+            if transfer.pure && value.refs.is_empty() && name == "[]" && !field.refs.is_empty() {
+                // Promotion of an inline array clones each populated header
+                // independently. Distinguish small results' concrete slots.
+                if let Some(length) = value.length.filter(|&n| n <= 8 && n + state.life.len() < MAX_FACTS) {
+                    for i in 0..length {
+                        let key = format!("[{i}]");
+                        if !value.fields.contains_key(&key) {
+                            let item = self.instantiate(state, field, inputs, transfer, depth + 1);
+                            out.fields.insert(key, item);
+                        }
+                    }
+                    continue;
+                }
+            }
+            let mut item = self.instantiate(state, field, inputs, transfer, depth + 1);
+            if transfer.pure && value.refs.is_empty() && name == "[]" && value.length != Some(1) {
+                // A compact wildcard describes the entire remaining group. A
+                // single selected element cannot discharge that obligation.
+                mark_wildcard_owners(&mut item, transfer.at, &mut out.array_owners);
+            }
+            out.fields.insert(name.clone(), item);
+        }
+        if !transfer.pure {
+            for owner in &value.array_owners {
+                if let Some(mapped) = transfer.owners.get(owner) {
+                    out.array_owners.extend(mapped.refs.iter().cloned());
+                }
+            }
+        }
+        if !out.array_owners.is_empty() {
+            state.has_array_owners = true;
         }
         if !out.refs.is_empty() && !out.fields.is_empty() {
             let locations = self.locations(&out);

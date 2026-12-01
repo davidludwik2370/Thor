@@ -79,6 +79,46 @@ fn overlap(a: &[String], b: &[String]) -> bool {
         })
 }
 
+// A possible overwrite invalidates the enclosing array's placement proof,
+// including copies embedded in materialized ancestor cells. Other stack
+// objects (including independent by-value copies) keep their own proofs.
+fn invalidate_array_owners(value: &mut Value, path: &[String]) {
+    value.array_owners.clear();
+    if let Some((step, tail)) = path.split_first() {
+        for (key, field) in &mut value.fields {
+            if key == step || key == "[]" && step.starts_with('[')
+                || step == "[]" && key.starts_with('[') {
+                invalidate_array_owners(field, tail);
+            }
+        }
+    } else {
+        for field in value.fields.values_mut() {
+            invalidate_array_owners(field, &[]);
+        }
+    }
+}
+
+fn invalidate_array_write(state: &mut State, write: &Location) {
+    for (cell, value) in &mut state.heap {
+        let common = cell.path.len().min(write.path.len());
+        if cell.owner == write.owner && overlap(&cell.path[..common], &write.path[..common]) {
+            invalidate_array_owners(value, &write.path[common..]);
+        }
+    }
+}
+
+// Only header identities in the stored inline value move with the array.
+// Children behind a slice/pointer can change through aliases independently.
+fn inline_owners(value: &Value, into: &mut BTreeSet<Origin>) {
+    if value.view || value.unknown { return; }
+    into.extend(value.refs.difference(&value.conditional)
+        .filter(|o| matches!(o, Origin::Owned(..) | Origin::Opaque(..))).cloned());
+    if value.refs.is_empty() {
+        into.extend(value.array_owners.iter().cloned());
+        for field in value.fields.values() { inline_owners(field, into); }
+    }
+}
+
 // Include cells still represented inside an inline value in a weak write.
 // Otherwise an exact read can retrieve the old literal field and ignore the
 // write. Keep the wildcard itself whenever some possible indices are implicit.
@@ -582,6 +622,86 @@ impl Check<'_, '_> {
         }
         result.unwrap_or_default()
     }
+    // A single definite store writes one slot, even if the individual cell
+    // updates must be weak. Keep this evidence on the whole inline array.
+    fn array_placement(&mut self, state: &mut State, target: &Location, value: &Value, at: Ref)
+        -> Option<(Location, Vec<Origin>)>
+    {
+        if !matches!(target.owner, Origin::Stack(_)) { return None; }
+        // Everything below the first unknown inline index is still in this
+        // array, including fields of a selected record and nested arrays.
+        let slot = target.path.iter().position(|step| step == "[]")
+            .or_else(|| target.path.iter().rposition(|step| step.starts_with('[')))?;
+        if target.path[slot + 1..].iter().any(|step| step == "^" || step.starts_with('@')) { return None; }
+        let runtime_index = target.path[slot] == "[]";
+        let array = Location { owner: target.owner.clone(), path: target.path[..slot].to_vec() };
+        let mut owners = BTreeSet::new();
+        inline_owners(value, &mut owners);
+        if owners.is_empty() && (!runtime_index || state.named_owners.is_empty()) { return None; }
+        let contents = stored(state, &array)?;
+        if !contents.refs.is_empty() || contents.unknown || !contents.fields.keys().any(|k| k.starts_with('[')) {
+            return None;
+        }
+        if runtime_index && !state.named_owners.is_empty() {
+            if target.path == ["^", "[]"] {
+                if let Some(next_target) = self.next_same_slot(state, at, &target.owner) {
+                    let cells = state.heap.iter().filter(|(key, _)| key.owner == target.owner)
+                        .map(|(key, value)| (key.clone(), value.clone())).collect();
+                    state.prior_array = Some(Box::new(PriorArrayCells { next_target, owner: target.owner.clone(), cells }));
+                }
+            }
+            // One write cannot erase both copies of an owner held in two
+            // distinct known slots. The wildcard is never a distinct slot.
+            let current = self.load_memory(state, &BTreeSet::from([array.clone()]), &Type::Unknown, at);
+            let mut seen = BTreeSet::new();
+            for (slot, field) in &current.fields {
+                if slot.starts_with('[') && slot != "[]" {
+                    let mut in_slot = BTreeSet::new();
+                    inline_owners(field, &mut in_slot);
+                    for owner in in_slot {
+                        if !seen.insert(owner.clone()) { owners.insert(owner); }
+                    }
+                }
+            }
+        }
+        (!owners.is_empty()).then(|| (array, owners.into_iter().collect()))
+    }
+
+    // Restrict overwrite correlation to adjacent, single-target assignments to
+    // a local array and the same index binding. A simple second RHS can read
+    // the first write but cannot mutate the index in between.
+    fn next_same_slot(&self, state: &State, at: Ref, owner: &Origin) -> Option<Ref> {
+        if self.kind(at) != "Index" { return None; }
+        let base = self.role(at, "expr")?;
+        let index = self.role(at, "index")?;
+        if self.kind(base) != "Ident" || self.kind(index) != "Ident"
+            || *owner != Origin::Stack(self.symbol(base)) || !state.env.contains_key(&self.symbol(index))
+            || state.aliases.contains_key(&self.symbol(index)) {
+            return None;
+        }
+        let source = &self.r.sources[at.file];
+        let assignment = source.node(at.node).parent?;
+        if source.node(assignment).kind.as_str() != "Assignment" || source.group(assignment, "lhs") != [at.node] {
+            return None;
+        }
+        let block = source.node(assignment).parent?;
+        if source.node(block).kind.as_str() != "Block" { return None; }
+        let children = &source.node(block).children;
+        let pos = children.binary_search_by_key(&source.node(assignment).span.start, |node| source.node(*node).span.start).ok()?;
+        if children[pos] != assignment { return None; }
+        let next = *children.get(pos + 1)?;
+        if source.node(next).kind.as_str() != "Assignment" || source.node(next).op != "=" { return None; }
+        let [lhs] = source.group(next, "lhs") else { return None; };
+        let [rhs] = source.group(next, "rhs") else { return None; };
+        if source.node(*rhs).kind.as_str() != "Ident" { return None; }
+        let next_target = Ref { node: *lhs, ..at };
+        if self.kind(next_target) != "Index" { return None; }
+        let next_base = self.role(next_target, "expr")?;
+        let next_index = self.role(next_target, "index")?;
+        (self.kind(next_base) == "Ident" && self.kind(next_index) == "Ident"
+            && self.symbol(base) == self.symbol(next_base) && self.symbol(index) == self.symbol(next_index))
+            .then_some(next_target)
+    }
     pub(super) fn store_memory(
         &mut self,
         state: &mut State,
@@ -591,6 +711,26 @@ impl Check<'_, '_> {
         at: Ref,
         strong: bool,
     ) {
+        let prior = state.prior_array.take();
+        let target = locations.first().filter(|_| strong && locations.len() == 1);
+        if let (Some(previous), Some(target)) = (prior, target) {
+            if previous.next_target == at && previous.owner == target.owner && target.path == ["^", "[]"] {
+                // RHS and LHS have already been evaluated. Replace only the old
+                // slot effect. Liveness, obligations and effects on other objects stand.
+                state.heap.retain(|cell, _| cell.owner != target.owner);
+                state.heap.extend(previous.cells);
+            }
+        }
+        let placement = target.and_then(|target| self.array_placement(state, target, value, at));
+        if state.has_array_owners {
+            for location in locations { invalidate_array_write(state, location); }
+        }
+        if let Some((array, owners)) = placement {
+            let mut contents = stored(state, &array).unwrap();
+            contents.array_owners = owners;
+            state.heap.insert(array, contents);
+            state.has_array_owners = true;
+        }
         let expanded;
         let locations = if locations.iter().any(|l| l.path.iter().any(|p| p == "[]")) {
             let Some(paths) = expand_inline_write(state, locations) else {

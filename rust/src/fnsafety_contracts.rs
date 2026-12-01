@@ -493,7 +493,7 @@ impl Check<'_, '_> {
             // The resize may move even when the allocator often grows in
             // place. Keep stale headers/views invalid on the relocation path.
             for owner in &old.refs {
-                state.life.insert(owner.clone(), DEAD | LIVE);
+                state.set_released(owner, DEAD | LIVE);
             }
             let mut new = self.fresh(state, at, 0);
             if nil_state.is_some() && pointer.refs.len() == 1 && pointer.conditional.is_empty() {

@@ -25,6 +25,55 @@ class FnSafetyTLSTests(unittest.TestCase):
                                                'contentChanges': [{'text': text.replace('x:=', 'x ~:=')}]})
         client.diagnostic(uri, empty=True)
 
+    def test_whole_array_transfer_and_unsaved_overwrite_or_release(self):
+        safe = ('package main\nf::fn(i:int)->[2][]int{\n'
+                '    row:=make([]int,1); rows:[2][]int; rows[i]=row\n'
+                '    return rows\n}\nmain::proc(){}\n')
+        client, path = self.open(safe, checker_args='--comptime=required')
+        uri = path.as_uri()
+        client.diagnostic(uri, empty=True)
+        for version, (edit, code, token) in enumerate((
+                ('rows[i]=nil', 'thor/fn-owner-cleanup', 'row:='),
+                ('delete(row)', 'thor/fn-safety', 'return rows'),
+                ('', None, None)), 2):
+            text = safe.replace('    return rows', f'    {edit}\n    return rows')
+            client.notifications.clear()
+            client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': version},
+                                                   'contentChanges': [{'text': text}]})
+            if code:
+                findings = client.diagnostic(uri, code=code)
+                issue, = [f for f in findings if f.get('code') == code]
+                self.assertEqual(issue['range']['start'], self.position(text, token, 0))
+                self.assertEqual(issue['severity'], 1)
+            else:
+                client.diagnostic(uri, empty=True)
+
+    def test_relocated_branch_view_and_unsaved_repair(self):
+        text = """package main
+read_view :: proc(flag: bool) -> int {
+    xs := make([dynamic]int, 1, 2)
+    view := xs[:]
+    if flag { reserve(&xs, 16) }
+    n := view[0]
+    reserve(&xs, 128)
+    delete(xs)
+    return n
+}
+checked :: fn(flag: bool) -> int { read_view(flag) }
+main :: proc() {}
+"""
+        client, path = self.open(text, checker_args='--comptime=required')
+        uri = path.as_uri()
+        findings = client.diagnostic(uri, code='thor/fn-safety')
+        start = self.position(text, 'view[0]', 0)
+        self.assertTrue(any(f.get('code') == 'thor/fn-safety' and f['range']['start'] == start
+                            for f in findings), findings)
+        fixed = text.replace('reserve(&xs, 16) }', 'reserve(&xs, 16); view = xs[:] }')
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                               'contentChanges': [{'text': fixed}]})
+        client.diagnostic(uri, empty=True)
+
     def test_known_nil_diagnostic_recovers_with_a_runtime_callback(self):
         text = "package main\napply::fn(input:fn()->int)->int{cb:fn()->int;return cb()}\nmain::proc(){}\n"
         client, path = self.open(text, checker_args='--comptime=required')

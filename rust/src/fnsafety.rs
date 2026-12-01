@@ -88,11 +88,18 @@ struct Location {
     path: Vec<String>,
 }
 
+// Only headers whose selected allocation needs a branch proof carry this map.
+type ReadVersions = BTreeMap<Origin, u32>;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Value {
+    read_versions: Option<std::rc::Rc<ReadVersions>>,
     refs: BTreeSet<Origin>,
     // An alternative selected another value while this owner was still live.
     conditional: BTreeSet<Origin>,
+    // The complete inline array contains these owners, even if no individual
+    // element is guaranteed to contain one. Element loads use fields only.
+    array_owners: Vec<Origin>,
     fields: BTreeMap<String, Value>,
     targets: BTreeSet<Ref>,
     callable: u8,
@@ -111,6 +118,10 @@ struct Value {
 }
 impl Value {
     fn join(&mut self, other: &Self) {
+        if self.read_versions != other.read_versions {
+            self.read_versions = None;
+        }
+        self.array_owners.retain(|owner| other.array_owners.contains(owner));
         if self.opaque != other.opaque {
             if self.opaque.is_some() && other.opaque.is_some() {
                 self.unknown = true;
@@ -181,8 +192,51 @@ impl Value {
         self.mark_alternatives(other, left, right);
         self.join(other);
     }
+    fn proven_read(&self, owner: &Origin, versions: &ReadVersions) -> bool {
+        self.read_versions.as_ref().and_then(|v| v.get(owner))
+            .is_some_and(|v| versions.get(owner) == Some(v))
+    }
+
+    // A proof belongs to the selected header. A child carrying the same
+    // allocation independently still needs its own proof for a deep read.
+    fn all_reads_proven(&self, owner: &Origin, versions: &ReadVersions) -> bool {
+        !self.array_owners.contains(owner)
+            && (!self.refs.contains(owner) || self.proven_read(owner, versions))
+            && self.fields.values().all(|field| field.all_reads_proven(owner, versions))
+    }
+
+    fn joined_reads(&self, other: &Self, left: &StateLife, right: &StateLife,
+                    merged: &mut ReadVersions) -> Option<std::rc::Rc<ReadVersions>> {
+        if self.unknown || other.unknown || (self.read_versions.is_none()
+            && other.read_versions.is_none() && self.refs == other.refs) {
+            return None;
+        }
+        let mut proof = ReadVersions::new();
+        for owner in self.refs.union(&other.refs) {
+            if !matches!(owner, Origin::Owned(..)) { continue; }
+            let dead = |state: &StateLife| state.life.get(owner).is_some_and(|bits| bits & DEAD != 0);
+            if !dead(left) && !dead(right) { continue; }
+            let safe = |v: &Self, state: &StateLife| !v.refs.contains(owner)
+                || state.life.get(owner).is_some_and(|bits| bits & (DEAD | LIVE) == LIVE)
+                || v.proven_read(owner, state.versions);
+            if safe(self, left) && safe(other, right) {
+                let version = *merged.entry(owner.clone()).or_default();
+                if version < u32::MAX { proof.insert(owner.clone(), version); }
+            }
+        }
+        (!proof.is_empty()).then(|| std::rc::Rc::new(proof))
+    }
+
+    fn join_selected(&mut self, other: &Self, left: &StateLife, right: &StateLife,
+                     versions: &mut ReadVersions) {
+        let proof = self.joined_reads(other, left, right, versions);
+        self.join_alternatives(other, left.life, right.life);
+        self.read_versions = proof;
+    }
+
     fn owned_origins(&self, into: &mut BTreeSet<Origin>, definite: bool) {
         if !definite || !self.view {
+            into.extend(self.array_owners.iter().cloned());
             if let Some((site, slot, path)) = &self.opaque {
                 let owner = Origin::Opaque(*site, *slot, path.clone());
                 if !definite || !self.conditional.contains(&owner) {
@@ -207,8 +261,10 @@ impl Value {
         if !self.refs.is_empty() {
             self.refs = BTreeSet::from([Origin::Static]);
         }
+        self.read_versions = None;
         self.locations.clear();
         self.conditional.clear();
+        self.array_owners.clear();
         self.opaque = None;
         for field in self.fields.values_mut() {
             field.make_static();
@@ -232,6 +288,7 @@ impl Value {
         }
     }
     fn origins(&self, into: &mut BTreeSet<Origin>) {
+        into.extend(self.array_owners.iter().cloned());
         into.extend(self.refs.iter().cloned());
         for value in self.fields.values() {
             value.origins(into);
@@ -239,8 +296,27 @@ impl Value {
     }
 }
 
+// Two consecutive stores to the very same runtime slot overwrite each other.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct PriorArrayCells {
+    next_target: Ref,
+    owner: Origin,
+    cells: Vec<(Location, Value)>,
+}
+
+struct StateLife<'a> {
+    life: &'a BTreeMap<Origin, u8>,
+    versions: &'a ReadVersions,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct State {
+    // Start a counter only for owners that need a read proof. At joins take
+    // the maximum so that a retirement on either arm invalidates older copies,
+    // including headers already evaluated as arguments or indexing operands.
+    read_versions: ReadVersions,
+    prior_array: Option<Box<PriorArrayCells>>,
+    has_array_owners: bool,
     exact_range: bool,
     range_indices: BTreeMap<Ref, i128>,
     env: BTreeMap<Ref, Value>,
@@ -263,7 +339,22 @@ struct State {
     opaque_types: BTreeMap<Origin, Type>,
 }
 impl State {
+    // Keep the lifetime bits for cleanup and ownership transfer independent
+    // of read proofs. Repeated releases matter even if the bits do not change.
+    fn set_released(&mut self, owner: &Origin, life: u8) -> Option<u8> {
+        if let Some(version) = self.read_versions.get_mut(owner) {
+            *version = version.saturating_add(1);
+        }
+        self.life.insert(owner.clone(), life)
+    }
+
     fn join(&mut self, other: &Self) {
+        self.join_values(other, &mut [], &[]);
+    }
+
+    fn join_values(&mut self, other: &Self, selected: &mut [Value], alternatives: &[Value]) {
+        self.prior_array = None;
+        self.has_array_owners |= other.has_array_owners;
         self.stopped &= other.stopped;
         self.allocation_parents.retain(|child, parent| {
             other.life.get(child).is_none_or(|life| life & LIVE == 0)
@@ -296,8 +387,15 @@ impl State {
                 .or_default()
                 .extend(locations.iter().cloned());
         }
-        for (key, value) in &other.env {
-            self.env.entry(*key).or_default().join_alternatives(value, &self.life, &other.life);
+        let left = StateLife { life: &self.life, versions: &self.read_versions };
+        let right = StateLife { life: &other.life, versions: &other.read_versions };
+        let mut versions = self.read_versions.clone();
+        for (owner, version) in &other.read_versions {
+            let merged = versions.entry(owner.clone()).or_default();
+            *merged = (*merged).max(*version);
+        }
+        for (value, alternative) in selected.iter_mut().zip(alternatives) {
+            value.join_selected(alternative, &left, &right, &mut versions);
         }
         // Conditional defers cannot be represented as unconditional cleanup.
         for entry in &other.deferred {
@@ -319,10 +417,24 @@ impl State {
             .map(|key| {
                 let initial = self.initial_cells.get(&key);
                 let mut value = heap::before_write(self, &key, initial);
-                value.join_alternatives(&heap::before_write(other, &key, initial), &self.life, &other.life);
+                let alternative = heap::before_write(other, &key, initial);
+                // An address-taken local has its authoritative header here.
+                // A wildcard heap cell may summarize multiple physical slots.
+                if matches!(key.owner, Origin::Stack(_)) && key.path == ["^"] {
+                    value.join_selected(&alternative, &left, &right, &mut versions);
+                } else {
+                    value.join_alternatives(&alternative, &self.life, &other.life);
+                }
                 (key, value)
             })
             .collect();
+        // before_write can fall back to an environment binding. Compute the
+        // heap merge above while both environments still describe their own arm.
+        for (key, value) in &other.env {
+            let previous = self.env.entry(*key).or_default();
+            previous.join_selected(value, &left, &right, &mut versions);
+        }
+        self.read_versions = versions;
         self.heap = merged;
         let keys = self
             .life
@@ -398,14 +510,18 @@ impl Summary {
     // exactly when it receives that slot. If another result, out parameter
     // or heap cell can expose it too, keep each slot's conditional identity.
     fn project_local_ownership(&mut self) {
-        fn count(value: &Value, seen: &mut BTreeSet<Origin>, shared: &mut BTreeSet<Origin>) {
+        fn count(value: &Value, seen: &mut BTreeSet<Origin>, shared: &mut BTreeSet<Origin>, repeated: bool) {
             let opaque = value.opaque.as_ref().map(|(r, i, p)| Origin::Opaque(*r, *i, p.clone()));
             for owner in value.refs.iter().chain(opaque.iter()) {
-                if matches!(owner, Origin::Owned(..) | Origin::Opaque(..)) && !seen.insert(owner.clone()) {
+                if matches!(owner, Origin::Owned(..) | Origin::Opaque(..)) && (!seen.insert(owner.clone()) || repeated) {
                     shared.insert(owner.clone());
                 }
             }
-            for field in value.fields.values() { count(field, seen, shared); }
+            for (key, field) in &value.fields {
+                // One wildcard can describe several different element headers.
+                let multiple = key == "[]" && value.refs.is_empty() && value.length != Some(1);
+                count(field, seen, shared, repeated || multiple);
+            }
         }
         fn project(value: &mut Value, shared: &BTreeSet<Origin>) {
             value.conditional.retain(|owner| !matches!(owner, Origin::Owned(..) | Origin::Opaque(..)) || shared.contains(owner));
@@ -415,7 +531,7 @@ impl Summary {
         let mut seen = BTreeSet::new();
         let mut shared = BTreeSet::new();
         for value in self.results.iter().chain(self.writes.values()).chain(self.graph.values()) {
-            count(value, &mut seen, &mut shared);
+            count(value, &mut seen, &mut shared, false);
         }
         for value in self.results.iter_mut().chain(self.writes.values_mut()).chain(self.graph.values_mut()) {
             project(value, &shared);
@@ -1408,7 +1524,9 @@ impl Check<'_, '_> {
                     && state.life.iter().any(|(other, life)| {
                         *life & DEAD != 0 && contracts::same_storage(&origin, other)
                     });
-            if dead {
+            if dead && !(matches!(usage, StorageUse::Read) && !state.read_versions.is_empty()
+                && matches!(origin, Origin::Owned(..))
+                && value.all_reads_proven(&origin, &state.read_versions)) {
                 if value.refs.len() > 1
                     && state.life.get(&origin).is_some_and(|life| life & LIVE != 0)
                 {
@@ -1440,6 +1558,7 @@ impl Check<'_, '_> {
             state,
             &Value {
                 refs: value.refs.clone(),
+                read_versions: value.read_versions.clone(),
                 unknown: value.unknown,
                 ..Value::default()
             },
@@ -1486,7 +1605,7 @@ impl Check<'_, '_> {
                 );
             }
             let life = if value.conditional.contains(origin) { DEAD | LIVE } else { DEAD };
-            if state.life.insert(origin.clone(), life) != Some(DEAD) {
+            if state.set_released(origin, life) != Some(DEAD) {
                 state.releases.insert(origin.clone(), at);
             }
         }
@@ -1594,6 +1713,10 @@ mod branch_alias_tests {
             for right in &paths {
                 let mut joined = left.checker_state();
                 joined.join(&right.checker_state());
+                for i in 0..2 {
+                    let safe = left.live[left.backing[i]] && right.live[right.backing[i]];
+                    assert_eq!(readable(&joined, &joined.env[&symbol(2 + i)]), safe);
+                }
                 for path in [left, right] {
                     for i in 0..2 {
                         let backing = owner(path.backing[i]);
@@ -1602,6 +1725,44 @@ mod branch_alias_tests {
                         let required = if path.live[i] { LIVE } else { DEAD };
                         assert_ne!(joined.life[&owner(i)] & required, 0,
                                    "lost lifetime of owner {i}: {left:?} / {right:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    fn readable(state: &State, value: &Value) -> bool {
+        let mut origins = BTreeSet::new();
+        value.origins(&mut origins);
+        origins.iter().all(|owner| state.life[owner] & DEAD == 0
+            || value.all_reads_proven(owner, &state.read_versions))
+    }
+
+    #[test]
+    fn nested_joins_and_intervening_releases_match_concrete_paths() {
+        // Each bit is an independently chosen backing or lifetime in the
+        // concrete branch. Probe copies both before and after a later release.
+        let paths: Vec<_> = (0..8).map(|bits| Path {
+            backing: [bits & 1, 0],
+            live: [bits & 2 != 0, bits & 4 != 0],
+        }).collect();
+        for a in &paths {
+            for b in &paths {
+                let mut pair = a.checker_state();
+                pair.join(&b.checker_state());
+                let captured = pair.env[&symbol(2)].clone();
+                for retired in 0..2 {
+                    let mut later = pair.clone();
+                    later.set_released(&owner(retired), DEAD);
+                    let safe = [a, b].iter().all(|p| p.live[p.backing[0]] && p.backing[0] != retired);
+                    assert_eq!(readable(&later, &captured), safe);
+                    later.join(&pair);
+                    assert_eq!(readable(&later, &captured), safe);
+                    for c in &paths {
+                        let mut triple = later.clone();
+                        triple.join(&c.checker_state());
+                        let selected = &triple.env[&symbol(2)];
+                        assert_eq!(readable(&triple, selected), safe && c.live[c.backing[0]]);
                     }
                 }
             }
