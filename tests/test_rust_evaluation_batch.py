@@ -214,10 +214,10 @@ D::sum(3,4)
             self.assertEqual(counts.get('evaluation.batched_values'), 2, counts)
             self.assertEqual(counts.get('evaluation.helper_compilations'), 3, counts)
 
-    def test_explicit_requests_local_calls_and_generic_roots_keep_their_paths(self):
+    def test_explicit_constants_share_a_batch_while_local_and_generic_calls_stay_separate(self):
         code = self.program('''
-local::square(3)
-if A!=4||B!=9||C!=4||D!=9||local!=9{panic("request paths")}
+local::square(5)
+if A!=4||B!=9||C!=4||D!=9||local!=25{panic("request paths")}
 ''', '''
 square::fn(x:int)->int{return x*x}
 generic::fn(x:$T)->T{return x*x}
@@ -227,7 +227,8 @@ C::generic(2)
 D::generic(3)
 ''')
         counts = self.profile(code)
-        self.assertEqual(counts.get('evaluation.batched_values', 0), 0, counts)
+        self.assertEqual(counts.get('evaluation.batched_values', 0), 2, counts)
+        self.assertEqual(counts.get('evaluation.helper_compilations'), 4, counts)
 
     def test_later_compile_failure_falls_back_and_retains_its_source_location(self):
         code = self.program('_=GOOD;_=BAD', '''
