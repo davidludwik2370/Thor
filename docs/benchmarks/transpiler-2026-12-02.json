@@ -1,0 +1,1929 @@
+{
+ "platform": "Apple M1 Pro, macOS 15.6 arm64",
+ "rustc": "1.89.0",
+ "odin": "dev-2026-10:8169255b9",
+ "baseline": "df824f7",
+ "candidate": "20d62c3",
+ "method": "Fresh compiler process for every observation. Paired alternating order, sequential release transpiles. Cold means empty shared SDK and project record cache, warm immediately reuses it. Fresh generated output for both. Installed toolchain and OS file caches retained. Unit for s, user and system is seconds. The allocation probe measures the Rust process through lowering separately from the production stopwatch.",
+ "timings": {
+  "sandbox": {
+   "before": {
+    "cold": [
+     {
+      "s": 1.047842,
+      "user": 1.262479,
+      "system": 0.406619
+     },
+     {
+      "s": 1.016845,
+      "user": 1.293094,
+      "system": 0.404322
+     },
+     {
+      "s": 1.006373,
+      "user": 1.278382,
+      "system": 0.405673
+     },
+     {
+      "s": 1.021096,
+      "user": 1.296734,
+      "system": 0.403206
+     },
+     {
+      "s": 0.998663,
+      "user": 1.306794,
+      "system": 0.416423
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.295477,
+      "user": 0.204738,
+      "system": 0.098667
+     },
+     {
+      "s": 0.288925,
+      "user": 0.201928,
+      "system": 0.096644
+     },
+     {
+      "s": 0.285202,
+      "user": 0.201126,
+      "system": 0.092695
+     },
+     {
+      "s": 0.28504,
+      "user": 0.201774,
+      "system": 0.096356
+     },
+     {
+      "s": 0.290051,
+      "user": 0.202901,
+      "system": 0.095267
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 0.982201,
+      "user": 1.282418,
+      "system": 0.402008
+     },
+     {
+      "s": 0.93785,
+      "user": 1.227617,
+      "system": 0.379857
+     },
+     {
+      "s": 0.984481,
+      "user": 1.293841,
+      "system": 0.387414
+     },
+     {
+      "s": 0.980659,
+      "user": 1.279245,
+      "system": 0.392814
+     },
+     {
+      "s": 0.967374,
+      "user": 1.26534,
+      "system": 0.402061
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.278336,
+      "user": 0.193067,
+      "system": 0.095679
+     },
+     {
+      "s": 0.286387,
+      "user": 0.195288,
+      "system": 0.100178
+     },
+     {
+      "s": 0.280891,
+      "user": 0.194951,
+      "system": 0.098341
+     },
+     {
+      "s": 0.293185,
+      "user": 0.19824,
+      "system": 0.100645
+     },
+     {
+      "s": 0.26976,
+      "user": 0.193059,
+      "system": 0.094082
+     }
+    ]
+   }
+  },
+  "hilo": {
+   "before": {
+    "cold": [
+     {
+      "s": 0.444634,
+      "user": 0.663548,
+      "system": 0.158994
+     },
+     {
+      "s": 0.4349,
+      "user": 0.659037,
+      "system": 0.155065
+     },
+     {
+      "s": 0.440269,
+      "user": 0.675857,
+      "system": 0.166515
+     },
+     {
+      "s": 0.444213,
+      "user": 0.670739,
+      "system": 0.163195
+     },
+     {
+      "s": 0.446089,
+      "user": 0.667919,
+      "system": 0.16478
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.170077,
+      "user": 0.15862,
+      "system": 0.038393
+     },
+     {
+      "s": 0.167601,
+      "user": 0.15458,
+      "system": 0.035387
+     },
+     {
+      "s": 0.174087,
+      "user": 0.159236,
+      "system": 0.037671
+     },
+     {
+      "s": 0.168723,
+      "user": 0.157046,
+      "system": 0.038015
+     },
+     {
+      "s": 0.171454,
+      "user": 0.156969,
+      "system": 0.037277
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 0.429961,
+      "user": 0.652322,
+      "system": 0.153225
+     },
+     {
+      "s": 0.432328,
+      "user": 0.655263,
+      "system": 0.157583
+     },
+     {
+      "s": 0.420789,
+      "user": 0.641306,
+      "system": 0.145978
+     },
+     {
+      "s": 0.42321,
+      "user": 0.647488,
+      "system": 0.151332
+     },
+     {
+      "s": 0.422141,
+      "user": 0.642897,
+      "system": 0.148406
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.163015,
+      "user": 0.148941,
+      "system": 0.0375
+     },
+     {
+      "s": 0.160376,
+      "user": 0.145258,
+      "system": 0.03429
+     },
+     {
+      "s": 0.161772,
+      "user": 0.146808,
+      "system": 0.035845
+     },
+     {
+      "s": 0.165965,
+      "user": 0.14923,
+      "system": 0.038763
+     },
+     {
+      "s": 0.161066,
+      "user": 0.147962,
+      "system": 0.037999
+     }
+    ]
+   }
+  },
+  "othello": {
+   "before": {
+    "cold": [
+     {
+      "s": 0.319662,
+      "user": 0.547374,
+      "system": 0.093578
+     },
+     {
+      "s": 0.321163,
+      "user": 0.549167,
+      "system": 0.09092
+     },
+     {
+      "s": 0.324223,
+      "user": 0.553369,
+      "system": 0.094914
+     },
+     {
+      "s": 0.332223,
+      "user": 0.58577,
+      "system": 0.094769
+     },
+     {
+      "s": 0.316868,
+      "user": 0.559723,
+      "system": 0.094957
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.118236,
+      "user": 0.100086,
+      "system": 0.030426
+     },
+     {
+      "s": 0.106202,
+      "user": 0.099113,
+      "system": 0.030105
+     },
+     {
+      "s": 0.101444,
+      "user": 0.097808,
+      "system": 0.028725
+     },
+     {
+      "s": 0.104947,
+      "user": 0.098264,
+      "system": 0.029343
+     },
+     {
+      "s": 0.106636,
+      "user": 0.097954,
+      "system": 0.030469
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 0.311619,
+      "user": 0.538014,
+      "system": 0.090999
+     },
+     {
+      "s": 0.316778,
+      "user": 0.549486,
+      "system": 0.091777
+     },
+     {
+      "s": 0.318244,
+      "user": 0.552575,
+      "system": 0.092436
+     },
+     {
+      "s": 0.315252,
+      "user": 0.542398,
+      "system": 0.094228
+     },
+     {
+      "s": 0.316152,
+      "user": 0.558938,
+      "system": 0.087885
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.103658,
+      "user": 0.095819,
+      "system": 0.028594
+     },
+     {
+      "s": 0.099661,
+      "user": 0.095121,
+      "system": 0.030569
+     },
+     {
+      "s": 0.104873,
+      "user": 0.095713,
+      "system": 0.031353
+     },
+     {
+      "s": 0.100141,
+      "user": 0.0961,
+      "system": 0.030278
+     },
+     {
+      "s": 0.10452,
+      "user": 0.096733,
+      "system": 0.02932
+     }
+    ]
+   }
+  },
+  "poker": {
+   "before": {
+    "cold": [
+     {
+      "s": 2.724088,
+      "user": 4.18668,
+      "system": 1.135939
+     },
+     {
+      "s": 2.671665,
+      "user": 4.178825,
+      "system": 1.090756
+     },
+     {
+      "s": 2.716578,
+      "user": 4.203845,
+      "system": 1.120235
+     },
+     {
+      "s": 2.750209,
+      "user": 4.266266,
+      "system": 1.16253
+     },
+     {
+      "s": 2.661798,
+      "user": 4.177778,
+      "system": 1.139552
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.499651,
+      "user": 0.441285,
+      "system": 0.14351
+     },
+     {
+      "s": 0.503341,
+      "user": 0.446486,
+      "system": 0.146015
+     },
+     {
+      "s": 0.515609,
+      "user": 0.44616,
+      "system": 0.147827
+     },
+     {
+      "s": 0.493172,
+      "user": 0.443464,
+      "system": 0.135017
+     },
+     {
+      "s": 0.493652,
+      "user": 0.436433,
+      "system": 0.141394
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 2.644905,
+      "user": 4.13401,
+      "system": 1.112718
+     },
+     {
+      "s": 2.522983,
+      "user": 4.073712,
+      "system": 1.096195
+     },
+     {
+      "s": 2.574654,
+      "user": 4.069457,
+      "system": 1.096103
+     },
+     {
+      "s": 2.523942,
+      "user": 4.076054,
+      "system": 1.126048
+     },
+     {
+      "s": 2.532984,
+      "user": 4.033918,
+      "system": 1.095108
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.472123,
+      "user": 0.416258,
+      "system": 0.145798
+     },
+     {
+      "s": 0.476091,
+      "user": 0.416827,
+      "system": 0.148227
+     },
+     {
+      "s": 0.462888,
+      "user": 0.411142,
+      "system": 0.136275
+     },
+     {
+      "s": 0.467931,
+      "user": 0.414589,
+      "system": 0.139989
+     },
+     {
+      "s": 0.463442,
+      "user": 0.4106,
+      "system": 0.139428
+     }
+    ]
+   }
+  },
+  "parallel": {
+   "before": {
+    "cold": [
+     {
+      "s": 1.766268,
+      "user": 2.706261,
+      "system": 0.846765
+     },
+     {
+      "s": 1.727254,
+      "user": 2.655273,
+      "system": 0.824605
+     },
+     {
+      "s": 1.77364,
+      "user": 2.747962,
+      "system": 0.860616
+     },
+     {
+      "s": 1.877278,
+      "user": 2.682373,
+      "system": 0.836962
+     },
+     {
+      "s": 1.758406,
+      "user": 2.675592,
+      "system": 0.847206
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.407059,
+      "user": 0.371079,
+      "system": 0.150521
+     },
+     {
+      "s": 0.404109,
+      "user": 0.368291,
+      "system": 0.144043
+     },
+     {
+      "s": 0.405914,
+      "user": 0.368805,
+      "system": 0.145559
+     },
+     {
+      "s": 0.418701,
+      "user": 0.37288,
+      "system": 0.149033
+     },
+     {
+      "s": 0.415969,
+      "user": 0.377941,
+      "system": 0.150811
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 1.820087,
+      "user": 2.673286,
+      "system": 0.808623
+     },
+     {
+      "s": 1.742361,
+      "user": 2.727006,
+      "system": 0.82177
+     },
+     {
+      "s": 1.702214,
+      "user": 2.661015,
+      "system": 0.817325
+     },
+     {
+      "s": 1.714797,
+      "user": 2.68526,
+      "system": 0.799813
+     },
+     {
+      "s": 1.72519,
+      "user": 2.683337,
+      "system": 0.805361
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.405158,
+      "user": 0.354004,
+      "system": 0.144612
+     },
+     {
+      "s": 0.395095,
+      "user": 0.354834,
+      "system": 0.144995
+     },
+     {
+      "s": 0.401545,
+      "user": 0.359939,
+      "system": 0.148388
+     },
+     {
+      "s": 0.398617,
+      "user": 0.352372,
+      "system": 0.143439
+     },
+     {
+      "s": 0.384456,
+      "user": 0.351101,
+      "system": 0.14222
+     }
+    ]
+   }
+  },
+  "callbacks": {
+   "before": {
+    "cold": [
+     {
+      "s": 0.261027,
+      "user": 0.236296,
+      "system": 0.03092
+     },
+     {
+      "s": 0.305952,
+      "user": 0.264448,
+      "system": 0.034083
+     },
+     {
+      "s": 0.258734,
+      "user": 0.23425,
+      "system": 0.029914
+     },
+     {
+      "s": 0.260515,
+      "user": 0.234515,
+      "system": 0.030921
+     },
+     {
+      "s": 0.255579,
+      "user": 0.231461,
+      "system": 0.029697
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.142139,
+      "user": 0.104776,
+      "system": 0.020203
+     },
+     {
+      "s": 0.122981,
+      "user": 0.095172,
+      "system": 0.017584
+     },
+     {
+      "s": 0.124892,
+      "user": 0.098734,
+      "system": 0.017631
+     },
+     {
+      "s": 0.124278,
+      "user": 0.09688,
+      "system": 0.016916
+     },
+     {
+      "s": 0.119233,
+      "user": 0.096675,
+      "system": 0.016324
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 0.256879,
+      "user": 0.232502,
+      "system": 0.033282
+     },
+     {
+      "s": 0.257087,
+      "user": 0.230486,
+      "system": 0.03349
+     },
+     {
+      "s": 0.245518,
+      "user": 0.221588,
+      "system": 0.029847
+     },
+     {
+      "s": 0.250803,
+      "user": 0.228852,
+      "system": 0.032078
+     },
+     {
+      "s": 0.247791,
+      "user": 0.224625,
+      "system": 0.0311
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.119494,
+      "user": 0.09163,
+      "system": 0.018102
+     },
+     {
+      "s": 0.127239,
+      "user": 0.090668,
+      "system": 0.017975
+     },
+     {
+      "s": 0.11822,
+      "user": 0.090797,
+      "system": 0.016975
+     },
+     {
+      "s": 0.114411,
+      "user": 0.09061,
+      "system": 0.017987
+     },
+     {
+      "s": 0.11776,
+      "user": 0.089855,
+      "system": 0.019507
+     }
+    ]
+   }
+  },
+  "demo": {
+   "before": {
+    "cold": [
+     {
+      "s": 14.592812,
+      "user": 20.344114,
+      "system": 6.142611
+     },
+     {
+      "s": 14.108184,
+      "user": 20.428865,
+      "system": 6.179503
+     },
+     {
+      "s": 15.369035,
+      "user": 20.545381,
+      "system": 6.24069
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.938923,
+      "user": 0.837367,
+      "system": 0.182673
+     },
+     {
+      "s": 0.926735,
+      "user": 0.829553,
+      "system": 0.179653
+     },
+     {
+      "s": 0.924744,
+      "user": 0.82659,
+      "system": 0.183127
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 13.916614,
+      "user": 19.832577,
+      "system": 6.126924
+     },
+     {
+      "s": 13.787049,
+      "user": 19.883748,
+      "system": 6.114502
+     },
+     {
+      "s": 14.081285,
+      "user": 20.033541,
+      "system": 6.185075
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.920486,
+      "user": 0.796211,
+      "system": 0.187656
+     },
+     {
+      "s": 0.876907,
+      "user": 0.783924,
+      "system": 0.183429
+     },
+     {
+      "s": 0.888712,
+      "user": 0.788455,
+      "system": 0.187015
+     }
+    ]
+   }
+  }
+ },
+ "emission_counts": {
+  "sandbox": 4,
+  "hilo": 4,
+  "othello": 1,
+  "poker": 4,
+  "parallel": 4,
+  "callbacks": 1,
+  "demo": 10
+ },
+ "mismatches": [],
+ "profiles": {
+  "sandbox": {
+   "cold": {
+    "seconds": 0.994235708,
+    "counters": {
+     "parser.processes": 43,
+     "parser.nodes": 55931,
+     "lookup.calls": 146198,
+     "evaluation.helper_compilations": 1,
+     "fn_safety.nodes": 62
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.137,
+     "analysis.contexts": 0.002,
+     "analysis.discover_calls": 5.021,
+     "analysis.discover_expressions": 1.826,
+     "analysis.discover_record_shapes": 0.025,
+     "analysis.discover_types": 65.739,
+     "analysis.fn_safety": 0.441,
+     "analysis.inspect_sources": 0.712,
+     "analysis.local_borrowing": 0.091,
+     "analysis.pure_callbacks": 28.166,
+     "analysis.purity": 0.358,
+     "analysis.purity_calls": 0.054,
+     "analysis.resolver_setup": 6.997,
+     "analysis.resolver_teardown": 0.836,
+     "analysis.scoped_owners": 1.368,
+     "analysis.slice_permissions": 2.481,
+     "analysis.using_projections": 3.824,
+     "cache.request_key": 0.039,
+     "cache.resources": 0.002,
+     "cache.source_key": 0.862,
+     "cache.validate_inputs": 0.004,
+     "command": 0.025,
+     "command.setup": 0.153,
+     "emit.file": 34.484,
+     "emit.publish": 6.693,
+     "evaluation.helper_backend": 225.887,
+     "evaluation.native_helper": 180.605,
+     "evaluation.schedule": 122.091,
+     "lowering.total": 5.434,
+     "parser.bootstrap": 44.675,
+     "parser.decode": 6.007,
+     "parser.normalize": 7.354,
+     "parser.source": 23.079,
+     "parser.syntax_encode": 1.898,
+     "permissions.builtin_names": 0.249,
+     "permissions.call_plans": 0.003,
+     "permissions.calls": 0.839,
+     "permissions.compare": 0.039,
+     "permissions.copy": 0.252,
+     "permissions.instantiate": 0.003,
+     "permissions.library_verification": 0.043,
+     "permissions.references": 0.008,
+     "permissions.root_selection": 0.041,
+     "permissions.snapshot": 0.034,
+     "permissions.type_queries": 0.969,
+     "permissions.view_sources": 0.006,
+     "project.load": 166.979,
+     "project.metadata_teardown": 1.521,
+     "project.syntax_teardown": 28.223,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 17.652
+    }
+   },
+   "warm": {
+    "seconds": 0.275445375,
+    "counters": {
+     "parser.processes": 0,
+     "parser.nodes": 55931,
+     "lookup.calls": 85429,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 52
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.104,
+     "analysis.contexts": 0.001,
+     "analysis.discover_calls": 3.882,
+     "analysis.discover_expressions": 1.8,
+     "analysis.discover_record_shapes": 0.019,
+     "analysis.discover_types": 6.822,
+     "analysis.fn_safety": 0.257,
+     "analysis.inspect_sources": 0.709,
+     "analysis.local_borrowing": 0.076,
+     "analysis.pure_callbacks": 13.578,
+     "analysis.purity": 0.311,
+     "analysis.resolver_setup": 6.491,
+     "analysis.resolver_teardown": 0.512,
+     "analysis.scoped_owners": 0.577,
+     "analysis.slice_permissions": 1.717,
+     "analysis.using_projections": 1.929,
+     "cache.resources": 0.002,
+     "cache.source_key": 0.879,
+     "cache.validate_inputs": 0.002,
+     "command": 0.027,
+     "command.setup": 0.156,
+     "emit.file": 29.968,
+     "emit.publish": 3.466,
+     "evaluation.schedule": 118.592,
+     "lowering.total": 2.392,
+     "parser.bootstrap": 29.668,
+     "parser.source": 0.427,
+     "parser.syntax_decode": 3.057,
+     "permissions.builtin_names": 0.198,
+     "permissions.call_plans": 0.003,
+     "permissions.calls": 0.702,
+     "permissions.compare": 0.034,
+     "permissions.copy": 0.23,
+     "permissions.instantiate": 0.003,
+     "permissions.library_verification": 0.044,
+     "permissions.references": 0.007,
+     "permissions.root_selection": 0.035,
+     "permissions.snapshot": 0.031,
+     "permissions.type_queries": 0.847,
+     "permissions.view_sources": 0.005,
+     "project.load": 16.92,
+     "project.metadata_teardown": 1.011,
+     "project.syntax_teardown": 15.76,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 12.19
+    }
+   }
+  },
+  "hilo": {
+   "cold": {
+    "seconds": 0.432753958,
+    "counters": {
+     "parser.processes": 62,
+     "parser.nodes": 57248,
+     "lookup.calls": 83490,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 85
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.158,
+     "analysis.contexts": 0.001,
+     "analysis.discover_calls": 5.453,
+     "analysis.discover_expressions": 1.781,
+     "analysis.discover_record_shapes": 0.003,
+     "analysis.discover_types": 76.228,
+     "analysis.fn_safety": 0.459,
+     "analysis.inspect_sources": 0.878,
+     "analysis.local_borrowing": 0.005,
+     "analysis.pure_callbacks": 11.585,
+     "analysis.purity": 0.171,
+     "analysis.resolver_setup": 6.862,
+     "analysis.resolver_teardown": 0.169,
+     "analysis.scoped_owners": 0.515,
+     "analysis.slice_permissions": 1.192,
+     "analysis.using_projections": 0.005,
+     "command": 0.022,
+     "command.setup": 0.157,
+     "emit.file": 32.63,
+     "emit.publish": 3.982,
+     "evaluation.schedule": 0.869,
+     "lowering.total": 1.677,
+     "parser.bootstrap": 33.971,
+     "parser.decode": 5.789,
+     "parser.normalize": 7.09,
+     "parser.source": 22.246,
+     "parser.syntax_encode": 1.706,
+     "permissions.builtin_names": 0.149,
+     "permissions.call_plans": 0.015,
+     "permissions.calls": 1.325,
+     "permissions.compare": 0.032,
+     "permissions.copy": 0.196,
+     "permissions.instantiate": 0.002,
+     "permissions.library_verification": 0.007,
+     "permissions.references": 0.036,
+     "permissions.root_selection": 0.034,
+     "permissions.snapshot": 0.031,
+     "permissions.type_queries": 1.717,
+     "permissions.view_sources": 0.029,
+     "project.load": 170.26,
+     "project.metadata_teardown": 1.162,
+     "project.syntax_teardown": 27.396,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 14.756
+    }
+   },
+   "warm": {
+    "seconds": 0.160204458,
+    "counters": {
+     "parser.processes": 0,
+     "parser.nodes": 57248,
+     "lookup.calls": 83490,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 85
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.162,
+     "analysis.contexts": 0.001,
+     "analysis.discover_calls": 4.19,
+     "analysis.discover_expressions": 1.729,
+     "analysis.discover_record_shapes": 0.004,
+     "analysis.discover_types": 6.973,
+     "analysis.fn_safety": 0.455,
+     "analysis.inspect_sources": 0.728,
+     "analysis.local_borrowing": 0.005,
+     "analysis.pure_callbacks": 12.068,
+     "analysis.purity": 0.183,
+     "analysis.resolver_setup": 6.468,
+     "analysis.resolver_teardown": 0.172,
+     "analysis.scoped_owners": 0.556,
+     "analysis.slice_permissions": 1.13,
+     "analysis.using_projections": 0.003,
+     "command": 0.023,
+     "command.setup": 0.155,
+     "emit.file": 29.098,
+     "emit.publish": 3.593,
+     "evaluation.schedule": 0.904,
+     "lowering.total": 1.586,
+     "parser.bootstrap": 33.862,
+     "parser.source": 0.361,
+     "parser.syntax_decode": 2.758,
+     "permissions.builtin_names": 0.156,
+     "permissions.call_plans": 0.02,
+     "permissions.calls": 1.446,
+     "permissions.compare": 0.036,
+     "permissions.copy": 0.211,
+     "permissions.instantiate": 0.002,
+     "permissions.library_verification": 0.008,
+     "permissions.references": 0.036,
+     "permissions.root_selection": 0.031,
+     "permissions.snapshot": 0.031,
+     "permissions.type_queries": 1.849,
+     "permissions.view_sources": 0.029,
+     "project.load": 16.468,
+     "project.metadata_teardown": 0.961,
+     "project.syntax_teardown": 16.238,
+     "project.teardown": 0.004,
+     "resolver.call_plans": 15.509
+    }
+   }
+  },
+  "othello": {
+   "cold": {
+    "seconds": 0.319844125,
+    "counters": {
+     "parser.processes": 19,
+     "parser.nodes": 53541,
+     "lookup.calls": 9953,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 24
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.017,
+     "analysis.contexts": 0.001,
+     "analysis.discover_calls": 5.829,
+     "analysis.discover_expressions": 0.204,
+     "analysis.discover_record_shapes": 0.012,
+     "analysis.discover_types": 208.848,
+     "analysis.fn_safety": 0.15,
+     "analysis.inspect_sources": 0.167,
+     "analysis.local_borrowing": 0.014,
+     "analysis.pure_callbacks": 0.918,
+     "analysis.purity": 0.142,
+     "analysis.resolver_setup": 6.87,
+     "analysis.resolver_teardown": 0.234,
+     "analysis.slice_permissions": 2.946,
+     "analysis.using_projections": 1.265,
+     "command": 0.027,
+     "command.setup": 0.15,
+     "emit.file": 5.949,
+     "emit.publish": 1.249,
+     "emit.serialize": 1.014,
+     "evaluation.schedule": 0.89,
+     "lowering.total": 1.441,
+     "parser.bootstrap": 33.847,
+     "parser.decode": 1.796,
+     "parser.normalize": 2.024,
+     "parser.source": 6.866,
+     "parser.syntax_encode": 0.525,
+     "permissions.builtin_names": 0.427,
+     "permissions.call_plans": 0.009,
+     "permissions.calls": 1.517,
+     "permissions.compare": 0.052,
+     "permissions.copy": 0.184,
+     "permissions.instantiate": 0.003,
+     "permissions.library_verification": 0.002,
+     "permissions.references": 0.054,
+     "permissions.root_selection": 0.05,
+     "permissions.snapshot": 0.048,
+     "permissions.type_queries": 2.001,
+     "permissions.view_sources": 0.074,
+     "project.load": 1.495,
+     "project.metadata_teardown": 1.009,
+     "project.syntax_teardown": 27.986,
+     "project.teardown": 0.001,
+     "resolver.call_plans": 1.538
+    }
+   },
+   "warm": {
+    "seconds": 0.100504834,
+    "counters": {
+     "parser.processes": 0,
+     "parser.nodes": 53541,
+     "lookup.calls": 9953,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 24
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.02,
+     "analysis.contexts": 0.0,
+     "analysis.discover_calls": 4.278,
+     "analysis.discover_expressions": 0.211,
+     "analysis.discover_record_shapes": 0.011,
+     "analysis.discover_types": 18.757,
+     "analysis.fn_safety": 0.128,
+     "analysis.inspect_sources": 0.165,
+     "analysis.local_borrowing": 0.014,
+     "analysis.pure_callbacks": 0.924,
+     "analysis.purity": 0.128,
+     "analysis.resolver_setup": 5.864,
+     "analysis.resolver_teardown": 0.181,
+     "analysis.slice_permissions": 2.704,
+     "analysis.using_projections": 1.224,
+     "command": 0.024,
+     "command.setup": 0.154,
+     "emit.file": 4.959,
+     "emit.publish": 1.31,
+     "emit.serialize": 0.563,
+     "evaluation.schedule": 0.746,
+     "lowering.total": 1.128,
+     "parser.bootstrap": 33.729,
+     "parser.source": 0.134,
+     "parser.syntax_decode": 0.911,
+     "permissions.builtin_names": 0.4,
+     "permissions.call_plans": 0.009,
+     "permissions.calls": 1.499,
+     "permissions.compare": 0.051,
+     "permissions.copy": 0.178,
+     "permissions.instantiate": 0.002,
+     "permissions.library_verification": 0.002,
+     "permissions.references": 0.055,
+     "permissions.root_selection": 0.047,
+     "permissions.snapshot": 0.047,
+     "permissions.type_queries": 1.923,
+     "permissions.view_sources": 0.07,
+     "project.load": 0.511,
+     "project.metadata_teardown": 0.99,
+     "project.syntax_teardown": 15.024,
+     "project.teardown": 0.003,
+     "resolver.call_plans": 1.426
+    }
+   }
+  },
+  "poker": {
+   "cold": {
+    "seconds": 2.743575125,
+    "counters": {
+     "parser.processes": 166,
+     "parser.nodes": 137492,
+     "lookup.calls": 793756,
+     "evaluation.helper_compilations": 3,
+     "fn_safety.nodes": 1143
+    },
+    "self_ms": {
+     "analysis.borrow_model": 1.181,
+     "analysis.contexts": 0.008,
+     "analysis.discover_calls": 17.938,
+     "analysis.discover_expressions": 0.894,
+     "analysis.discover_record_shapes": 0.139,
+     "analysis.discover_types": 509.269,
+     "analysis.fn_safety": 5.643,
+     "analysis.inspect_sources": 1.311,
+     "analysis.local_borrowing": 0.212,
+     "analysis.pure_callbacks": 136.526,
+     "analysis.purity": 1.603,
+     "analysis.purity_calls": 1.173,
+     "analysis.resolver_setup": 14.505,
+     "analysis.resolver_teardown": 11.181,
+     "analysis.slice_permissions": 24.288,
+     "analysis.using_projections": 0.081,
+     "cache.request_key": 129.777,
+     "cache.resources": 0.001,
+     "cache.source_key": 2.578,
+     "cache.validate_inputs": 0.017,
+     "command": 0.03,
+     "command.setup": 0.161,
+     "emit.file": 89.735,
+     "emit.publish": 23.001,
+     "evaluation.helper_backend": 701.285,
+     "evaluation.native_helper": 664.643,
+     "evaluation.schedule": 10.327,
+     "lowering.total": 57.048,
+     "parser.bootstrap": 34.212,
+     "permissions.builtin_names": 1.952,
+     "permissions.call_plans": 0.149,
+     "permissions.calls": 20.308,
+     "permissions.compare": 0.456,
+     "permissions.copy": 4.685,
+     "permissions.instantiate": 0.12,
+     "permissions.library_verification": 0.018,
+     "permissions.references": 0.359,
+     "permissions.root_selection": 1.256,
+     "permissions.snapshot": 0.445,
+     "permissions.type_queries": 26.303,
+     "permissions.view_sources": 0.612,
+     "project.load": 58.253,
+     "project.metadata_teardown": 3.245,
+     "project.syntax_teardown": 73.119,
+     "project.teardown": 0.001,
+     "resolver.call_plans": 113.529
+    }
+   },
+   "warm": {
+    "seconds": 0.474364209,
+    "counters": {
+     "parser.processes": 0,
+     "parser.nodes": 137492,
+     "lookup.calls": 171688,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 723
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.846,
+     "analysis.contexts": 0.001,
+     "analysis.discover_calls": 13.143,
+     "analysis.discover_expressions": 0.853,
+     "analysis.discover_record_shapes": 0.127,
+     "analysis.discover_types": 44.19,
+     "analysis.fn_safety": 3.349,
+     "analysis.inspect_sources": 1.261,
+     "analysis.local_borrowing": 0.175,
+     "analysis.pure_callbacks": 19.312,
+     "analysis.purity": 1.611,
+     "analysis.resolver_setup": 15.191,
+     "analysis.resolver_teardown": 1.652,
+     "analysis.slice_permissions": 12.275,
+     "analysis.using_projections": 0.012,
+     "cache.request_key": 117.641,
+     "cache.resources": 0.002,
+     "cache.source_key": 2.064,
+     "cache.validate_inputs": 0.003,
+     "command": 0.03,
+     "command.setup": 0.161,
+     "emit.file": 56.094,
+     "emit.publish": 5.234,
+     "evaluation.native_helper": 2.294,
+     "evaluation.schedule": 7.14,
+     "lowering.total": 5.956,
+     "parser.bootstrap": 31.462,
+     "permissions.builtin_names": 2.05,
+     "permissions.call_plans": 0.147,
+     "permissions.calls": 20.466,
+     "permissions.compare": 0.415,
+     "permissions.copy": 4.515,
+     "permissions.instantiate": 0.116,
+     "permissions.library_verification": 0.017,
+     "permissions.references": 0.365,
+     "permissions.root_selection": 1.177,
+     "permissions.snapshot": 0.447,
+     "permissions.type_queries": 26.396,
+     "permissions.view_sources": 0.64,
+     "project.load": 5.96,
+     "project.metadata_teardown": 2.653,
+     "project.syntax_teardown": 38.852,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 28.064
+    }
+   }
+  },
+  "parallel": {
+   "cold": {
+    "seconds": 1.747320791,
+    "counters": {
+     "parser.processes": 254,
+     "parser.nodes": 148308,
+     "lookup.calls": 32962,
+     "evaluation.helper_compilations": 1,
+     "fn_safety.nodes": 0
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.027,
+     "analysis.contexts": 0.002,
+     "analysis.discover_calls": 17.48,
+     "analysis.discover_expressions": 2.124,
+     "analysis.discover_record_shapes": 0.061,
+     "analysis.discover_types": 536.43,
+     "analysis.fn_safety": 0.074,
+     "analysis.inspect_sources": 0.939,
+     "analysis.local_borrowing": 0.002,
+     "analysis.purity": 18.165,
+     "analysis.purity_calls": 0.212,
+     "analysis.resolver_setup": 19.317,
+     "analysis.resolver_teardown": 1.438,
+     "analysis.slice_permissions": 6.293,
+     "analysis.using_projections": 0.058,
+     "cache.request_key": 0.031,
+     "cache.resources": 0.001,
+     "cache.source_key": 2.736,
+     "cache.validate_inputs": 0.003,
+     "command": 0.046,
+     "command.setup": 0.154,
+     "emit.publish": 12.781,
+     "evaluation.helper_backend": 327.824,
+     "evaluation.native_helper": 238.315,
+     "evaluation.schedule": 130.772,
+     "lowering.total": 94.102,
+     "parser.bootstrap": 34.01,
+     "parser.decode": 0.768,
+     "parser.normalize": 0.855,
+     "parser.source": 6.786,
+     "parser.syntax_encode": 0.217,
+     "permissions.builtin_names": 0.77,
+     "permissions.call_plans": 0.057,
+     "permissions.calls": 4.066,
+     "permissions.compare": 0.081,
+     "permissions.copy": 1.01,
+     "permissions.instantiate": 0.016,
+     "permissions.library_verification": 0.017,
+     "permissions.references": 0.103,
+     "permissions.root_selection": 0.026,
+     "permissions.snapshot": 0.1,
+     "permissions.type_queries": 3.084,
+     "permissions.view_sources": 0.481,
+     "project.load": 190.207,
+     "project.metadata_teardown": 4.152,
+     "project.syntax_teardown": 77.822,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 13.302
+    }
+   },
+   "warm": {
+    "seconds": 0.399110708,
+    "counters": {
+     "parser.processes": 0,
+     "parser.nodes": 148308,
+     "lookup.calls": 30179,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 0
+    },
+    "self_ms": {
+     "analysis.borrow_model": 0.002,
+     "analysis.contexts": 0.001,
+     "analysis.discover_calls": 13.765,
+     "analysis.discover_expressions": 2.075,
+     "analysis.discover_record_shapes": 0.053,
+     "analysis.discover_types": 43.36,
+     "analysis.fn_safety": 0.044,
+     "analysis.inspect_sources": 0.867,
+     "analysis.local_borrowing": 0.001,
+     "analysis.purity": 18.767,
+     "analysis.resolver_setup": 19.029,
+     "analysis.resolver_teardown": 1.315,
+     "analysis.slice_permissions": 4.071,
+     "analysis.using_projections": 0.042,
+     "cache.request_key": 0.027,
+     "cache.resources": 0.001,
+     "cache.source_key": 2.434,
+     "cache.validate_inputs": 0.001,
+     "command": 0.044,
+     "command.setup": 0.15,
+     "emit.publish": 6.426,
+     "evaluation.native_helper": 0.122,
+     "evaluation.schedule": 134.755,
+     "lowering.total": 37.047,
+     "parser.bootstrap": 28.701,
+     "parser.source": 0.121,
+     "parser.syntax_decode": 0.361,
+     "permissions.builtin_names": 0.553,
+     "permissions.call_plans": 0.048,
+     "permissions.calls": 2.666,
+     "permissions.compare": 0.066,
+     "permissions.copy": 0.266,
+     "permissions.instantiate": 0.011,
+     "permissions.library_verification": 0.016,
+     "permissions.references": 0.067,
+     "permissions.root_selection": 0.018,
+     "permissions.snapshot": 0.076,
+     "permissions.type_queries": 2.318,
+     "permissions.view_sources": 0.333,
+     "project.load": 19.51,
+     "project.metadata_teardown": 3.045,
+     "project.syntax_teardown": 44.133,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 12.394
+    }
+   }
+  },
+  "demo": {
+   "cold": {
+    "seconds": 14.392897666,
+    "counters": {
+     "parser.processes": 105,
+     "parser.nodes": 178148,
+     "lookup.calls": 4302898,
+     "evaluation.helper_compilations": 25,
+     "fn_safety.nodes": 1279
+    },
+    "self_ms": {
+     "analysis.borrow_model": 2.931,
+     "analysis.contexts": 2.968,
+     "analysis.discover_calls": 22.923,
+     "analysis.discover_expressions": 3.556,
+     "analysis.discover_record_shapes": 0.163,
+     "analysis.discover_types": 641.756,
+     "analysis.fn_safety": 14.159,
+     "analysis.inspect_sources": 1.458,
+     "analysis.local_borrowing": 0.991,
+     "analysis.pure_callbacks": 951.124,
+     "analysis.purity": 9.751,
+     "analysis.purity_calls": 2.033,
+     "analysis.resolver_setup": 19.684,
+     "analysis.resolver_teardown": 5.446,
+     "analysis.scoped_owners": 13.61,
+     "analysis.slice_permissions": 102.34,
+     "analysis.using_projections": 0.239,
+     "cache.request_key": 3.391,
+     "cache.resources": 0.063,
+     "cache.source_key": 6.197,
+     "cache.validate_inputs": 13.597,
+     "command": 0.027,
+     "command.setup": 0.155,
+     "emit.file": 277.811,
+     "emit.publish": 137.237,
+     "evaluation.helper_backend": 5686.083,
+     "evaluation.native_helper": 5009.969,
+     "evaluation.nominal_identities": 0.396,
+     "evaluation.schedule": 173.723,
+     "lowering.total": 164.112,
+     "parser.bootstrap": 29.874,
+     "permissions.builtin_names": 16.704,
+     "permissions.call_plans": 0.095,
+     "permissions.calls": 24.781,
+     "permissions.compare": 0.414,
+     "permissions.copy": 2.01,
+     "permissions.library_verification": 0.207,
+     "permissions.references": 0.161,
+     "permissions.root_selection": 0.391,
+     "permissions.snapshot": 0.345,
+     "permissions.type_queries": 50.743,
+     "permissions.view_sources": 122.572,
+     "project.load": 260.468,
+     "project.metadata_teardown": 5.332,
+     "project.syntax_teardown": 99.299,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 511.604
+    }
+   },
+   "warm": {
+    "seconds": 0.920162167,
+    "counters": {
+     "parser.processes": 0,
+     "parser.nodes": 178148,
+     "lookup.calls": 411722,
+     "evaluation.helper_compilations": 0,
+     "fn_safety.nodes": 687
+    },
+    "self_ms": {
+     "analysis.borrow_model": 1.132,
+     "analysis.contexts": 0.46,
+     "analysis.discover_calls": 15.917,
+     "analysis.discover_expressions": 3.435,
+     "analysis.discover_record_shapes": 0.151,
+     "analysis.discover_types": 66.801,
+     "analysis.fn_safety": 4.845,
+     "analysis.inspect_sources": 1.319,
+     "analysis.local_borrowing": 0.284,
+     "analysis.pure_callbacks": 55.209,
+     "analysis.purity": 9.712,
+     "analysis.purity_calls": 0.097,
+     "analysis.resolver_setup": 17.503,
+     "analysis.resolver_teardown": 1.738,
+     "analysis.scoped_owners": 0.768,
+     "analysis.slice_permissions": 29.1,
+     "analysis.using_projections": 0.039,
+     "cache.request_key": 1.219,
+     "cache.resources": 0.06,
+     "cache.source_key": 2.638,
+     "cache.validate_inputs": 6.692,
+     "command": 0.053,
+     "command.setup": 0.18,
+     "emit.file": 108.737,
+     "emit.publish": 21.877,
+     "evaluation.native_helper": 9.241,
+     "evaluation.nominal_identities": 0.049,
+     "evaluation.schedule": 148.406,
+     "lowering.total": 12.859,
+     "parser.bootstrap": 33.898,
+     "permissions.builtin_names": 15.535,
+     "permissions.call_plans": 0.089,
+     "permissions.calls": 22.771,
+     "permissions.compare": 0.288,
+     "permissions.copy": 1.771,
+     "permissions.library_verification": 0.203,
+     "permissions.references": 0.14,
+     "permissions.root_selection": 0.331,
+     "permissions.snapshot": 0.209,
+     "permissions.type_queries": 48.289,
+     "permissions.view_sources": 129.35,
+     "project.load": 24.545,
+     "project.metadata_teardown": 3.724,
+     "project.syntax_teardown": 51.626,
+     "project.teardown": 0.002,
+     "resolver.call_plans": 66.864
+    }
+   }
+  }
+ },
+ "allocator": {
+  "sandbox": {
+   "before": {
+    "dropped": {
+     "counters": {
+      "allocations": 1987946,
+      "live_bytes": 1732,
+      "peak_live_bytes": 99471561,
+      "reallocations": 199413,
+      "requested_bytes": 651913285
+     },
+     "seconds": 1.648114834
+    },
+    "loaded": {
+     "counters": {
+      "allocations": 942223,
+      "live_bytes": 57384996,
+      "peak_live_bytes": 63401300,
+      "reallocations": 86030,
+      "requested_bytes": 368244296
+     },
+     "seconds": 0.296134917
+    },
+    "lowered": {
+     "counters": {
+      "allocations": 1987946,
+      "live_bytes": 84571224,
+      "peak_live_bytes": 99471561,
+      "reallocations": 199413,
+      "requested_bytes": 651913285
+     },
+     "seconds": 1.618819459
+    },
+    "node_bytes": 216,
+    "nodes": 55931,
+    "scope": "Rust process, cumulative counts; native children excluded",
+    "sources": 43
+   },
+   "after": {
+    "dropped": {
+     "counters": {
+      "allocations": 1979399,
+      "live_bytes": 1668,
+      "peak_live_bytes": 96977524,
+      "reallocations": 200194,
+      "requested_bytes": 650276291
+     },
+     "seconds": 1.082877458
+    },
+    "loaded": {
+     "counters": {
+      "allocations": 942720,
+      "live_bytes": 57389178,
+      "peak_live_bytes": 63403642,
+      "reallocations": 86697,
+      "requested_bytes": 368407291
+     },
+     "seconds": 0.280003625
+    },
+    "lowered": {
+     "counters": {
+      "allocations": 1979399,
+      "live_bytes": 84623972,
+      "peak_live_bytes": 96977524,
+      "reallocations": 200194,
+      "requested_bytes": 650276291
+     },
+     "seconds": 1.050779958
+    },
+    "node_bytes": 216,
+    "nodes": 55931,
+    "scope": "Rust process, cumulative counts; native children excluded",
+    "sources": 43
+   }
+  },
+  "poker": {
+   "before": {
+    "dropped": {
+     "counters": {
+      "allocations": 6205845,
+      "live_bytes": 1732,
+      "peak_live_bytes": 223330148,
+      "reallocations": 509871,
+      "requested_bytes": 1688292138
+     },
+     "seconds": 2.931154166
+    },
+    "loaded": {
+     "counters": {
+      "allocations": 363607,
+      "live_bytes": 22408952,
+      "peak_live_bytes": 43290539,
+      "reallocations": 31426,
+      "requested_bytes": 143465450
+     },
+     "seconds": 0.117995541
+    },
+    "lowered": {
+     "counters": {
+      "allocations": 6205845,
+      "live_bytes": 209501862,
+      "peak_live_bytes": 223330148,
+      "reallocations": 509871,
+      "requested_bytes": 1688292138
+     },
+     "seconds": 2.842932083
+    },
+    "node_bytes": 216,
+    "nodes": 137348,
+    "scope": "Rust process, cumulative counts; native children excluded",
+    "sources": 94
+   },
+   "after": {
+    "dropped": {
+     "counters": {
+      "allocations": 6114969,
+      "live_bytes": 1732,
+      "peak_live_bytes": 223361416,
+      "reallocations": 513578,
+      "requested_bytes": 1653562040
+     },
+     "seconds": 2.798765666
+    },
+    "loaded": {
+     "counters": {
+      "allocations": 363651,
+      "live_bytes": 22409346,
+      "peak_live_bytes": 43333682,
+      "reallocations": 31489,
+      "requested_bytes": 143479882
+     },
+     "seconds": 0.112886875
+    },
+    "lowered": {
+     "counters": {
+      "allocations": 6114969,
+      "live_bytes": 209529238,
+      "peak_live_bytes": 223361416,
+      "reallocations": 513578,
+      "requested_bytes": 1653562040
+     },
+     "seconds": 2.699669458
+    },
+    "node_bytes": 216,
+    "nodes": 137348,
+    "scope": "Rust process, cumulative counts; native children excluded",
+    "sources": 94
+   }
+  },
+  "callbacks": {
+   "before": {
+    "dropped": {
+     "counters": {
+      "allocations": 886304,
+      "live_bytes": 900,
+      "peak_live_bytes": 43640766,
+      "reallocations": 99138,
+      "requested_bytes": 207809961
+     },
+     "seconds": 0.278499542
+    },
+    "loaded": {
+     "counters": {
+      "allocations": 220393,
+      "live_bytes": 13476075,
+      "peak_live_bytes": 31929622,
+      "reallocations": 17099,
+      "requested_bytes": 77136573
+     },
+     "seconds": 0.114173834
+    },
+    "lowered": {
+     "counters": {
+      "allocations": 886304,
+      "live_bytes": 29884178,
+      "peak_live_bytes": 43640766,
+      "reallocations": 99138,
+      "requested_bytes": 207809961
+     },
+     "seconds": 0.268485167
+    },
+    "node_bytes": 216,
+    "nodes": 17139,
+    "scope": "Rust process, cumulative counts; native children excluded",
+    "sources": 3
+   },
+   "after": {
+    "dropped": {
+     "counters": {
+      "allocations": 881553,
+      "live_bytes": 900,
+      "peak_live_bytes": 43641714,
+      "reallocations": 99196,
+      "requested_bytes": 207707370
+     },
+     "seconds": 0.26529225
+    },
+    "loaded": {
+     "counters": {
+      "allocations": 220403,
+      "live_bytes": 13476305,
+      "peak_live_bytes": 31929754,
+      "reallocations": 17113,
+      "requested_bytes": 77141767
+     },
+     "seconds": 0.111478291
+    },
+    "lowered": {
+     "counters": {
+      "allocations": 881553,
+      "live_bytes": 29886594,
+      "peak_live_bytes": 43641714,
+      "reallocations": 99196,
+      "requested_bytes": 207707370
+     },
+     "seconds": 0.254014541
+    },
+    "node_bytes": 216,
+    "nodes": 17139,
+    "scope": "Rust process, cumulative counts; native children excluded",
+    "sources": 3
+   }
+  }
+ },
+ "sandbox_build": {
+  "warm": {
+   "Thor": [
+    {
+     "s": 0.505688,
+     "user": 0.93455,
+     "system": 0.322661
+    },
+    {
+     "s": 0.507905,
+     "user": 0.919868,
+     "system": 0.329365
+    },
+    {
+     "s": 0.513646,
+     "user": 0.936153,
+     "system": 0.330692
+    },
+    {
+     "s": 0.517144,
+     "user": 0.935282,
+     "system": 0.328614
+    },
+    {
+     "s": 0.525278,
+     "user": 0.925043,
+     "system": 0.335491
+    },
+    {
+     "s": 0.50959,
+     "user": 0.93759,
+     "system": 0.335779
+    },
+    {
+     "s": 0.519856,
+     "user": 0.948151,
+     "system": 0.333651
+    },
+    {
+     "s": 0.514648,
+     "user": 0.940051,
+     "system": 0.325559
+    },
+    {
+     "s": 0.535355,
+     "user": 0.970821,
+     "system": 0.326134
+    },
+    {
+     "s": 0.508352,
+     "user": 0.937976,
+     "system": 0.333681
+    },
+    {
+     "s": 0.506574,
+     "user": 0.953864,
+     "system": 0.330291
+    },
+    {
+     "s": 0.506762,
+     "user": 0.929266,
+     "system": 0.335979
+    }
+   ],
+   "Odin (handwritten)": [
+    {
+     "s": 0.201348,
+     "user": 0.507154,
+     "system": 0.173443
+    },
+    {
+     "s": 0.205563,
+     "user": 0.523377,
+     "system": 0.184458
+    },
+    {
+     "s": 0.20514,
+     "user": 0.512923,
+     "system": 0.188081
+    },
+    {
+     "s": 0.197306,
+     "user": 0.498969,
+     "system": 0.178957
+    },
+    {
+     "s": 0.199621,
+     "user": 0.497603,
+     "system": 0.186529
+    },
+    {
+     "s": 0.203314,
+     "user": 0.533825,
+     "system": 0.189242
+    },
+    {
+     "s": 0.21048,
+     "user": 0.496636,
+     "system": 0.187849
+    },
+    {
+     "s": 0.20472,
+     "user": 0.521047,
+     "system": 0.192789
+    },
+    {
+     "s": 0.2115,
+     "user": 0.51197,
+     "system": 0.188865
+    },
+    {
+     "s": 0.210366,
+     "user": 0.498876,
+     "system": 0.187419
+    },
+    {
+     "s": 0.212554,
+     "user": 0.522829,
+     "system": 0.191067
+    },
+    {
+     "s": 0.195484,
+     "user": 0.515073,
+     "system": 0.181531
+    }
+   ],
+   "Odin (emitted)": [
+    {
+     "s": 0.224173,
+     "user": 0.73328,
+     "system": 0.245777
+    },
+    {
+     "s": 0.230704,
+     "user": 0.731691,
+     "system": 0.241584
+    },
+    {
+     "s": 0.230743,
+     "user": 0.734727,
+     "system": 0.240705
+    },
+    {
+     "s": 0.217078,
+     "user": 0.726351,
+     "system": 0.245655
+    },
+    {
+     "s": 0.23106,
+     "user": 0.767936,
+     "system": 0.243974
+    },
+    {
+     "s": 0.22493,
+     "user": 0.723988,
+     "system": 0.229241
+    },
+    {
+     "s": 0.224136,
+     "user": 0.735738,
+     "system": 0.238665
+    },
+    {
+     "s": 0.222157,
+     "user": 0.733753,
+     "system": 0.242579
+    },
+    {
+     "s": 0.225453,
+     "user": 0.72146,
+     "system": 0.240834
+    },
+    {
+     "s": 0.220479,
+     "user": 0.721732,
+     "system": 0.237908
+    },
+    {
+     "s": 0.227058,
+     "user": 0.735689,
+     "system": 0.242742
+    },
+    {
+     "s": 0.22,
+     "user": 0.733764,
+     "system": 0.242461
+    }
+   ]
+  },
+  "cold": [
+   {
+    "s": 1.247886,
+    "user": 2.010281,
+    "system": 0.633065
+   },
+   {
+    "s": 1.213501,
+    "user": 1.988763,
+    "system": 0.644212
+   },
+   {
+    "s": 1.209108,
+    "user": 2.021486,
+    "system": 0.619029
+   },
+   {
+    "s": 1.215763,
+    "user": 2.029218,
+    "system": 0.648905
+   },
+   {
+    "s": 1.208044,
+    "user": 1.998027,
+    "system": 0.64214
+   }
+  ],
+  "stdout_sha256": "081c16a6510351a32b5bb6cfbfa0f57cdd28bb87cfc4c50e19e85e13e9fe57e2",
+  "source_sha256": "17042916e6fa7ccd842f431c599b8a209a9714890ef5e625eedd098a7bb20696"
+ },
+ "emission_comparison": "Compared emitted Odin contents, accounting only for the baseline compiler sometimes reversing the i16/u64 alternatives in the generic safety guard. All candidate demo outputs were byte identical.",
+ "validation": {
+  "macos_rust_unit_tests": 143,
+  "macos_targeted_integration_tests_distinct": 218,
+  "assertion_hygiene_tests": 7,
+  "windows_msvc_compile_check": "passed for the library and tests; no native Windows run"
+ }
+}
