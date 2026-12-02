@@ -126,7 +126,20 @@ fn read_file(path: &Path) -> Option<Vec<u8>> {
 // Hold a kernel-owned handle through eviction and publication. Process death
 // releases it even when no Rust destructor runs. Never unlink a live lock.
 #[cfg(unix)]
-fn lock_bucket(bucket: &Path) -> std::io::Result<fs::File> {
+struct BucketLock(fs::File);
+
+#[cfg(unix)]
+impl Drop for BucketLock {
+    fn drop(&mut self) {
+        // A concurrently started child can briefly hold a duplicate of our
+        // open file description between fork and exec. Release ownership when
+        // publication finishes, even if that duplicate has not closed yet.
+        let _ = rustix::fs::flock(&self.0, rustix::fs::FlockOperation::Unlock);
+    }
+}
+
+#[cfg(unix)]
+fn lock_bucket(bucket: &Path) -> std::io::Result<BucketLock> {
     use rustix::fs::{flock, FlockOperation};
     use std::os::unix::fs::OpenOptionsExt;
     let handle = fs::OpenOptions::new()
@@ -134,7 +147,7 @@ fn lock_bucket(bucket: &Path) -> std::io::Result<fs::File> {
         .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
         .open(bucket)?;
     flock(&handle, FlockOperation::NonBlockingLockExclusive)?;
-    Ok(handle)
+    Ok(BucketLock(handle))
 }
 
 #[cfg(windows)]
@@ -473,6 +486,22 @@ mod tests {
             panic!("cache hit did not refresh stale LRU timestamp");
         }
     }
+    #[cfg(unix)]
+    #[test]
+    fn a_duplicate_descriptor_does_not_extend_a_completed_write() {
+        let root = Temp::new();
+        let guard = lock_bucket(&root.0).unwrap();
+        let duplicate = guard.0.try_clone().unwrap();
+        let busy = lock_bucket(&root.0);
+        assert!(matches!(busy, Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock));
+        drop(guard);
+        let next = lock_bucket(&root.0).expect("completed write still owns the bucket");
+        drop(duplicate);
+        let busy = lock_bucket(&root.0);
+        assert!(matches!(busy, Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock));
+        drop(next);
+    }
+
     #[test]
     fn process_death_releases_bucket_and_recovers_partial_write() {
         use std::process::{Command, Stdio};
