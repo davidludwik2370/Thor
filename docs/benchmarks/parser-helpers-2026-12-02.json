@@ -1,0 +1,1849 @@
+{
+ "baseline_compiler": "d7d2f1e",
+ "candidate_compiler": "6232684",
+ "system": "Apple M1 Pro, macOS 15.6 arm64",
+ "odin": "odin version dev-2026-10:8169255b9",
+ "units": "elapsed, user and system seconds",
+ "transpile": {
+  "timings": {
+   "sandbox": {
+    "before": {
+     "cold": [
+      {
+       "s": 1.232557,
+       "user": 1.287744,
+       "system": 0.388082
+      },
+      {
+       "s": 0.937764,
+       "user": 1.234932,
+       "system": 0.371331
+      },
+      {
+       "s": 0.972145,
+       "user": 1.245968,
+       "system": 0.384092
+      },
+      {
+       "s": 0.953193,
+       "user": 1.246441,
+       "system": 0.379282
+      },
+      {
+       "s": 0.940293,
+       "user": 1.254476,
+       "system": 0.380364
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.278906,
+       "user": 0.193232,
+       "system": 0.093089
+      },
+      {
+       "s": 0.266035,
+       "user": 0.192314,
+       "system": 0.092106
+      },
+      {
+       "s": 0.265759,
+       "user": 0.191767,
+       "system": 0.092706
+      },
+      {
+       "s": 0.265917,
+       "user": 0.192162,
+       "system": 0.093572
+      },
+      {
+       "s": 0.265492,
+       "user": 0.191694,
+       "system": 0.092444
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 0.797602,
+       "user": 1.199496,
+       "system": 0.349968
+      },
+      {
+       "s": 0.815644,
+       "user": 1.190037,
+       "system": 0.333592
+      },
+      {
+       "s": 0.806978,
+       "user": 1.181719,
+       "system": 0.333307
+      },
+      {
+       "s": 0.800694,
+       "user": 1.180313,
+       "system": 0.335995
+      },
+      {
+       "s": 0.835818,
+       "user": 1.197195,
+       "system": 0.334617
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.192457,
+       "user": 0.177672,
+       "system": 0.104402
+      },
+      {
+       "s": 0.189278,
+       "user": 0.177749,
+       "system": 0.089909
+      },
+      {
+       "s": 0.192112,
+       "user": 0.177185,
+       "system": 0.104933
+      },
+      {
+       "s": 0.190173,
+       "user": 0.177833,
+       "system": 0.091568
+      },
+      {
+       "s": 0.188242,
+       "user": 0.176475,
+       "system": 0.090687
+      }
+     ]
+    }
+   },
+   "hilo": {
+    "before": {
+     "cold": [
+      {
+       "s": 0.407267,
+       "user": 0.637232,
+       "system": 0.142178
+      },
+      {
+       "s": 0.409568,
+       "user": 0.638455,
+       "system": 0.139192
+      },
+      {
+       "s": 0.414692,
+       "user": 0.651669,
+       "system": 0.144357
+      },
+      {
+       "s": 0.405241,
+       "user": 0.638612,
+       "system": 0.141336
+      },
+      {
+       "s": 0.408632,
+       "user": 0.640468,
+       "system": 0.14179
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.155589,
+       "user": 0.146249,
+       "system": 0.035342
+      },
+      {
+       "s": 0.156278,
+       "user": 0.146415,
+       "system": 0.036488
+      },
+      {
+       "s": 0.155621,
+       "user": 0.145285,
+       "system": 0.036652
+      },
+      {
+       "s": 0.155645,
+       "user": 0.145791,
+       "system": 0.035978
+      },
+      {
+       "s": 0.155734,
+       "user": 0.145748,
+       "system": 0.03631
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 0.364401,
+       "user": 0.581088,
+       "system": 0.082337
+      },
+      {
+       "s": 0.363104,
+       "user": 0.580743,
+       "system": 0.080851
+      },
+      {
+       "s": 0.360498,
+       "user": 0.577481,
+       "system": 0.080012
+      },
+      {
+       "s": 0.360092,
+       "user": 0.575337,
+       "system": 0.08113
+      },
+      {
+       "s": 0.358338,
+       "user": 0.574716,
+       "system": 0.078639
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.150038,
+       "user": 0.145656,
+       "system": 0.034958
+      },
+      {
+       "s": 0.148175,
+       "user": 0.144562,
+       "system": 0.033864
+      },
+      {
+       "s": 0.148473,
+       "user": 0.144842,
+       "system": 0.0348
+      },
+      {
+       "s": 0.147603,
+       "user": 0.14454,
+       "system": 0.033745
+      },
+      {
+       "s": 0.149974,
+       "user": 0.145794,
+       "system": 0.034732
+      }
+     ]
+    }
+   },
+   "othello": {
+    "before": {
+     "cold": [
+      {
+       "s": 0.305697,
+       "user": 0.539031,
+       "system": 0.085655
+      },
+      {
+       "s": 0.305213,
+       "user": 0.537922,
+       "system": 0.081787
+      },
+      {
+       "s": 0.303762,
+       "user": 0.537764,
+       "system": 0.084562
+      },
+      {
+       "s": 0.320724,
+       "user": 0.563102,
+       "system": 0.085699
+      },
+      {
+       "s": 0.306138,
+       "user": 0.54088,
+       "system": 0.085205
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.096376,
+       "user": 0.094995,
+       "system": 0.027746
+      },
+      {
+       "s": 0.096707,
+       "user": 0.094409,
+       "system": 0.028148
+      },
+      {
+       "s": 0.096637,
+       "user": 0.095043,
+       "system": 0.029118
+      },
+      {
+       "s": 0.096257,
+       "user": 0.094558,
+       "system": 0.028167
+      },
+      {
+       "s": 0.096552,
+       "user": 0.094702,
+       "system": 0.028142
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 0.27031,
+       "user": 0.517478,
+       "system": 0.069729
+      },
+      {
+       "s": 0.256867,
+       "user": 0.507584,
+       "system": 0.067733
+      },
+      {
+       "s": 0.27201,
+       "user": 0.525497,
+       "system": 0.06895
+      },
+      {
+       "s": 0.269133,
+       "user": 0.520427,
+       "system": 0.066703
+      },
+      {
+       "s": 0.277722,
+       "user": 0.524823,
+       "system": 0.073408
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.089245,
+       "user": 0.093998,
+       "system": 0.026558
+      },
+      {
+       "s": 0.090614,
+       "user": 0.093347,
+       "system": 0.028234
+      },
+      {
+       "s": 0.08956,
+       "user": 0.093297,
+       "system": 0.026628
+      },
+      {
+       "s": 0.090844,
+       "user": 0.095471,
+       "system": 0.025698
+      },
+      {
+       "s": 0.090378,
+       "user": 0.09512,
+       "system": 0.026758
+      }
+     ]
+    }
+   },
+   "poker": {
+    "before": {
+     "cold": [
+      {
+       "s": 2.498642,
+       "user": 4.107641,
+       "system": 1.090889
+      },
+      {
+       "s": 2.544216,
+       "user": 4.1072,
+       "system": 1.095855
+      },
+      {
+       "s": 2.778573,
+       "user": 4.103906,
+       "system": 1.091679
+      },
+      {
+       "s": 2.516249,
+       "user": 4.011875,
+       "system": 1.075005
+      },
+      {
+       "s": 2.617808,
+       "user": 4.109989,
+       "system": 1.065833
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.446506,
+       "user": 0.405641,
+       "system": 0.131836
+      },
+      {
+       "s": 0.450137,
+       "user": 0.407947,
+       "system": 0.132039
+      },
+      {
+       "s": 0.449691,
+       "user": 0.408723,
+       "system": 0.132329
+      },
+      {
+       "s": 0.455229,
+       "user": 0.408348,
+       "system": 0.13669
+      },
+      {
+       "s": 0.458956,
+       "user": 0.40772,
+       "system": 0.132846
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 2.284407,
+       "user": 3.915347,
+       "system": 0.938213
+      },
+      {
+       "s": 2.242905,
+       "user": 3.83769,
+       "system": 0.920363
+      },
+      {
+       "s": 2.253059,
+       "user": 3.917138,
+       "system": 0.918221
+      },
+      {
+       "s": 2.268023,
+       "user": 3.906136,
+       "system": 0.910327
+      },
+      {
+       "s": 2.264982,
+       "user": 3.867343,
+       "system": 0.915978
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.375729,
+       "user": 0.395503,
+       "system": 0.140771
+      },
+      {
+       "s": 0.372904,
+       "user": 0.393768,
+       "system": 0.141187
+      },
+      {
+       "s": 0.373763,
+       "user": 0.395122,
+       "system": 0.129676
+      },
+      {
+       "s": 0.373741,
+       "user": 0.39228,
+       "system": 0.143976
+      },
+      {
+       "s": 0.36774,
+       "user": 0.392932,
+       "system": 0.123019
+      }
+     ]
+    }
+   },
+   "parallel": {
+    "before": {
+     "cold": [
+      {
+       "s": 1.693177,
+       "user": 2.671904,
+       "system": 0.77683
+      },
+      {
+       "s": 1.680069,
+       "user": 2.588229,
+       "system": 0.757054
+      },
+      {
+       "s": 1.70879,
+       "user": 2.641188,
+       "system": 0.790359
+      },
+      {
+       "s": 1.822304,
+       "user": 2.689763,
+       "system": 0.778014
+      },
+      {
+       "s": 1.68235,
+       "user": 2.608317,
+       "system": 0.740332
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.384221,
+       "user": 0.350289,
+       "system": 0.134433
+      },
+      {
+       "s": 0.386064,
+       "user": 0.350729,
+       "system": 0.137203
+      },
+      {
+       "s": 0.391411,
+       "user": 0.354966,
+       "system": 0.140266
+      },
+      {
+       "s": 0.387104,
+       "user": 0.350699,
+       "system": 0.138214
+      },
+      {
+       "s": 0.385217,
+       "user": 0.350032,
+       "system": 0.136129
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 1.358793,
+       "user": 2.374352,
+       "system": 0.512063
+      },
+      {
+       "s": 1.392869,
+       "user": 2.427014,
+       "system": 0.539379
+      },
+      {
+       "s": 1.393887,
+       "user": 2.390841,
+       "system": 0.527354
+      },
+      {
+       "s": 1.377668,
+       "user": 2.388182,
+       "system": 0.51011
+      },
+      {
+       "s": 1.354012,
+       "user": 2.395571,
+       "system": 0.523883
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.298549,
+       "user": 0.334657,
+       "system": 0.134636
+      },
+      {
+       "s": 0.298471,
+       "user": 0.335215,
+       "system": 0.13276
+      },
+      {
+       "s": 0.306196,
+       "user": 0.334995,
+       "system": 0.162247
+      },
+      {
+       "s": 0.319087,
+       "user": 0.338074,
+       "system": 0.14716
+      },
+      {
+       "s": 0.297263,
+       "user": 0.335003,
+       "system": 0.132325
+      }
+     ]
+    }
+   },
+   "callbacks": {
+    "before": {
+     "cold": [
+      {
+       "s": 0.243854,
+       "user": 0.22248,
+       "system": 0.028393
+      },
+      {
+       "s": 0.2448,
+       "user": 0.220354,
+       "system": 0.028842
+      },
+      {
+       "s": 0.247063,
+       "user": 0.225115,
+       "system": 0.028577
+      },
+      {
+       "s": 0.242839,
+       "user": 0.222125,
+       "system": 0.027944
+      },
+      {
+       "s": 0.245361,
+       "user": 0.220716,
+       "system": 0.02878
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.115044,
+       "user": 0.088685,
+       "system": 0.01638
+      },
+      {
+       "s": 0.114939,
+       "user": 0.088782,
+       "system": 0.016328
+      },
+      {
+       "s": 0.114985,
+       "user": 0.088726,
+       "system": 0.016317
+      },
+      {
+       "s": 0.11533,
+       "user": 0.088867,
+       "system": 0.016589
+      },
+      {
+       "s": 0.114997,
+       "user": 0.088922,
+       "system": 0.016207
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 0.230064,
+       "user": 0.220317,
+       "system": 0.028131
+      },
+      {
+       "s": 0.228485,
+       "user": 0.219986,
+       "system": 0.027162
+      },
+      {
+       "s": 0.226051,
+       "user": 0.217979,
+       "system": 0.026239
+      },
+      {
+       "s": 0.230303,
+       "user": 0.221916,
+       "system": 0.026458
+      },
+      {
+       "s": 0.227507,
+       "user": 0.21924,
+       "system": 0.026279
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.103263,
+       "user": 0.087889,
+       "system": 0.015186
+      },
+      {
+       "s": 0.102585,
+       "user": 0.087456,
+       "system": 0.015025
+      },
+      {
+       "s": 0.102527,
+       "user": 0.087505,
+       "system": 0.014888
+      },
+      {
+       "s": 0.103314,
+       "user": 0.087564,
+       "system": 0.015583
+      },
+      {
+       "s": 0.102289,
+       "user": 0.087362,
+       "system": 0.014949
+      }
+     ]
+    }
+   },
+   "demo": {
+    "before": {
+     "cold": [
+      {
+       "s": 13.949993,
+       "user": 19.854828,
+       "system": 6.010411
+      },
+      {
+       "s": 13.893088,
+       "user": 19.871034,
+       "system": 6.049264
+      },
+      {
+       "s": 14.417128,
+       "user": 19.872245,
+       "system": 6.167094
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.880791,
+       "user": 0.781077,
+       "system": 0.18239
+      },
+      {
+       "s": 0.86863,
+       "user": 0.775963,
+       "system": 0.173031
+      },
+      {
+       "s": 0.880291,
+       "user": 0.779455,
+       "system": 0.182676
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 13.500079,
+       "user": 19.810967,
+       "system": 5.952858
+      },
+      {
+       "s": 12.964512,
+       "user": 19.600847,
+       "system": 5.972687
+      },
+      {
+       "s": 14.264633,
+       "user": 19.697171,
+       "system": 5.996107
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.789172,
+       "user": 0.760815,
+       "system": 0.191439
+      },
+      {
+       "s": 0.792662,
+       "user": 0.761416,
+       "system": 0.191513
+      },
+      {
+       "s": 0.801704,
+       "user": 0.76653,
+       "system": 0.209679
+      }
+     ]
+    }
+   },
+   "explicit": {
+    "before": {
+     "cold": [
+      {
+       "s": 6.742586,
+       "user": 9.471718,
+       "system": 3.651806
+      },
+      {
+       "s": 6.846457,
+       "user": 9.481167,
+       "system": 3.647804
+      },
+      {
+       "s": 6.744096,
+       "user": 9.440229,
+       "system": 3.615151
+      },
+      {
+       "s": 6.775973,
+       "user": 9.500487,
+       "system": 3.65259
+      },
+      {
+       "s": 6.81216,
+       "user": 9.500902,
+       "system": 3.680457
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.186583,
+       "user": 0.089317,
+       "system": 0.08763
+      },
+      {
+       "s": 0.206243,
+       "user": 0.092134,
+       "system": 0.088862
+      },
+      {
+       "s": 0.187171,
+       "user": 0.087263,
+       "system": 0.083646
+      },
+      {
+       "s": 0.186779,
+       "user": 0.089092,
+       "system": 0.087833
+      },
+      {
+       "s": 0.190632,
+       "user": 0.091472,
+       "system": 0.087291
+      }
+     ]
+    },
+    "after": {
+     "cold": [
+      {
+       "s": 0.691261,
+       "user": 0.71109,
+       "system": 0.342037
+      },
+      {
+       "s": 0.684045,
+       "user": 0.711509,
+       "system": 0.34945
+      },
+      {
+       "s": 0.695206,
+       "user": 0.700511,
+       "system": 0.351644
+      },
+      {
+       "s": 0.701668,
+       "user": 0.70145,
+       "system": 0.374627
+      },
+      {
+       "s": 0.691593,
+       "user": 0.707553,
+       "system": 0.347246
+      }
+     ],
+     "warm": [
+      {
+       "s": 0.098421,
+       "user": 0.06739,
+       "system": 0.0821
+      },
+      {
+       "s": 0.102454,
+       "user": 0.067699,
+       "system": 0.096255
+      },
+      {
+       "s": 0.099907,
+       "user": 0.067494,
+       "system": 0.083196
+      },
+      {
+       "s": 0.102394,
+       "user": 0.067867,
+       "system": 0.096311
+      },
+      {
+       "s": 0.102742,
+       "user": 0.067779,
+       "system": 0.097659
+      }
+     ]
+    }
+   }
+  },
+  "emission_counts": {
+   "sandbox": 4,
+   "hilo": 4,
+   "othello": 1,
+   "poker": 4,
+   "parallel": 4,
+   "callbacks": 1,
+   "demo": 10,
+   "explicit": 1
+  },
+  "mismatches": []
+ },
+ "sandbox_build": {
+  "timings": {
+   "before": {
+    "cold": [
+     {
+      "s": 1.207058,
+      "user": 1.99895,
+      "system": 0.633089
+     },
+     {
+      "s": 1.219934,
+      "user": 1.99866,
+      "system": 0.64319
+     },
+     {
+      "s": 1.223503,
+      "user": 2.00338,
+      "system": 0.612843
+     },
+     {
+      "s": 1.196786,
+      "user": 1.997253,
+      "system": 0.638682
+     },
+     {
+      "s": 1.225371,
+      "user": 1.995944,
+      "system": 0.633333
+     },
+     {
+      "s": 1.366795,
+      "user": 2.01954,
+      "system": 0.642974
+     },
+     {
+      "s": 1.195075,
+      "user": 1.959533,
+      "system": 0.631957
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.530007,
+      "user": 0.957412,
+      "system": 0.344985
+     },
+     {
+      "s": 0.502597,
+      "user": 0.934138,
+      "system": 0.336961
+     },
+     {
+      "s": 0.497721,
+      "user": 0.957794,
+      "system": 0.324813
+     },
+     {
+      "s": 0.495822,
+      "user": 0.934669,
+      "system": 0.32624
+     },
+     {
+      "s": 0.509012,
+      "user": 0.944922,
+      "system": 0.331282
+     },
+     {
+      "s": 0.522099,
+      "user": 0.93054,
+      "system": 0.327365
+     },
+     {
+      "s": 0.508446,
+      "user": 0.942006,
+      "system": 0.331824
+     }
+    ]
+   },
+   "after": {
+    "cold": [
+     {
+      "s": 1.049512,
+      "user": 1.924759,
+      "system": 0.608634
+     },
+     {
+      "s": 1.054389,
+      "user": 1.986798,
+      "system": 0.60703
+     },
+     {
+      "s": 1.053583,
+      "user": 1.96315,
+      "system": 0.598563
+     },
+     {
+      "s": 1.057545,
+      "user": 1.940514,
+      "system": 0.601632
+     },
+     {
+      "s": 1.309413,
+      "user": 1.956461,
+      "system": 0.607875
+     },
+     {
+      "s": 1.234061,
+      "user": 1.955116,
+      "system": 0.606135
+     },
+     {
+      "s": 1.053945,
+      "user": 1.956376,
+      "system": 0.598453
+     }
+    ],
+    "warm": [
+     {
+      "s": 0.41953,
+      "user": 0.916821,
+      "system": 0.341306
+     },
+     {
+      "s": 0.434057,
+      "user": 0.923535,
+      "system": 0.3585
+     },
+     {
+      "s": 0.425848,
+      "user": 0.94163,
+      "system": 0.338614
+     },
+     {
+      "s": 0.4197,
+      "user": 0.915927,
+      "system": 0.332201
+     },
+     {
+      "s": 0.438006,
+      "user": 0.916856,
+      "system": 0.339565
+     },
+     {
+      "s": 0.427303,
+      "user": 0.925725,
+      "system": 0.349051
+     },
+     {
+      "s": 0.423271,
+      "user": 0.926533,
+      "system": 0.348054
+     }
+    ]
+   }
+  },
+  "stdout_sha256": "081c16a6510351a32b5bb6cfbfa0f57cdd28bb87cfc4c50e19e85e13e9fe57e2",
+  "source_sha256": "17042916e6fa7ccd842f431c599b8a209a9714890ef5e625eedd098a7bb20696"
+ },
+ "installed_sandbox": {
+  "warm": {
+   "Thor": [
+    {
+     "s": 0.44202,
+     "user": 0.887743,
+     "system": 0.348169
+    },
+    {
+     "s": 0.431524,
+     "user": 0.911598,
+     "system": 0.357168
+    },
+    {
+     "s": 0.428065,
+     "user": 0.932514,
+     "system": 0.32528
+    },
+    {
+     "s": 0.429023,
+     "user": 0.903667,
+     "system": 0.36182
+    },
+    {
+     "s": 0.437571,
+     "user": 0.921421,
+     "system": 0.351151
+    },
+    {
+     "s": 0.433878,
+     "user": 0.904216,
+     "system": 0.361407
+    },
+    {
+     "s": 0.420358,
+     "user": 0.911504,
+     "system": 0.350459
+    },
+    {
+     "s": 0.426102,
+     "user": 0.905185,
+     "system": 0.340216
+    },
+    {
+     "s": 0.42784,
+     "user": 0.908492,
+     "system": 0.340005
+    },
+    {
+     "s": 0.419647,
+     "user": 0.931603,
+     "system": 0.345237
+    },
+    {
+     "s": 0.426786,
+     "user": 0.90536,
+     "system": 0.336151
+    },
+    {
+     "s": 0.4274,
+     "user": 0.899748,
+     "system": 0.350021
+    }
+   ],
+   "Odin (handwritten)": [
+    {
+     "s": 0.21502,
+     "user": 0.539417,
+     "system": 0.183835
+    },
+    {
+     "s": 0.202881,
+     "user": 0.487045,
+     "system": 0.181839
+    },
+    {
+     "s": 0.200349,
+     "user": 0.501261,
+     "system": 0.178065
+    },
+    {
+     "s": 0.213423,
+     "user": 0.476754,
+     "system": 0.177597
+    },
+    {
+     "s": 0.203062,
+     "user": 0.490237,
+     "system": 0.183172
+    },
+    {
+     "s": 0.205504,
+     "user": 0.476428,
+     "system": 0.168245
+    },
+    {
+     "s": 0.199456,
+     "user": 0.473031,
+     "system": 0.176433
+    },
+    {
+     "s": 0.20539,
+     "user": 0.502209,
+     "system": 0.188347
+    },
+    {
+     "s": 0.206627,
+     "user": 0.491843,
+     "system": 0.189213
+    },
+    {
+     "s": 0.205444,
+     "user": 0.496455,
+     "system": 0.18747
+    },
+    {
+     "s": 0.20411,
+     "user": 0.506663,
+     "system": 0.190399
+    },
+    {
+     "s": 0.196735,
+     "user": 0.484709,
+     "system": 0.188295
+    }
+   ],
+   "Odin (emitted)": [
+    {
+     "s": 0.224277,
+     "user": 0.731177,
+     "system": 0.256353
+    },
+    {
+     "s": 0.222757,
+     "user": 0.711399,
+     "system": 0.233368
+    },
+    {
+     "s": 0.224442,
+     "user": 0.724213,
+     "system": 0.246681
+    },
+    {
+     "s": 0.229627,
+     "user": 0.731539,
+     "system": 0.226468
+    },
+    {
+     "s": 0.21782,
+     "user": 0.715923,
+     "system": 0.239501
+    },
+    {
+     "s": 0.231482,
+     "user": 0.727439,
+     "system": 0.246625
+    },
+    {
+     "s": 0.226387,
+     "user": 0.74486,
+     "system": 0.249955
+    },
+    {
+     "s": 0.22393,
+     "user": 0.727741,
+     "system": 0.243849
+    },
+    {
+     "s": 0.23193,
+     "user": 0.746875,
+     "system": 0.247017
+    },
+    {
+     "s": 0.229221,
+     "user": 0.730672,
+     "system": 0.24685
+    },
+    {
+     "s": 0.216476,
+     "user": 0.720901,
+     "system": 0.242402
+    },
+    {
+     "s": 0.230374,
+     "user": 0.850701,
+     "system": 0.239769
+    }
+   ]
+  },
+  "cold": [
+   {
+    "s": 1.048026,
+    "user": 1.943185,
+    "system": 0.598331
+   },
+   {
+    "s": 1.051372,
+    "user": 1.923137,
+    "system": 0.587931
+   },
+   {
+    "s": 1.029349,
+    "user": 1.935668,
+    "system": 0.595503
+   },
+   {
+    "s": 1.053319,
+    "user": 1.938124,
+    "system": 0.592774
+   },
+   {
+    "s": 1.026814,
+    "user": 1.890635,
+    "system": 0.58584
+   }
+  ],
+  "generated_flags": [
+   "-collection:__thor_project=~/Code/Thor/sandbox/.thor-rust-build/sandbox",
+   "-collection:__thor_runtime=~/Thor/lib/runtime-rust-a8b98c71d81a0c1b49d645cb",
+   "-collection:thor=~/Thor/lib/runtime-rust-a8b98c71d81a0c1b49d645cb"
+  ],
+  "stdout_sha256": "081c16a6510351a32b5bb6cfbfa0f57cdd28bb87cfc4c50e19e85e13e9fe57e2",
+  "launcher": "~/Thor/thor",
+  "source_sha256": "17042916e6fa7ccd842f431c599b8a209a9714890ef5e625eedd098a7bb20696"
+ },
+ "profiles": {
+  "sandbox": {
+   "before": {
+    "cold": {
+     "parser_starts": 43,
+     "requests": null,
+     "helper_compilations": 1,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 1,
+       "inclusive_seconds": 0.222555292,
+       "self_seconds": 0.222555292
+      },
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.459975416,
+       "self_seconds": 0.20959062500000003
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.581658334,
+       "self_seconds": 0.11839222400000031
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.034095167,
+       "self_seconds": 0.034095167
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.schedule": {
+       "calls": 1,
+       "inclusive_seconds": 0.120125417,
+       "self_seconds": 0.117545678
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.033658667,
+       "self_seconds": 0.033658667
+      }
+     }
+    }
+   },
+   "after": {
+    "cold": {
+     "parser_starts": 4,
+     "requests": 43,
+     "helper_compilations": 1,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 1,
+       "inclusive_seconds": 0.214147,
+       "self_seconds": 0.214147
+      },
+      "evaluation.helper_execution": {
+       "calls": 1,
+       "inclusive_seconds": 0.387740083,
+       "self_seconds": 0.387740083
+      },
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.644098709,
+       "self_seconds": 0.015475002999999932
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.695193417,
+       "self_seconds": 0.04741922299999931
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.021269416,
+       "self_seconds": 0.021269416
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.schedule": {
+       "calls": 1,
+       "inclusive_seconds": 0.044216416,
+       "self_seconds": 0.04155378999999999
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.021437709,
+       "self_seconds": 0.021437709
+      }
+     }
+    }
+   }
+  },
+  "parallel": {
+   "before": {
+    "cold": {
+     "parser_starts": 254,
+     "requests": null,
+     "helper_compilations": 1,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 1,
+       "inclusive_seconds": 0.293411042,
+       "self_seconds": 0.293411042
+      },
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.581390708,
+       "self_seconds": 0.226754208
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.711143167,
+       "self_seconds": 0.12945495900000004
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.033616792,
+       "self_seconds": 0.033616792
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.002558959,
+       "self_seconds": 0.00011287600000000004
+      },
+      "evaluation.schedule": {
+       "calls": 1,
+       "inclusive_seconds": 0.130939167,
+       "self_seconds": 0.128142917
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.031685792,
+       "self_seconds": 0.031685792
+      }
+     }
+    }
+   },
+   "after": {
+    "cold": {
+     "parser_starts": 4,
+     "requests": 254,
+     "helper_compilations": 1,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 1,
+       "inclusive_seconds": 0.296059583,
+       "self_seconds": 0.296059583
+      },
+      "evaluation.helper_execution": {
+       "calls": 1,
+       "inclusive_seconds": 0.151532458,
+       "self_seconds": 0.151532458
+      },
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.576602125,
+       "self_seconds": 0.06974691699999991
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.632656501,
+       "self_seconds": 0.055740501000000005
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.021390292,
+       "self_seconds": 0.021390292
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.002594,
+       "self_seconds": 0.00011941599999999979
+      },
+      "evaluation.schedule": {
+       "calls": 1,
+       "inclusive_seconds": 0.054746125,
+       "self_seconds": 0.051917208
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.022952542,
+       "self_seconds": 0.022952542
+      }
+     }
+    }
+   }
+  },
+  "demo": {
+   "before": {
+    "cold": {
+     "parser_starts": 105,
+     "requests": null,
+     "helper_compilations": 25,
+     "batched_values": 2,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 25,
+       "inclusive_seconds": 5.629497248999998,
+       "self_seconds": 5.629497248999998
+      },
+      "evaluation.native_helper": {
+       "calls": 30,
+       "inclusive_seconds": 12.192659037,
+       "self_seconds": 4.625803993
+      },
+      "evaluation.schedule": {
+       "calls": 29,
+       "inclusive_seconds": 12.397190705,
+       "self_seconds": 0.1839460499999977
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.030165791,
+       "self_seconds": 0.030165791
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.native_helper": {
+       "calls": 17,
+       "inclusive_seconds": 0.08523183300000002,
+       "self_seconds": 0.010031668999999974
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.246057375,
+       "self_seconds": 0.14198617599999994
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.029488875,
+       "self_seconds": 0.029488875
+      }
+     }
+    }
+   },
+   "after": {
+    "cold": {
+     "parser_starts": 4,
+     "requests": 105,
+     "helper_compilations": 25,
+     "batched_values": 2,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 25,
+       "inclusive_seconds": 5.384840250000001,
+       "self_seconds": 5.384840250000001
+      },
+      "evaluation.helper_execution": {
+       "calls": 25,
+       "inclusive_seconds": 4.1919056249999995,
+       "self_seconds": 4.1919056249999995
+      },
+      "evaluation.native_helper": {
+       "calls": 30,
+       "inclusive_seconds": 12.115519210000002,
+       "self_seconds": 0.5501651190000002
+      },
+      "evaluation.schedule": {
+       "calls": 29,
+       "inclusive_seconds": 12.251966084,
+       "self_seconds": 0.10964738000020115
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.021316042,
+       "self_seconds": 0.021316042
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.native_helper": {
+       "calls": 17,
+       "inclusive_seconds": 0.077481044,
+       "self_seconds": 0.008795458999999995
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.158151084,
+       "self_seconds": 0.06279946899999969
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.021221291,
+       "self_seconds": 0.021221291
+      }
+     }
+    }
+   }
+  },
+  "explicit": {
+   "before": {
+    "cold": {
+     "parser_starts": 3,
+     "requests": null,
+     "helper_compilations": 16,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 16,
+       "inclusive_seconds": 3.5659632930000003,
+       "self_seconds": 3.5659632930000003
+      },
+      "evaluation.native_helper": {
+       "calls": 16,
+       "inclusive_seconds": 6.619067541999999,
+       "self_seconds": 3.011370671
+      },
+      "evaluation.schedule": {
+       "calls": 17,
+       "inclusive_seconds": 6.822093083,
+       "self_seconds": 0.1754190840000001
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.03013525,
+       "self_seconds": 0.03013525
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.schedule": {
+       "calls": 1,
+       "inclusive_seconds": 0.135229875,
+       "self_seconds": 0.119194458
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.049945459,
+       "self_seconds": 0.049945459
+      }
+     }
+    }
+   },
+   "after": {
+    "cold": {
+     "parser_starts": 2,
+     "requests": 3,
+     "helper_compilations": 1,
+     "batched_values": 16,
+     "selected_stages": {
+      "evaluation.helper_backend": {
+       "calls": 1,
+       "inclusive_seconds": 0.211816166,
+       "self_seconds": 0.211816166
+      },
+      "evaluation.helper_execution": {
+       "calls": 1,
+       "inclusive_seconds": 0.150579041,
+       "self_seconds": 0.150579041
+      },
+      "evaluation.native_helper": {
+       "calls": 1,
+       "inclusive_seconds": 0.380336334,
+       "self_seconds": 0.015365125999999951
+      },
+      "evaluation.schedule": {
+       "calls": 2,
+       "inclusive_seconds": 0.60432475,
+       "self_seconds": 0.19884845100000045
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.021240292,
+       "self_seconds": 0.021240292
+      }
+     }
+    },
+    "warm": {
+     "parser_starts": 0,
+     "requests": null,
+     "helper_compilations": 0,
+     "batched_values": 0,
+     "selected_stages": {
+      "evaluation.schedule": {
+       "calls": 1,
+       "inclusive_seconds": 0.059135958,
+       "self_seconds": 0.042913833
+      },
+      "parser.bootstrap": {
+       "calls": 1,
+       "inclusive_seconds": 0.02159275,
+       "self_seconds": 0.02159275
+      }
+     }
+    }
+   }
+  }
+ },
+ "worker_rss_bytes": {
+  "750_declarations_per_parse": {
+   "1": 5734400,
+   "64": 5668864,
+   "128": 5668864
+  }
+ },
+ "windows": {
+  "platform": "Windows-11-10.0.26200-SP0",
+  "source_snapshot_sha256": "843c58050fc53df0a1444ab80df2960ca60d9d8fe71401f57a6ffdfcd964a8ee",
+  "bucket_tests": 7,
+  "integration_tests": 9,
+  "windows_only_unc_path_test": "passed",
+  "commands": [
+   {
+    "name": "bucket-locks",
+    "exit": 0,
+    "seconds": 26.467692500009434
+   },
+   {
+    "name": "build-locks",
+    "exit": 0,
+    "seconds": 26.29740429999947
+   }
+  ]
+ },
+ "macos": {
+  "integration_tests": 363,
+  "integration_skips": 1,
+  "unit_tests": 145,
+  "assertion_hygiene_tests": 7,
+  "post_fix_poker_repeats": {
+   "cold": 50,
+   "warm": 50,
+   "elapsed_seconds": [
+    3.238759,
+    0.419717,
+    2.400167,
+    0.401477,
+    2.290496,
+    0.390896,
+    2.288317,
+    0.394743,
+    2.317674,
+    0.390494,
+    2.313553,
+    0.387465,
+    2.302587,
+    0.391831,
+    2.412495,
+    0.403909,
+    2.334003,
+    0.404828,
+    2.358249,
+    0.406097,
+    2.318835,
+    0.401685,
+    2.443319,
+    0.413821,
+    2.368672,
+    0.391443,
+    2.321906,
+    0.396611,
+    2.30372,
+    0.389465,
+    2.295147,
+    0.389275,
+    2.345635,
+    0.408757,
+    2.33968,
+    0.408006,
+    2.599478,
+    0.399298,
+    2.303721,
+    0.397824,
+    2.380872,
+    0.405229,
+    2.329684,
+    0.410497,
+    2.375622,
+    0.40498,
+    2.462609,
+    0.395251,
+    2.288066,
+    0.404802,
+    2.32948,
+    0.400001,
+    2.334979,
+    0.403204,
+    2.333469,
+    0.41006,
+    2.309991,
+    0.400528,
+    2.341325,
+    0.394571,
+    2.341975,
+    0.407113,
+    2.290787,
+    0.393772,
+    2.461132,
+    0.396325,
+    2.287029,
+    0.393545,
+    2.277718,
+    0.393881,
+    2.335708,
+    0.405324,
+    2.416212,
+    0.404065,
+    2.341179,
+    0.417561,
+    2.348638,
+    0.399547,
+    2.536709,
+    0.421104,
+    2.370071,
+    0.403219,
+    2.354269,
+    0.392086,
+    2.308339,
+    0.388257,
+    2.29497,
+    0.406146,
+    2.349165,
+    0.40985,
+    2.333955,
+    0.409516,
+    2.459594,
+    0.41527,
+    2.371657,
+    0.399119,
+    2.298786,
+    0.389547,
+    2.309048,
+    0.389068
+   ]
+  }
+ }
+}
