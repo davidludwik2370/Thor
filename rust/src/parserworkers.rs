@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{mpsc, Arc, Mutex},
-    thread::{self, JoinHandle},
+    thread,
     time::Duration,
 };
 
@@ -24,8 +24,7 @@ struct Worker {
     executable: PathBuf,
     child: Child,
     requests: Option<mpsc::Sender<Request>>,
-    io: Option<JoinHandle<()>>,
-    errors: Option<JoinHandle<Vec<u8>>>,
+    errors: mpsc::Receiver<Vec<u8>>,
 }
 
 fn exchange(
@@ -68,12 +67,18 @@ impl Worker {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = crate::platform_io::retry_sharing(|| command.spawn())?;
+        // Some targets set close-on-exec after creating a pipe. A concurrently
+        // launched persistent parser must not inherit its sibling's pipe ends.
+        static SPAWN: Mutex<()> = Mutex::new(());
+        let mut child = {
+            let _guard = SPAWN.lock().unwrap();
+            crate::platform_io::retry_sharing(|| command.spawn())?
+        };
         let mut stdin = child.stdin.take().unwrap();
         let mut stdout = child.stdout.take().unwrap();
         let mut stderr = child.stderr.take().unwrap();
         let (requests, rx) = mpsc::channel::<Request>();
-        let io = thread::spawn(move || {
+        thread::spawn(move || {
             for request in rx {
                 let result = exchange(&mut stdin, &mut stdout, &request);
                 let failed = result.is_err();
@@ -82,32 +87,28 @@ impl Worker {
                 }
             }
         });
-        let errors = thread::spawn(move || {
+        let (finished, errors) = mpsc::channel();
+        thread::spawn(move || {
             let mut bytes = Vec::new();
             let _ = (&mut stderr).take(8192).read_to_end(&mut bytes);
             let _ = io::copy(&mut stderr, &mut io::sink());
-            bytes
+            let _ = finished.send(bytes);
         });
         crate::profile::count("parser.processes", 1);
         Ok(Self {
             executable: executable.into(),
             child,
             requests: Some(requests),
-            io: Some(io),
-            errors: Some(errors),
+            errors,
         })
     }
-    fn stop(&mut self) -> Vec<u8> {
+    fn stop(&mut self) {
         self.requests.take();
         let _ = self.child.kill();
         let _ = self.child.wait();
-        if let Some(io) = self.io.take() {
-            let _ = io.join();
-        }
-        self.errors
-            .take()
-            .and_then(|errors| errors.join().ok())
-            .unwrap_or_default()
+        // The child is reaped. Readers finish when their pipes close. Joining
+        // here can deadlock project teardown if another still-live process
+        // inherited a writer; the protocol never needs EOF for a valid reply.
     }
 }
 
@@ -163,7 +164,11 @@ impl ParserWorkers {
                     Ok(Err(error)) => error.to_string(),
                     _ => "parser worker stopped".into(),
                 };
-                let errors = worker.stop();
+                worker.stop();
+                let errors = worker
+                    .errors
+                    .recv_timeout(Duration::from_millis(100))
+                    .unwrap_or_default();
                 Err(Error::new(format!(
                     "parser failed for {}: {message}. {}",
                     args[0],
@@ -171,5 +176,52 @@ impl ParserWorkers {
                 )))
             }
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use rustix::process::{kill_process, Pid, Signal};
+    use std::{fs, os::unix::fs::PermissionsExt, time::Instant};
+
+    #[test]
+    fn shutdown_reaps_worker_while_another_process_holds_its_stderr() {
+        let directory = std::env::temp_dir().join(format!(
+            "thor-parser-stop-{}-{}",
+            std::process::id(),
+            super::super::unique()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let parser = directory.join("parser");
+        let ready = directory.join("parser.ready");
+        // Keep stderr open beyond the parser's lifetime, with a finite fallback
+        // so the same fixture also terminates on a broken implementation.
+        fs::write(&parser, b"#!/bin/sh\nsleep 6 </dev/null >/dev/null &\nprintf '%s' \"$!\" > \"$0.ready\"\nexec cat >/dev/null\n").unwrap();
+        fs::set_permissions(&parser, fs::Permissions::from_mode(0o700)).unwrap();
+        let worker = Worker::start(&parser).unwrap();
+        let start = Instant::now();
+        let holder = loop {
+            if let Some(pid) = fs::read_to_string(&ready)
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .and_then(Pid::from_raw)
+            {
+                break pid;
+            }
+            if start.elapsed() > Duration::from_secs(3) {
+                panic!("fixture never acquired stderr");
+            }
+            thread::sleep(Duration::from_millis(5));
+        };
+        let start = Instant::now();
+        drop(worker);
+        let elapsed = start.elapsed();
+        let _ = kill_process(holder, Signal::TERM);
+        fs::remove_dir_all(directory).unwrap();
+        assert!(
+            elapsed < Duration::from_secs(3),
+            "shutdown waited for an unrelated writer: {elapsed:?}"
+        );
     }
 }
