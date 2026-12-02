@@ -119,8 +119,10 @@ class ReadmeStructureTests(unittest.TestCase):
 class ReadmeExampleTests(unittest.TestCase):
     setUpClass=classmethod(base.RustCompilerTests.setUpClass.__func__)
 
-    def exercise(self,case):
-        blocks={(identity,engine):code for identity,engine,code in BLOCK.findall(README.read_text())}
+    def exercise(self, case, snippets=None):
+        if snippets is None:
+            snippets = {engine: code for identity, engine, code in BLOCK.findall(README.read_text())
+                        if identity == case['id']}
         with tempfile.TemporaryDirectory(prefix='thor-readme-example-') as temporary:
             root=Path(temporary)
             for label,flags in [('checked',[]),('unchecked',base.UNCHECKED)]:
@@ -130,7 +132,7 @@ class ReadmeExampleTests(unittest.TestCase):
                     for mode in modes:
                         directory=root/label/engine/(mode or 'default');directory.mkdir(parents=True)
                         source=directory/('main.thor' if engine=='thor' else 'main.odin')
-                        source.write_text(program(blocks[case['id'],engine],case['placement']))
+                        source.write_text(program(snippets[engine],case['placement']))
                         if engine=='thor':
                             command=[str(base.RUST),'build' if 'error' in case else 'run',str(source),
                                 '--output-dir',str(directory/'generated'),'--cache-dir',str(root/'cache'),*flags]
@@ -151,6 +153,16 @@ class ReadmeExampleTests(unittest.TestCase):
                         outputs[engine]=value.stdout
                 if 'thor' in outputs and 'odin' in outputs:
                     self.assertEqual(outputs['thor'],outputs['odin'])
+
+    def test_fstring_format_reference(self):
+        section = README.read_text().split('#### F-string format reference\n', 1)[1].split('\n### ', 1)[0]
+        examples = re.findall(r'`(f"[^\n`]*")` → `([^`\n]*)`', section)
+        self.assertTrue(examples)
+        self.assertEqual(len(examples), section.count('`f"'), 'Each example needs a displayed result')
+        source = '\n'.join(f'fmt.println({expression})' for expression, _ in examples)
+        expected = '\n'.join(result for _, result in examples)
+        case = {'id': 'f-string-format-reference', 'engines': ['thor'], 'placement': 'body', 'stdout': expected}
+        self.exercise(case, {'thor': source})
 
 
 def make_case(case):

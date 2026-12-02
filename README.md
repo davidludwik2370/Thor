@@ -39,7 +39,7 @@ The index and sections below use the same order. Odin comparisons demonstrate eq
 - [Exponentiation](#exponentiation) — Use infix `**` for integer and floating-point powers.
 - [Struct operators](#struct-operators) — Apply arithmetic, bitwise operations, shifts, power and complement field by field.
 - [Typed loop bindings](#typed-loop-bindings) — Choose a numeric range’s value type or a sequence loop’s index type.
-- [Formatted strings](#formatted-strings) — Embed expressions in quoted or raw strings, with optional formatting.
+- [Formatted strings](#formatted-strings) — Embed expressions in quoted or raw strings. [Format reference](#f-string-format-reference).
 - [Formatting helpers](#formatting-helpers) — Use the native formatting support package directly when interpolation is not needed.
 - [Collection comprehensions](#collection-comprehensions) — Build collections with an output expression, iteration and an optional filter.
 - [Sets](#sets) — Use `set[T]`, deduplicating literals and mathematical set operations.
@@ -493,9 +493,33 @@ defer delete(text)
 fmt.println(text)
 ```
 
-Supports nested expressions, raw backticks, escaped braces, precision, grouping, Unicode padding and dynamic widths. Named results own their strings. Anonymous f-string arguments are cleaned up after the enclosing expression; `f!"..."` opts out for an API that takes ownership. Other referenced values retain their normal ownership.
+Named f-strings own their storage. Thor frees anonymous f-string arguments after the enclosing expression. Use `f!"..."` for an API that takes ownership. [Temporary ownership](docs/language-guide.md#interpolation-switches-sets-and-negative-indices).
 
-[Formatting grammar](docs/interpolation-formatting.md) and [temporary ownership](docs/language-guide.md#interpolation-switches-sets-and-negative-indices).
+#### F-string format reference
+
+`f"Ada scored {12345:,d} points ({0.875:.1%})."` → `Ada scored 12,345 points (87.5%).`
+
+A field is `{expr}` or `{expr:[fill][flags][width][,][.precision][verb]}`. Brackets mark optional parts. In quoted or raw f-strings, `{{` and `}}` print braces, and `%` prints literally outside a field. Parenthesize a ternary before its format suffix.
+
+| Value | Verbs | Example → text |
+| --- | --- | --- |
+| General | `v` default (also when omitted), `#v` expanded where supported, `w` source form, `T` type. Boolean `t` prints true/false. | `f"{{{42}}} {42:T} {true:t}"` → `{42} int true` |
+| Integers and runes | `d`/`i` decimal, `b` binary, `o` octal, `z` base 12, `x`/`X` lower/uppercase hex. Precision gives minimum digits. `c`/`r` character, `U` Unicode code point. Rune `v` prints the character, `q` quotes it. | `f"{42:#08x} {65:c} {65:U}"` → `0x00002a A U+41` |
+| Byte counts (integers) | `m`/`M` scale by 1024 with lowercase/capitalized units. Default decimal places are 0 for bytes, 2 otherwise. `#` separates the unit with a space. | `f"{1024:#M}"` → `1.00 KiB` |
+| Integers and floats | `f`/`F` fixed (default 3 decimal places), `e`/`E` scientific (6), `%` scales by 100 and appends `%` (3). `g`/`G` use significant digits and trim trailing fractional zeros. Float `h`/`H` shows raw bits in hex. Complex/quaternion formatting applies float verbs componentwise except `%`. | `f"{3.5:.2f} {3500.0:.1e} {12345:.3g}"` → `3.50 3.5e+03 1.23e+04` |
+| Strings and byte containers | `s` text, `q`/`w` quoted and escaped, `x`/`X` hex bytes (space flag separates bytes). Precision truncates **before** conversion, counting runes in strings and bytes in byte arrays, slices or dynamic arrays. Their defaults are text and container display respectively. | `f"{"Ada":.2q} {[]u8{65,66}: X}"` → `"Ad" 41 42` |
+| [`Integer` and `Rational`](#arbitrary-precision-numbers) | `v`/`s` exact integer or reduced fraction, `w` constructor form. Decimal verbs round ties to even. `Integer` also takes bases and byte units. `Rational` requires precision for `g`/`G`. | `f"{Rational(1,8)} {Rational(1,8):.2f}"` → `1/8 0.12` |
+| Other Odin types | Enum `v`/`s` gives the name, `d`/`i` the number. Pointer `p` gives the address (`#p` also keeps `0x` in the bundled Odin). Raw pointers accept integer bases. Slice/dynamic array `p` gives the first element’s address. Aggregates use Odin’s layout or their registered formatter. | `f"{rawptr(nil):#p} {[1,2]}"` → `0x0 [1, 2]` |
+
+**Combining options.** Thor converts, groups, then pads. Flags may appear once each in any order.
+
+1. **Precision** is literal and requires a verb (`.f` means `.0f`). For `g`/`G`, zero means one significant digit. Scientific notation applies when the rounded exponent is below −4 or at least the precision (threshold 6 if omitted). Omitted precision keeps the shortest round-trip float or exact integer. Float `G` uses lowercase `e`. Booleans and pointers reject precision. The byte-container verbs above are the only aggregate conversions that accept it.
+2. **Sign and grouping.** For nonnegative numbers, `+` requests a plus sign and space requests a blank. `+` wins. `#` selects the alternate form, including base prefixes for `b/o/z/x/X`. The comma groups only leading decimal digits in threes, including zeros from integer precision. It accepts decimal numeric `v`, `d/i`, `f/F`, `e/E`, `g/G`, `%`, and `m/M`. `f"{1234:+010,d}"` → `+00001,234`.
+3. **Width** is decimal digits or a nested `{expr}` yielding a native integer in `0..=max(int)`. Fields evaluate left to right, value then width, once each. Width counts the entire result in runes and never truncates. Padding defaults to spaces on the left. `-` pads right, `^` centers (odd extra rune on the right), and a single-quoted rune sets the fill. `f"{"Ada":'.'^{4+2}s}"` → `.Ada..`.
+
+   Numeric `0` pads after the sign and prefix without regrouping. `-` or explicit integer digit precision disables it. Quoted `'0'` is ordinary fill. `f"[{-42:05d}] [{-42:'0'5d}] [{42:04.3d}]"` → `[-0042] [00-42] [ 042]`. Combining `^` with `-` or `0`, or quoted fill with `0`, is an error.
+
+[Detailed Thor formatting rules](docs/interpolation-formatting.md) · [Odin native formatting](https://pkg.odin-lang.org/core/fmt/).
 
 ### Formatting helpers
 
