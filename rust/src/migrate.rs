@@ -508,6 +508,8 @@ pub fn main(args: &[String], toolchain: &Path) -> Result<i32> {
         .and_then(|target| target.split_once('_'))
         .map(|(os, arch)| (os.into(), arch.into()));
     let frontend = Frontend {
+        workers: Default::default(),
+        toolchain_probe: None,
         odin_syntax: false,
         executable,
         odin,

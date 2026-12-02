@@ -44,8 +44,7 @@ fn files(tree: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
             {
                 files(&path, out)?;
             }
-        } else if !(typ.is_symlink() && path.is_dir())
-            && path.is_file()
+        } else if (typ.is_file() || typ.is_symlink() && path.is_file())
             && path.extension().is_some_and(|extension| {
                 ["odin", "thor", "rs", "py"]
                     .iter()
@@ -90,19 +89,15 @@ impl EvaluationCache {
         if let Some(value) = self.identities.get(&executable) {
             return Some(value.clone());
         }
-        let mut commands = vec![];
-        for name in ["version", "root"] {
-            let result = crate::project::capture_command(
-                Command::new(&executable).arg(name),
-                Duration::from_secs(15),
-            )
-            .ok()?;
-            if !result.status.success() || result.timed_out || result.oversized {
-                return None;
-            }
-            commands.push((name, result.stdout));
-        }
-        let native = PathBuf::from(std::str::from_utf8(&commands[1].1).ok()?.trim());
+        let query = |name| {
+            let result = crate::project::capture_command(Command::new(&executable).arg(name), Duration::from_secs(15)).ok()?;
+            (result.status.success() && !result.timed_out && !result.oversized).then_some(result.stdout)
+        };
+        let (version, sdk) = match self.toolchain_probe.as_deref().filter(|probe| probe.executable == executable) {
+            Some(probe) => (probe.version.clone(), probe.root.clone()),
+            None => (query("version")?, query("root")?),
+        };
+        let native = PathBuf::from(std::str::from_utf8(&sdk).ok()?.trim());
         let compiler = std::env::current_exe().and_then(crate::project::canonicalize).ok()?;
         let config = json!({"schema":SCHEMA,"engine":"rust","exact_literal_digits":crate::bigvalues::literal_limit().ok(),"platform":std::env::consts::OS,"machine":std::env::consts::ARCH});
         let trees = [
@@ -122,19 +117,22 @@ impl EvaluationCache {
             compiler.to_string_lossy(),
             evaluationinputs::file_digest(&compiler).ok()?
         ])));
-        for (name, output) in commands {
+        for (name, output) in [("version", version), ("root", sdk)] {
             digest.extend(canonical(&json!([name, hex(&output)])));
         }
+        // Read independent files concurrently, then hash records in the same
+        // tree/path order regardless of worker count or completion order.
+        let mut paths = Vec::new();
         for tree in trees {
-            let mut sources = vec![];
-            files(&tree, &mut sources).ok()?;
-            sources.sort();
-            for source in sources {
-                digest.extend(canonical(&json!([
-                    source.to_string_lossy(),
-                    evaluationinputs::file_digest(&source).ok()?
-                ])));
-            }
+            let first = paths.len();
+            files(&tree, &mut paths).ok()?;
+            paths[first..].sort();
+        }
+        let records = crate::parallel::map(&paths, |source| {
+            Some(canonical(&json!([source.to_string_lossy(), evaluationinputs::file_digest(source).ok()?])))
+        });
+        for record in records {
+            digest.extend(record?);
         }
         let identity = sha256(&digest);
         self.identities.insert(executable, identity.clone());

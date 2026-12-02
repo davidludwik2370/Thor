@@ -34,6 +34,23 @@ class RustSyntaxCacheTests(unittest.TestCase):
                 self.assertGreater(profile['counters'].get('parser.syntax_cache_hits', 0), 0)
                 self.assertEqual(profile['counters'].get('parser.processes', 0), 0)
 
+    def test_one_worker_services_multiple_files_and_warm_build_starts_none(self):
+        self.source.write_text('package main\nmain :: proc() { if LAST != 11 { panic("wrong file") } }\n')
+        for i in range(12):
+            name = 'LAST' if i == 11 else f'V{i}'
+            (self.app/f'part{i}.thor').write_text(f'package main\n{name} :: {i}\n')
+        path = self.root/'profile.json'
+        env = {**os.environ, 'THOR_PROFILE': str(path)}
+        for cold in (True, False):
+            result = self.invoke('rust', command='run', directory=True, flags=['-thread-count:1'], env=env)
+            self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+            counters = json.loads(path.read_bytes())['counters']
+            self.assertEqual(counters.get('parser.processes', 0), int(cold))
+            if cold:
+                self.assertGreaterEqual(counters['parser.worker_requests'], 13)
+            else:
+                self.assertGreaterEqual(counters['parser.syntax_cache_hits'], 13)
+
     def test_syntax_corruption_recomputes_without_retaining_a_duplicate_raw_cache(self):
         self.source.write_text(self.program('value:>7;_=value'))
         original, _ = self.profile()

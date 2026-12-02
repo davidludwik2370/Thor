@@ -30,9 +30,10 @@ impl Scheduler<'_> {
         }
     }
 
-    fn batch_type(&mut self, node: Ref) -> Option<Type> {
+    fn batch_type(&mut self, node: Ref, explicit: bool) -> Option<Type> {
         let source = self.source(node);
-        if self.kind(node) != "Call" || self.value(node).is_some() || self.unbound_generic(node) {
+        if self.kind(node) != "Call" || self.value(node).is_some() || self.unbound_generic(node)
+            || explicit && self.explicit_allocator(node) {
             return None;
         }
         // Speculative lookahead never evaluates a branch or loop guard.
@@ -42,7 +43,7 @@ impl Scheduler<'_> {
                 | "For" | "Range" | "Switch" | "TypeSwitch" | "SwitchExpr"
                 | "CompileSwitch" | "CompileSwitchExpr")
                 || node.kind == "Binary" && matches!(node.op.as_str(), "&&" | "||")
-        }) || !self.automatic(node) { return None; }
+        }) || (!explicit && !self.automatic(node)) { return None; }
         let callee = self.role(node, "callee")?;
         if self.resolver.symbol(callee).is_some_and(|index| {
             let symbol = &self.resolver.symbols[index];
@@ -51,7 +52,7 @@ impl Scheduler<'_> {
         let plans = self.resolver.call_plans(node, &Substitutions::new());
         let [plan] = plans.as_slice() else { return None; };
         if (self.source(plan.procedure).node(plan.procedure.node).data["pure"] != true
-            && !self.project.options.comptime.aggressive())
+            && (explicit || !self.project.options.comptime.aggressive()))
             || self.source(plan.procedure).ancestors(plan.procedure.node)
                 .any(|owner| self.source(plan.procedure).node(owner).kind == "Procedure")
             || !crate::specialization::parameters(plan.procedure, &self.resolver).is_empty()
@@ -79,30 +80,73 @@ impl Scheduler<'_> {
         }
     }
 
+    /// Look ahead only across adjacent, unconditional file constants. A later
+    /// explicit request still goes through evaluate_inner and validates its own
+    /// arguments, allocator contract and prepared key before consuming a value.
+    fn adjacent_explicit_calls(&self, first: Ref) -> Option<Vec<Ref>> {
+        let source = self.source(first);
+        let run = source.node(first.node).parent?;
+        if source.node(run).kind != "Run" { return None; }
+        let decl = source.node(run).parent?;
+        let siblings = &source.node(NodeId(0)).children;
+        let start = siblings.binary_search(&decl).ok()?;
+        let mut calls = Vec::new();
+        for &id in siblings[start..].iter().take(LIMIT) {
+            let declaration = source.node(id);
+            let [value] = source.group(id, "values") else { break; };
+            if declaration.kind != "Declaration" || declaration.mutable || declaration.immutable
+                || !source.group(id, "attributes").is_empty() || source.node(*value).kind != "Run" {
+                break;
+            }
+            let Some(call) = source.role(*value, "expr") else { break; };
+            if source.node(call).kind != "Call"
+                || !source.group(call, "args").iter().all(|&arg| source.node(arg).kind == "Literal") {
+                break;
+            }
+            calls.push(Ref { node: call, ..first });
+        }
+        Some(calls)
+    }
+
     pub(super) fn batch(&mut self, first: Ref) -> Result<Option<Value>> {
         if self.batch_failed || !self.timeout.is_zero()
             || !self.specializations.bindings.is_empty() || !self.specializations.frames.is_empty()
         {
             return Ok(None);
         }
-        let Some(typ) = self.batch_type(first) else { return Ok(None); };
+        let explicit = self.source(first).node(first.node).parent.is_some_and(|parent|
+            self.source(first).node(parent).kind == "Run");
+        let adjacent = if explicit {
+            if !self.cache.borrow().enabled { return Ok(None); }
+            let Some(calls) = self.adjacent_explicit_calls(first) else { return Ok(None); };
+            if calls.first() != Some(&first) || calls.len() < 2 { return Ok(None); }
+            calls
+        } else { Vec::new() };
+        let Some(typ) = self.batch_type(first, explicit) else { return Ok(None); };
         let source = self.source(first);
         let mut requests = vec![];
         let mut dependencies = vec![];
-        for index in first.node.0..source.nodes.len() {
-            let node = Ref { file: first.file, node: NodeId(index) };
-            if self.batch_type(node).as_ref() != Some(&typ) { continue; }
-            let roots = request_roots(source, node, Mode::Value);
-            let Ok(graph) = Extraction::build(&mut self.resolver, &roots) else { continue; };
-            if graph.keep.iter().any(|declaration| {
-                let source = self.source(*declaration);
-                source.node(declaration.node).kind == "Declaration"
-                    && source.ancestors(declaration.node).any(|owner| source.node(owner).kind == "Procedure")
-            }) { continue; }
-            if self.required_evaluations(&graph).iter().any(|request| self.value(*request).is_none()) {
+        let count = if explicit { adjacent.len() } else { source.nodes.len() - first.node.0 };
+        for offset in 0..count {
+            let node = if explicit { adjacent[offset] } else { Ref { node: NodeId(first.node.0 + offset), ..first } };
+            if offset > 0 && self.batch_type(node, explicit).as_ref() != Some(&typ) {
+                if explicit { break; }
                 continue;
             }
+            let roots = request_roots(source, node, Mode::Value);
+            let graph = Extraction::build(&mut self.resolver, &roots).ok().filter(|graph| {
+                !graph.keep.iter().any(|declaration| {
+                    let source = self.source(*declaration);
+                    source.node(declaration.node).kind == "Declaration"
+                        && source.ancestors(declaration.node).any(|owner| source.node(owner).kind == "Procedure")
+                }) && self.required_evaluations(graph).iter().all(|request| self.value(*request).is_some())
+            });
+            let Some(graph) = graph else {
+                if explicit || offset == 0 { break; }
+                continue;
+            };
             let key = self.prepared_key(node, &roots, &graph, Mode::Value);
+            if explicit && key.is_none() { break; }
             if node != first && self.cache.borrow_mut().prepared(key.as_deref(), None).0.is_some() {
                 continue;
             }
@@ -156,7 +200,7 @@ impl Scheduler<'_> {
             self.execution_records.insert(*node, scalar::ExecutionRecord {
                 target, keep: graph.keep, procedures: graph.procedures,
             });
-            if *node != first {
+            if *node != first && !explicit {
                 self.results.insert(*node, value.clone());
                 self.resolver.remember_evaluation(*node, value.clone());
             }

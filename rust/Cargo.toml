@@ -31,7 +31,7 @@ sha2 = { version = "=0.11.0", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-rustix = { version = "1", features = ["fs"] }
+rustix = { version = "1", features = ["fs", "process"] }
 
 [target.'cfg(windows)'.dependencies]
 file-id = "=0.2.3"

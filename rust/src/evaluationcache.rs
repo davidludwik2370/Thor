@@ -125,6 +125,7 @@ pub struct EvaluationCache {
     pub enabled: bool,
     pub stats: Stats,
     pub prepared_hits: u64,
+    pub(crate) toolchain_probe: Option<std::sync::Arc<crate::frontend::ToolchainProbe>>,
     identities: std::collections::BTreeMap<PathBuf, String>,
     source_key: Option<key::SourceKey>,
 }
@@ -169,6 +170,7 @@ impl EvaluationCache {
             enabled,
             stats: Stats::default(),
             prepared_hits: 0,
+            toolchain_probe: None,
             identities: std::collections::BTreeMap::new(),
             source_key: None,
         }

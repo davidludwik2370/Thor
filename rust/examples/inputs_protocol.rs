@@ -59,7 +59,9 @@ fn run(request: &Value) -> Value {
             }
             "source" => {
                 let frontend = Frontend {
-            odin_syntax: false,
+                    workers: Default::default(),
+                    toolchain_probe: None,
+                    odin_syntax: false,
                     executable: request["frontend"].as_str().unwrap().into(),
                     fingerprint: String::new(),
                     odin: PathBuf::from("odin"),

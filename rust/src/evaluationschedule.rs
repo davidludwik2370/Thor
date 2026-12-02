@@ -75,6 +75,8 @@ impl<'p> Scheduler<'p> {
                     entry.join(".thor-cache")
                 }
             });
+        let mut cache = crate::evaluationcache::EvaluationCache::new(&cache_directory, !project.options.no_cache);
+        cache.toolchain_probe = project.frontend.toolchain_probe.clone();
         let mut this = Self {
             project,
             resolver,
@@ -101,10 +103,7 @@ impl<'p> Scheduler<'p> {
             schedule_generics: false,
             work_sources: None,
             timeout,
-            cache: std::cell::RefCell::new(crate::evaluationcache::EvaluationCache::new(
-                &cache_directory,
-                !project.options.no_cache,
-            )),
+            cache: std::cell::RefCell::new(cache),
             execution_records: BTreeMap::new(),
             failed_scalar_targets: BTreeMap::new(),
             prepared_inputs: std::cell::OnceCell::new(),

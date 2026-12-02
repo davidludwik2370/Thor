@@ -82,7 +82,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         &std::env::var("THOR_ODIN").unwrap_or_else(|_| "odin".into()),
     )?;
     let frontend = Frontend {
-            odin_syntax: false,
+        workers: Default::default(),
+        toolchain_probe: None,
+        odin_syntax: false,
         executable: parser,
         fingerprint: String::new(),
         odin,

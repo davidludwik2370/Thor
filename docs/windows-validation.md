@@ -18,6 +18,7 @@ must be native Windows builds; WSL does not validate Windows behavior.
 .\tools\windows_validation.ps1 -Stage rust-units,tls-units,tls-unchecked
 .\tools\windows_validation.ps1 -Stage focused,tls-transport,editor
 .\tools\windows_validation.ps1 -Stage fn-safety
+.\tools\windows_validation.ps1 -Stage build-rust,cache-locking
 .\tools\windows_validation.ps1 -Stage debugger
 ```
 

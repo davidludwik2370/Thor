@@ -3,7 +3,7 @@ use crate::{
     diagnostic::{Error, Result},
     digest::sha256,
     emit::Emitted,
-    frontend::{atomic_write, bootstrap, Frontend},
+    frontend::{atomic_write, bootstrap_with_probe, Frontend},
     lower::unquote,
     semantics::Resolver,
     VERSION,
@@ -325,7 +325,7 @@ impl Project {
                 "a source file must have a .thor or .odin extension",
             ));
         }
-        let (parser, odin, odin_root) = bootstrap(&options.root, &options.odin)?;
+        let (parser, odin, odin_root, probe) = bootstrap_with_probe(&options.root, &options.odin)?;
         let cache = options
             .cache
             .clone()
@@ -345,6 +345,8 @@ impl Project {
             .and_then(|target| target.split_once('_'))
             .map(|(os, arch)| (os.into(), arch.into()));
         let frontend = Frontend {
+            workers: Default::default(),
+            toolchain_probe: Some(probe),
             odin_syntax: options.native_policy_probe,
             normalized_cache: true,
             fingerprint: sha256(&fs::read(&parser)?),

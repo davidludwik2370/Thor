@@ -25,6 +25,8 @@ fn run(request: &Value) -> Value {
     let mut sources = vec![];
     if let Some(paths) = request["sources"].as_array() {
         let frontend = Frontend {
+            workers: Default::default(),
+            toolchain_probe: None,
             odin_syntax: false,
             executable: request["frontend"].as_str().unwrap().into(),
             fingerprint: String::new(),

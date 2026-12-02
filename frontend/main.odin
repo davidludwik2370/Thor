@@ -3,6 +3,8 @@ package main
 
 import "core:encoding/json"
 import "core:fmt"
+import vmem "core:mem/virtual"
+import "core:mem"
 import "core:odin/ast"
 import tokenizer "tokenizer"
 import "core:os"
@@ -389,8 +391,12 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
 
 main :: proc() {
     if len(os.args) < 2 { fmt.eprintln("usage: thor-frontend FILE [--odin]"); os.exit(2) }
+    if os.args[1] == "--worker-v1" {
+        for worker_request() {}
+        return
+    }
     data: []u8
-    from_stdin, source_tools, migration := false, false, false
+    from_stdin := false
     for arg in os.args[2:] { if arg == "--stdin" { from_stdin = true } }
     if from_stdin {
         input := make([dynamic]u8)
@@ -406,16 +412,65 @@ main :: proc() {
         data, err = os.read_entire_file(os.args[1], context.allocator)
         if err != nil { fmt.eprintln("cannot read source:", err); os.exit(1) }
     }
+    output, ok := parse_source(os.args[1], data, os.args[2:])
+    fmt.println(string(output))
+    if !ok { os.exit(1) }
+}
+
+// Each frame owns its parser, AST, diagnostics and encoded response. The
+// immutable keyword table only contains strings from the tokenizer itself.
+worker_request :: proc() -> bool {
+    header: [2]u64le
+    n, err := os.read_full(os.stdin, mem.ptr_to_bytes(&header))
+    if n == 0 { return false } // Compiler closed the pipe.
+    if err != nil || n != size_of(header) { os.exit(2) }
+    arena: vmem.Arena
+    arena_err := vmem.arena_init_growing(&arena)
+    if arena_err != nil { os.exit(2) }
+    defer vmem.arena_destroy(&arena)
+    context.allocator = vmem.arena_allocator(&arena)
+    defer free_all(context.temp_allocator)
+    defer parse_errors = nil
+
+    args := read_frame_part(header[0])
+    data := read_frame_part(header[1])
+    parts := strings.split(string(args), "\x00")
+    if len(parts) == 0 { os.exit(2) }
+    output, ok := parse_source(parts[0], data, parts[1:])
+    reply := [2]u64le{u64le(len(output)), u64le(!ok)}
+    write_frame_part(mem.ptr_to_bytes(&reply))
+    write_frame_part(output)
+    return true
+}
+
+read_frame_part :: proc(size: u64le) -> []byte {
+    if u64(size) > u64(max(int)) { os.exit(2) }
+    data := make([]byte, int(size))
+    n, err := os.read_full(os.stdin, data)
+    if n != len(data) || err != nil { os.exit(2) }
+    return data
+}
+
+write_frame_part :: proc(data: []byte) {
+    for pos := 0; pos < len(data); {
+        count, err := os.write(os.stdout, data[pos:])
+        if err != nil || count <= 0 { os.exit(2) }
+        pos += count
+    }
+}
+
+parse_source :: proc(path: string, data: []byte, flags: []string) -> ([]byte, bool) {
+    source_tools, migration := false, false
     file := ast.new(ast.File, tokenizer.Pos{}, tokenizer.Pos{})
     file.src = string(data)
-    file.fullpath = os.args[1]
+    file.fullpath = path
     package_mode, test_mode := false, false
     project_name := ""
     odin_root := ODIN_ROOT
     target := parser.Build_Target{os=ODIN_OS, arch=ODIN_ARCH}
     native_style := parser.Flags{}
     thor := true
-    for arg in os.args[2:] {
+    for arg in flags {
         if arg == "--package" { package_mode = true }
         if arg == "--source-tools" { source_tools = true }
         if arg == "--migration" { migration = true; thor = false; test_mode = true }
@@ -430,7 +485,7 @@ main :: proc() {
         if strings.has_prefix(arg, "--target-arch=") { target.arch = parser.get_build_arch_from_string(strings.trim_prefix(arg, "--target-arch=")) }
     }
     target.project_name = project_name
-    excluded := package_mode && filename_excluded(os.args[1], target)
+    excluded := package_mode && filename_excluded(path, target)
     header: tokenizer.Tokenizer
     tokenizer.init(&header, file.src, file.fullpath, collect_error)
     for {
@@ -445,7 +500,7 @@ main :: proc() {
     if !parser.match_build_tags(tags, target) {
         excluded = true
     }
-    if excluded && !migration { fmt.println("{\"excluded\":true,\"nodes\":[]}"); return }
+    if excluded && !migration { return transmute([]byte)string(`{"excluded":true,"nodes":[]}`), true }
     p := parser.default_parser(parser.Flags{.Optional_Semicolons}|native_style)
     p.thor = thor
     p.source_tools = source_tools
@@ -454,8 +509,7 @@ main :: proc() {
     ok := parser.parse_file(&p, file)
     if !ok || file.syntax_error_count > 0 || p.tok.error_count > 0 {
         encoded, _ := json.marshal(struct{errors: []Parse_Error}{parse_errors[:]})
-        fmt.println(string(encoded))
-        os.exit(1)
+        return encoded, false
     }
     duplicates:=parser.file_redeclarations(file)
     if len(duplicates)>0 {
@@ -464,18 +518,16 @@ main :: proc() {
             parse_errors[len(parse_errors)-1].stage="declaration"
         }
         encoded,_:=json.marshal(struct{errors:[]Parse_Error}{parse_errors[:]})
-        fmt.println(string(encoded))
-        os.exit(1)
+        return encoded, false
     }
     if source_tools {
         encoded, json_err := json.marshal(struct{optional_semicolons: [][2]int}{p.optional_semicolons[:]})
         if json_err != nil { fmt.eprintln(json_err); os.exit(1) }
-        fmt.println(string(encoded))
-        return
+        return encoded, true
     }
     file.end.offset = len(data)
     out := Output{odin_root=odin_root, private=tags.private!=.Public, private_file=tags.private==.File,test_mode=test_mode,
-                  target_specific=filename_excluded(os.args[1],{os=.Unknown,arch=.Unknown}),
+                  target_specific=filename_excluded(path,{os=.Unknown,arch=.Unknown}),
                   edits=p.edits, selections=p.selections, diagnostics=parse_errors[:], immutables=p.immutables,scoped=p.scoped,mut_parameters=p.mut_parameters,ro_parameters=p.ro_parameters,auto_parameters=p.auto_parameters,features=p.features[:],declaration_separators=p.declaration_separators,optional_semicolons=p.optional_semicolons}
     for tag in file.tags {
         append(&out.file_tags, tag.text)
@@ -512,5 +564,5 @@ main :: proc() {
     ast.walk(&visitor, file)
     encoded, json_err := json.marshal(out)
     if json_err != nil { fmt.eprintln(json_err); os.exit(1) }
-    fmt.println(string(encoded))
+    return encoded, true
 }

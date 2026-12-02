@@ -43,6 +43,37 @@ class RustEvaluationBatchTests(unittest.TestCase):
                 changed = self.profile(self.constants(65, changed=True), flags)
                 self.assertEqual(changed.get('evaluation.helper_compilations'), 1, changed)
 
+    def test_adjacent_explicit_calls_keep_individual_results_and_deadlines(self):
+        code = self.program('if A!=4||B!=9||C!=16{panic("explicit results")}', """
+square :: fn(n:int)->int { n*n }
+A :: #run square(2)
+B :: #run square(3)
+C :: #run square(4)
+""")
+        for flags in (['-debug'], native.UNCHECKED):
+            cold = self.profile(code, flags)
+            self.assertEqual(cold.get('evaluation.batched_values'), 3, cold)
+            self.assertEqual(cold.get('evaluation.helper_compilations'), 1, cold)
+            warm = self.profile(code, flags)
+            self.assertEqual(warm.get('evaluation.helper_compilations', 0), 0, warm)
+        for flags in (['--no-cache'], ['--run-timeout', '3', '--clear-cache']):
+            separate = self.profile(code, flags)
+            self.assertEqual(separate.get('evaluation.helper_compilations'), 3, separate)
+
+    def test_failing_explicit_batch_points_to_original_request(self):
+        self.source.write_text(self.program('', """
+reciprocal :: fn(n:int)->int { 10/n }
+A :: #run reciprocal(2)
+B :: #run reciprocal(0)
+C :: #run reciprocal(5)
+"""))
+        result = self.invoke('rust', command='check', flags=['-json-errors'])
+        self.assertNotEqual(result.returncode, 0)
+        errors = json.loads(result.stderr)['errors']
+        pos = errors[0]['pos']
+        self.assertEqual(pos['file'], str(self.source))
+        self.assertIn('B :: #run', self.source.read_text().splitlines()[pos['line']-1])
+
     def test_named_default_negative_cast_boolean_and_float_arguments(self):
         code = self.program('''
 if A!=1||B!=7||C!=5||D!=9||!E||F||G!=1.25||H!=2.5{panic("arguments")}

@@ -191,11 +191,8 @@ impl HelperProcess {
             // Compiler descendants inherit the helper's isolated group and pipes.
             // Terminate them before joining the output readers, including when
             // the group leader has already exited. Keep the library safe Rust.
-            let _ = Command::new("/bin/kill")
-                .args(["-KILL", "--", &format!("-{}", self.child.id())])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+            use rustix::process::{kill_process_group, Pid, Signal};
+            let _ = kill_process_group(Pid::from_child(&self.child), Signal::KILL);
         }
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -277,8 +274,18 @@ pub(crate) fn capture(command: &mut Command, timeout: Duration) -> Result<Captur
         .stderr
         .take()
         .ok_or_else(|| Error::new("helper stderr unavailable"))?;
-    let output = thread::spawn(move || drain(stdout, 16 * 1024 * 1024));
-    let errors = thread::spawn(move || drain(stderr, 16 * 1024 * 1024));
+    let waiter = thread::current();
+    let wake = waiter.clone();
+    let output = thread::spawn(move || {
+        let result = drain(stdout, 16 * 1024 * 1024);
+        wake.unpark();
+        result
+    });
+    let errors = thread::spawn(move || {
+        let result = drain(stderr, 16 * 1024 * 1024);
+        waiter.unpark();
+        result
+    });
     let start = Instant::now();
     let mut timed_out = false;
     let status = loop {
@@ -291,7 +298,10 @@ pub(crate) fn capture(command: &mut Command, timeout: Duration) -> Result<Captur
             let _ = child.kill();
             break child.wait()?;
         }
-        thread::sleep(Duration::from_millis(10));
+        // EOF usually coincides with exit. Children can also close their pipes
+        // early or pass them to descendants, so still check the process deadline.
+        let interval = if output.is_finished() && errors.is_finished() { 1 } else { 10 };
+        thread::park_timeout(Duration::from_millis(interval));
     };
     process.stop();
     let (stdout, large_out) = output
@@ -403,6 +413,11 @@ impl Project {
                         text: String::new(),
                     }).collect::<Vec<_>>();
             source.edits.extend(selection_edits);
+            // Both spellings must occur literally in the source for an Ident
+            // or Selector to denote these builtins. Resolve shadowing as usual.
+            if !source.raw.contains("ODIN_TEST") && !source.raw.contains("ODIN_BUILD_MODE") {
+                continue;
+            }
             let view = plan.files.get_mut(&source.path).unwrap();
             for (index, node) in source.nodes.iter().enumerate() {
                 let id = Ref {
@@ -740,11 +755,13 @@ impl Project {
                 built.status
             )));
         }
+        let execution = crate::profile::span("evaluation.helper_execution");
         let result = capture(&mut Command::new(executable), timeout).map_err(|error| {
             fail(format!(
                 "{label} could not start the evaluation helper: {error}"
             ))
         })?;
+        drop(execution);
         if result.timed_out {
             return Err(fail(format!(
                 "{label} execution exceeded the {} second timeout.",

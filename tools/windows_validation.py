@@ -185,6 +185,14 @@ main::proc(){
         elif stage == 'allocation':
             self.command('native-gate', [sys.executable, 'tools/test_compiler.py', '--match',
                 r'^tests\.test_no_alloc', '--output', self.output / 'allocation-gate.json'], timeout=1800)
+        elif stage == 'cache-locking':
+            self.command('bucket-locks', ['cargo', 'test', '--lib', '--locked', '--manifest-path',
+                'rust/Cargo.toml', '-j', '2', 'diskcache::tests::', '--', '--test-threads=2'])
+            self.command('build-locks', [sys.executable, '-m', 'unittest', '-v',
+                'tests.test_rust_disk_cache', 'tests.test_frontend_workers',
+                'tests.test_rust_syntax_cache.RustSyntaxCacheTests.test_one_worker_services_multiple_files_and_warm_build_starts_none',
+                'tests.test_rust_evaluation_batch.RustEvaluationBatchTests.test_adjacent_explicit_calls_keep_individual_results_and_deadlines',
+                'tests.test_rust_evaluation_batch.RustEvaluationBatchTests.test_failing_explicit_batch_points_to_original_request'])
         elif stage == 'windows-native':
             self.command('native', [sys.executable, '-m', 'unittest', 'tests.test_windows_native', '-v'], timeout=900)
         elif stage == 'debugger-full':
@@ -250,7 +258,7 @@ main::proc(){
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', required=True, choices=['preflight', 'build', 'build-rust', 'smoke',
-        'rust-units', 'tls-units', 'tls-unchecked', 'focused', 'regressions', 'acceptance', 'tls-transport', 'tls-hover', 'tls-regressions', 'fn-safety', 'allocation', 'windows-native', 'debugger-full',
+        'rust-units', 'tls-units', 'tls-unchecked', 'focused', 'regressions', 'acceptance', 'tls-transport', 'tls-hover', 'tls-regressions', 'fn-safety', 'allocation', 'cache-locking', 'windows-native', 'debugger-full',
         'debugger', 'editor', 'editor-live'])
     options = parser.parse_args()
     if os.name != 'nt':

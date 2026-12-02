@@ -7,15 +7,20 @@ use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::{
     env, fs,
-    io::{Read, Write},
+    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
-    thread,
-    time::{Duration, Instant},
+    process::Command,
+    time::Duration,
 };
+
+#[path = "parserworkers.rs"]
+mod parserworkers;
+pub use parserworkers::ParserWorkers;
 
 #[derive(Clone)]
 pub struct Frontend {
+    pub workers: ParserWorkers,
+    pub toolchain_probe: Option<std::sync::Arc<ToolchainProbe>>,
     pub odin_syntax: bool,
     pub executable: PathBuf,
     pub fingerprint: String,
@@ -86,7 +91,18 @@ fn odin_sources(path: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
     }
     Ok(())
 }
+/// Exact command output contributes to the native evaluation cache identity.
+pub struct ToolchainProbe {
+    pub(crate) executable: PathBuf,
+    pub(crate) version: Vec<u8>,
+    pub(crate) root: Vec<u8>,
+}
 pub fn bootstrap(root: &Path, odin: &str) -> Result<(PathBuf, PathBuf, String)> {
+    let (parser, odin, sdk, _) = bootstrap_with_probe(root, odin)?;
+    Ok((parser, odin, sdk))
+}
+
+pub(crate) fn bootstrap_with_probe(root: &Path, odin: &str) -> Result<(PathBuf, PathBuf, String, std::sync::Arc<ToolchainProbe>)> {
     let _phase = crate::profile::span("parser.bootstrap");
     let odin = executable(odin)?;
     let version = crate::project::capture_command(Command::new(&odin).arg("version"), Duration::ZERO)?;
@@ -153,7 +169,8 @@ pub fn bootstrap(root: &Path, odin: &str) -> Result<(PathBuf, PathBuf, String)> 
         let _ = fs::remove_dir_all(work);
         result?;
     }
-    Ok((binary, odin, odin_root))
+    let probe = ToolchainProbe { executable: odin.clone(), version: version.stdout, root: sdk.stdout };
+    Ok((binary, odin, odin_root, std::sync::Arc::new(probe)))
 }
 fn unique() -> String {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -346,16 +363,11 @@ impl Frontend {
             }
         }
         let raw = raw.to_owned();
-        crate::profile::count("parser.processes", 1);
-        let (status, stdout, stderr) = self.run(&args, bytes)?;
-        if !status.success() {
-        let info = decode(&stdout).map_err(|_| {
-            Error::new(format!(
-                "invalid frontend output for {}: {}",
-                path.display(),
-                String::from_utf8_lossy(&stderr)
-            ))
-        })?;
+        let (ok, stdout) = self.workers.parse(&self.executable, &args, bytes)?;
+        if !ok {
+            let info = decode(&stdout).map_err(|_| {
+                Error::new(format!("invalid frontend diagnostics for {}", path.display()))
+            })?;
             let mut errors = info["errors"].as_array().cloned().unwrap_or_default();
             for error in &mut errors {
                 if error["pos"]["file"].as_str() != path.to_str() {
@@ -408,7 +420,7 @@ impl Frontend {
                 error["pos"]["end_column"] = serde_json::json!(before_end.rsplit('\n').next().unwrap_or("").encode_utf16().count() + 1);
             }
             return Err(Error {
-                message: String::from_utf8_lossy(&stderr).trim().to_string(),
+                message: String::new(),
                 diagnostics: errors,
                 unsupported: false,
                 exit_status: 1,
@@ -435,75 +447,14 @@ impl Frontend {
         }
         Ok(source)
     }
-    fn run(
-        &self,
-        args: &[String],
-        input: Vec<u8>,
-    ) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>)> {
-        let mut child = Command::new(&self.executable)
-            .args(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        let mut stdin = child
-            .stdin
-            .take()
-            .ok_or_else(|| Error::new("frontend stdin unavailable"))?;
-        let mut stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| Error::new("frontend stdout unavailable"))?;
-        let mut stderr = child
-            .stderr
-            .take()
-            .ok_or_else(|| Error::new("frontend stderr unavailable"))?;
-        // Drain pipes while the process runs; a large AST must not fill a pipe
-        // and deadlock either input delivery or timeout handling.
-        let writer = thread::spawn(move || stdin.write_all(&input));
-        let output = thread::spawn(move || {
-            let mut data = vec![];
-            stdout.read_to_end(&mut data).map(|_| data)
-        });
-        let errors = thread::spawn(move || {
-            let mut data = vec![];
-            stderr.read_to_end(&mut data).map(|_| data)
-        });
-        let start = Instant::now();
-        let mut timed_out = false;
-        let status = loop {
-            if let Some(status) = child.try_wait()? {
-                break status;
-            }
-            if start.elapsed() > Duration::from_secs(30) {
-                timed_out = true;
-                let _ = child.kill();
-                break child.wait()?;
-            }
-            thread::sleep(Duration::from_millis(2));
-        };
-        let written = writer
-            .join()
-            .map_err(|_| Error::new("frontend input worker failed"))?;
-        let stdout = output
-            .join()
-            .map_err(|_| Error::new("frontend output worker failed"))??;
-        let stderr = errors
-            .join()
-            .map_err(|_| Error::new("frontend error worker failed"))??;
-        if timed_out {
-            return Err(Error::new(format!("parser timed out: {}", args[0])));
-        }
-        if status.success() {
-            written?;
-        }
-        Ok((status, stdout, stderr))
-    }
+
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    use std::thread;
     #[test]
     fn concurrent_frontend_publish_preserves_the_complete_winner() {
         let directory=std::env::temp_dir().join(format!("thor-frontend-publish-{}-{}",std::process::id(),unique()));
