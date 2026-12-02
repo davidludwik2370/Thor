@@ -18,10 +18,22 @@ class FnSafetyTLSTests(unittest.TestCase):
         self.assertEqual(issue['severity'], 1)
         self.assertEqual(issue['range']['start'], self.position(text, 'x:=', 0))
         self.assertEqual(issue['range']['end'], self.position(text, 'x:=', 1))
-        self.assertEqual([n['location']['range']['start'] for n in issue['relatedInformation']],
-                         [self.position(text, 'f"{n}"', 0), self.position(text, 'return f', 0)])
+        self.assertEqual(issue.get('relatedInformation', []), [])
+        early_exit = text.replace('x:=f"{n}"; return f"{n}"',
+                                  'label:=\n    f"{n}"; if n==0 { return f"early {n}" }; return label')
         client.notifications.clear()
         client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                               'contentChanges': [{'text': early_exit}]})
+        issue, = client.diagnostic(uri, code='thor/fn-owner-cleanup', contains="named allocation 'label'")
+        self.assertEqual(issue['range']['start'], self.position(early_exit, 'label:=', 0))
+        locations = [note['location'] for note in issue['relatedInformation']]
+        self.assertEqual([base.file_uri_key(loc['uri']) for loc in locations], [base.file_uri_key(uri)] * 2)
+        self.assertEqual([loc['range'] for loc in locations], [
+            {'start': self.position(early_exit, token, 0),
+             'end': self.position(early_exit, token, len(token))}
+            for token in ('f"{n}"', 'return f"early {n}"')])
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 3},
                                                'contentChanges': [{'text': text.replace('x:=', 'x ~:=')}]})
         client.diagnostic(uri, empty=True)
 

@@ -400,7 +400,8 @@ impl Check<'_, '_> {
             }
         }
         let pure = self.r.sources[procedure.file].node(procedure.node).data["pure"] == true;
-        let exits = if let Some(body) = self.role(procedure, "body") {
+        let body = self.role(procedure, "body");
+        let exits = if let Some(body) = body {
             self.statement(state, &mut frame, body, pure, depth)
         } else {
             self.gap(procedure, "callee implementation is unavailable");
@@ -425,6 +426,7 @@ impl Check<'_, '_> {
         let mut prior_result_life = BTreeMap::new();
         let mut prior_result = false;
         let promoted = frame.result_names.iter().any(Option::is_some) && self.r.promotes_results(signature);
+        let single_exit_body = body.filter(|_| exits.len() == 1);
         for mut exit in exits {
             if exit.control == Control::Stop {
                 continue;
@@ -490,7 +492,7 @@ impl Check<'_, '_> {
             for (owner, name) in &exit.state.named_owners {
                 if exit.state.life.get(owner).is_some_and(|life| life & LIVE != 0)
                     && !transferred.contains(owner) {
-                    self.missing_cleanup(*name, owner, exit.at);
+                    self.missing_cleanup(*name, owner, exit.at, single_exit_body);
                 }
             }
             for origin in &inputs {
@@ -637,7 +639,7 @@ impl Check<'_, '_> {
         }
     }
 
-    fn missing_cleanup(&mut self, name: Ref, owner: &Origin, exit: Ref) {
+    fn missing_cleanup(&mut self, name: Ref, owner: &Origin, exit: Ref, single_exit_body: Option<Ref>) {
         let message = format!("fn ownership: named allocation '{}' must be released or transferred on every normal exit. Use explicit cleanup, a scoped owner (~:= or ~:>), or return the owner.", self.text(name));
         let key = (name, false, message.clone());
         if self.issues.contains_key(&key) { return; }
@@ -646,12 +648,34 @@ impl Check<'_, '_> {
         let diagnostic = &mut error.diagnostics[0];
         diagnostic["code"] = json!("thor/fn-owner-cleanup");
         let mut notes = vec![];
+        let binding = source.node(name.node).parent;
+        let name_line = source.position(source.node(name.node).span.start).0;
         if let Origin::Owned(site, _) | Origin::Opaque(site, _, _) = owner {
-            if *site != name {
+            let direct_initializer = site.file == name.file && binding.is_some_and(|stmt| {
+                let (targets, values) = match source.node(stmt).kind.as_str() {
+                    "Declaration" => ("names", "values"),
+                    "Assignment" => ("lhs", "rhs"),
+                    _ => return false,
+                };
+                source.group(stmt, targets) == [name.node] && source.group(stmt, values) == [site.node]
+                    && source.position(source.node(site.node).span.end).0 == name_line
+            });
+            if *site != name && !direct_initializer {
                 notes.push(crate::purediagnostics::note(self.r.sources, *site, "The owned storage originates here."));
             }
         }
-        notes.push(crate::purediagnostics::note(self.r.sources, exit, "This exit can leave the named allocation outstanding."));
+        // A branch, intervening statement or distant return can identify the
+        // path that missed cleanup. An adjacent unconditional tail cannot.
+        let adjacent_tail = single_exit_body.is_some_and(|body| {
+            body.file == name.file && exit.file == name.file
+                && matches!(source.node(body.node).children.as_slice(), [.., previous, last]
+                    if Some(*previous) == binding && *last == exit.node)
+                && matches!(source.node(exit.node).kind.as_str(), "Return" | "ExpressionStatement")
+                && source.position(source.node(exit.node).span.start).0 <= name_line + 1
+        });
+        if !adjacent_tail {
+            notes.push(crate::purediagnostics::note(self.r.sources, exit, "This exit can leave the named allocation outstanding."));
+        }
         diagnostic["related"] = json!(notes);
         self.issues.insert(key, error.diagnostics.remove(0));
     }

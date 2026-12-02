@@ -12,7 +12,7 @@ class FnNamedOwnerTests(unittest.TestCase):
     invoke = native.RustCompilerTests.invoke
     modes = ([], ['-debug'], ['-disable-assert'], native.UNCHECKED)
 
-    def test_named_format_builds_and_original_source_notes(self):
+    def test_named_format_build_reports_only_the_binding(self):
         source = '''package main
 template :: #force_inline fn(name: string, #any_int age: int) -> string {
     x := f"{name} is {age} years old"
@@ -29,7 +29,37 @@ main :: proc() {}
                 self.assertEqual(issue['code'], 'thor/fn-owner-cleanup')
                 self.assertEqual(source[issue['pos']['offset']:issue['pos']['end_offset']], 'x')
                 self.assertIn('named allocation', issue['msgs'][0])
-                self.assertEqual([n['pos']['line'] for n in issue['related']], [3, 4])
+                self.assertEqual(issue.get('related', []), [])
+
+        result = self.invoke('rust', 'build')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr.count('Error:'), 1, result.stderr)
+        self.assertNotIn('Note:', result.stderr)
+
+    def test_cleanup_notes_identify_distinct_origins_and_exits(self):
+        origin = 'The owned storage originates here.'
+        exit_note = 'This exit can leave the named allocation outstanding.'
+        cases = [
+            ('x: string; x = f"{n}"; 0', []),
+            ('x := make([]int, 2)[1:]\n    return len(x)', [(origin, 'make([]int, 2)')]),
+            ('x := f"{n}"; if n > 0 { return 0 }; defer delete(x); return 1',
+             [(exit_note, 'return 0')]),
+            ('x := f"{n}"; _ = len(x); return 1', [(exit_note, 'return 1')]),
+            ('x := f"{n}"\n\n\n    return 1', [(exit_note, 'return 1')]),
+            ('x :=\n        f"{n}"; if n > 0 { return 0 }; defer delete(x); return 1',
+             [(origin, 'f"{n}"'), (exit_note, 'return 0')]),
+        ]
+        for body, expected in cases:
+            with self.subTest(body=body):
+                source = 'package main\nf :: fn(n: int) -> int {\n    ' + body + '\n}\nmain :: proc() {}\n'
+                self.source.write_text(source)
+                result = self.invoke('rust', 'check', flags=['-json-errors'])
+                self.assertEqual(result.returncode, 1, result.stderr)
+                issue, = json.loads(result.stderr)['errors']
+                self.assertEqual(issue['code'], 'thor/fn-owner-cleanup')
+                actual = [(note['message'], source[note['pos']['offset']:note['pos']['end_offset']])
+                          for note in issue.get('related', [])]
+                self.assertEqual(actual, expected)
 
     def test_release_transfer_and_expression_temporaries_execute(self):
         self.source.write_text('''package main
