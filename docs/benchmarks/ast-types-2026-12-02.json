@@ -1,0 +1,1905 @@
+{
+ "baseline": "6f47dc9",
+ "candidate": "b22888a",
+ "platform": "Apple M1 Pro, macOS 15.6, arm64",
+ "odin": "dev-2026-10:8169255b9",
+ "samples": {
+  "transpile": {
+   "timings": {
+    "sandbox": {
+     "before": {
+      "cold": [
+       {
+        "s": 1.334061,
+        "user": 1.279022,
+        "system": 0.383632
+       },
+       {
+        "s": 0.815672,
+        "user": 1.197623,
+        "system": 0.376961
+       },
+       {
+        "s": 0.811302,
+        "user": 1.189729,
+        "system": 0.367481
+       },
+       {
+        "s": 0.814556,
+        "user": 1.182585,
+        "system": 0.368285
+       },
+       {
+        "s": 0.825111,
+        "user": 1.175212,
+        "system": 0.366043
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.198214,
+        "user": 0.17768,
+        "system": 0.119817
+       },
+       {
+        "s": 0.20104,
+        "user": 0.178099,
+        "system": 0.125581
+       },
+       {
+        "s": 0.205461,
+        "user": 0.183333,
+        "system": 0.119448
+       },
+       {
+        "s": 0.201489,
+        "user": 0.180655,
+        "system": 0.116468
+       },
+       {
+        "s": 0.201815,
+        "user": 0.180358,
+        "system": 0.1185
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 1.231142,
+        "user": 1.077844,
+        "system": 0.376441
+       },
+       {
+        "s": 0.716485,
+        "user": 1.033432,
+        "system": 0.34222
+       },
+       {
+        "s": 0.792225,
+        "user": 1.045678,
+        "system": 0.35773
+       },
+       {
+        "s": 0.717809,
+        "user": 1.040335,
+        "system": 0.36251
+       },
+       {
+        "s": 0.719052,
+        "user": 1.039174,
+        "system": 0.354358
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.163856,
+        "user": 0.142749,
+        "system": 0.104491
+       },
+       {
+        "s": 0.172052,
+        "user": 0.146152,
+        "system": 0.114599
+       },
+       {
+        "s": 0.168535,
+        "user": 0.143391,
+        "system": 0.114679
+       },
+       {
+        "s": 0.166656,
+        "user": 0.143812,
+        "system": 0.109716
+       },
+       {
+        "s": 0.169423,
+        "user": 0.143946,
+        "system": 0.114854
+       }
+      ]
+     }
+    },
+    "hilo": {
+     "before": {
+      "cold": [
+       {
+        "s": 0.37132,
+        "user": 0.590484,
+        "system": 0.084289
+       },
+       {
+        "s": 0.369308,
+        "user": 0.602762,
+        "system": 0.087531
+       },
+       {
+        "s": 0.366378,
+        "user": 0.613659,
+        "system": 0.088815
+       },
+       {
+        "s": 0.373565,
+        "user": 0.580054,
+        "system": 0.086234
+       },
+       {
+        "s": 0.363289,
+        "user": 0.580377,
+        "system": 0.083752
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.149802,
+        "user": 0.145446,
+        "system": 0.035306
+       },
+       {
+        "s": 0.153454,
+        "user": 0.147217,
+        "system": 0.03732
+       },
+       {
+        "s": 0.154348,
+        "user": 0.147704,
+        "system": 0.037553
+       },
+       {
+        "s": 0.152805,
+        "user": 0.147097,
+        "system": 0.037376
+       },
+       {
+        "s": 0.153018,
+        "user": 0.145629,
+        "system": 0.038261
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 0.271547,
+        "user": 0.423416,
+        "system": 0.065883
+       },
+       {
+        "s": 0.2781,
+        "user": 0.425104,
+        "system": 0.068968
+       },
+       {
+        "s": 0.276878,
+        "user": 0.424207,
+        "system": 0.06987
+       },
+       {
+        "s": 0.275904,
+        "user": 0.427987,
+        "system": 0.068947
+       },
+       {
+        "s": 0.273745,
+        "user": 0.424523,
+        "system": 0.068201
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.120217,
+        "user": 0.111032,
+        "system": 0.029656
+       },
+       {
+        "s": 0.121705,
+        "user": 0.111784,
+        "system": 0.031158
+       },
+       {
+        "s": 0.118612,
+        "user": 0.109854,
+        "system": 0.028742
+       },
+       {
+        "s": 0.121957,
+        "user": 0.112232,
+        "system": 0.029824
+       },
+       {
+        "s": 0.121123,
+        "user": 0.111365,
+        "system": 0.030487
+       }
+      ]
+     }
+    },
+    "othello": {
+     "before": {
+      "cold": [
+       {
+        "s": 0.274853,
+        "user": 0.514945,
+        "system": 0.073189
+       },
+       {
+        "s": 0.283689,
+        "user": 0.548625,
+        "system": 0.076711
+       },
+       {
+        "s": 0.268317,
+        "user": 0.520815,
+        "system": 0.07264
+       },
+       {
+        "s": 0.28192,
+        "user": 0.53267,
+        "system": 0.076846
+       },
+       {
+        "s": 0.28027,
+        "user": 0.543651,
+        "system": 0.081292
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.092123,
+        "user": 0.09498,
+        "system": 0.029431
+       },
+       {
+        "s": 0.091672,
+        "user": 0.095223,
+        "system": 0.028302
+       },
+       {
+        "s": 0.092135,
+        "user": 0.095418,
+        "system": 0.028835
+       },
+       {
+        "s": 0.091875,
+        "user": 0.095313,
+        "system": 0.028465
+       },
+       {
+        "s": 0.092262,
+        "user": 0.096016,
+        "system": 0.028277
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 0.194627,
+        "user": 0.360791,
+        "system": 0.054451
+       },
+       {
+        "s": 0.19217,
+        "user": 0.360288,
+        "system": 0.056078
+       },
+       {
+        "s": 0.194763,
+        "user": 0.359068,
+        "system": 0.055796
+       },
+       {
+        "s": 0.193715,
+        "user": 0.359166,
+        "system": 0.055039
+       },
+       {
+        "s": 0.192405,
+        "user": 0.363656,
+        "system": 0.056635
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.070303,
+        "user": 0.066018,
+        "system": 0.024601
+       },
+       {
+        "s": 0.067318,
+        "user": 0.064891,
+        "system": 0.022862
+       },
+       {
+        "s": 0.069431,
+        "user": 0.065297,
+        "system": 0.023188
+       },
+       {
+        "s": 0.069051,
+        "user": 0.06589,
+        "system": 0.022807
+       },
+       {
+        "s": 0.069867,
+        "user": 0.066592,
+        "system": 0.022554
+       }
+      ]
+     }
+    },
+    "poker": {
+     "before": {
+      "cold": [
+       {
+        "s": 2.251014,
+        "user": 3.914023,
+        "system": 0.970389
+       },
+       {
+        "s": 2.259333,
+        "user": 3.886294,
+        "system": 0.93006
+       },
+       {
+        "s": 2.42236,
+        "user": 3.933467,
+        "system": 0.939825
+       },
+       {
+        "s": 2.254572,
+        "user": 3.939623,
+        "system": 0.974056
+       },
+       {
+        "s": 2.322972,
+        "user": 3.906079,
+        "system": 0.935842
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.39005,
+        "user": 0.39886,
+        "system": 0.168355
+       },
+       {
+        "s": 0.380191,
+        "user": 0.392161,
+        "system": 0.156957
+       },
+       {
+        "s": 0.382767,
+        "user": 0.396022,
+        "system": 0.157653
+       },
+       {
+        "s": 0.389729,
+        "user": 0.401617,
+        "system": 0.155452
+       },
+       {
+        "s": 0.379442,
+        "user": 0.393419,
+        "system": 0.150798
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 2.026402,
+        "user": 3.358579,
+        "system": 0.909244
+       },
+       {
+        "s": 1.971518,
+        "user": 3.336576,
+        "system": 0.905403
+       },
+       {
+        "s": 2.009824,
+        "user": 3.356085,
+        "system": 0.898146
+       },
+       {
+        "s": 1.982031,
+        "user": 3.387156,
+        "system": 0.910715
+       },
+       {
+        "s": 2.432055,
+        "user": 3.380546,
+        "system": 0.917985
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.310974,
+        "user": 0.307493,
+        "system": 0.140376
+       },
+       {
+        "s": 0.320573,
+        "user": 0.314138,
+        "system": 0.145315
+       },
+       {
+        "s": 0.314599,
+        "user": 0.311849,
+        "system": 0.130728
+       },
+       {
+        "s": 0.314162,
+        "user": 0.307624,
+        "system": 0.145702
+       },
+       {
+        "s": 0.318253,
+        "user": 0.312475,
+        "system": 0.147129
+       }
+      ]
+     }
+    },
+    "parallel": {
+     "before": {
+      "cold": [
+       {
+        "s": 1.495959,
+        "user": 2.446713,
+        "system": 0.633455
+       },
+       {
+        "s": 1.735583,
+        "user": 2.497926,
+        "system": 0.630194
+       },
+       {
+        "s": 1.576234,
+        "user": 2.453731,
+        "system": 0.638687
+       },
+       {
+        "s": 1.44728,
+        "user": 2.469659,
+        "system": 0.594189
+       },
+       {
+        "s": 1.412984,
+        "user": 2.44291,
+        "system": 0.580375
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.364097,
+        "user": 0.36297,
+        "system": 0.225152
+       },
+       {
+        "s": 0.351799,
+        "user": 0.354261,
+        "system": 0.180616
+       },
+       {
+        "s": 0.334775,
+        "user": 0.350008,
+        "system": 0.188211
+       },
+       {
+        "s": 0.325484,
+        "user": 0.346869,
+        "system": 0.173218
+       },
+       {
+        "s": 0.320707,
+        "user": 0.345399,
+        "system": 0.166245
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 1.273006,
+        "user": 2.013049,
+        "system": 0.646761
+       },
+       {
+        "s": 1.221235,
+        "user": 2.003726,
+        "system": 0.598805
+       },
+       {
+        "s": 1.223151,
+        "user": 1.991283,
+        "system": 0.554177
+       },
+       {
+        "s": 1.208571,
+        "user": 1.982392,
+        "system": 0.584468
+       },
+       {
+        "s": 1.126141,
+        "user": 1.950241,
+        "system": 0.526561
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.271199,
+        "user": 0.258929,
+        "system": 0.195301
+       },
+       {
+        "s": 0.259975,
+        "user": 0.259169,
+        "system": 0.174794
+       },
+       {
+        "s": 0.259368,
+        "user": 0.256586,
+        "system": 0.171353
+       },
+       {
+        "s": 0.254706,
+        "user": 0.25658,
+        "system": 0.169493
+       },
+       {
+        "s": 0.240299,
+        "user": 0.249272,
+        "system": 0.14926
+       }
+      ]
+     }
+    },
+    "callbacks": {
+     "before": {
+      "cold": [
+       {
+        "s": 0.231441,
+        "user": 0.222149,
+        "system": 0.027781
+       },
+       {
+        "s": 0.237858,
+        "user": 0.226121,
+        "system": 0.029699
+       },
+       {
+        "s": 0.238054,
+        "user": 0.227691,
+        "system": 0.028749
+       },
+       {
+        "s": 0.23563,
+        "user": 0.225738,
+        "system": 0.028448
+       },
+       {
+        "s": 0.2364,
+        "user": 0.225702,
+        "system": 0.02834
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.105406,
+        "user": 0.089688,
+        "system": 0.015528
+       },
+       {
+        "s": 0.105375,
+        "user": 0.089088,
+        "system": 0.016042
+       },
+       {
+        "s": 0.103822,
+        "user": 0.088224,
+        "system": 0.015394
+       },
+       {
+        "s": 0.105673,
+        "user": 0.089667,
+        "system": 0.015763
+       },
+       {
+        "s": 0.108803,
+        "user": 0.091773,
+        "system": 0.016785
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 0.187718,
+        "user": 0.175829,
+        "system": 0.02327
+       },
+       {
+        "s": 0.185996,
+        "user": 0.173885,
+        "system": 0.023675
+       },
+       {
+        "s": 0.182827,
+        "user": 0.172015,
+        "system": 0.022532
+       },
+       {
+        "s": 0.18492,
+        "user": 0.173075,
+        "system": 0.023663
+       },
+       {
+        "s": 0.193723,
+        "user": 0.179447,
+        "system": 0.026205
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.092617,
+        "user": 0.077243,
+        "system": 0.014444
+       },
+       {
+        "s": 0.093941,
+        "user": 0.077696,
+        "system": 0.015206
+       },
+       {
+        "s": 0.092235,
+        "user": 0.077041,
+        "system": 0.0138
+       },
+       {
+        "s": 0.09367,
+        "user": 0.077852,
+        "system": 0.015252
+       },
+       {
+        "s": 0.098391,
+        "user": 0.082158,
+        "system": 0.015207
+       }
+      ]
+     }
+    },
+    "demo": {
+     "before": {
+      "cold": [
+       {
+        "s": 13.074854,
+        "user": 19.590296,
+        "system": 5.977334
+       },
+       {
+        "s": 12.852838,
+        "user": 19.597024,
+        "system": 6.029268
+       },
+       {
+        "s": 12.657877,
+        "user": 19.432822,
+        "system": 5.890337
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.892936,
+        "user": 0.791468,
+        "system": 0.223542
+       },
+       {
+        "s": 0.795592,
+        "user": 0.761317,
+        "system": 0.195825
+       },
+       {
+        "s": 0.802128,
+        "user": 0.764348,
+        "system": 0.208823
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 12.324125,
+        "user": 18.700129,
+        "system": 5.937088
+       },
+       {
+        "s": 12.313906,
+        "user": 18.573961,
+        "system": 5.918278
+       },
+       {
+        "s": 12.341757,
+        "user": 18.638252,
+        "system": 5.845373
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.71246,
+        "user": 0.635512,
+        "system": 0.203839
+       },
+       {
+        "s": 0.732904,
+        "user": 0.648713,
+        "system": 0.210902
+       },
+       {
+        "s": 0.713192,
+        "user": 0.650249,
+        "system": 0.207208
+       }
+      ]
+     }
+    },
+    "explicit": {
+     "before": {
+      "cold": [
+       {
+        "s": 0.655836,
+        "user": 0.707913,
+        "system": 0.343584
+       },
+       {
+        "s": 0.636481,
+        "user": 0.718,
+        "system": 0.342069
+       },
+       {
+        "s": 0.648943,
+        "user": 0.730329,
+        "system": 0.334253
+       },
+       {
+        "s": 0.623496,
+        "user": 0.697962,
+        "system": 0.329667
+       },
+       {
+        "s": 0.669786,
+        "user": 0.722274,
+        "system": 0.361401
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.109501,
+        "user": 0.068319,
+        "system": 0.112518
+       },
+       {
+        "s": 0.103364,
+        "user": 0.068543,
+        "system": 0.092757
+       },
+       {
+        "s": 0.106211,
+        "user": 0.069636,
+        "system": 0.101049
+       },
+       {
+        "s": 0.107552,
+        "user": 0.06888,
+        "system": 0.10905
+       },
+       {
+        "s": 0.115557,
+        "user": 0.070938,
+        "system": 0.121901
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 0.617855,
+        "user": 0.67441,
+        "system": 0.338573
+       },
+       {
+        "s": 0.6154,
+        "user": 0.694585,
+        "system": 0.332367
+       },
+       {
+        "s": 0.631893,
+        "user": 0.70944,
+        "system": 0.34213
+       },
+       {
+        "s": 0.644755,
+        "user": 0.712962,
+        "system": 0.34421
+       },
+       {
+        "s": 0.625585,
+        "user": 0.695312,
+        "system": 0.327736
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.10342,
+        "user": 0.06381,
+        "system": 0.114047
+       },
+       {
+        "s": 0.09996,
+        "user": 0.063494,
+        "system": 0.098836
+       },
+       {
+        "s": 0.104562,
+        "user": 0.064101,
+        "system": 0.108348
+       },
+       {
+        "s": 0.104272,
+        "user": 0.064992,
+        "system": 0.110867
+       },
+       {
+        "s": 0.106015,
+        "user": 0.064439,
+        "system": 0.116632
+       }
+      ]
+     }
+    }
+   },
+   "emission_counts": {
+    "sandbox": 4,
+    "hilo": 4,
+    "othello": 1,
+    "poker": 4,
+    "parallel": 4,
+    "callbacks": 1,
+    "demo": 10,
+    "explicit": 1
+   },
+   "mismatches": []
+  },
+  "build": {
+   "sandbox": {
+    "timings": {
+     "before": {
+      "cold": [
+       {
+        "s": 1.159168,
+        "user": 1.914509,
+        "system": 0.60526
+       },
+       {
+        "s": 1.03925,
+        "user": 1.890616,
+        "system": 0.615098
+       },
+       {
+        "s": 1.100189,
+        "user": 1.918779,
+        "system": 0.586825
+       },
+       {
+        "s": 1.05495,
+        "user": 1.923534,
+        "system": 0.61832
+       },
+       {
+        "s": 1.060137,
+        "user": 1.934475,
+        "system": 0.61702
+       },
+       {
+        "s": 1.083184,
+        "user": 1.912044,
+        "system": 0.626601
+       },
+       {
+        "s": 1.065076,
+        "user": 1.917002,
+        "system": 0.62441
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.461206,
+        "user": 0.938232,
+        "system": 0.367522
+       },
+       {
+        "s": 0.422612,
+        "user": 0.904034,
+        "system": 0.355418
+       },
+       {
+        "s": 0.414868,
+        "user": 0.893537,
+        "system": 0.346166
+       },
+       {
+        "s": 0.420077,
+        "user": 0.903871,
+        "system": 0.352169
+       },
+       {
+        "s": 0.4319,
+        "user": 0.92355,
+        "system": 0.379783
+       },
+       {
+        "s": 0.421029,
+        "user": 0.901465,
+        "system": 0.355162
+       },
+       {
+        "s": 0.486631,
+        "user": 0.953444,
+        "system": 0.390511
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 0.979342,
+        "user": 1.799521,
+        "system": 0.624733
+       },
+       {
+        "s": 0.939323,
+        "user": 1.779241,
+        "system": 0.608514
+       },
+       {
+        "s": 0.938987,
+        "user": 1.775664,
+        "system": 0.573339
+       },
+       {
+        "s": 0.934131,
+        "user": 1.762566,
+        "system": 0.591683
+       },
+       {
+        "s": 0.992781,
+        "user": 1.746221,
+        "system": 0.601481
+       },
+       {
+        "s": 0.989879,
+        "user": 1.761609,
+        "system": 0.614537
+       },
+       {
+        "s": 0.984616,
+        "user": 1.77207,
+        "system": 0.632504
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.395548,
+        "user": 0.874298,
+        "system": 0.342099
+       },
+       {
+        "s": 0.385892,
+        "user": 0.862561,
+        "system": 0.355774
+       },
+       {
+        "s": 0.390909,
+        "user": 0.886222,
+        "system": 0.347614
+       },
+       {
+        "s": 0.394537,
+        "user": 0.883199,
+        "system": 0.356633
+       },
+       {
+        "s": 0.402624,
+        "user": 0.882656,
+        "system": 0.356541
+       },
+       {
+        "s": 0.413296,
+        "user": 0.861037,
+        "system": 0.366726
+       },
+       {
+        "s": 0.396531,
+        "user": 0.878614,
+        "system": 0.365155
+       }
+      ]
+     }
+    },
+    "sha256": {
+     "davidludwik/Code/Thor/sandbox/sandbox.odin": "4bfa1dada53aec0689c70d26f1abd15f9d80e9abeb397f9c362b8fe5e0985d6e",
+     "davidludwik/.codex/worktrees/ea85/Thor/runtime/parallel/pmap.odin": "817f0044f6fdb8b33685323c9d9565047ee37e05384ed6737a04d658bc4c7cae",
+     "davidludwik/.codex/worktrees/ea85/Thor/runtime/basic/basic.odin": "6d3808bcb7409b19be3409e46b564c51e725343c9082b5830d2e98eff4f7b6af",
+     "davidludwik/.codex/worktrees/ea85/Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+     "<stdout>": "081c16a6510351a32b5bb6cfbfa0f57cdd28bb87cfc4c50e19e85e13e9fe57e2"
+    }
+   },
+   "poker": {
+    "timings": {
+     "before": {
+      "cold": [
+       {
+        "s": 2.570126,
+        "user": 4.633983,
+        "system": 1.236906
+       },
+       {
+        "s": 2.531727,
+        "user": 4.564922,
+        "system": 1.222576
+       },
+       {
+        "s": 2.458575,
+        "user": 4.551099,
+        "system": 1.195474
+       },
+       {
+        "s": 2.52121,
+        "user": 4.593264,
+        "system": 1.22397
+       },
+       {
+        "s": 2.547632,
+        "user": 4.577729,
+        "system": 1.252769
+       },
+       {
+        "s": 2.443657,
+        "user": 4.55006,
+        "system": 1.165165
+       },
+       {
+        "s": 2.514121,
+        "user": 4.575322,
+        "system": 1.209499
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.642615,
+        "user": 1.064671,
+        "system": 0.421543
+       },
+       {
+        "s": 0.652063,
+        "user": 1.037997,
+        "system": 0.426887
+       },
+       {
+        "s": 0.605093,
+        "user": 1.014431,
+        "system": 0.382288
+       },
+       {
+        "s": 0.638693,
+        "user": 1.055375,
+        "system": 0.415458
+       },
+       {
+        "s": 0.628634,
+        "user": 1.031921,
+        "system": 0.41288
+       },
+       {
+        "s": 0.617032,
+        "user": 1.0457,
+        "system": 0.394498
+       },
+       {
+        "s": 0.625156,
+        "user": 1.066367,
+        "system": 0.397999
+       }
+      ]
+     },
+     "after": {
+      "cold": [
+       {
+        "s": 2.223417,
+        "user": 4.0058,
+        "system": 1.152903
+       },
+       {
+        "s": 2.232566,
+        "user": 4.050756,
+        "system": 1.17081
+       },
+       {
+        "s": 2.240634,
+        "user": 3.950569,
+        "system": 1.131464
+       },
+       {
+        "s": 2.177943,
+        "user": 4.013685,
+        "system": 1.154147
+       },
+       {
+        "s": 2.464214,
+        "user": 3.99196,
+        "system": 1.152922
+       },
+       {
+        "s": 2.261666,
+        "user": 3.997927,
+        "system": 1.149397
+       },
+       {
+        "s": 2.217596,
+        "user": 3.961556,
+        "system": 1.159012
+       }
+      ],
+      "warm": [
+       {
+        "s": 0.549624,
+        "user": 0.970721,
+        "system": 0.380949
+       },
+       {
+        "s": 0.53781,
+        "user": 0.961713,
+        "system": 0.372863
+       },
+       {
+        "s": 0.540998,
+        "user": 0.972775,
+        "system": 0.380269
+       },
+       {
+        "s": 0.546675,
+        "user": 0.949059,
+        "system": 0.368781
+       },
+       {
+        "s": 0.545041,
+        "user": 0.947465,
+        "system": 0.371615
+       },
+       {
+        "s": 0.526311,
+        "user": 0.94176,
+        "system": 0.375979
+       },
+       {
+        "s": 0.562145,
+        "user": 0.943458,
+        "system": 0.36528
+       }
+      ]
+     }
+    },
+    "sha256": {
+     "poker_pmap/judge_test.odin": "5cb7b47982ed437aa18a9c52ad08674ba7e770d25488ca0042bb999c985459dd",
+     "poker_pmap/poker.odin": "6292d2d20b3824be14aa022f8f50f4610654094075b7fe9aaa48c53e1e1b60cc",
+     "poker_pmap/simulation_test.odin": "fa5bf27a993f8e3b3b09cd252c57abcac0252f2a1d7a04416ec5097954ab443f",
+     "poker_pmap/poker_test.odin": "406327eff7bcd6a9202defe9b735d316388aa3175984680f7cb3bba0743c8725"
+    }
+   }
+  },
+  "installed_sandbox": {
+   "warm": {
+    "Thor": [
+     {
+      "s": 0.412002,
+      "user": 0.87715,
+      "system": 0.349141
+     },
+     {
+      "s": 0.390117,
+      "user": 0.845815,
+      "system": 0.353654
+     },
+     {
+      "s": 0.410157,
+      "user": 0.882764,
+      "system": 0.352144
+     },
+     {
+      "s": 0.394428,
+      "user": 0.885364,
+      "system": 0.353343
+     },
+     {
+      "s": 0.407996,
+      "user": 0.889386,
+      "system": 0.348622
+     },
+     {
+      "s": 0.412478,
+      "user": 0.869831,
+      "system": 0.353394
+     },
+     {
+      "s": 0.411676,
+      "user": 0.893932,
+      "system": 0.366134
+     },
+     {
+      "s": 0.405418,
+      "user": 0.86891,
+      "system": 0.347082
+     },
+     {
+      "s": 0.406432,
+      "user": 0.878148,
+      "system": 0.351639
+     },
+     {
+      "s": 0.406125,
+      "user": 0.891842,
+      "system": 0.345592
+     },
+     {
+      "s": 0.407275,
+      "user": 0.878377,
+      "system": 0.359007
+     },
+     {
+      "s": 0.423593,
+      "user": 0.890879,
+      "system": 0.368028
+     }
+    ],
+    "Odin (handwritten)": [
+     {
+      "s": 0.224922,
+      "user": 0.502439,
+      "system": 0.183451
+     },
+     {
+      "s": 0.199062,
+      "user": 0.507723,
+      "system": 0.191651
+     },
+     {
+      "s": 0.216703,
+      "user": 0.494343,
+      "system": 0.182829
+     },
+     {
+      "s": 0.207592,
+      "user": 0.525611,
+      "system": 0.190047
+     },
+     {
+      "s": 0.227151,
+      "user": 0.503628,
+      "system": 0.172802
+     },
+     {
+      "s": 0.209139,
+      "user": 0.514522,
+      "system": 0.184089
+     },
+     {
+      "s": 0.209076,
+      "user": 0.501687,
+      "system": 0.184901
+     },
+     {
+      "s": 0.211555,
+      "user": 0.522931,
+      "system": 0.18829
+     },
+     {
+      "s": 0.205677,
+      "user": 0.491893,
+      "system": 0.178322
+     },
+     {
+      "s": 0.200852,
+      "user": 0.503657,
+      "system": 0.185111
+     },
+     {
+      "s": 0.208029,
+      "user": 0.48339,
+      "system": 0.185945
+     },
+     {
+      "s": 0.207364,
+      "user": 0.511593,
+      "system": 0.189409
+     }
+    ],
+    "Odin (emitted)": [
+     {
+      "s": 0.231039,
+      "user": 0.718883,
+      "system": 0.234169
+     },
+     {
+      "s": 0.228579,
+      "user": 0.733406,
+      "system": 0.23873
+     },
+     {
+      "s": 0.227369,
+      "user": 0.742466,
+      "system": 0.240387
+     },
+     {
+      "s": 0.224082,
+      "user": 0.750937,
+      "system": 0.246987
+     },
+     {
+      "s": 0.230297,
+      "user": 0.71475,
+      "system": 0.244683
+     },
+     {
+      "s": 0.221242,
+      "user": 0.737236,
+      "system": 0.250024
+     },
+     {
+      "s": 0.230313,
+      "user": 0.747697,
+      "system": 0.244384
+     },
+     {
+      "s": 0.230008,
+      "user": 0.733559,
+      "system": 0.242712
+     },
+     {
+      "s": 0.224625,
+      "user": 0.737345,
+      "system": 0.241505
+     },
+     {
+      "s": 0.230522,
+      "user": 0.736108,
+      "system": 0.246809
+     },
+     {
+      "s": 0.225039,
+      "user": 0.754102,
+      "system": 0.251233
+     },
+     {
+      "s": 0.221475,
+      "user": 0.726845,
+      "system": 0.244498
+     }
+    ]
+   },
+   "cold": [
+    {
+     "s": 0.948914,
+     "user": 1.785639,
+     "system": 0.586044
+    },
+    {
+     "s": 0.944507,
+     "user": 1.767049,
+     "system": 0.586248
+    },
+    {
+     "s": 0.962666,
+     "user": 1.782536,
+     "system": 0.595854
+    },
+    {
+     "s": 0.948791,
+     "user": 1.775592,
+     "system": 0.60047
+    },
+    {
+     "s": 0.944666,
+     "user": 1.779633,
+     "system": 0.582881
+    }
+   ],
+   "stdout_sha256": "081c16a6510351a32b5bb6cfbfa0f57cdd28bb87cfc4c50e19e85e13e9fe57e2",
+   "source_sha256": "17042916e6fa7ccd842f431c599b8a209a9714890ef5e625eedd098a7bb20696"
+  }
+ },
+ "rust_allocation_profile": {
+  "poker": {
+   "before": {
+    "cold": {
+     "nodes": 137348,
+     "sources": 94,
+     "node_bytes": 216,
+     "through_lowering": {
+      "allocations": 6111881,
+      "live_bytes": 209546274,
+      "peak_live_bytes": 223373422,
+      "reallocations": 513295,
+      "requested_bytes": 1654041919
+     }
+    },
+    "warm": {
+     "nodes": 137348,
+     "sources": 94,
+     "node_bytes": 216,
+     "through_lowering": {
+      "allocations": 2042822,
+      "live_bytes": 209690461,
+      "peak_live_bytes": 222416973,
+      "reallocations": 145787,
+      "requested_bytes": 529541315
+     }
+    }
+   },
+   "ast": {
+    "cold": {
+     "nodes": 137348,
+     "sources": 94,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 3758126,
+      "live_bytes": 122296246,
+      "peak_live_bytes": 135022758,
+      "reallocations": 511871,
+      "requested_bytes": 1345425715
+     }
+    },
+    "warm": {
+     "nodes": 137348,
+     "sources": 94,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 1516200,
+      "live_bytes": 122035449,
+      "peak_live_bytes": 134761961,
+      "reallocations": 145782,
+      "requested_bytes": 422251825
+     }
+    }
+   },
+   "final": {
+    "cold": {
+     "nodes": 137348,
+     "sources": 94,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 3214888,
+      "live_bytes": 122296308,
+      "peak_live_bytes": 133146718,
+      "reallocations": 511852,
+      "requested_bytes": 1314632662
+     }
+    },
+    "warm": {
+     "nodes": 137348,
+     "sources": 94,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 1352794,
+      "live_bytes": 122035449,
+      "peak_live_bytes": 132885859,
+      "reallocations": 145782,
+      "requested_bytes": 415079261
+     }
+    }
+   }
+  },
+  "sandbox": {
+   "before": {
+    "cold": {
+     "nodes": 55931,
+     "sources": 43,
+     "node_bytes": 216,
+     "through_lowering": {
+      "allocations": 1978641,
+      "live_bytes": 84641114,
+      "peak_live_bytes": 96995342,
+      "reallocations": 200069,
+      "requested_bytes": 650668010
+     }
+    },
+    "warm": {
+     "nodes": 55931,
+     "sources": 43,
+     "node_bytes": 216,
+     "through_lowering": {
+      "allocations": 777646,
+      "live_bytes": 84736966,
+      "peak_live_bytes": 95841131,
+      "reallocations": 69108,
+      "requested_bytes": 239383776
+     }
+    }
+   },
+   "ast": {
+    "cold": {
+     "nodes": 55931,
+     "sources": 43,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 1015945,
+      "live_bytes": 48895295,
+      "peak_live_bytes": 59981470,
+      "reallocations": 199510,
+      "requested_bytes": 526347717
+     }
+    },
+    "warm": {
+     "nodes": 55931,
+     "sources": 43,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 562666,
+      "live_bytes": 48825991,
+      "peak_live_bytes": 59912166,
+      "reallocations": 69108,
+      "requested_bytes": 195769707
+     }
+    }
+   },
+   "final": {
+    "cold": {
+     "nodes": 55931,
+     "sources": 43,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 934038,
+      "live_bytes": 48895295,
+      "peak_live_bytes": 59957783,
+      "reallocations": 199469,
+      "requested_bytes": 524388284
+     }
+    },
+    "warm": {
+     "nodes": 55931,
+     "sources": 43,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 500199,
+      "live_bytes": 48825991,
+      "peak_live_bytes": 59888479,
+      "reallocations": 69108,
+      "requested_bytes": 194252267
+     }
+    }
+   }
+  },
+  "parallel": {
+   "before": {
+    "cold": {
+     "nodes": 148232,
+     "sources": 178,
+     "node_bytes": 216,
+     "through_lowering": {
+      "allocations": 4380594,
+      "live_bytes": 227576230,
+      "peak_live_bytes": 274171303,
+      "reallocations": 609454,
+      "requested_bytes": 1901253099
+     }
+    },
+    "warm": {
+     "nodes": 148232,
+     "sources": 178,
+     "node_bytes": 216,
+     "through_lowering": {
+      "allocations": 1415479,
+      "live_bytes": 227694277,
+      "peak_live_bytes": 233728917,
+      "reallocations": 155249,
+      "requested_bytes": 523206423
+     }
+    }
+   },
+   "ast": {
+    "cold": {
+     "nodes": 148232,
+     "sources": 178,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 1826580,
+      "live_bytes": 138194470,
+      "peak_live_bytes": 184789543,
+      "reallocations": 607527,
+      "requested_bytes": 1570968461
+     }
+    },
+    "warm": {
+     "nodes": 148232,
+     "sources": 178,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 860885,
+      "live_bytes": 137874677,
+      "peak_live_bytes": 143983201,
+      "reallocations": 155240,
+      "requested_bytes": 413194051
+     }
+    }
+   },
+   "final": {
+    "cold": {
+     "nodes": 148232,
+     "sources": 178,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 1779124,
+      "live_bytes": 138194470,
+      "peak_live_bytes": 184772520,
+      "reallocations": 607658,
+      "requested_bytes": 1569827628
+     }
+    },
+    "warm": {
+     "nodes": 148232,
+     "sources": 178,
+     "node_bytes": 192,
+     "through_lowering": {
+      "allocations": 815459,
+      "live_bytes": 137874677,
+      "peak_live_bytes": 143927307,
+      "reallocations": 155241,
+      "requested_bytes": 412072130
+     }
+    }
+   }
+  }
+ },
+ "generated_odin_sha256": {
+  "demo": {
+   "Thor/demo/library/library.odin": "af30ed2126298565753ffc32cf27058716ae52b50bce8ac4c6b854cf14d99d32",
+   "Thor/demo/main.odin": "7cdc0dd3ce8520698ef43b59f5235945e8e31505da5dbed222bbdbf7e4813129",
+   "Thor/demo/support.odin": "f4337aa34f77cbdc3105e86a9ff4e4a1745c0ba0f7b634327624ec589faa4f70",
+   "Thor/runtime/basic/basic.odin": "5074efe7f4fd2702938d5413489777289a7a8bb8e5c3aef2d813301d8b0ccf5a",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/basic": {
+   "Thor/examples/basic/demo.odin": "3190df1023e56d7e2ecf488eb5d8c46e3d2abc4f0c527a02d4fa5a535b199820",
+   "Thor/runtime/basic/basic.odin": "969671594ba6141f88b772e4332185cde18d9adeb7566c37e60983c4b3a90f1d",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/big_comptime": {
+   "big_comptime/demo.odin": "f572b24ffa5b6b32b7c117fe6370638df68e3725ebd8e033e8470e50c0e5d529"
+  },
+  "examples/big_integration": {
+   "Thor/examples/big_integration/demo.odin": "e40ab0e0091ebbe3bef17eccb261b87a2deabdfb78cca5bf42f804319e790bf3",
+   "Thor/runtime/basic/basic.odin": "3555965ec92898e12920e2a65ef8d8f9f1ea4151af430d6c9a91daf8997de132",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/big_numbers": {
+   "big_numbers/demo.odin": "e57d1f9b4fa373f9d2e3ae1b1d2bc2f58a94ce295f69e2fac911fcb920b497da"
+  },
+  "examples/big_operators": {
+   "big_operators/demo.odin": "189a0055fe7743e5dd2c17ae759b3d2c09489e8cc7d9f1bfa9f52b6f20968b70"
+  },
+  "examples/big_runtime": {
+   "big_runtime/demo.odin": "a49a1bf59f5104e3c124cbef3ab039f1d70e84bb753e035c23fc5a38e01fdd04"
+  },
+  "examples/comprehensions": {
+   "comprehensions/demo.odin": "4899433e57e6958e3a4ed54987f80c36525626f6b902b91296d11495b9360de4"
+  },
+  "examples/comptime_modes": {
+   "comptime_modes/demo.odin": "f1caf2fa74e23f9ff9ba702973b68200bf4085848f41ad40bacc2d17c50f985d"
+  },
+  "examples/deepclone": {
+   "Thor/examples/deepclone/demo.odin": "fe1353de9e31a49f0aa0605cfe76cc3441c5da12515904c721597350960f420e",
+   "Thor/runtime/basic/basic.odin": "64c115bf000b1abde4c16a0c0d630ec151659a1d814b36968411cc60f9317980",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "9d2d5491ebfc5bde01f360480fc75d1e0bd25f50d880b6c9d867613c66eef7f8"
+  },
+  "examples/default_callbacks": {
+   "default_callbacks/demo.odin": "16c31d7a16fbf27ae90b081700c4bb25120897ed413ff772234525e2c1945ad0"
+  },
+  "examples/demo": {
+   ".thor-sdk-linked-27f2cad47025/collection-01509515254b/sets/compiler.odin": "544e7eceb310df095b3da874d85c7ba8147ab2004ec8f900da99885b7c92ad5d",
+   ".thor-sdk-linked-27f2cad47025/collection-01509515254b/sets/sets.odin": "d9c2fee180933861d797877b14251ccf3af3f7b245c324c4834c61a3fe7bef06",
+   "Thor/examples/demo/demo.odin": "c7284be7b93f575c963ee308837daeb8376c6d4d5015189744abdfb8b1d0e415",
+   "Thor/examples/demo/demo_test.odin": "3a1c359cb7742f8fedf814b62f4a39846c307e24ccbb8815ce9e500dceee4050",
+   "Thor/examples/demo/guide/clone_big.odin": "9a131e5cbe831a7334908b3f2d2de7723a6b7d9ad889988e9590dd385dd66eb9",
+   "Thor/examples/demo/guide/guide.odin": "da93915c758e97391c8db0d4b0b6fdeeed7ea019450d9ad6ddb71dd6182b40b3",
+   "Thor/examples/demo/guide/native.odin": "4fde4d5e9b1f3d3286e87e09b4bb36b2729cf6763de68d48ee0f9fa820c5805a",
+   "Thor/runtime/basic/basic.odin": "02a0684bcc0f41029ca7270a94392653b629d213f4feb0dcd583018ee50843c0",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/extrema": {
+   "extrema/demo.odin": "bed8a6ad174ee47b111703a955800efce8735573b36ebaeb4196daf0d47dcfe5"
+  },
+  "examples/implicit_returns": {
+   "implicit_returns/demo.odin": "ebd5ce7650a32497e44d5c9a6aa2a87c2eacb25cad1d6c9514136d6d0b11b672"
+  },
+  "examples/imports": {
+   "Thor/examples/imports/demo.odin": "fd29af947c7db59dbf5ba1fd1a7b5f4cefe3e8fc8d6048c88c1639f3a1100113",
+   "Thor/examples/imports/selected.odin": "8d4b18e749de3d01938588c0c3a2637ee635de30130e25497e7b73b0a0f510ee",
+   "Thor/runtime/basic/basic.odin": "525d15b4fd65a11b53dc75a34a2175ec7bbf37e832d1186e20816bb27d686988",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/native_run": {
+   "native_run/demo.odin": "ad0563c896ad1a2b88acec9f8f39d94ef4f275bee404aebbc4870dc603623f36",
+   "native_run/eligible.odin": "1f0a5a447c4de7412ae40758742c610c39f89e96c17ee8e22e40d62e0423799a"
+  },
+  "examples/no_alloc": {
+   "no_alloc/demo.odin": "57e5c66da0b43e6f595edd774bd333f843470a41635f909d2cf011adfd2d9c74"
+  },
+  "examples/no_alloc_io": {
+   "Thor/examples/no_alloc_io/demo.odin": "2b059c5f249ed9f445c958074524bcda9003255ed54ff6c5a0040ff750a6fb92",
+   "Thor/runtime/basic/basic.odin": "c218839c9dd9595327183bf8e78ceed9d664186a139eada1bf54e29a975be0be",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/or-else-lists": {
+   "or-else-lists/or_else_lists.odin": "23f0a7e53197238913768e734a916079e2dd8ef4516c707c183e7485b0d1a9a2"
+  },
+  "examples/parallel": {
+   "Thor/examples/parallel/demo.odin": "5b3f58493827c31a3bb2c280a1efa5618c9437d9324aae2b06439ae501ecfb25",
+   "Thor/runtime/basic/basic.odin": "1c109e991ff97f1498b1ba2b3d858c2c8a6f46142a287b6c32155c488a51edff",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  },
+  "examples/parameter_contracts": {
+   "parameter_contracts/demo.odin": "41f813b3c7112138f0e264da255ce81838c3dd5dec581b0b4273cbe837084d2c"
+  },
+  "examples/publish": {
+   "publish/main.odin": "2c9a6f325000bc3ee9e75b3e943023892bb6bd98d0fcc0aa4c95d646c7d1e31f"
+  },
+  "examples/pure_callbacks": {
+   "pure_callbacks/demo.odin": "304e17d94d53ed69d2cc9e73ed47e3effef2af5ad3c8cfcd4e8c82d66b31a384"
+  },
+  "examples/pure_calls": {
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math.odin": "2fa609d432a1cc0aef28f4cc0290bcb06e0f223e4663c63e6270e2efe5322d41",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_basic.odin": "9b1c9495a5c897e8e5c36ae646b79dc11667b101c1bc182fd90aa00151cd3f03",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_basic_js.odin": "6ca435619ffd508a64bcbc4862e5f17bdfd6c79ad0be070ecf56fe66fa378b11",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_cbrt.odin": "364fe5a8ab9e60a85961c0753051b72fba06a53d66f25f2cfad17b6b3f32cd0f",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_erf.odin": "5a0ec6e1198576e9f4eec6eb4250ef777ab2f2a7529823696b4d36fccc809e83",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_gamma.odin": "6a229af4f5f1ff4d5ae40018fd7919054ed1e9c2e77e3c30030ba9d3e298a7b0",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_lgamma.odin": "ed6548da650058c97cdd8a9d95d2f116599b5e0f6dcd61e1e0e9a00382b74bd4",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_log1p.odin": "f4bb67eb8841e2ff5da6ea343d8d5e84871c10230d748c18e24263b4c7c9d959",
+   ".thor-sdk-linked-8648c3c61ce0/odin/core/math/math_sincos.odin": "99cc7c6260264cad81cfa7d908df70f97a405b41933bbbde9921695fcd4d049b",
+   "pure_calls/demo.odin": "48b4b0681e6f3e9abb1587bf72c2e370a664ec244533a91d9692e95bd0c92483"
+  },
+  "examples/rust_migration": {
+   ".thor-sdk-linked-22c2fa582f77/odin/core/slice/map.odin": "01d2ab8ae3189d943192a9656c02b82dd7abd619aabac61bad6dc8bd48b82e10",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/slice/permute.odin": "ddf75fd502ddcd09ec8b9025f9c1cd1cb43a5ddb8f002aef6a55b56aebae3c2b",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/slice/ptr.odin": "9fc168e6a188d8b2a4a7f9479abd0d4344ee149ea87e547e8532af194707a404",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/slice/slice.odin": "7c3ac887e94d5bbfe9d74978589a486aa6e1c64c56b4281f6fa2feb2aa01da93",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/slice/sort.odin": "5433cfc5f5021998bad5eab723f4fcb50fd207c3ca6f5400faa89003a8e66a0d",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/slice/sort_private.odin": "a49d6be05e85ec54a7b40c53f4ff6c8fd7e4e03a085bdc96b21133afc7b8c8f5",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/iso8601.odin": "3339be3ec40480a61fb5c39c62280101b76b417454ed132d0f10f0dfacc92efd",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/perf.odin": "0a9fc1462a0a8b126f7c0e3922e71955856b9be5d975d246b829496342034132",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/rfc3339.odin": "dae662511ef8547e85bac25858f37d34067992ec7c3783b262c9f12dc0536239",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time.odin": "ce83135a302598aec5f369ee4255077e3bf36256de4a616fe1b8bf1f9c5f7bca",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_js.odin": "dd3df8012324d31589702f6865524ef6fb39a42ada7d3ea62a29b7c0448e091f",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_linux.odin": "1e62b231b83341f5a500c94d87cf603e0cc189aaec970bd3115d48f2db92be8e",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_orca.odin": "7774a23d35848a1d8fd4309835f23afeef08c6da1101b390d3c6708119ef80cc",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_other.odin": "d8c12e12d850dd49b46f945622ec44e7ed9d0e654765aebd8e76ab5e0c1336cd",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_unix.odin": "63f0efb2e5fe1c76fcd9f551a79b02b635d13fd401b16278c6d2d66ecd29e345",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_wasi.odin": "83091b804c1e9ea6c2046f220735a02518a1cf731d685b4fb619595b09ed63b7",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/time_windows.odin": "0d9055d73d6f3bc3aab1edbc0b3c05a9a107b5039a3192393488757533dca3dd",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/tsc_darwin.odin": "f8df37c7eb2024062f7aab5098ee9031a6f7253d23d69798453fc48e9f22edea",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/tsc_freebsd.odin": "e38da7cb72559736c4252db069b359607f32998b9c3e216e0a0c12c15efb2e87",
+   ".thor-sdk-linked-22c2fa582f77/odin/core/time/tsc_linux.odin": "fa164eaf4f062002925899931ba71fe8ac51d9dc23336c378613b695491f81d1",
+   "rust_migration/demo.odin": "08d77886130485111a5dbabd38dbdeb25cdb4c9b37ceb332bcee66db340cb490"
+  },
+  "examples/scoped_owners": {
+   "scoped_owners/main.odin": "daf0489dfeb477660468e6b40f0c2a102bf0b7b5c799348f9169a3b0c007286d"
+  },
+  "examples/slice_access": {
+   "slice_access/demo.odin": "e2318190871e55f69311061ea277729a51ed1ef03948211107b513e8812b089e"
+  },
+  "examples/string-repetition": {
+   "string-repetition/main.odin": "fede4e7904da1c24ab9156f1e8490a8026f77c0242a904b590b2fd56a74602b2"
+  },
+  "examples/struct_arithmetic": {
+   "struct_arithmetic/demo.odin": "5b0162fe7885a581c0c880d4d427c3afea90cb4f296bd147342f9843406b9dca"
+  },
+  "examples/switch-results": {
+   "switch-results/demo.odin": "21b51acc5371dd63b763c96da9da355807a0e3df8d0560701aaeafa3ae70d6d5"
+  },
+  "examples/switch_comparisons": {
+   "Thor/examples/switch_comparisons/demo.odin": "5c96e8f3a72abe567e20250f2fd56cf692fed7938cceda7fbc748d2020edb05f",
+   "Thor/runtime/basic/basic.odin": "05d58f26b88d2be4cf8acd9a89f9ff7124ee20e28e9ec9e108ac0ead9e15ad35",
+   "Thor/runtime/intrinsics/intrinsics.odin": "7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c",
+   "Thor/runtime/parallel/pmap.odin": "a6353b7e94cda22e425f00db57451506f44dce19288c1a8e15f67ed996d9df64"
+  }
+ },
+ "frontend_protocol": {
+  "poker": {
+   "sources": 4,
+   "nodes": 15188,
+   "canonical_sha256": "357438d96d0b1a32af3140862c2a4bfc4da8b2aa3870e0326df6b66f64990292"
+  },
+  "parallel": {
+   "sources": 35,
+   "nodes": 39974,
+   "canonical_sha256": "6563f5c30cb11752a17c8b9456a93e8dc318d7d318c7eb51f7101dacf53da44b"
+  },
+  "comprehensions": {
+   "sources": 1,
+   "nodes": 696,
+   "canonical_sha256": "7e394378625b5f7b784b7a7ce77fbe4c190abdfd76f9126c1ba5bad9eb4e62c4"
+  },
+  "demo": {
+   "sources": 39,
+   "nodes": 47482,
+   "canonical_sha256": "c3e2800a8d5cda5d9151deabd0f714814238704d065f03168326a1e50409b443"
+  }
+ },
+ "vet_diagnostics": {
+  "poker": {
+   "stdout_bytes": 0,
+   "stderr_bytes": 7215,
+   "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "stderr_sha256": "6b4587cb468f81d419f9dccd5b58404703dd7ba171f9f2467068cbe7b9a677e5"
+  },
+  "hilo": {
+   "stdout_bytes": 0,
+   "stderr_bytes": 316,
+   "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "stderr_sha256": "68acf9bc62f97c53797bfffdab425a884b5bf850455c0bb04d236205e07a2bd6"
+  },
+  "sandbox": {
+   "stdout_bytes": 0,
+   "stderr_bytes": 1017,
+   "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "stderr_sha256": "4407dce6b2caa8ba68eeadc34f27b510710ac4ffb7b3716231fe8b6bf702380d"
+  }
+ },
+ "tests": {
+  "rust_library_passed": 147,
+  "integration_groups": [
+   {
+    "ran": 423,
+    "skipped": [
+     {
+      "test": "tests.test_migrate_commands.MigrationCommandTests.test_unc_paths_are_literal_without_contacting_the_share",
+      "reason": "Native Windows UNC command syntax"
+     }
+    ]
+   },
+   {
+    "ran": 428,
+    "skipped": []
+   }
+  ],
+  "assertion_hygiene_passed": 7
+ }
+}

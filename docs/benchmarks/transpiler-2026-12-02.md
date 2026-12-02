@@ -43,6 +43,7 @@ Comparing emitted files uncovered a pre-existing reproducibility issue. Compilin
 ## Remaining opportunities
 
 The [parser and native helper follow-up](parser-helpers-2026-12-02.md) measures the first two items below and includes the native Windows 11 locking results.
+The third item is measured in the [AST and type-query follow-up](ast-types-2026-12-02.md).
 
 - **Frontend startup and decoding.** A fresh parallel example launched 254 parser processes to read about 148,000 nodes. Batching small files through a parser worker could reduce process, pipe and JSON overhead. A prototype should compare diagnostics, ordering, timeouts and peak memory against today's per-file parser.
 - **Compile-time helper preparation.** The demo builds 25 native helpers. For independent pure evaluations that require the same generated code, compiling one helper with several entry points could amortize Odin startup and compilation within a single fresh build. Source-dependent inputs, the execution order of effectful procedures and per-request failure reporting constrain which requests can share it.
