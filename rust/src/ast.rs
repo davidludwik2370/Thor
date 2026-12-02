@@ -165,6 +165,7 @@ pub struct Source {
 /// own edits, package views and collection bindings.
 #[derive(Debug)]
 pub struct SourceSyntax {
+    pub(crate) resource_calls: std::sync::OnceLock<Vec<NodeId>>,
     pub path: PathBuf,
     pub raw: String,
     pub nodes: Vec<Node>,
@@ -576,6 +577,7 @@ impl Source {
         storage::FieldsBuilder::pack(&mut nodes);
         Ok(Self {
             syntax: Arc::new(SourceSyntax {
+            resource_calls: Default::default(),
             path,
             raw,
             nodes,

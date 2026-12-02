@@ -2,6 +2,21 @@
 //! current flags, constants and lexical bindings and are never cached here.
 use super::*;
 use std::path::PathBuf;
+use crate::kind::Kind;
+
+/// Sparse files pay only through their highest marked node, one bit per ID.
+#[derive(Clone, Default)]
+struct MarkedNodes(Vec<u64>);
+impl MarkedNodes {
+    fn contains(&self, id: NodeId) -> bool {
+        self.0.get(id.0 / 64).is_some_and(|bits| bits & (1 << (id.0 % 64)) != 0)
+    }
+    fn insert(&mut self, id: NodeId) {
+        let word = id.0 / 64;
+        if self.0.len() <= word { self.0.resize(word + 1, 0); }
+        self.0[word] |= 1 << (id.0 % 64);
+    }
+}
 
 #[derive(Clone)]
 pub(super) struct NameIndex {
@@ -16,6 +31,7 @@ pub(super) struct NameIndex {
     pub contextual_calls: Vec<Vec<NodeId>>,
     pub constant_requests: Vec<HashMap<NodeId, Vec<NodeId>>>,
     pub signatures: HashMap<Ref, std::sync::OnceLock<Arc<signaturelayout::SignatureLayout>>>,
+    guarded: Vec<MarkedNodes>,
     heads: Vec<Vec<NodeId>>,
     parents: Vec<Vec<NodeId>>,
 }
@@ -33,6 +49,7 @@ impl NameIndex {
             contextual_calls: vec![],
             constant_requests: vec![],
             signatures: HashMap::new(),
+            guarded: vec![],
             heads: vec![],
             parents: vec![],
         };
@@ -57,7 +74,9 @@ impl NameIndex {
             let mut using = vec![];
             let mut promotions = vec![];
             let mut expression_names = vec![];
-            let mut contextual_calls = vec![];
+            let mut calls = vec![];
+            let mut bracket_ancestors = MarkedNodes::default();
+            let mut guarded = MarkedNodes::default();
             let mut constant_requests: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
             for (n, node) in source.nodes.iter().enumerate() {
                 let id = NodeId(n);
@@ -86,12 +105,18 @@ impl NameIndex {
                         }
                     }
                 }
-                if node.kind == "Call" && source.group(id, "args").iter().any(|arg|
-                    std::iter::once(*arg).chain(source.descendants(*arg)).any(|node|
-                        source.node(node).kind == "Compound" && source.node(node).spans.get("open")
-                            .is_some_and(|span| source.slice(*span) == "[")))
-                {
-                    contextual_calls.push(id);
+                if matches!(node.kind, Kind::When | Kind::CompileSwitch) && !guarded.contains(id) {
+                    for child in source.descendants(id) { guarded.insert(child); }
+                }
+                if matches!(node.kind, Kind::Call) {
+                    calls.push(id);
+                } else if matches!(node.kind, Kind::Compound) && node.spans.get("open")
+                    .is_some_and(|span| source.slice(*span) == "[") {
+                    // Each ancestor is marked at most once even for nested calls/literals.
+                    for owner in std::iter::once(id).chain(source.ancestors(id)) {
+                        if bracket_ancestors.contains(owner) { break; }
+                        bracket_ancestors.insert(owner);
+                    }
                 }
                 if node.kind == "Using" {
                     using.push(id);
@@ -119,9 +144,19 @@ impl NameIndex {
             self.using.push(using);
             self.promotions.push(promotions);
             self.expression_names.push(expression_names);
-            self.contextual_calls.push(contextual_calls);
+            if bracket_ancestors.0.is_empty() {
+                calls.clear();
+            } else {
+                calls.retain(|&id| source.group(id, "args").iter().any(|&arg| bracket_ancestors.contains(arg)));
+            }
+            calls.shrink_to_fit();
+            self.contextual_calls.push(calls);
+            self.guarded.push(guarded);
             self.constant_requests.push(constant_requests);
         }
+    }
+    pub fn has_conditional_ancestor(&self, reference: Ref) -> bool {
+        self.guarded[reference.file].contains(reference.node)
     }
     pub fn scopes(&self, reference: Ref) -> impl Iterator<Item = NodeId> + '_ {
         std::iter::successors(
@@ -153,6 +188,43 @@ mod tests {
                 {"kind":"Literal","start":6,"end":7,"parent":3}
             ],"features":[],"edits":[],"selections":[]
         }), true).unwrap()
+    }
+
+    #[test]
+    fn conditional_index_matches_ancestor_walk_across_words_and_siblings() {
+        let mut nodes = vec![json!({"kind":"File","start":0,"end":1,"parent":-1})];
+        for i in 1..162 {
+            let kind = match i { 3 | 71 => "When", 66 | 120 => "CompileSwitch", _ => "Block" };
+            let parent = if matches!(i, 1 | 70 | 119 | 157) { 0 } else { i-1 };
+            nodes.push(json!({"kind":kind,"start":0,"end":1,"parent":parent}));
+        }
+        let source = Source::from_frontend("/project/main.thor".into(), "x".into(),
+            json!({"nodes":nodes,"features":[],"edits":[],"selections":[]}), true).unwrap();
+        let index = NameIndex::new(std::slice::from_ref(&source));
+        for i in 0..source.nodes.len() {
+            let node = NodeId(i);
+            let expected = source.ancestors(node).any(|a|
+                matches!(source.node(a).kind, Kind::When | Kind::CompileSwitch));
+            assert_eq!(index.has_conditional_ancestor(Ref { file: 0, node }), expected);
+        }
+    }
+
+    #[test]
+    fn a_bracket_literal_in_the_callee_does_not_contextualize_outer_arguments() {
+        let source = Source::from_frontend("/project/main.thor".into(), "f([1])(g(2))".into(),
+            json!({"features":[],"edits":[],"selections":[],"nodes":[
+                {"kind":"File","start":0,"end":12,"parent":-1},
+                {"kind":"Call","start":0,"end":12,"parent":0,"roles":{"callee":[0,6]},"lists":{"args":[[7,11]]}},
+                {"kind":"Call","start":0,"end":6,"parent":1,"roles":{"callee":[0,1]},"lists":{"args":[[2,5]]}},
+                {"kind":"Ident","start":0,"end":1,"parent":2},
+                {"kind":"Compound","start":2,"end":5,"parent":2,"roles":{"open":[2,3]}},
+                {"kind":"Literal","start":3,"end":4,"parent":4},
+                {"kind":"Call","start":7,"end":11,"parent":1,"roles":{"callee":[7,8]},"lists":{"args":[[9,10]]}},
+                {"kind":"Ident","start":7,"end":8,"parent":6},
+                {"kind":"Literal","start":9,"end":10,"parent":6}
+            ]}), true).unwrap();
+        let index = NameIndex::new(std::slice::from_ref(&source));
+        assert_eq!(index.contextual_calls[0], vec![NodeId(2)]);
     }
 
     #[test]

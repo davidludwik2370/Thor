@@ -187,6 +187,7 @@ impl Lower<'_, '_> {
                     alternatives.push(format!("({})", primitive.join("&&")));
                 }
             }
+            let first_instance = alternatives.len();
             for bindings in proofs.instances.get(&reference).into_iter().flatten() {
                 let mut names = crate::specialization::TypeCode::new(self.file, Some(reference));
                 let mut conditions = vec![];
@@ -257,6 +258,9 @@ impl Lower<'_, '_> {
             {
                 continue;
             }
+            // Specializations arrive from a hash set. Preserve the template
+            // guard first and emit the proved alternatives in stable order.
+            alternatives[first_instance..].sort_unstable();
             let condition = if alternatives.is_empty() {
                 "false".into()
             } else {

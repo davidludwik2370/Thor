@@ -5,18 +5,17 @@ use std::{
     env, fs,
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicU64, Ordering},
-        Mutex, OnceLock,
-    },
+    sync::{Mutex, OnceLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 pub const BUDGET: u64 = 512 * 1024 * 1024;
 const BUCKETS: u64 = 16;
 const ENTRIES: usize = 256;
-const DIRECTORY: &str = "store-v2";
-static SERIAL: AtomicU64 = AtomicU64::new(0);
+const DIRECTORY: &str = "store-v3";
+const LEGACY: &str = "store-v2";
+#[cfg(test)]
+static SERIAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static WRITERS: OnceLock<[Mutex<()>; 16]> = OnceLock::new();
 
 pub fn default_root() -> Option<PathBuf> {
@@ -73,16 +72,26 @@ fn location(root: &Path, namespace: &str, key: &str) -> Option<PathBuf> {
             .join(format!("{namespace}-{key}.bin")),
     )
 }
-fn safe_parent(root: &Path, path: &Path) -> bool {
-    directory(root) && directory(&root.join(DIRECTORY)) && path.parent().is_some_and(directory)
+fn safe_bucket(root: &Path, store: &str, bucket: &Path) -> bool {
+    directory(root) && directory(&root.join(store)) && directory(bucket)
 }
 
 pub fn read(root: &Path, namespace: &str, key: &str) -> Option<Vec<u8>> {
-    let path = location(root, namespace, key)?;
-    if !safe_parent(root, &path) || !file(&path) {
-        return None;
+    let current = location(root, namespace, key)?;
+    let relative = current.strip_prefix(root.join(DIRECTORY)).ok()?;
+    for store in [DIRECTORY, LEGACY] {
+        let path = root.join(store).join(relative);
+        if safe_bucket(root, store, path.parent()?) && file(&path) {
+            if let Some(bytes) = read_file(&path) {
+                return Some(bytes);
+            }
+        }
     }
-    let mut source = fs::File::open(&path).ok()?;
+    None
+}
+
+fn read_file(path: &Path) -> Option<Vec<u8>> {
+    let mut source = fs::File::open(path).ok()?;
     let metadata = source.metadata().ok()?;
     if metadata.len() > BUDGET / BUCKETS {
         return None;
@@ -106,7 +115,7 @@ pub fn read(root: &Path, namespace: &str, key: &str) -> Option<Vec<u8>> {
         if source.set_times(times).is_err() {
             // Windows read handles need FILE_WRITE_ATTRIBUTES to refresh mtime.
             // Reopen only an old entry; read-only caches still remain readable.
-            if let Ok(writable) = fs::OpenOptions::new().write(true).open(&path) {
+            if let Ok(writable) = fs::OpenOptions::new().write(true).open(path) {
                 let _ = writable.set_times(fs::FileTimes::new().set_modified(SystemTime::now()));
             }
         }
@@ -114,12 +123,40 @@ pub fn read(root: &Path, namespace: &str, key: &str) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-struct Lock(PathBuf);
-impl Drop for Lock {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir(&self.0);
-    }
+// Hold a kernel-owned handle through eviction and publication. Process death
+// releases it even when no Rust destructor runs. Never unlink a live lock.
+#[cfg(unix)]
+fn lock_bucket(bucket: &Path) -> std::io::Result<fs::File> {
+    use rustix::fs::{flock, FlockOperation};
+    use std::os::unix::fs::OpenOptionsExt;
+    let handle = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(bucket)?;
+    flock(&handle, FlockOperation::NonBlockingLockExclusive)?;
+    Ok(handle)
 }
+
+#[cfg(windows)]
+fn lock_bucket(bucket: &Path) -> std::io::Result<fs::File> {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    // The share denial applies only to this marker, not to readers of records.
+    let handle = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .custom_flags(0x00200000) // FILE_FLAG_OPEN_REPARSE_POINT
+        .open(bucket.join(".writer-lock"))?;
+    let metadata = handle.metadata()?;
+    if !metadata.is_file() || metadata.file_attributes() & 0x400 != 0 {
+        // FILE_ATTRIBUTE_REPARSE_POINT
+        return Err(std::io::Error::other("invalid cache lock file"));
+    }
+    Ok(handle)
+}
+
 fn charge(bytes: u64) -> u64 {
     bytes.max(1).div_ceil(4096) * 4096
 }
@@ -150,7 +187,7 @@ fn write_budget(
         return false;
     }
     let parent = path.parent().unwrap();
-    if fs::create_dir_all(parent).is_err() || !safe_parent(root, &path) {
+    if fs::create_dir_all(parent).is_err() || !safe_bucket(root, DIRECTORY, parent) {
         return false;
     }
     // Workers within one compiler coordinate rather than discarding useful
@@ -165,42 +202,48 @@ fn write_budget(
     else {
         return false;
     };
-    // Another writer may be active. Skipping optional storage avoids waiting on
-    // compilation, and also handles abandoned locks without stealing a live one.
-    let lock = parent.join(".write-lock");
-    if fs::create_dir(&lock).is_err() {
+    let Ok(_guard) = lock_bucket(parent) else {
+        return false;
+    };
+    // The temporary name is private to this bucket. Only a previous interrupted
+    // writer can have left a regular file here once we own the lock.
+    let temporary = parent.join(".pending");
+    if file(&temporary) && fs::remove_file(&temporary).is_err() {
         return false;
     }
-    let _lock = Lock(lock);
     if fs::symlink_metadata(&path).is_ok() && !file(&path) {
         return false;
     }
     let mut stored = Vec::new();
     let mut used = 0;
-    let Ok(children) = fs::read_dir(parent) else {
-        return false;
-    };
-    for entry in children.flatten() {
-        if !entry.file_type().is_ok_and(|t| t.is_file()) {
+    let legacy = root.join(LEGACY).join(parent.file_name().unwrap());
+    // Published v2 records stay readable and share the quota. An older binary
+    // can only publish in v2, so its directory locks never block a v3 writer.
+    for dir in [parent, legacy.as_path()] {
+        if dir == legacy && !safe_bucket(root, LEGACY, dir) {
             continue;
         }
-        let name = entry.file_name();
-        let Some(name) = name.to_str() else {
-            continue;
-        };
-        if !managed(name) {
-            continue;
-        }
-        let Ok(metadata) = entry.metadata() else {
+        let Ok(children) = fs::read_dir(dir) else {
             return false;
         };
-        let size = charge(metadata.len());
-        used += size;
-        stored.push((
-            metadata.modified().unwrap_or(UNIX_EPOCH),
-            entry.path(),
-            size,
-        ));
+        for entry in children.flatten() {
+            if !entry.file_type().is_ok_and(|t| t.is_file()) {
+                continue;
+            }
+            if !entry.file_name().to_str().is_some_and(managed) {
+                continue;
+            }
+            let Ok(metadata) = entry.metadata() else {
+                return false;
+            };
+            let size = charge(metadata.len());
+            used += size;
+            stored.push((
+                metadata.modified().unwrap_or(UNIX_EPOCH),
+                entry.path(),
+                size,
+            ));
+        }
     }
     // Remove the old version before reserving replacement space. A reader that
     // already opened it can finish; any other reader simply recomputes.
@@ -211,7 +254,9 @@ fn write_budget(
         }
         used -= size;
     }
-    stored.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    if used + charge(bytes.len() as u64) > budget || stored.len() >= entries {
+        stored.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    }
     let mut count = stored.len();
     for (_, old, size) in stored {
         if used + charge(bytes.len() as u64) <= budget && count < entries {
@@ -223,15 +268,6 @@ fn write_budget(
         used -= size;
         count -= 1;
     }
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let temporary = parent.join(format!(
-        ".pending-{}-{nonce}-{}",
-        std::process::id(),
-        SERIAL.fetch_add(1, Ordering::Relaxed)
-    ));
     let result = (|| -> std::io::Result<()> {
         let mut output = fs::OpenOptions::new()
             .write(true)
@@ -244,17 +280,25 @@ fn write_budget(
         drop(output);
         fs::rename(&temporary, &path)
     })();
-    if result.is_err() {
+    if result.is_err() && file(&temporary) {
         let _ = fs::remove_file(temporary);
     }
     result.is_ok()
 }
 
 pub fn clear(root: &Path, accept: impl Fn(&str) -> bool) {
-    let store = root.join(DIRECTORY);
-    if !directory(root) || !directory(&store) {
+    if !directory(root) {
         return;
     }
+    for store in [DIRECTORY, LEGACY] {
+        let store = root.join(store);
+        if directory(&store) {
+            clear_store(&store, &accept);
+        }
+    }
+}
+
+fn clear_store(store: &Path, accept: &impl Fn(&str) -> bool) {
     for bucket in "0123456789abcdef".chars() {
         let directory = store.join(bucket.to_string());
         if !self::directory(&directory) {
@@ -290,7 +334,7 @@ mod tests {
             let p = env::temp_dir().join(format!(
                 "thor-storage-{}-{}",
                 std::process::id(),
-                SERIAL.fetch_add(1, Ordering::Relaxed)
+                SERIAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             ));
             fs::create_dir(&p).unwrap();
             Self(p)
@@ -383,7 +427,9 @@ mod tests {
         if fs::read_dir(parent.parent().unwrap())
             .unwrap()
             .flatten()
-            .any(|e| e.file_name().to_string_lossy().starts_with('.'))
+            .any(|e| {
+                e.file_name().to_string_lossy().starts_with('.') && e.file_name() != ".writer-lock"
+            })
         {
             panic!("writer left temporary files/locks");
         }
@@ -428,6 +474,83 @@ mod tests {
         }
     }
     #[test]
+    fn process_death_releases_bucket_and_recovers_partial_write() {
+        use std::process::{Command, Stdio};
+        const CHILD_BUCKET: &str = "THOR_TEST_INTERRUPTED_WRITER_BUCKET";
+        if let Some(bucket) = env::var_os(CHILD_BUCKET) {
+            let bucket = PathBuf::from(bucket);
+            let _lock = lock_bucket(&bucket).unwrap();
+            fs::write(bucket.join(".pending"), b"incomplete").unwrap();
+            fs::write(bucket.join("ready"), []).unwrap();
+            // EOF also releases the child if its parent exits before killing it.
+            let mut byte = [0];
+            let _ = std::io::stdin().read(&mut byte);
+            return;
+        }
+
+        let root = Temp::new();
+        let key = "c".repeat(64);
+        let saved = write(&root.0, "test", &key, b"published", false);
+        assert!(saved);
+        let record = location(&root.0, "test", &key).unwrap();
+        let bucket = record.parent().unwrap();
+        let mut writer = Command::new(env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "diskcache::tests::process_death_releases_bucket_and_recovers_partial_write",
+            ])
+            .env(CHILD_BUCKET, bucket)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(15);
+        while !bucket.join("ready").is_file() {
+            let status = writer.try_wait().unwrap();
+            if status.is_some() || std::time::Instant::now() >= deadline {
+                let _ = writer.kill();
+                let _ = writer.wait();
+                panic!("child failed to acquire cache lock: {status:?}");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let busy = write(&root.0, "test", &key, b"overwrite", false);
+        let during = read(&root.0, "test", &key);
+        writer.kill().unwrap();
+        writer.wait().unwrap();
+        assert!(!busy);
+        assert_eq!(during.as_deref(), Some(b"published".as_slice()));
+
+        let recovered = write(&root.0, "test", &key, b"complete", true);
+        let after = read(&root.0, "test", &key);
+        assert!(recovered);
+        assert_eq!(after.as_deref(), Some(b"complete".as_slice()));
+        assert!(!bucket.join(".pending").exists());
+    }
+
+    #[test]
+    fn legacy_lock_does_not_block_new_writes_or_hide_legacy_records_from_quota() {
+        let root = Temp::new();
+        let key = "f".repeat(64);
+        let record = location(&root.0, "test", &key).unwrap();
+        let old = root
+            .0
+            .join(LEGACY)
+            .join(record.strip_prefix(root.0.join(DIRECTORY)).unwrap());
+        let marker = old.parent().unwrap().join(".write-lock");
+        fs::create_dir_all(&marker).unwrap();
+        fs::write(&old, b"legacy").unwrap();
+        let initial = read(&root.0, "test", &key);
+        assert_eq!(initial.as_deref(), Some(b"legacy".as_slice()));
+        let saved = write_budget(&root.0, "test", &key, b"current", false, 4096, 1);
+        let after = read(&root.0, "test", &key);
+        assert!(saved);
+        assert_eq!(after.as_deref(), Some(b"current".as_slice()));
+        assert!(!old.exists());
+        assert!(marker.is_dir());
+    }
+
+    #[test]
     fn unavailable_or_locked_storage_is_optional() {
         let root = Temp::new();
         let blocked = root.0.join("file");
@@ -445,13 +568,12 @@ mod tests {
             panic!("write failed");
         }
         let path = location(&root.0, "test", &key).unwrap();
-        let lock = path.parent().unwrap().join(".write-lock");
-        fs::create_dir(&lock).unwrap();
+        let lock = lock_bucket(path.parent().unwrap()).unwrap();
         let saved = write(&root.0, "test", &key, b"replacement", false);
         if saved || read(&root.0, "test", &key).as_deref() != Some(b"good") {
             panic!("busy cache changed existing entry");
         }
-        fs::remove_dir(lock).unwrap();
+        drop(lock);
     }
     #[cfg(unix)]
     #[test]

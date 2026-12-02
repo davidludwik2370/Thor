@@ -16,6 +16,18 @@ class FnSafetyGuaranteeTests(unittest.TestCase):
     accepted = flow.FnSafetyFlowTests.accepted
     rejected = flow.FnSafetyFlowTests.rejected
 
+    def test_generic_proof_alternatives_have_stable_emission_order(self):
+        self.source.write_text("""package main
+size_for :: fn($T: typeid) -> int { size_of(T) }
+main :: proc() {
+    if size_for(u64) != 8 || size_for(i16) != 2 { panic("size") }
+}
+""")
+        result = self.invoke('rust', 'transpile', flags=['--comptime=required'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = Path(result.stdout.strip()).read_text()
+        self.assertIn('((T==i16))||((T==u64))', source)
+
     def test_nullable_indirect_calls_trap_only_when_invoked(self):
         self.source.write_text("""package main
 import "core:os"

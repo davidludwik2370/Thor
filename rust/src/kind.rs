@@ -12,13 +12,7 @@ macro_rules! kinds {
         impl PartialEq<&str> for Kind {
             #[inline]
             fn eq(&self, other: &&str) -> bool {
-                if let Self::Unknown(name) = self {
-                    return name.as_ref() == *other;
-                }
-                match *other {
-                    $(stringify!($kind) => matches!(self, Self::$kind),)*
-                    _ => false,
-                }
+                self.as_str() == *other
             }
         }
         impl From<&str> for Kind {

@@ -27,11 +27,15 @@ are additional.
 Eviction reserves space before publication, including for replacements. Entries
 larger than a bucket are not cached. Approximate least-recently-used eviction
 refreshes old access timestamps at most once per hour. It requires no full-cache
-scan or growing index. A busy independent process, unavailable directory or
-abandoned writer lock can cause a write to be skipped; compilation still works.
+scan or growing index. An unavailable cache directory causes a write to be
+skipped. Compilation can proceed.
 
-Records live under `store-v2/<bucket>/`. Parser, evaluation, vet and historical
-compiler revisions compete for the same budget. Normalized parser records are
+Records live under `store-v3/<bucket>/`. A writer holds an OS lock through
+eviction and atomic publication. If it is interrupted, the OS releases the lock
+and the next writer discards any unfinished record. Other compiler processes
+can read published records and skip a busy write without waiting. Older
+`store-v2` records remain readable and count toward the same bucket quota.
+Parser, evaluation, vet and historical compiler revisions compete for the same budget. Normalized parser records are
 stored once, rather than also retaining a second JSON cache. Legacy packets can
 still be read; new records use bounded storage. Cache identity still includes
 source contents, parser identity, paths and relevant options. Project names are

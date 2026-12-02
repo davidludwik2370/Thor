@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import platform
 import subprocess
+import time
 import unittest
 from tests import test_rust_compiler as native
 from tests.cache_paths import entries
@@ -43,6 +44,66 @@ class RustDiskCacheTests(unittest.TestCase):
         self.assertGreater(warm.get('parser.syntax_cache_hits',0),0)
         self.assertLessEqual(warm.get('parser.processes',0),2,warm)
         self.assertFalse(entries(expected,'parser-v1'))
+
+    def test_killing_a_cold_build_allows_the_next_build_to_warm_the_cache(self):
+        self.source.write_text('package main\nimport "core:fmt"\n'
+                               'answer :: proc(x: int) -> int { return x+1 }\n'
+                               'VALUE :: #run answer(41)\nmain :: proc() { fmt.println(VALUE) }\n')
+        cache = self.root/'cache'
+        environment = {**os.environ, 'THOR_CACHE_DIR': str(cache)}
+        # Wait for the real frontend to start publishing, without guessing a
+        # build duration. The unit test separately kills inside the locked section.
+        with subprocess.Popen([str(native.RUST), 'build', str(self.source),
+                               '--output-dir', str(self.root/'interrupted'), '-thread-count:1'],
+                              cwd=self.root, env=environment, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as child:
+            try:
+                deadline = time.monotonic() + 60
+                while not entries(cache, 'syntax-*'):
+                    if child.poll() is not None or time.monotonic() >= deadline:
+                        self.fail('cold compiler did not reach cache publication')
+                    time.sleep(0.005)
+                self.assertIsNone(child.poll(), 'expected to interrupt a live build')
+            finally:
+                child.kill()
+                child.communicate(timeout=30)
+        result = self.invoke(self.source, command='run', env=environment)
+        self.assertEqual(result.stdout.strip(), '42')
+        warm = self.invoke(self.source, command='run', env=environment, flags=['--cache-report'])
+        report, output = warm.stdout.splitlines()
+        self.assertEqual(output, '42')
+        self.assertGreater(json.loads(report)['thor_cache']['hits'], 0)
+
+    def test_concurrent_builds_share_cache_and_produce_complete_programs(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        self.source.write_text('package main\nimport "core:fmt"\n'
+                               'answer :: proc(n: int) -> int { return 2*n }\n'
+                               'VALUE :: #run answer(21)\nmain :: proc() { fmt.println(VALUE) }\n')
+        env = {**os.environ, 'THOR_CACHE_DIR': str(self.root/'cache')}
+        barrier = Barrier(2)
+
+        def build(index, concurrent):
+            executable = self.root/('app' + str(index) + ('.exe' if os.name == 'nt' else ''))
+            if concurrent:
+                barrier.wait(timeout=15)
+            result = subprocess.run([str(native.RUST), 'build', str(self.source),
+                                     '--output-dir', str(self.root/('out' + str(index))),
+                                     '-out:' + str(executable), '--cache-report', '-thread-count:2'],
+                                    cwd=self.root, env=env, text=True, capture_output=True, timeout=90)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            run = subprocess.run([str(executable)], capture_output=True, text=True, timeout=15)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, '42'), run.stderr)
+            return json.loads(result.stdout.splitlines()[0])['thor_cache']
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(build, index, True) for index in range(2)]
+            for future in futures:
+                self.assertEqual(future.result()['corrupt'], 0)
+        warm = build(0, False)
+        self.assertGreater(warm['hits'], 0)
+        self.assertEqual(warm['corrupt'], 0)
 
     def test_eviction_rebuilds_identical_checked_and_unchecked_programs(self):
         cache=self.root/'cache';environment={'THOR_CACHE_DIR':str(cache)}

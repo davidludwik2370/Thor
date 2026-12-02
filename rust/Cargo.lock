@@ -474,6 +474,7 @@ dependencies = [
  "libc",
  "num-bigint",
  "num-traits",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",

@@ -3,6 +3,7 @@
 use crate::{
     ast::{NodeId, Source},
     diagnostic::{Error, Result},
+    kind::Kind,
     semantics::{Ref, Resolver, Substitutions, Type},
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -131,7 +132,9 @@ pub(crate) fn validate(r: &mut Resolver<'_>, final_check: bool) -> Result<bool> 
             node: NodeId(0),
         })
         .collect::<Vec<_>>();
+    let ordinary_visits = vec![Vec::new(); r.sources.len()];
     let mut checker = Checker {
+        ordinary_visits,
         r,
         seen: HashSet::new(),
         shapes: HashSet::new(),
@@ -147,6 +150,7 @@ pub(crate) fn validate(r: &mut Resolver<'_>, final_check: bool) -> Result<bool> 
 }
 struct Checker<'a, 'r> {
     r: &'r mut Resolver<'a>,
+    ordinary_visits: Vec<Vec<u64>>,
     seen: HashSet<(Ref, Substitutions)>,
     shapes: HashSet<(Type, Type, bool)>,
     memo: HashMap<(Type, Type, bool), bool>,
@@ -527,7 +531,20 @@ impl Checker<'_, '_> {
         Ok(())
     }
     fn walk(&mut self, at: Ref, context: &Substitutions) -> Result<()> {
-        if !self.seen.insert((at, context.clone())) {
+        // Ordinary AST nodes have dense file-local IDs. Only specializations
+        // need a hash key containing their type substitutions.
+        if context.is_empty() {
+            let visits = &mut self.ordinary_visits[at.file];
+            if visits.is_empty() {
+                visits.resize(self.r.sources[at.file].nodes.len().div_ceil(64), 0);
+            }
+            let word = &mut visits[at.node.0 / 64];
+            let bit = 1 << (at.node.0 % 64);
+            if *word & bit != 0 {
+                return Ok(());
+            }
+            *word |= bit;
+        } else if !self.seen.insert((at, context.clone())) {
             return Ok(());
         }
         if self.remaining == 0 {
@@ -539,16 +556,16 @@ impl Checker<'_, '_> {
         self.remaining -= 1;
         let source = &self.r.sources[at.file];
         let node = source.node(at.node);
-        let kind = node.kind.clone();
-        if kind == "Procedure" && node.data["pure"] == true && !context.is_empty() {
+        let kind = &node.kind;
+        if matches!(kind, Kind::Procedure) && node.data["pure"] == true && !context.is_empty() {
             self.r.callback_instances.insert((at, context.clone()));
         }
-        if kind == "When" || kind == "WhenExpr" {
+        if matches!(kind, Kind::When | Kind::WhenExpr) {
             if let Some(value) = self
                 .role(at, "cond")
                 .and_then(|cond| self.r.context_condition(cond, context))
             {
-                for role in if kind == "When" {
+                for role in if matches!(kind, Kind::When) {
                     [if value { "body" } else { "else" }, "cond"]
                 } else {
                     [if value { "x" } else { "y" }, "cond"]
@@ -581,13 +598,13 @@ impl Checker<'_, '_> {
             }
             return Ok(());
         }
-        if kind == "StructType"
+        if matches!(kind, Kind::StructType)
             && node.op == "raw_union"
             && self.has_callback(&Type::Struct(at), &mut HashSet::new())
         {
             return Err(self.fail(at,"Raw unions cannot preserve a pure fn callback contract; use a struct or tagged union."));
         }
-        if kind == "Procedure" && node.data["pure"] != true && self.role(at, "body").is_none() {
+        if matches!(kind, Kind::Procedure) && node.data["pure"] != true && self.role(at, "body").is_none() {
             if let Some(sig) = self.role(at, "type") {
                 let typ = self.r.type_of(sig);
                 if self.has_callback(&typ, &mut HashSet::new()) {
@@ -595,7 +612,7 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        if kind == "ProcedureType" && node.data["pure_type"] == true {
+        if matches!(kind, Kind::ProcedureType) && node.data["pure_type"] == true {
             if !matches!(
                 node.data["calling_convention"].as_str(),
                 None | Some("") | Some("odin")
@@ -606,7 +623,7 @@ impl Checker<'_, '_> {
                 ));
             }
         }
-        if kind == "Procedure" && node.data["pure"] == true && !context.is_empty() {
+        if matches!(kind, Kind::Procedure) && node.data["pure"] == true && !context.is_empty() {
             if let Some(signature) = self.role(at, "type") {
                 for role in ["params", "results"] {
                     for (_, annotation) in self.r.fields(signature, role) {
@@ -620,16 +637,16 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        if kind == "Declaration" || kind == "Field" {
+        if matches!(kind, Kind::Declaration | Kind::Field) {
             if let Some(annotation) = self.role(at, "type") {
                 let expected = self.r.specialized_type(annotation, context);
-                let values = if kind == "Declaration" {
+                let values = if matches!(kind, Kind::Declaration) {
                     self.group(at, "values")
                 } else {
                     self.role(at, "default").into_iter().collect()
                 };
                 let names = self.group(at, "names");
-                if kind == "Declaration" && names.len() > 1 && values.len() == 1 {
+                if matches!(kind, Kind::Declaration) && names.len() > 1 && values.len() == 1 {
                     for index in 0..names.len() {
                         let actual = self.r.specialized_value_result(
                             values[0],
@@ -648,7 +665,7 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        if kind == "Assignment" {
+        if matches!(kind, Kind::Assignment) {
             let lhs = self.group(at, "lhs");
             let rhs = self.group(at, "rhs");
             if lhs.len() == rhs.len() {
@@ -671,7 +688,7 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        if kind == "Return" {
+        if matches!(kind, Kind::Return) {
             if let Some(proc) = source
                 .ancestors(at.node)
                 .find(|id| source.node(*id).kind == "Procedure")
@@ -705,17 +722,17 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        if kind == "Cast" || kind == "TypeAssertion" {
+        if matches!(kind, Kind::Cast | Kind::TypeAssertion) {
             if let (Some(target), Some(value)) = (self.role(at, "type"), self.role(at, "expr")) {
                 let expected = self.r.specialized_type(target, context);
                 self.assign(value, &expected, context)?;
             }
         }
-        if kind == "Compound" {
+        if matches!(kind, Kind::Compound) {
             let typ = self.r.specialized_type(at, context);
             self.assign(at, &typ, context)?;
         }
-        if kind == "Call" {
+        if matches!(kind, Kind::Call) {
             if self.r.denotes_type(at) {
                 let typ = self.r.specialized_type(at, context);
                 if let Type::Struct(owner) | Type::Record(owner, _) = &typ {
@@ -790,8 +807,7 @@ impl Checker<'_, '_> {
                 }
             }
         }
-        let children = self.r.sources[at.file].node(at.node).children.to_vec();
-        for node in children {
+        for &node in node.children.iter() {
             self.walk(Ref { node, ..at }, context)?;
         }
         Ok(())

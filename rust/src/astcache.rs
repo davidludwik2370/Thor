@@ -229,7 +229,7 @@ pub(crate) fn read(path: PathBuf, raw: String, thor: bool, key: &str, packet: &[
         subtree[id.0].0 = traversal.len(); traversal.push(id); stack.push((id, true));
         stack.extend(nodes[id.0].children.iter().rev().map(|id| (*id, false)));
     }
-    Some(Source { syntax: Arc::new(SourceSyntax { path, raw, nodes, names, selections, comments,
+    Some(Source { syntax: Arc::new(SourceSyntax { resource_calls: Default::default(), path, raw, nodes, names, selections, comments,
         info, prefix, excluded, thor, protocol, protocol_compressed: false, migration_identifiers: None, protocol_overrides, line_starts, by_span, traversal, subtree }),
         edits, shared_native: false, collection_roots: BTreeMap::new(), support_collection:"thor".into() })
 }

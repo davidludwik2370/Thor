@@ -737,29 +737,26 @@ impl<'a> Resolver<'a> {
     pub fn lookup(&self, reference: Ref, name: &str) -> Option<usize> {
         crate::profile::count("lookup.calls", 1);
         let source = &self.sources[reference.file];
-        if source.text(reference.node) == name {
-            if let Some(symbol) = self.using_symbols.get(&reference) {
+        if let Some(symbol) = self.using_symbols.get(&reference) {
+            if source.text(reference.node) == name {
                 return Some(*symbol);
             }
         }
         for owner in self.index.scopes(reference) {
-            let range_header=source.node(owner).kind == "Range"
-                && ["expr", "init"].iter().any(|role| {
-                    source.role(owner, role).is_some_and(|expr| {
-                        source
-                            .node(expr)
-                            .span
-                            .contains(source.node(reference.node).span)
-                    })
-                });
             if let Some(ids) = self.scopes.get(&Ref { file: reference.file, node: owner }).and_then(|names| names.get(name)) {
+                let range_header = matches!(source.node(owner).kind, crate::kind::Kind::Range)
+                    && ["expr", "init"].iter().any(|role| {
+                        source.role(owner, role).is_some_and(|expr| {
+                            source.node(expr).span.contains(source.node(reference.node).span)
+                        })
+                    });
                 let own_decl = source.ancestors(reference.node).find(|id| {
-                    source.node(*id).kind == "Declaration"
+                    matches!(source.node(*id).kind, crate::kind::Kind::Declaration)
                         && source.node(*id).mutable
                         && !source.group(*id, "names").contains(&reference.node)
                 });
                 let own_field = source.ancestors(reference.node).find(|id| {
-                    source.node(*id).kind == "Field"
+                    matches!(source.node(*id).kind, crate::kind::Kind::Field)
                         && ["type", "default"].iter().any(|role| {
                             source.role(*id, role).is_some_and(|part| {
                                 source
@@ -773,7 +770,7 @@ impl<'a> Resolver<'a> {
                     !(range_header && self.symbols[**id].reference.node==owner)
                         && Some(self.symbols[**id].reference.node) != own_decl
                         && (owner == NodeId(0)
-                            || source.node(self.symbols[**id].reference.node).kind != "Declaration"
+                            || !matches!(source.node(self.symbols[**id].reference.node).kind, crate::kind::Kind::Declaration)
                             || !source.node(self.symbols[**id].reference.node).mutable
                             || source.node(reference.node).span.start
                                 >= source.node(self.symbols[**id].reference.node).span.end
@@ -968,6 +965,9 @@ impl<'a> Resolver<'a> {
         !self.missing_packages.borrow().is_empty()
     }
     pub fn active_definition(&self, r: Ref) -> bool {
+        // Only the presence of enclosing conditionals is structural. Their
+        // selected arms still depend on this resolver's flags and evaluations.
+        if !self.index.has_conditional_ancestor(r) { return true; }
         let source = &self.sources[r.file];
         let span = source.node(r.node).span;
         for ancestor in source.ancestors(r.node) {

@@ -264,18 +264,25 @@ fn clean_shared_cache(dry:bool)->Result<()> {
     let root=if cfg!(windows){env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or(home()?.join("AppData/Local")).join("Thor/cache")}
         else if cfg!(target_os="macos"){home()?.join("Library/Caches/Thor")}
         else{xdg_home("XDG_CACHE_HOME",".cache")?.join("thor")};
-    if root.is_symlink()||root.join("store-v2").is_symlink(){return Ok(());}
-    for digit in "0123456789abcdef".chars() {
-        let bucket=root.join("store-v2").join(digit.to_string());
-        if bucket.is_symlink(){continue;}
-        if let Ok(entries)=fs::read_dir(&bucket){for entry in entries.flatten(){
-            let name=entry.file_name().to_string_lossy().into_owned();
-            let owned=name.strip_suffix(".bin").and_then(|s|s.rsplit_once('-')).is_some_and(|(namespace,key)|
-                !namespace.is_empty()&&namespace.len()<=96&&namespace.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b))&&
-                key.len()==64&&key.bytes().all(|b|b.is_ascii_hexdigit()&&!b.is_ascii_uppercase()));
-            if owned&&entry.file_type().is_ok_and(|t|t.is_file())&&!dry {fs::remove_file(entry.path()).map_err(err)?;}
-        }}
-        if !dry {remove_empty(&bucket);}
+    if root.is_symlink(){return Ok(());}
+    for generation in ["store-v2","store-v3"] {
+        let store=root.join(generation);
+        if store.is_symlink(){continue;}
+        for digit in "0123456789abcdef".chars() {
+            let bucket=store.join(digit.to_string());
+            if bucket.is_symlink(){continue;}
+            if let Ok(entries)=fs::read_dir(&bucket){for entry in entries.flatten(){
+                let name=entry.file_name().to_string_lossy().into_owned();
+                let owned=name.strip_suffix(".bin").and_then(|s|s.rsplit_once('-')).is_some_and(|(namespace,key)|
+                    !namespace.is_empty()&&namespace.len()<=96&&namespace.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b))&&
+                    key.len()==64&&key.bytes().all(|b|b.is_ascii_hexdigit()&&!b.is_ascii_uppercase()));
+                let owned = owned || generation=="store-v3" && matches!(name.as_str(),".writer-lock"|".pending");
+                if owned&&entry.file_type().is_ok_and(|t|t.is_file())&&!dry {fs::remove_file(entry.path()).map_err(err)?;}
+            }}
+            if !dry {remove_empty(&bucket);}
+        }
+        if !dry {remove_empty(&store);}
     }
-    if !dry{remove_empty(&root.join("store-v2"));remove_empty(&root);}Ok(())
+    if !dry {remove_empty(&root);}
+    Ok(())
 }

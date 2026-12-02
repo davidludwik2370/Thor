@@ -921,13 +921,20 @@ class InstallerLifecycleTests(InstallerTests):
 
     def test_uninstall_removes_known_shared_cache_entries_and_keeps_unknown_files(self):
         self.invoke(self.bundle())
-        cache=(self.home/'Library/Caches/Thor' if platform.system()=='Darwin' else self.home/'.cache/thor')/'store-v2/a'
-        cache.mkdir(parents=True)
-        entry=cache/('sdk-'+'a'*64+'.bin');entry.write_bytes(b'cache')
-        (cache/'notes.txt').write_text('keep')
+        root=self.home/('Library/Caches/Thor' if platform.system()=='Darwin' else '.cache/thor')
+        for generation in ['store-v2', 'store-v3']:
+            cache=root/generation/'a'
+            cache.mkdir(parents=True)
+            (cache/('sdk-'+'a'*64+'.bin')).write_bytes(b'cache')
+            for name in ['notes.txt','.pending','.writer-lock']:
+                (cache/name).write_text('keep or remove by generation')
         self.invoke(None,'--uninstall')
-        self.assertFalse(entry.exists())
-        self.assertEqual((cache/'notes.txt').read_text(),'keep')
+        for generation in ['store-v2', 'store-v3']:
+            cache=root/generation/'a'
+            self.assertFalse((cache/('sdk-'+'a'*64+'.bin')).exists())
+            self.assertTrue((cache/'notes.txt').exists())
+            for name in ['.pending','.writer-lock']:
+                self.assertEqual((cache/name).exists(), generation=='store-v2')
 
     def test_uninstall_removes_generated_support_file_copies_and_preserves_modified_views(self):
         bundle=self.bundle(files={'runtime/sample/source.odin':b'package sample\n','runtime/sample/asset.txt':b'asset\n'})

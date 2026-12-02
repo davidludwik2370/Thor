@@ -91,20 +91,22 @@ fn resource_names<'a>(
 pub fn source_resources(source: &Source) -> Option<Vec<(&str, PathBuf)>> {
     let mut resources = vec![];
     let mut resolver = None;
-    for (index, _) in source
-        .nodes
-        .iter()
-        .enumerate()
-        .filter(|(_, node)| node.kind == "Call")
-    {
-        let call = NodeId(index);
-        let Some(callee) = source.role(call, "callee") else {
-            continue;
-        };
-        let name = source.text(callee);
-        if !["#load", "#load_hash", "#load_directory", "#exists"].contains(&name) {
-            continue;
+    // Index only the call sites in immutable syntax. Bindings, arguments and
+    // filesystem contents are still evaluated against the current project.
+    let calls = source.resource_calls.get_or_init(|| {
+        if !source.raw.contains("#load") && !source.raw.contains("#exists") {
+            return Vec::new();
         }
+        source.nodes.iter().enumerate().filter_map(|(index, node)| {
+            if !matches!(node.kind, crate::kind::Kind::Call) { return None; }
+            let call = NodeId(index);
+            let callee = source.role(call, "callee")?;
+            matches!(source.text(callee), "#load" | "#load_hash" | "#load_directory" | "#exists")
+                .then_some(call)
+        }).collect()
+    });
+    for &call in calls {
+        let name = source.text(source.role(call, "callee")?);
         let arg = *source.group(call, "args").first()?;
         for name_path in
             resource_names(source, arg, &mut resolver, &mut BTreeSet::new(), &mut 4096)?

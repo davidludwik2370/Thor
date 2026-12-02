@@ -206,7 +206,7 @@ class RustCliControlTests(unittest.TestCase):
         self.cache_packet('rust',['--cache-dir',str(cache)])
         preserved=[];deleted=[]
         for namespace in ['eval-v1','prepared-v1','identity-v1','scalar-v1','rust-parse-v1']:
-            for directory,prefix,suffix in [(cache/'store-v2/0',namespace+'-','.bin'),(cache/namespace,'','.json')]:
+            for directory,prefix,suffix in [(cache/'store-v3/0',namespace+'-','.bin'),(cache/'store-v2/0',namespace+'-','.bin'),(cache/namespace,'','.json')]:
                 directory.mkdir(parents=True,exist_ok=True)
                 foreign=directory/'notes.json';foreign.write_text('unmanaged');preserved.append(foreign)
                 stale=directory/(prefix+'a'*64+suffix);stale.write_text('{}');deleted.append(stale)
