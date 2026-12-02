@@ -19,6 +19,7 @@ mod packed;
 pub use packed::PackedSlice;
 #[path = "aststorage.rs"]
 mod storage;
+use storage::SpanIndex;
 #[path = "astcache.rs"]
 pub(crate) mod cache;
 
@@ -93,21 +94,77 @@ pub struct Node {
     pub mutable: bool,
     pub immutable: bool,
     /// Extension metadata. Core syntax identity is stored in typed fields.
-    pub data: Value,
+    pub data: NodeData,
 }
 
-// Default wire flags do not need per-node tree-map entries. Keep conventions
-// on signatures/foreign blocks, where an empty string has contextual meaning.
-fn compact_defaults(kind: &str, metadata: &mut serde_json::Map<String, Value>) {
-    for key in ["using_field", "variadic", "diverging", "optional_ok", "optional_allocator_error"] {
-        if metadata.get(key) == Some(&Value::Bool(false)) { metadata.remove(key); }
+/// Rare extension data stays out of the node array scanned by semantic passes.
+#[derive(Clone, Debug, Default)]
+pub struct NodeData(Option<Box<Value>>);
+impl NodeData {
+    fn from_object(value: Value) -> Self {
+        if value.as_object().is_some_and(|fields| fields.is_empty()) {
+            Self::default()
+        } else {
+            Self(Some(Box::new(value)))
+        }
     }
-    for key in ["bounds_check", "type_assert_check"] {
-        if metadata.get(key).and_then(Value::as_i64) == Some(0) { metadata.remove(key); }
+}
+impl std::ops::Deref for NodeData {
+    type Target = Value;
+    fn deref(&self) -> &Value {
+        static EMPTY: std::sync::LazyLock<Value> =
+            std::sync::LazyLock::new(|| Value::Object(serde_json::Map::new()));
+        self.0.as_deref().unwrap_or_else(|| &EMPTY)
     }
-    if !matches!(kind, "ProcedureType" | "ForeignBlock")
-        && metadata.get("calling_convention").and_then(Value::as_str) == Some("") {
-        metadata.remove("calling_convention");
+}
+
+// Keep the original packet for protocol clients. Most native nodes repeat these
+// flags with their default values. Borrow their JSON keys during decoding and
+// materialize only the metadata that semantic queries need.
+#[derive(Default)]
+struct WireMetadata {
+    fields: serde_json::Map<String, Value>,
+    empty_convention: bool,
+}
+
+impl<'de> Deserialize<'de> for WireMetadata {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        use serde::de::{MapAccess, Visitor};
+        use std::borrow::Cow;
+        #[derive(Deserialize)]
+        struct Key<'a>(#[serde(borrow)] Cow<'a, str>);
+        struct MetadataVisitor;
+        impl<'de> Visitor<'de> for MetadataVisitor {
+            type Value = WireMetadata;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("AST extension fields")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> std::result::Result<Self::Value, A::Error> {
+                let mut metadata = WireMetadata::default();
+                while let Some(Key(key)) = map.next_key()? {
+                    let value: Value = map.next_value()?;
+                    let omit = match key.as_ref() {
+                        "calling_convention" => {
+                            metadata.empty_convention = value.as_str() == Some("");
+                            metadata.empty_convention
+                        }
+                        "using_field" | "variadic" | "diverging" | "optional_ok"
+                        | "optional_allocator_error" | "by_ptr" | "subtype_field" | "partial" =>
+                            value.as_bool() == Some(false),
+                        "bounds_check" | "type_assert_check" => value.as_i64() == Some(0),
+                        _ => false,
+                    };
+                    if omit {
+                        // Keep last-key-wins behavior even for a repeated extension field.
+                        metadata.fields.remove(key.as_ref());
+                    } else {
+                        metadata.fields.insert(key.into_owned(), value);
+                    }
+                }
+                Ok(metadata)
+            }
+        }
+        deserializer.deserialize_map(MetadataVisitor)
     }
 }
 
@@ -123,7 +180,7 @@ struct WireNode {
     roles: Option<Value>,
     lists: Option<Value>,
     #[serde(flatten)]
-    data: serde_json::Map<String, Value>,
+    data: WireMetadata,
 }
 #[derive(Deserialize)]
 struct WireSource {
@@ -181,7 +238,7 @@ pub struct SourceSyntax {
     pub(crate) migration_identifiers: Option<Arc<[Span]>>,
     protocol_overrides: HashMap<NodeId, WireOverrides>,
     line_starts: Vec<usize>,
-    by_span: HashMap<Span, PackedSlice<NodeId>>,
+    by_span: SpanIndex,
     traversal: Vec<NodeId>,
     subtree: Vec<(usize, usize)>,
 }
@@ -252,6 +309,7 @@ impl Source {
         }
         let mut names = Names::default();
         let mut nodes = Vec::with_capacity(rows.len());
+        let mut metadata = Vec::with_capacity(rows.len());
         for (i, mut row) in rows.into_iter().enumerate() {
             let start = row.start.ok_or_else(|| Error::new("invalid AST start"))?;
             let end = row.end.ok_or_else(|| Error::new("invalid AST end"))?;
@@ -268,11 +326,18 @@ impl Source {
                     if !value.is_object() && !value.is_null() {
                         return Err(Error::new(format!("invalid AST {key}")));
                     }
-                    row.data.insert(key.into(), value);
+                    if value.as_object().is_some_and(|fields| !fields.is_empty()) {
+                        row.data.fields.insert(key.into(), value);
+                    }
                 }
             }
+            let kind = row.kind.unwrap_or(Kind::Other);
+            if row.data.empty_convention && matches!(kind, Kind::ProcedureType | Kind::ForeignBlock) {
+                row.data.fields.insert("calling_convention".into(), Value::String(String::new()));
+            }
+            metadata.push(Value::Object(row.data.fields));
             nodes.push(Node {
-                kind: row.kind.unwrap_or(Kind::Other),
+                kind,
                 span,
                 parent: if parent < 0 {
                     None
@@ -287,7 +352,7 @@ impl Source {
                 name: names.intern(row.name.as_deref().unwrap_or("")),
                 mutable: row.mutable.unwrap_or(false),
                 immutable: false,
-                data: Value::Object(row.data),
+                data: NodeData::default(),
             });
         }
         storage::pack_children(&mut nodes);
@@ -300,9 +365,8 @@ impl Source {
             let kind = feature["kind"].as_str().unwrap_or("");
             let candidates = by_span
                 .get(&Span::new(start, end))
-                .cloned()
                 .unwrap_or_default();
-            if let Some(id) = candidates.into_iter().find(|id| {
+            if let Some(id) = candidates.iter().copied().find(|id| {
                 let k = nodes[id.0].kind.as_str();
                 if kind == "PureFunctionType" {
                     k == "ProcedureType"
@@ -315,9 +379,9 @@ impl Source {
                 }
             }) {
                 if matches!(kind, "PureFunction" | "PureFunctionType") {
-                    nodes[id.0].data[if kind == "PureFunctionType" { "pure_type" } else { "pure" }] = Value::Bool(true);
+                    metadata[id.0][if kind == "PureFunctionType" { "pure_type" } else { "pure" }] = Value::Bool(true);
                 } else if kind == "ImplicitReturn" {
-                    nodes[id.0].data["implicit_return"] = Value::Bool(true);
+                    metadata[id.0]["implicit_return"] = Value::Bool(true);
                 } else {
                     for (key, value) in feature.as_object().into_iter().flatten() {
                         if matches!(key.as_str(), "roles" | "lists") {
@@ -327,21 +391,21 @@ impl Source {
                             if key == "roles" { changed_roles[id.0] = true; }
                             else { changed_lists[id.0] = true; }
                         }
-                        nodes[id.0].data[key] = value.clone();
+                        metadata[id.0][key] = value.clone();
                     }
                     nodes[id.0].kind = kind.into();
                     if matches!(kind, "Run" | "Runtime") {
-                        if let Some(expr) = nodes[id.0].data["lists"]["args"]
+                        if let Some(expr) = metadata[id.0]["lists"]["args"]
                             .as_array()
                             .and_then(|args| args.first())
                             .cloned()
                         {
-                            nodes[id.0].data["roles"]["expr"] = expr;
+                            metadata[id.0]["roles"]["expr"] = expr;
                             changed_roles[id.0] = true;
                         }
                     }
                     if matches!(kind, "SwitchExpr" | "CompileSwitchExpr" | "CompileSwitch") {
-                        nodes[id.0].data["roles"]["selector"] = feature["selector"].clone();
+                        metadata[id.0]["roles"]["selector"] = feature["selector"].clone();
                         changed_roles[id.0] = true;
                     }
                 }
@@ -364,11 +428,11 @@ impl Source {
             .filter_map(|row| row[0].as_u64()).collect();
         for (index, node) in nodes.iter_mut().enumerate() {
             if node.kind == "Field" {
-                let first=node.data["lists"]["names"].as_array().and_then(|n|n.first()).and_then(Span::from_wire);
-                node.data["automatic"] = Value::Bool(first.is_some_and(|span|automatic.contains(&(span.start as u64))));
+                let first=metadata[index]["lists"]["names"].as_array().and_then(|n|n.first()).and_then(Span::from_wire);
+                metadata[index]["automatic"] = Value::Bool(first.is_some_and(|span|automatic.contains(&(span.start as u64))));
             }
             if node.kind == "Declaration" {
-                let first = node.data["lists"]["names"]
+                let first = metadata[index]["lists"]["names"]
                     .as_array()
                     .and_then(|names| names.first())
                     .and_then(Span::from_wire)
@@ -378,9 +442,9 @@ impl Source {
                 // parser storage metadata starts at the first declared name.
                 // Attributes must never erase :> permissions.
                 node.immutable = immutables.contains(&first);
-                node.data["immutable"] = Value::Bool(node.immutable);
+                metadata[index]["immutable"] = Value::Bool(node.immutable);
                 if let Some(separator) = separators.get(&(first as u64)) {
-                    node.data["roles"]["separator"] = serde_json::json!(separator);
+                    metadata[index]["roles"]["separator"] = serde_json::json!(separator);
                     changed_roles[index] = true;
                 }
             }
@@ -388,48 +452,43 @@ impl Source {
         // Features can replace roles/lists. Resolve them only after merging,
         // distinguishing same-span wrappers using native ancestry.
         let mut field_names = HashSet::<Arc<str>>::new();
-        for i in 0..nodes.len() {
-            let row = &nodes[i].data;
-            let mut resolved_roles = Vec::new();
-            let mut role_spans = Vec::new();
-            let mut resolved_lists = Vec::new();
-            if let Some(roles) = row["roles"].as_object() {
-                resolved_roles.reserve(roles.len());
-                role_spans.reserve(roles.len());
-                for (name, value) in roles {
-                    if let Some(span) = Span::from_wire(value) {
+        let mut fields = storage::FieldsBuilder::default();
+        fields.counts.reserve(nodes.len());
+        for (i, row) in metadata.iter().enumerate() {
+            let role_start = fields.roles.len();
+            let span_start = fields.spans.len();
+            let list_start = fields.lists.len();
+            for (name, value) in row["roles"].as_object().into_iter().flatten() {
+                if let Some(span) = Span::from_wire(value) {
+                    if !span.is_valid_for(&raw) {
+                        return Err(Error::new("invalid AST role span"));
+                    }
+                    let key = intern_field(&mut field_names, name);
+                    fields.spans.push((key.clone(), span));
+                    if let Some(id) = resolve_span(&nodes, &by_span, span, NodeId(i)) {
+                        fields.roles.push((key, id));
+                    }
+                }
+            }
+            for (name, value) in row["lists"].as_object().into_iter().flatten() {
+                let start = fields.items.len();
+                for item in value.as_array().into_iter().flatten() {
+                    if let Some(span) = Span::from_wire(item) {
                         if !span.is_valid_for(&raw) {
-                            return Err(Error::new("invalid AST role span"));
+                            return Err(Error::new("invalid AST list span"));
                         }
-                        let key = intern_field(&mut field_names, name);
-                        role_spans.push((key.clone(), span));
                         if let Some(id) = resolve_span(&nodes, &by_span, span, NodeId(i)) {
-                            resolved_roles.push((key, id));
+                            fields.items.push(id);
                         }
                     }
                 }
+                fields.lists.push((intern_field(&mut field_names, name), start..fields.items.len()));
             }
-            if let Some(lists) = row["lists"].as_object() {
-                resolved_lists.reserve(lists.len());
-                for (name, value) in lists {
-                    let mut ids = vec![];
-                    for value in value.as_array().into_iter().flatten() {
-                        if let Some(span) = Span::from_wire(value) {
-                            if !span.is_valid_for(&raw) {
-                                return Err(Error::new("invalid AST list span"));
-                            }
-                            if let Some(id) = resolve_span(&nodes, &by_span, span, NodeId(i)) {
-                                ids.push(id);
-                            }
-                        }
-                    }
-                    resolved_lists.push((intern_field(&mut field_names, name), PackedSlice::from_vec(ids)));
-                }
-            }
-            nodes[i].roles = NodeFields::from_entries(resolved_roles);
-            nodes[i].spans = NodeFields::from_entries(role_spans);
-            nodes[i].lists = NodeFields::from_entries(resolved_lists);
+            // serde_json::Map iterates keys in sorted order, as required by NodeFields::insert.
+            fields.counts.push([fields.roles.len() - role_start, fields.spans.len() - span_start,
+                fields.lists.len() - list_start]);
         }
+        fields.finish(&mut nodes);
         for feature in info["features"]
             .as_array()
             .into_iter()
@@ -492,7 +551,7 @@ impl Source {
                     }
                 }
             }
-            nodes[id.0].data["role_nodes"] = serde_json::json!(nodes[id.0]
+            metadata[id.0]["role_nodes"] = serde_json::json!(nodes[id.0]
                 .roles
                 .iter()
                 .filter(|(name, _)| matches!(
@@ -501,14 +560,14 @@ impl Source {
                 ))
                 .map(|(name, id)| (name.to_owned(), id.0))
                 .collect::<BTreeMap<_, _>>());
-            nodes[loop_id.0].data["comprehension"] = serde_json::json!(id.0);
+            metadata[loop_id.0]["comprehension"] = serde_json::json!(id.0);
         }
         let mut protocol_overrides = HashMap::new();
-        for (index, node) in nodes.iter_mut().enumerate() {
-            let data = node.data.as_object_mut().expect("node extension metadata");
+        for (index, (node, mut value)) in nodes.iter_mut().zip(metadata).enumerate() {
+            let data = value.as_object_mut().expect("node extension metadata");
             let roles = data.remove("roles");
             let lists = data.remove("lists");
-            compact_defaults(node.kind.as_str(), data);
+            node.data = NodeData::from_object(value);
             if changed_roles[index] || changed_lists[index] {
                 protocol_overrides.insert(NodeId(index), WireOverrides {
                     roles: changed_roles[index].then_some(roles).flatten(),
@@ -574,7 +633,6 @@ impl Source {
         if traversal.len() != nodes.len() {
             return Err(Error::new("AST contains disconnected roots"));
         }
-        storage::FieldsBuilder::pack(&mut nodes);
         Ok(Self {
             syntax: Arc::new(SourceSyntax {
             resource_calls: Default::default(),
@@ -750,7 +808,7 @@ fn is_descendant(nodes: &[Node], id: NodeId, ancestor: NodeId) -> bool {
 }
 fn resolve_span(
     nodes: &[Node],
-    spans: &HashMap<Span, PackedSlice<NodeId>>,
+    spans: &SpanIndex,
     span: Span,
     relative: NodeId,
 ) -> Option<NodeId> {
@@ -815,6 +873,36 @@ mod tests {
         if !source.edits.is_empty() || !source.collection_roots.is_empty()
             || source.text(NodeId(1)) != "x" || helper.text(NodeId(1)) != "x" {
             panic!("a helper modified its parent's source view");
+        }
+    }
+    #[test]
+    fn sparse_metadata_keeps_wire_defaults_overrides_and_unknown_fields() {
+        let packet = br#"{"nodes":[
+          {"kind":"File","start":0,"end":1,"calling_convention":"","partial":true,"partial":false},
+          {"kind":"ProcedureType","start":0,"end":1,"parent":0,"calling_convention":""},
+          {"kind":"ForeignBlock","start":0,"end":1,"parent":0},
+          {"kind":"Ident","start":0,"end":1,"parent":0,"by_ptr":true,"subtype_field":false,
+           "bounds_check":2,"optional_ok":null,"futur\u0065":{"nested":[0,null]}},
+          {"kind":"Call","start":0,"end":1,"parent":0,"partial":true}],
+          "features":[{"kind":"SwitchExpr","start":0,"end":1,"partial":false}],"edits":[],"selections":[]}"#;
+        let source = Source::from_frontend_bytes("/spans.thor".into(), "x".into(), packet, true).unwrap();
+        let wire = source.frontend_info();
+        let cache = cache::write(&source, "sparse");
+        let warm = cache::read(source.path.clone(), source.raw.clone(), true, "sparse", &cache).unwrap();
+        for view in [&source, &warm] {
+            let ext = &view.node(NodeId(3)).data;
+            if view.node(NodeId(0)).data.0.is_some()
+                || view.node(NodeId(1)).data["calling_convention"] != ""
+                || view.node(NodeId(2)).data.get("calling_convention").is_some()
+                || ext["by_ptr"] != true || ext["bounds_check"] != 2
+                || ext.get("optional_ok") != Some(&Value::Null) || ext["future"] != json!({"nested":[0,null]})
+                || view.node(NodeId(4)).data["partial"] != false || view.frontend_info() != wire {
+                panic!("node metadata changed across normalization or a cache round trip");
+            }
+        }
+        if wire["nodes"][0]["partial"] != false || wire["nodes"][0]["calling_convention"] != ""
+            || wire["nodes"][3]["subtype_field"] != false || wire["nodes"][4]["partial"] != false {
+            panic!("frontend clients lost explicitly supplied flags");
         }
     }
     #[test]

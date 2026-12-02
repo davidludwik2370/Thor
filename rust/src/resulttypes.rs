@@ -22,56 +22,37 @@ pub(crate) fn is_query(resolver: &Resolver<'_>, node: Ref) -> bool {
     let source = &resolver.sources[node.file];
     source.node(node.node).kind == "Call"
         && source.role(node.node, "callee").is_some_and(|callee| {
-            intrinsic_symbol(
-                resolver,
-                Ref {
-                    file: node.file,
-                    node: callee,
-                },
-                &mut HashSet::new(),
-            )
+            intrinsic_symbol(resolver, Ref { node: callee, ..node })
         })
 }
 
-fn intrinsic_symbol(resolver: &Resolver<'_>, reference: Ref, seen: &mut HashSet<Ref>) -> bool {
-    if !seen.insert(reference) {
-        return false;
+fn intrinsic_symbol(resolver: &Resolver<'_>, first: Ref) -> bool {
+    let mut current = first;
+    let mut aliases = HashSet::new();
+    loop {
+        let source = &resolver.sources[current.file];
+        let next = if source.node(current.node).kind == "Paren" {
+            let Some(node) = source.role(current.node, "expr") else { return false; };
+            Ref { node, ..current }
+        } else {
+            let Some(index) = resolver.symbol(current) else { return false; };
+            let symbol = &resolver.symbols[index];
+            if !symbol.constant || symbol.immutable { return false; }
+            let owner = &resolver.sources[symbol.reference.file];
+            if symbol.name == "result_type_of" && source.collection_roots.get("thor")
+                .is_some_and(|root| owner.path.parent() == Some(root.join("intrinsics").as_path())) {
+                return true;
+            }
+            let Some(node) = symbol.value else { return false; };
+            if !matches!(owner.node(node).kind.as_str(), "Ident" | "Selector" | "Paren") {
+                return false;
+            }
+            Ref { node, ..symbol.reference }
+        };
+        // Ordinary calls finish above without allocating a cycle guard.
+        if next == first || !aliases.insert(next) { return false; }
+        current = next;
     }
-    let source = &resolver.sources[reference.file];
-    if source.node(reference.node).kind == "Paren" {
-        return source
-            .role(reference.node, "expr")
-            .is_some_and(|node| intrinsic_symbol(resolver, Ref { node, ..reference }, seen));
-    }
-    let Some(index) = resolver.symbol(reference) else {
-        return false;
-    };
-    let symbol = &resolver.symbols[index];
-    if !symbol.constant || symbol.immutable {
-        return false;
-    }
-    let owner = &resolver.sources[symbol.reference.file];
-    if symbol.name == "result_type_of"
-        && source
-            .collection_roots
-            .get("thor")
-            .is_some_and(|root| owner.path.parent() == Some(root.join("intrinsics").as_path()))
-    {
-        return true;
-    }
-    symbol.value.is_some_and(|node| {
-        matches!(
-            owner.node(node).kind.as_str(),
-            "Ident" | "Selector" | "Paren"
-        ) && intrinsic_symbol(
-            resolver,
-            Ref {
-                file: symbol.reference.file,
-                node,
-            },
-            seen,
-        )
-    })
 }
 
 pub(crate) fn expression(resolver: &Resolver<'_>, query: Ref) -> Option<Ref> {
@@ -95,7 +76,7 @@ pub(crate) fn default_queries(resolver: &Resolver<'_>, signature: Ref) -> Vec<De
     let Some(params) = source.role(signature.node, "params") else {
         return vec![];
     };
-    let fields = resolver.fields(signature, "params");
+    let fields = std::cell::LazyCell::new(|| resolver.fields(signature, "params"));
     source
         .node(params)
         .children

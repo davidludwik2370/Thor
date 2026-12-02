@@ -65,6 +65,52 @@ pub enum Constant {
     Text(String),
     Enum(Ref, i128),
 }
+/// Primitive spellings in type-query results are copied frequently. Known
+/// names borrow static text. Preserve arbitrary spellings for forward compatibility.
+#[derive(Clone, PartialEq, Eq, Hash, Serialize)]
+#[serde(transparent)]
+pub struct TypeName(std::borrow::Cow<'static, str>);
+
+impl TypeName {
+    pub fn as_str(&self) -> &str { &self.0 }
+}
+
+impl From<&str> for TypeName {
+    fn from(name: &str) -> Self {
+        macro_rules! known {
+            ($($name:literal),+ $(,)?) => { match name {
+                $($name => std::borrow::Cow::Borrowed($name),)+
+                _ => std::borrow::Cow::Owned(name.to_owned()),
+            }};
+        }
+        Self(known!(
+            "int", "bool", "string", "uint", "uintptr", "rawptr", "any", "typeid", "byte",
+            "rune", "i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128",
+            "f16", "f32", "f64", "b8", "b16", "b32", "b64", "complex32", "complex64",
+            "complex128", "quaternion64", "quaternion128", "quaternion256",
+            "cstring", "string16", "cstring16", "bit_set",
+        ))
+    }
+}
+impl std::ops::Deref for TypeName {
+    type Target = str;
+    fn deref(&self) -> &str { self.as_str() }
+}
+impl PartialEq<str> for TypeName {
+    fn eq(&self, other: &str) -> bool { self.as_str() == other }
+}
+impl PartialEq<&str> for TypeName {
+    fn eq(&self, other: &&str) -> bool { self.as_str() == *other }
+}
+impl std::fmt::Debug for TypeName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(self.as_str(), f)
+    }
+}
+impl std::fmt::Display for TypeName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(self.as_str()) }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub enum Type {
     Constant(Constant),
@@ -73,11 +119,11 @@ pub enum Type {
     BigInteger,
     BigRational,
     Scalar {
-        name: String,
+        name: TypeName,
         untyped: bool,
     },
     String {
-        name: String,
+        name: TypeName,
         untyped: bool,
     },
     Array {
@@ -337,11 +383,26 @@ struct Metadata {
     // may contain unresolved overloads and never survive namespace extension.
     local_calls: HashMap<Ref, HashMap<(Substitutions, bool), Vec<CallPlan>>>,
     local_call_count: usize,
+    // Most queries have no substitutions. Give them one entry per site
+    // without reserving an inner hash table for a single empty key.
+    plain_types: HashMap<Ref, Type>,
     specialized: HashMap<Ref, HashMap<Substitutions, Type>>,
     fields: HashMap<TypeId, RecordFields>,
     members: HashMap<TypeId, HashMap<String, Type>>,
     paths: HashMap<TypeId, HashMap<String, Option<Vec<String>>>>,
 }
+impl Metadata {
+    fn specialized_type(&self, site: Ref, bindings: &Substitutions) -> Option<&Type> {
+        if bindings.is_empty() { self.plain_types.get(&site) }
+        else { self.specialized.get(&site)?.get(bindings) }
+    }
+
+    fn store_specialized_type(&mut self, site: Ref, bindings: &Substitutions, typ: Type) {
+        if bindings.is_empty() { self.plain_types.insert(site, typ); }
+        else { self.specialized.entry(site).or_default().insert(bindings.clone(), typ); }
+    }
+}
+
 pub(crate) type RecordFields = Arc<[(String, Type)]>;
 pub fn is_scope(source: &Source, id: NodeId) -> bool {
     let node = source.node(id);
@@ -1473,8 +1534,8 @@ impl<'a> Resolver<'a> {
             },
             "Ident" => {
                 if let Some(id) = self.symbol(r) {
-                    let sym = self.symbols[id].clone();
-                    if let Some(projection) = sym.projection {
+                    let sym = &self.symbols[id];
+                    if let Some(projection) = sym.projection.clone() {
                         return self.projected_type(&projection, &Substitutions::new());
                     }
                     if let Some(annotation) = sym.annotation {
@@ -1498,6 +1559,7 @@ impl<'a> Resolver<'a> {
                             file: sym.reference.file,
                             node: value,
                         };
+                        let constant = sym.constant;
                         let typ = if source.group(sym.reference.node, "values").len() == 1
                             && source.group(sym.reference.node, "names").len() > 1
                         {
@@ -1505,12 +1567,13 @@ impl<'a> Resolver<'a> {
                         } else {
                             self.type_of(reference)
                         };
-                        return if sym.constant { typ } else { typ.defaulted() };
+                        return if constant { typ } else { typ.defaulted() };
                     }
                     if s.node(sym.reference.node).kind == "Range" {
                         if let Some(expr) = s.role(sym.reference.node, "expr") {
+                            let index = sym.index;
                             let iterable = self.type_of(Ref { file: r.file, node: expr });
-                            return iterable.range_binding(sym.index);
+                            return iterable.range_binding(index);
                         }
                     }
                 }
@@ -1862,7 +1925,7 @@ impl<'a> Resolver<'a> {
             }
             "Selector" => {
                 if let Some(symbol) = self.symbol(r) {
-                    let symbol = self.symbols[symbol].clone();
+                    let symbol = &self.symbols[symbol];
                     if let Some(node) = symbol.annotation.or(symbol.value) {
                         return self.type_of(Ref {
                             file: symbol.reference.file,
@@ -2221,6 +2284,24 @@ mod index_tests {
     use super::*;
     use serde_json::json;
     #[test]
+    fn primitive_query_names_preserve_spelling_hash_and_protocol() {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        for spelling in ["int", "byte", "string16", "quaternion256", "u24be", "future_λ"] {
+            let text = String::from(spelling);
+            let name = TypeName::from(text.as_str());
+            drop(text);
+            let mut expected = DefaultHasher::new();
+            let mut actual = DefaultHasher::new();
+            spelling.hash(&mut expected);
+            name.hash(&mut actual);
+            let serialized = serde_json::to_value(&name).unwrap();
+            if name != spelling || actual.finish() != expected.finish()
+                || format!("{name:?}") != format!("{spelling:?}") || serialized != spelling {
+                panic!("type query name changed for {spelling}");
+            }
+        }
+    }
+    #[test]
     fn record_layouts_are_shared_but_owned_results_and_new_epochs_are_independent() {
         let mut resolver = Resolver::new(&[]);
         let typ = Type::Anonymous(vec![("value".into(), Type::scalar("int"))]);
@@ -2277,7 +2358,13 @@ mod index_tests {
             memo.fields.insert(id, vec![("stale".into(), Type::Unknown)].into());
             memo.members.entry(id).or_default().insert("field".into(), Type::Unknown);
             memo.paths.entry(id).or_default().insert("field".into(), None);
-            memo.specialized.entry(site).or_default().insert(Substitutions::new(), Type::Unknown);
+            let generic = [("T".into(), Type::scalar("int"))].into();
+            memo.store_specialized_type(site, &generic, Type::Generic);
+            memo.store_specialized_type(site, &Substitutions::new(), Type::Unknown);
+            if memo.specialized_type(site, &generic) != Some(&Type::Generic)
+                || memo.specialized_type(site, &Substitutions::new()) != Some(&Type::Unknown) {
+                panic!("type answers mixed distinct substitutions");
+            }
             memo.calls.entry(site).or_default().insert(Substitutions::new(), vec![CallPlan {
                 procedure:site, signature:site, arguments:vec![], bindings:Substitutions::new(),
             }]);
@@ -2291,7 +2378,7 @@ mod index_tests {
             }
             let memo = resolver.metadata.as_ref().unwrap();
             if !memo.fields.is_empty() || !memo.members.is_empty() || !memo.paths.is_empty()
-                || !memo.specialized.is_empty() || !memo.calls.is_empty()
+                || !memo.plain_types.is_empty() || !memo.specialized.is_empty() || !memo.calls.is_empty()
                 || !memo.local_calls.is_empty() || memo.local_call_count!=0 { panic!("stale metadata after operation {operation}"); }
         }
     }

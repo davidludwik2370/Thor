@@ -15,6 +15,7 @@ impl<T> Default for NodeFields<T> {
     }
 }
 impl<T> NodeFields<T> {
+    #[cfg(test)]
     pub(crate) fn from_entries(mut entries: Vec<(Arc<str>, T)>) -> Self {
         entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
         Self {
@@ -39,9 +40,6 @@ impl<T> NodeFields<T> {
     }
 }
 impl<T: Clone> NodeFields<T> {
-    pub(crate) fn into_entries(self) -> Vec<(Arc<str>, T)> {
-        self.entries.into_vec()
-    }
     pub(crate) fn insert(&mut self, name: Arc<str>, value: T) {
         match self.entries.binary_search_by(|(key, _)| key.cmp(&name)) {
             Ok(index) => self.entries.set(index, (name, value)),

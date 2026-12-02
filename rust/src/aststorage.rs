@@ -12,24 +12,6 @@ pub(super) struct FieldsBuilder {
 }
 
 impl FieldsBuilder {
-    pub fn pack(nodes: &mut [Node]) {
-        let mut builder = Self::default();
-        for node in nodes.iter_mut() {
-            let roles = std::mem::take(&mut node.roles).into_entries();
-            let spans = std::mem::take(&mut node.spans).into_entries();
-            let lists = std::mem::take(&mut node.lists).into_entries();
-            builder.counts.push([roles.len(), spans.len(), lists.len()]);
-            builder.roles.extend(roles);
-            builder.spans.extend(spans);
-            for (name, items) in lists {
-                let start = builder.items.len();
-                builder.items.extend(items);
-                builder.lists.push((name, start..builder.items.len()));
-            }
-        }
-        builder.finish(nodes);
-    }
-
     pub fn finish(self, nodes: &mut [Node]) {
         assert_eq!(nodes.len(), self.counts.len());
         let items = Arc::new(self.items);
@@ -74,29 +56,36 @@ pub(super) fn pack_children(nodes: &mut [Node]) {
     }
 }
 
-pub(super) fn pack_spans(nodes: &[Node]) -> HashMap<Span, PackedSlice<NodeId>> {
-    struct Bucket {
-        start: usize,
-        count: usize,
-        written: usize,
+/// Ranges refer to one immutable source-local array. Building the index
+/// requires one hash table and preserves node order within equal spans.
+#[derive(Debug)]
+pub(super) struct SpanIndex {
+    ranges: HashMap<Span, Range<usize>>,
+    ids: Vec<NodeId>,
+}
+
+impl SpanIndex {
+    pub(super) fn get(&self, span: &Span) -> Option<&[NodeId]> {
+        self.ranges.get(span).map(|range| &self.ids[range.clone()])
     }
-    let mut buckets: HashMap<Span, Bucket> = HashMap::new();
+}
+
+pub(super) fn pack_spans(nodes: &[Node]) -> SpanIndex {
+    let mut ranges = HashMap::with_capacity(nodes.len());
     for node in nodes {
-        buckets.entry(node.span).or_insert(Bucket { start: 0, count: 0, written: 0 }).count += 1;
+        ranges.entry(node.span).or_insert(0..0).end += 1;
     }
     let mut offset = 0;
-    for bucket in buckets.values_mut() {
-        bucket.start = offset;
-        offset += bucket.count;
+    for range in ranges.values_mut() {
+        let count = range.end;
+        *range = offset..offset;
+        offset += count;
     }
-    let mut values = vec![NodeId(0); nodes.len()];
+    let mut ids = vec![NodeId(0); nodes.len()];
     for (index, node) in nodes.iter().enumerate() {
-        let bucket = buckets.get_mut(&node.span).expect("indexed node span");
-        values[bucket.start+bucket.written] = NodeId(index);
-        bucket.written += 1;
+        let range = ranges.get_mut(&node.span).expect("indexed node span");
+        ids[range.end] = NodeId(index);
+        range.end += 1;
     }
-    let values = Arc::new(values);
-    buckets.into_iter().map(|(span, bucket)| {
-        (span, PackedSlice::shared(&values, bucket.start..bucket.start+bucket.count))
-    }).collect()
+    SpanIndex { ranges, ids }
 }

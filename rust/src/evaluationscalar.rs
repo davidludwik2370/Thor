@@ -258,7 +258,7 @@ impl Scheduler<'_> {
                 .source(site)
                 .selections
                 .iter()
-                .any(|selection| selection.names.contains(&name))
+                .any(|selection| selection.names.iter().any(|selected| selected == name.as_str()))
             || self
                 .source(site)
                 .nodes
@@ -266,7 +266,7 @@ impl Scheduler<'_> {
                 .filter(|node| node.kind == "Import")
                 .any(|node| {
                     let explicit = self.source(site).names.get(node.name);
-                    explicit == name
+                    explicit == name.as_str()
                         || explicit.is_empty()
                             && unquote(&node.op).ok().is_some_and(|path| {
                                 path.rsplit(['/', ':']).next() == Some(name.as_str())
@@ -324,7 +324,7 @@ impl Scheduler<'_> {
                 }
             }
         }
-        names.insert(name.clone());
+        names.insert(name.to_string());
         let names = names.into_iter().map(Value::String).collect::<Vec<_>>();
         let descriptors = keep
             .iter()

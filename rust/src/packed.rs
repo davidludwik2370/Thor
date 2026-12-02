@@ -15,6 +15,7 @@ impl<T> Default for PackedSlice<T> {
 }
 
 impl<T> PackedSlice<T> {
+    #[cfg(test)]
     pub(crate) fn from_vec(values: Vec<T>) -> Self {
         if values.is_empty() {
             return Self::default();

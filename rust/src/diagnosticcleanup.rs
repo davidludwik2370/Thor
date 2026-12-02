@@ -679,7 +679,7 @@ pub(crate) fn clean(
                             crate::semantics::Type::String { name, untyped } => Some(if untyped {
                                 "untyped string".into()
                             } else {
-                                name
+                                name.to_string()
                             }),
                             crate::semantics::Type::Scalar { name, untyped }
                                 if name == "bool"
@@ -695,7 +695,7 @@ pub(crate) fn clean(
                                     }
                                     .into()
                                 } else {
-                                    name
+                                    name.to_string()
                                 })
                             }
                             _ => None,

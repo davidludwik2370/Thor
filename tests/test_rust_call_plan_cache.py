@@ -51,6 +51,22 @@ pair::proc(a:int,b:int=5)->int{return a*10+b}
             result,_=self.profile(code,flags)
             self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_eight_and_nine_named_arguments_preserve_overload_scoring_and_defaults(self):
+        prefix = '''
+as_int :: proc(a,b,c,d,e,f,g,h:int, i:int=10)->int { return a+2*b+c+d+e+f+g+h+i }
+as_text :: proc(a,b,c,d,e,f,g,h:string, i:string="z")->int { return len(a)+len(h)+len(i) }
+pick :: proc{as_int, as_text}
+'''
+        body = '''
+if pick(h=8,g=7,f=6,e=5,d=4,c=3,b=2,a=1)!=48 { panic("eight arguments") }
+if pick(i=9,h=8,g=7,f=6,e=5,d=4,c=3,b=2,a=1)!=47 { panic("nine arguments") }
+if pick("xx","","","","","","","yyy")!=6 { panic("string overload") }
+'''
+        for flags in (['-debug'], ['-disable-assert'], native.UNCHECKED):
+            with self.subTest(flags=flags):
+                result, _ = self.profile(self.program(body, prefix), flags)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_evaluated_conditions_and_contextual_arrays_invalidate_earlier_plans(self):
         code=self.program('''
 items:>[2]int{3,4};if read(items)!=7||array_total([3,4])!=7{panic("context")}

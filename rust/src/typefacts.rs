@@ -325,8 +325,8 @@ impl Resolver<'_> {
         found
     }
     pub fn specialized_type(&mut self, r: Ref, bindings: &Substitutions) -> Type {
-        if let Some(typ) = self.metadata.as_ref().and_then(|memo| memo.specialized.get(&r).and_then(|types| types.get(bindings)))
-            .or_else(|| self.base_metadata.as_ref()?.specialized.get(&r)?.get(bindings)) {
+        if let Some(typ) = self.metadata.as_ref().and_then(|memo| memo.specialized_type(r, bindings))
+            .or_else(|| self.base_metadata.as_ref()?.specialized_type(r, bindings)) {
             crate::profile::count("resolver.specialized_hits", 1);
             return typ.clone();
         }
@@ -336,7 +336,7 @@ impl Resolver<'_> {
         // Retain the existing top-level partial-shape cache, and also reuse
         // fully resolved nested answers that did not hit a recursion guard.
         if (stable || typ.resolved() && epoch == self.incomplete_plans.get()) && !self.has_demanded_packages() {
-            if let Some(memo) = &mut self.metadata { memo.specialized.entry(r).or_default().insert(bindings.clone(), typ.clone()); }
+            if let Some(memo) = &mut self.metadata { memo.store_specialized_type(r, bindings, typ.clone()); }
         }
         typ
     }
@@ -468,8 +468,8 @@ impl Resolver<'_> {
                     .unwrap_or(Type::Generic);
             }
             if let Some(symbol) = self.context_symbol(r,bindings) {
-                let symbol = self.symbols[symbol].clone();
-                if let Some(projection) = symbol.projection {
+                let symbol = &self.symbols[symbol];
+                if let Some(projection) = symbol.projection.clone() {
                     return self.projected_type(&projection, bindings);
                 }
                 if self.sources[symbol.reference.file].node(symbol.reference.node).kind == "TypeSwitch" {
@@ -505,6 +505,7 @@ impl Resolver<'_> {
                 {
                     return Type::Generic;
                 }
+                let constant = symbol.constant;
                 if symbol.annotation.is_none() {
                     let source = &self.sources[symbol.reference.file];
                     if source.group(symbol.reference.node, "names").len() > 1
@@ -520,7 +521,7 @@ impl Resolver<'_> {
                                 bindings,
                                 seen,
                             );
-                            return if symbol.constant {
+                            return if constant {
                                 typ
                             } else {
                                 typ.defaulted()
@@ -529,6 +530,7 @@ impl Resolver<'_> {
                     }
                 }
                 if let Some(node) = symbol.annotation.or(symbol.value) {
+                    let default_result = symbol.annotation.is_none() && !constant;
                     let typ = self.specialize(
                         Ref {
                             file: symbol.reference.file,
@@ -537,15 +539,16 @@ impl Resolver<'_> {
                         bindings,
                         seen,
                     );
-                    return if symbol.annotation.is_some() || symbol.constant { typ } else { typ.defaulted() };
+                    return if default_result { typ.defaulted() } else { typ };
                 }
                 // Range bindings inherit the specialized iterable element,
                 // rather than the generic type from an ordinary type query.
                 let source = &self.sources[symbol.reference.file];
                 if source.node(symbol.reference.node).kind == "Range" {
                     if let Some(node) = source.role(symbol.reference.node, "expr") {
+                        let index = symbol.index;
                         let iterable = self.specialize(Ref { file: symbol.reference.file, node }, bindings, seen);
-                        return iterable.range_binding(symbol.index);
+                        return iterable.range_binding(index);
                     }
                 }
             }
@@ -621,7 +624,7 @@ impl Resolver<'_> {
                     return primitive;
                 }
                 if let Some(symbol) = self.symbol(r) {
-                    let symbol = self.symbols[symbol].clone();
+                    let symbol = &self.symbols[symbol];
                     if let Some(node) = symbol.annotation.or(symbol.value) {
                         return self.specialize(
                             Ref {

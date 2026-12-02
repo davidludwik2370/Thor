@@ -213,7 +213,7 @@ impl TypeCode {
             Type::SoaStorage(storage)=>return Ok(format!("#soa{}",self.render(storage,r)?)),
             Type::Constant(Constant::Integer(value)) => return Ok(value.to_string()),
             Type::Constant(Constant::Boolean(value)) => return Ok(value.to_string()),
-            Type::Scalar { name, .. } | Type::String { name, .. } => return Ok(name.clone()),
+            Type::Scalar { name, .. } | Type::String { name, .. } => return Ok(name.to_string()),
             Type::Matrix{elem,rows:Some(rows),columns:Some(columns),row_major}=>return Ok(format!("{}matrix[{rows},{columns}]{}",if *row_major{"#row_major "}else{""},self.render(elem,r)?)),
             Type::Array {
                 elem,

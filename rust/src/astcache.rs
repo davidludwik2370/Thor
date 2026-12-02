@@ -190,8 +190,9 @@ pub(crate) fn read(path: PathBuf, raw: String, thor: bool, key: &str, packet: &[
             fields.lists.push((name, start..fields.items.len()));
         }
         fields.counts.push([role_count, span_count, list_count]);
-        let mut data = input.value(0)?;
-        compact_defaults(kind.as_str(), data.as_object_mut()?);
+        let data = input.value(0)?;
+        data.as_object()?;
+        let data = NodeData::from_object(data);
         nodes.push(Node { kind, span, parent, children: PackedSlice::default(),
             roles: NodeFields::default(), spans: NodeFields::default(),
             lists: NodeFields::default(), op, name, mutable, immutable, data });

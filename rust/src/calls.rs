@@ -164,21 +164,6 @@ impl Resolver<'_> {
         let Some(callee) = source.role(call.node, "callee") else {
             return vec![];
         };
-        let args = source
-            .group(call.node, "args")
-            .iter()
-            .map(|node| Ref {
-                file: call.file,
-                node: *node,
-            })
-            .collect::<Vec<_>>();
-        let supplied = args
-            .iter()
-            .map(|arg| Ref {
-                file: arg.file,
-                node: source.role(arg.node, "value").unwrap_or(arg.node),
-            })
-            .collect::<HashSet<_>>();
         let argument_signature=if targets.is_some() {
             let mut typ=self.specialized_type(Ref{file:call.file,node:callee},context);
             while let Type::Nominal(_,inner)=typ {typ=*inner;}
@@ -190,6 +175,18 @@ impl Resolver<'_> {
             file: call.file,
             node: callee,
         }));
+        if candidates.is_empty() {
+            return vec![];
+        }
+        let args = source.group(call.node, "args");
+        let actual = |node: &NodeId| Ref { node: source.role(*node, "value").unwrap_or(*node), ..call };
+        // Short argument lists fit in a few comparisons. Bound the work on
+        // wide calls while keeping the ordinary path allocation-free here.
+        let supplied: Option<HashSet<_>> = (args.len() > 8).then(|| args.iter().map(actual).collect());
+        let is_supplied = |arg: &Ref| match &supplied {
+            Some(set) => set.contains(arg),
+            None => args.iter().any(|node| actual(node) == *arg),
+        };
         for procedure in candidates {
             let owner = &self.sources[procedure.file];
             let signature = if owner.node(procedure.node).kind == "Procedure" {
@@ -205,7 +202,8 @@ impl Resolver<'_> {
             };
             // Defaults and named arguments belong to the callable's declared
             // type; parameter effects belong to the selected implementation.
-            let Some(arguments) = self.arrange_arguments(argument_signature.unwrap_or(signature), &args) else {
+            let Some(arguments) = self.arrange_argument_iter(argument_signature.unwrap_or(signature),
+                args.iter().map(|node| Ref { node: *node, ..call })) else {
                 continue;
             };
             let layout = self.signature_layout(signature);
@@ -264,11 +262,10 @@ impl Resolver<'_> {
                 }
             }
             if !result_default_valid {continue;}
-            let sites = arguments
-                .iter()
-                .map(|group| group.first().copied().unwrap_or(call))
-                .collect::<Vec<_>>();
-            bindings.extend(self.constant_parameter_bindings(signature, &sites, context));
+            if !layout.constants.is_empty() {
+                let sites = arguments.iter().map(|group| group.first().copied().unwrap_or(call)).collect::<Vec<_>>();
+                bindings.extend(self.constant_parameter_bindings(signature, &sites, context));
+            }
             let mut score = 0;
             let mut valid = true;
             for (index, ((_, annotation), group)) in fields.iter().zip(&arguments).enumerate() {
@@ -286,7 +283,7 @@ impl Resolver<'_> {
                     } else {
                         *annotation
                     };
-                    for arg in group.iter().filter(|arg| supplied.contains(arg)) {
+                    for arg in group.iter().filter(|arg| is_supplied(arg)) {
                         let annotation = if variadic && !self.packed_variadic(call, *arg) {
                             element
                         } else {
@@ -297,26 +294,21 @@ impl Resolver<'_> {
                             score += if self.denotes_type(*arg) { 5 } else { 0 };
                             continue;
                         }
-                        let typ = if !variadic {
-                            // An ordinary parameter has one arranged argument.
-                            // Its type was already resolved for binding above.
-                            types[index].clone()
-                        } else if self.denotes_type(*arg) {
-                            Type::Scalar {
-                                name: "typeid".into(),
-                                untyped: false,
-                            }
+                        let value;
+                        let spread;
+                        let scored = if variadic {
+                            value = if self.denotes_type(*arg) {
+                                Type::Scalar { name: "typeid".into(), untyped: false }
+                            } else {
+                                self.specialized_type(*arg, context)
+                            };
+                            spread = self.spread_types(*arg, context);
+                            spread.as_deref().unwrap_or(std::slice::from_ref(&value))
                         } else {
-                            self.specialized_type(*arg, context)
+                            std::slice::from_ref(&types[index])
                         };
-                        let types = if variadic {
-                            self.spread_types(*arg, context)
-                                .unwrap_or_else(|| vec![typ])
-                        } else {
-                            vec![typ]
-                        };
-                        for typ in types {
-                            if let Some(amount) = self.shape_score(annotation, &typ, &bindings) {
+                        for typ in scored {
+                            if let Some(amount) = self.shape_score(annotation, typ, &bindings) {
                                 score += amount;
                             } else if !self.contextual_cast_argument(*arg) {
                                 valid = false;
@@ -362,6 +354,10 @@ impl Resolver<'_> {
     /// Arguments in declaration order, including defaults and variadic groups.
     /// No argument expressions are executed while considering an overload.
     pub fn arrange_arguments(&self, signature: Ref, args: &[Ref]) -> Option<Vec<Vec<Ref>>> {
+        self.arrange_argument_iter(signature, args.iter().copied())
+    }
+
+    fn arrange_argument_iter(&self, signature: Ref, args: impl Iterator<Item = Ref>) -> Option<Vec<Vec<Ref>>> {
         let layout = self.signature_layout(signature);
         let arguments = layout.arguments.as_ref()?;
         let fields = &arguments.fields;
@@ -386,7 +382,7 @@ impl Resolver<'_> {
                 if named || positional >= fields.len() {
                     return None;
                 }
-                bound[positional].push(*arg);
+                bound[positional].push(arg);
                 if !fields[positional].variadic {
                     positional += 1;
                 }
