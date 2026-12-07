@@ -14,6 +14,47 @@ Ordinary builds do not run this analysis. These checks add
 no runtime instructions, allocation tracking, destructors, or ownership changes.
 `--apply` does not add deletes, change ownership, or insert acknowledgements.
 
+## Checked project verdict
+
+Run `thor vet .` on the executable's entry package. It prints the verdict, shows the source trace for an unsafe result, and gives a count for an undetermined result. Use `--unverified` to see the individual reasons. Leak findings are separate. This analysis adds no instructions to the program.
+
+A proven unsafe path exits 3. Safe and undetermined verdicts exit 0 when the other checks pass. Compiler errors and promoted lint errors take precedence. For CI that requires a proof, run `thor vet . -json-errors`, check that the exit status is 0, and require the JSON object on stderr to contain `memory_safety.verdict == "safe"`.
+
+A read-only `vet` invocation with an explicit `--vet=CHECKS` selection includes the verdict when both `lifetime` and `leak` are selected. Correction runs (`--apply` and `--ask`) retain their own diagnostics because edits can change the checked source. Run `thor vet` afterwards for a verdict on the saved result. Build, check, run, test and publish retain their existing lint behavior.
+
+| Verdict | Evidence required | Exit from `thor vet` |
+| --- | --- | --- |
+| **safe** | Every modeled path from startup through exit has valid memory accesses and cleanup operations, or terminates with a checked trap. | 0 |
+| **unsafe** | A feasible path from `main` reaches an invalid access or release. Each step in the witness links to its original source location. | 3 |
+| **undetermined** | At least one reachable operation, entry point, configuration or path lacks a proof. The report names the missing fact and its location when available. | 0 |
+
+For example, the alias below retains the slice header after its backing allocation is released.
+
+```thor
+main :: proc() {
+    values := make([]int, 2)
+    view := values[:]
+    delete(values)
+    _ = view[0]
+}
+```
+
+The unsafe trace starts at `main`, selects a successful allocation, binds `values` and `view` to that allocation, then points to the release and the invalid read. Removing the read gives a safe verdict. Removing the release instead leaves a valid read and a separate leak finding. A clean exit and leak freedom are separate questions: a checked trap can stop execution, and leak checks can have unverified ownership paths of their own.
+
+The initial proof follows ordinary direct calls and relative package imports with inspectable initialization. It handles booleans, small concrete integers, default-allocated `[]int`, aliases, slice views, indexed reads and writes, explicit and scoped cleanup, `defer delete`, early returns, conditionals and bounded integer ranges. It explores successful allocations and the empty slice that can follow an allocator failure. Calls to checked `fn` with supported live inputs and scalar results reuse the [function safety contract](fn-memory-safety.md). Unknown boolean results are explored both ways. An abstract outcome alone cannot supply an unsafe witness.
+
+Worker threads, unmodeled imported package initialization, native test-runner entry points, foreign calls, unknown callback targets, custom allocators, recursion and unchecked build settings can all leave the verdict undetermined. Each modeled path stops at the first operation whose effects cannot be established. The report also includes the procedure-level lifetime findings that still need a feasible entry path. Checked traps, the compiler, backend, standard runtime and allocator implementations are trusted. The result applies to the selected source, target and flags.
+
+A separate check covers loops where the body, condition and updates only manipulate local scalars and call checked scalar functions. It checks both branches and one arbitrary iteration. A loop can therefore be verified even when its trip count is huge. It also tracks fixed local byte buffers passed synchronously to `os.read(os.stdin, buf[:])`. A locally bound string view can be printed while its buffer is live. Storing it in a global or passing it to an opaque function requires another proof.
+
+For the reviewed Darwin/Linux amd64 and arm64 SDK snapshots, importing common standard packages no longer blocks the proof by itself. Direct ordinary output through `fmt.print`, `fmt.println`, their stderr variants and `basic.print` accepts modeled live arguments. Reading `os.args` retains native bounds checks. Unverified output formats, custom callbacks, replacement standard streams and worker startup require separate contracts. Before issuing a verdict that relies on these summaries, vet validates the selected SDK and bundled sources, including added files. On other SDKs or configurations it reports the missing startup contract. [Source profiles](../rust/data/README.md#checked-project-startup-and-output)
+
+The bounded search examines at most 32 executions with up to 16,384 steps per execution and a nesting limit of 80. Exceeding a limit yields an explicit reason. Vet honors lint suppressions when listing and counting leak findings. The project verdict requires its own proof from the entry point. Warnings from procedures that `main` never calls can still appear in the ordinary diagnostics.
+
+The JSON object `memory_safety` contains `verdict`, `entry`, `target`, `flags`, `trace`, `undetermined`, `undetermined_count` and separate `leaks.definite` and `leaks.unverified` counts. The trace is always present. Summary mode sends an empty `undetermined` array and the actual reason count. Bare `--unverified`, `--unverified=show` and `--unverified=error` include the reasons. Each trace or uncertainty event has a message and a source range, or a null range for configuration-wide reasons. Leak diagnostics and their related locations remain in `errors`. For CI, check the presence of this object as well as the exit code. Source or backend errors prevent a verdict. Explicit lint-failure policies such as `--unverified=error` retain their own failing exit status.
+
+The initial validation includes a [complete unsafe trace](validation/project-memory-verdict-2026-12-06.md#unsafe-witness). The [coverage follow-up](validation/project-memory-verdict-coverage-2026-12-06.md) explains the remaining blockers. The [plain vet benchmark](validation/default-vet-memory-2026-12-06.md) measures the cost of enabling the verdict by default.
+
 ## What the results mean
 
 * **Definite lifetime**: the tracked storage is known to be invalid at this
@@ -113,7 +154,7 @@ Native `-vet` remains independent; combine it with `--vet` when both are wanted.
 Passing `--unverified` with native `-vet` alone reports a usage error instead of
 silently enabling a new analysis or ignoring the option.
 
-JSON always retains individual findings in `errors`, even in summary mode.
+JSON always retains individual lint findings in `errors`, even in summary mode.
 Unverified entries have `type: "info"` (`"error"` in strict mode),
 `certainty: "unverified"`, an explanatory `help` message and a `reason` category.
 Their original codes, ranges and related storage/call locations remain present.

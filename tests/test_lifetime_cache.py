@@ -21,7 +21,9 @@ class LifetimeCacheTests(unittest.TestCase):
             flags=['--vet=lifetime,leak','--comptime=required','-json-errors','-thread-count:1',*flags],
             env={**os.environ,'THOR_PROFILE':str(profile)})
         packet=json.loads(result.stderr)
-        self.assertEqual(result.returncode,int(packet['error_count']>0),result.stdout+result.stderr)
+        unsafe = packet.get('memory_safety', {}).get('verdict') == 'unsafe'
+        expected = 1 if packet['error_count'] else (3 if unsafe else 0)
+        self.assertEqual(result.returncode, expected, result.stdout+result.stderr)
         return packet,json.loads(profile.read_text())['counters']
 
     def entries(self):

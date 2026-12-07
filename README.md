@@ -1706,7 +1706,9 @@ thor build . --vet --unverified=error
 
 Vet suggests immutable declarations and pure functions, reports unused imports/types/procedures/locals, and checks supported lifetime, leak, allocator, buffer and other memory hazards. `--apply` performs verified corrections; uncertain configuration or escaping-reference edits stay manual. It can remove unused imports and fix unused iterator bindings, but it does not delete unused types, procedures or ordinary locals.
 
-Definite findings are shown normally. Unverified analysis is summarized by default; `--unverified` shows individual explanations, and `--unverified=error` makes uncertainty fail the command. These options also work with `build --vet`. Passing vet is not a general memory-safety guarantee. Odin’s native vet flags and supported `#+vet` options remain available; `no_alloc` additionally establishes its explicit contract.
+Definite findings are shown normally. Unverified analysis is summarized by default; `--unverified` shows individual explanations, and `--unverified=error` promotes unverified lint findings to errors. These options also work with `build --vet`. Passing vet is not a general memory-safety guarantee. Odin’s native vet flags and supported `#+vet` options remain available; `no_alloc` additionally establishes its explicit contract.
+
+Plain `thor vet` reports **safe**, **unsafe** with a source trace from `main`, or **undetermined** for the checked, single-threaded executable. Use `--unverified` to see what prevented a proof. An unsafe verdict exits 3. An undetermined verdict is informational. CI that requires a proof can run `thor vet -json-errors` and require `memory_safety.verdict == "safe"` as well as exit 0. Leak findings remain separate. [Verdicts, supported operations and exit codes](docs/lifetime-vet.md#checked-project-verdict)
 
 See [vet checks and suppression policy](docs/compiler-guide.md#thor-vetting), [immutable advice](docs/immutable-vet.md) and [lifetime/ownership analysis](docs/lifetime-vet.md).
 

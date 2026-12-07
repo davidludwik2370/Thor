@@ -57,8 +57,13 @@ main::proc(){fmt.println("default-source")}
                     elif command == 'test':
                         self.assertEqual(marker.read_bytes(), b'ok')
                     elif command == 'vet':
-                        self.assertEqual(result.stdout,'')
-                        self.assertTrue(not result.stderr or result.stderr.startswith('Unverified analysis:'),result.stderr)
+                        self.assertEqual(result.stdout, '')
+                        notices = result.stderr
+                        if engine == 'rust':
+                            verdict, _, notices = notices.partition('\n')
+                            self.assertTrue(verdict.startswith('Memory safety: undetermined'), verdict)
+                            self.assertIn('--unverified', verdict)
+                        self.assertTrue(not notices or notices.startswith('Unverified analysis:'), notices)
                     else:
                         self.assertEqual((result.stdout, result.stderr), ('', ''))
                     self.assertEqual(self.source.read_bytes(), original)
@@ -128,6 +133,10 @@ main::proc(){for argument in os.args[1:]{fmt.println(argument)}}
                 result = self.invoke(engine, 'vet', ['--apply'])
                 self.assertIn('Applied 1 correction', result.stdout)
                 self.assertEqual(self.source.read_text(), text.replace('value:=', 'value:>'))
+                if engine == 'rust':
+                    self.assertNotIn('Memory safety:', result.stderr)
+                    checked = self.invoke(engine, 'vet', ['-json-errors'])
+                    self.assertIn('memory_safety', json.loads(checked.stderr))
 
     def test_implicit_and_explicit_dot_diagnostics_use_the_same_original_file(self):
         self.write('package main\nmain::proc(){/* 😀 */value:int="wrong";_=value}\n')

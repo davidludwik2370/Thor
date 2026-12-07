@@ -107,6 +107,7 @@ Thor’s `--vet` and native `-vet-*` policies are distinct:
   Completed memory checks can be reused for unchanged inputs; dependency content
   and resource checks guard reuse. `--no-cache` bypasses it and `--clear-cache`
   clears it. See [memory-check reuse](lifetime-vet.md#reusing-unchanged-checks).
+- Plain `thor vet` checks one executable configuration and prints the verdict and any unsafe trace. `--unverified` expands the reasons for an undetermined result. A proven unsafe path exits 3. Safe and undetermined verdicts exit 0 when the other checks pass. CI can read `memory_safety.verdict` with `-json-errors`. Compiler and promoted lint errors retain their usual exit status. [Checked project verdict](lifetime-vet.md#checked-project-verdict)
 - All native `-vet*` flags and `#+vet` file tags accept Odin-compatible source
   in `.thor` files. Policies that depend on source structure use a separate,
   source-preserving native check before ordinary Thor lowering. Native severities,

@@ -19,7 +19,12 @@ class LifetimeVetTests(unittest.TestCase):
             (self.app/name).write_text(text, newline='')
         result=self.invoke('rust',command,directory=bool(files),flags=[f'--vet={checks}','--comptime=required','-json-errors','-thread-count:1',*(['--apply'] if apply else []),*flags])
         packet=json.loads(result.stderr) if result.stderr.strip() else {'errors':[]}
-        expected=status if status is not None else int(command=='build' and any(f.get('certainty')=='definite' for f in packet['errors']))
+        expected = status
+        if expected is None:
+            if command == 'vet' and packet.get('memory_safety', {}).get('verdict') == 'unsafe':
+                expected = 3
+            else:
+                expected = int(command == 'build' and any(f.get('certainty') == 'definite' for f in packet['errors']))
         self.assertEqual(result.returncode,expected,result.stdout+result.stderr)
         self.assertFalse(any(e['type']=='error' for e in packet['errors']) and command!='build',packet)
         return packet['errors']

@@ -55,13 +55,13 @@ Finished 2 tests in 1ms. All tests were successful.
             results=root/'results'/slug;results.mkdir(parents=True)
             (results/'report.json').write_text(json.dumps({'baseline':[{'name':'suite','status':0}]}))
             project={'repo':'sample/project','commit':'revision','commands':[{'name':'suite','args':['test','{tree}']}],'vet':[['{tree}','-build-mode:test','-thread-count:1']]}
-            args=SimpleNamespace(thor=Path('/compiler'),compiler_sha256='compiler',results=root/'audit',resume=False,odin='/odin',checks='lifetime,leak',timeout=1)
+            args=SimpleNamespace(thor=Path('/compiler'),compiler_sha256='compiler',results=root/'audit',resume=False,odin='/odin',checks='lifetime,leak',timeout=1,unverified=False,all_entries=False,jobs=1)
             calls=[]
             environments=[]
             def execute(command,cwd,log,environment,timeout):
                 calls.append(command)
                 environments.append(environment)
-                log.with_suffix('.stderr').write_text('{"errors":[]}')
+                log.with_suffix('.stderr').write_text('{"errors":[],"memory_safety":{"verdict":"safe"}}')
                 return {'status':0,'seconds':0,'stderr':str(log.with_suffix('.stderr'))}
             with patch.dict(os.environ,{'THOR_INTEGRATION_JOBS':'2'}),patch.object(memory.runner,'WORK',root),patch.object(memory.runner,'execute',side_effect=execute):
                 first=memory.audit(project,args)
@@ -80,6 +80,29 @@ Finished 2 tests in 1ms. All tests were successful.
                 memory.audit(project,args)
                 self.assertEqual(len(calls),3)
                 self.assertEqual(path.read_text(),'package main\nmain::proc(){_=7}\n')
+                (results/'report.json').write_text('{"baseline":[]}')
+                args.resume=False
+                gated=memory.audit(project,args)
+                self.assertEqual(gated['recipes'][0]['status'],'baseline-unavailable')
+                args.checks=''
+                args.all_entries=True
+                plain=memory.audit(project,args)
+                self.assertEqual(plain['recipes'][0]['memory_safety']['verdict'],'safe')
+                self.assertNotIn('--memory-safety',calls[-1])
+                self.assertNotIn('--unverified',calls[-1])
+                args.unverified=True
+                memory.audit(project,args)
+                self.assertIn('--unverified',calls[-1])
+
+    def test_project_memory_recipe_completion_requires_a_matching_verdict(self):
+        for verdict, status in [('safe', 0), ('undetermined', 0), ('unsafe', 3)]:
+            with self.subTest(verdict=verdict):
+                self.assertTrue(memory.completed({'memory_safety': {'verdict': verdict}, 'status': status}, True))
+                self.assertFalse(memory.completed({'memory_safety': {'verdict': verdict}, 'status': 1}, True))
+                self.assertFalse(memory.completed({'status': status}, True))
+        self.assertFalse(memory.completed({'status': 'baseline-unavailable'}, True))
+        self.assertTrue(memory.completed({'status': 'baseline-unavailable'}, False))
+        self.assertFalse(memory.completed({'status': 0, 'parse_error': 'incomplete JSON'}, False))
 
     def test_default_serial_runner_unwinds_interrupts_without_a_worker(self):
         with tempfile.TemporaryDirectory(prefix='thor-runner-interrupt-')as directory:

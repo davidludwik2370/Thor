@@ -1,0 +1,2762 @@
+{
+  "compiler_sha256": "63ab2eb487a7da9fc4b651105936baad5e806a61fa89f3a83c60d57c3bd301fa",
+  "baseline_compiler_sha256": "32391f9bd933375a30876e692ef2a51cea11ebf51e3047cd9123ac71811a0115",
+  "local": {
+    "poker_pmap": {
+      "entry": "poker_pmap",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 18,
+      "leaks": {
+        "definite": 0,
+        "unverified": 5
+      }
+    },
+    "15_puzzle": {
+      "entry": "15_puzzle",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 38,
+      "leaks": {
+        "definite": 0,
+        "unverified": 6
+      }
+    },
+    "Dijkstra": {
+      "entry": "Dijkstra",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 16,
+      "leaks": {
+        "definite": 0,
+        "unverified": 3
+      }
+    },
+    "ascending_primes": {
+      "entry": "ascending_primes",
+      "before": "compile-error",
+      "after": "compile-error",
+      "compiler_error": "fn safety: cannot prove callee has unresolved safety obligations. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+    },
+    "big_num_demo": {
+      "entry": "big_num_demo",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 2,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "bin_tree": {
+      "entry": "bin_tree",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 30,
+      "leaks": {
+        "definite": 0,
+        "unverified": 2
+      }
+    },
+    "circles_on_dots": {
+      "entry": "circles_on_dots",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 12,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "double_bet": {
+      "entry": "double_bet",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 3,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "empty": {
+      "entry": "empty",
+      "before": "undetermined",
+      "after": "safe",
+      "open_reasons": 0,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "hilo": {
+      "entry": "hilo",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 5,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "hilo_test": {
+      "entry": "hilo_test",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 5,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "life": {
+      "entry": "life",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 14,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "md5": {
+      "entry": "md5",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 5,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "othello": {
+      "entry": "othello",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 11,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "poker": {
+      "entry": "poker",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 17,
+      "leaks": {
+        "definite": 0,
+        "unverified": 5
+      }
+    },
+    "pythagorean_tripples": {
+      "entry": "pythagorean_tripples",
+      "before": "undetermined",
+      "after": "safe",
+      "open_reasons": 0,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "react_time": {
+      "entry": "react_time",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 4,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "sandbox": {
+      "entry": "sandbox",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 3,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "sketch": {
+      "entry": "sketch",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 11,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "sudoku": {
+      "entry": "sudoku",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 23,
+      "leaks": {
+        "definite": 0,
+        "unverified": 2
+      }
+    },
+    "tetris": {
+      "entry": "tetris",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 9,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "triangle_solver": {
+      "entry": "triangle_solver",
+      "before": "undetermined",
+      "after": "undetermined",
+      "open_reasons": 12,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    }
+  },
+  "upstream": {
+    "NateTheGreatt/odecs": {
+      "commit": "e3ca0a5832c3bde119be92c722d98d690ea9f499",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 69,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "GuilHartt/muninn": {
+      "commit": "7f11f779b54f8cfa8a78b7f2a01abc374e249af5",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 163,
+          "leaks": {
+            "definite": 0,
+            "unverified": 23
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "atomicptr/anima": {
+      "commit": "07fb1860327197b030ce97cff2cf42d198c58557",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "anima",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 25,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "benjamindblock/odin-mustache": {
+      "commit": "74990df9ce498acb2fca51264c137c5a8d80898d",
+      "entries": [
+        {
+          "index": 0,
+          "entry": ".",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 97,
+          "leaks": {
+            "definite": 0,
+            "unverified": 76
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "Up05/toml_parser": {
+      "commit": "10aee3739d1a144efe79e95d8a094e9c1563bb03",
+      "entries": [
+        {
+          "index": 0,
+          "entry": ".",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 144,
+          "leaks": {
+            "definite": 0,
+            "unverified": 75
+          },
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "tests",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Pure callback verification exceeded its bounded specialization budget.",
+          "native_test": true
+        }
+      ]
+    },
+    "blob1807/odin-aseprite": {
+      "commit": "071a983cce302505bd14cc6e01e6736cc57a15cf",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 359,
+          "leaks": {
+            "definite": 0,
+            "unverified": 355
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "odin-engine/ode_ecs": {
+      "commit": "87e27c0271b3cb268ad02c41c44e8a9ce10fc337",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 563,
+          "leaks": {
+            "definite": 0,
+            "unverified": 286
+          },
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "tests/serialization",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 558,
+          "leaks": {
+            "definite": 0,
+            "unverified": 291
+          },
+          "native_test": true
+        },
+        {
+          "index": 2,
+          "entry": "src",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 560,
+          "leaks": {
+            "definite": 0,
+            "unverified": 62
+          },
+          "native_test": true
+        },
+        {
+          "index": 3,
+          "entry": "src/ode_core/tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 433,
+          "leaks": {
+            "definite": 0,
+            "unverified": 51
+          },
+          "native_test": true
+        },
+        {
+          "index": 4,
+          "entry": "src/ode_core/tests/maps",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 140,
+          "leaks": {
+            "definite": 0,
+            "unverified": 16
+          },
+          "native_test": true
+        },
+        {
+          "index": 5,
+          "entry": "src/ode_kdl/tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 100,
+          "leaks": {
+            "definite": 0,
+            "unverified": 35
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "Huseynteymurzade28/hnoss": {
+      "commit": "0eec982209e77a13b5cd24890c6a5ea2f7c33080",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 278,
+          "leaks": {
+            "definite": 0,
+            "unverified": 14
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "foldcat/oasync": {
+      "commit": "c109f69142bfb699a52298ef08306ff5862f4e7f",
+      "entries": [
+        {
+          "index": 0,
+          "entry": ".",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 167,
+          "leaks": {
+            "definite": 0,
+            "unverified": 18
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "ariaghora/anvil": {
+      "commit": "f370b58f1366dccb6f9a6e792dda3992bc7b5cef",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "anvil/tensor",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Syntax Error: Expected a normal statement rather than a block statement",
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "anvil/nn",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Syntax Error: Expected a normal statement rather than a block statement",
+          "native_test": true
+        },
+        {
+          "index": 2,
+          "entry": "anvil/models/flux",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Syntax Error: Expected a normal statement rather than a block statement",
+          "native_test": true
+        }
+      ]
+    },
+    "karl-zylinski/karl2d": {
+      "commit": "72fe518ebdc8da33b7a4b65e5779cada7df43d14",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests/coordinate_system",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 284,
+          "leaks": {
+            "definite": 0,
+            "unverified": 45
+          },
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "tests/memory_leak",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 250,
+          "leaks": {
+            "definite": 0,
+            "unverified": 28
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "pmbanugo/tina": {
+      "commit": "d129f67d42686286c83783734874e2349b27600d",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 669,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 669,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "BuLEEto/Skald": {
+      "commit": "5625c75ec6c06b06bffbea21154f0d853a7dd1d9",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "skald",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "fn safety: this generic specialization has no checked ownership/lifetime proof; make its type arguments visible at a checked call site",
+          "native_test": true
+        }
+      ]
+    },
+    "DanielGavin/ols": {
+      "commit": "9b9711592bed66266311c361dd7a307ecc87025b",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 399,
+          "leaks": {
+            "definite": 0,
+            "unverified": 24
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "kvist-lang/kvist": {
+      "commit": "742f15846f40045477446e60a290c6b2c967125e",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Pure fn callback contract does not match: use a fn value with matching nested callback contracts. An ordinary proc value cannot be converted to fn.",
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "src/cli/kvist",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Pure fn callback contract does not match: use a fn value with matching nested callback contracts. An ordinary proc value cannot be converted to fn.",
+          "native_test": true
+        },
+        {
+          "index": 2,
+          "entry": "src/odin/kvist_repl",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Pure fn callback contract does not match: use a fn value with matching nested callback contracts. An ordinary proc value cannot be converted to fn.",
+          "native_test": true
+        },
+        {
+          "index": 3,
+          "entry": "src/odin/kvist_repl_plan",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 31,
+          "leaks": {
+            "definite": 0,
+            "unverified": 8
+          },
+          "native_test": true
+        },
+        {
+          "index": 4,
+          "entry": "src/odin/kvist_repl_program",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 59,
+          "leaks": {
+            "definite": 0,
+            "unverified": 6
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "BuLEEto/Runa": {
+      "commit": "ff8c008d0abba918408792bb587ce5a858fb2552",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests/parse",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 256,
+          "leaks": {
+            "definite": 0,
+            "unverified": 111
+          },
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "tests/runa",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 340,
+          "leaks": {
+            "definite": 0,
+            "unverified": 132
+          },
+          "native_test": true
+        },
+        {
+          "index": 2,
+          "entry": "tests/raster",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 205,
+          "leaks": {
+            "definite": 0,
+            "unverified": 39
+          },
+          "native_test": true
+        },
+        {
+          "index": 3,
+          "entry": "tests/atlas",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 388,
+          "leaks": {
+            "definite": 0,
+            "unverified": 12
+          },
+          "native_test": true
+        },
+        {
+          "index": 4,
+          "entry": "tests/linebreak",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 41,
+          "leaks": {
+            "definite": 0,
+            "unverified": 10
+          },
+          "native_test": true
+        },
+        {
+          "index": 5,
+          "entry": "tests/bidi",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 49,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": true
+        },
+        {
+          "index": 6,
+          "entry": "tests/itemize",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 80,
+          "leaks": {
+            "definite": 0,
+            "unverified": 7
+          },
+          "native_test": true
+        },
+        {
+          "index": 7,
+          "entry": "tests/normalize",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 46,
+          "leaks": {
+            "definite": 0,
+            "unverified": 7
+          },
+          "native_test": true
+        },
+        {
+          "index": 8,
+          "entry": "tests/shape",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 332,
+          "leaks": {
+            "definite": 0,
+            "unverified": 23
+          },
+          "native_test": true
+        },
+        {
+          "index": 9,
+          "entry": "tests/golden",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 323,
+          "leaks": {
+            "definite": 0,
+            "unverified": 22
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "Samudevv/runic": {
+      "commit": "36a441b2c2e38246f7cea939ef3084d4499bb9da",
+      "entries": [
+        {
+          "index": 0,
+          "entry": ".",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "fn safety: cannot prove which storage reaches the caller on this or_return exit. Write the status check and early return as separate statements. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc.",
+          "native_test": true
+        }
+      ]
+    },
+    "dresswithpockets/odin-godot": {
+      "commit": "93395901a76f62a9f2adff76c2eb38a185d91513",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "bindgen/names",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 99,
+          "leaks": {
+            "definite": 0,
+            "unverified": 23
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "krig/LISP": {
+      "commit": "bd9537c4007e6345da34b286b8e3810edc20a70b",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "komplodin.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 120,
+          "leaks": {
+            "definite": 0,
+            "unverified": 38
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "hubastard/speedrun": {
+      "commit": "19bcdb7d5a073429595fd12bebbe547c82db31a4",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "host",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 345,
+          "leaks": {
+            "definite": 0,
+            "unverified": 328
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "odin-lang/Odin": {
+      "commit": "537fac56cfee40cd51967d509ef089aa0a71444b",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "tests/core/normal.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 1089,
+          "leaks": {
+            "definite": 0,
+            "unverified": 72
+          },
+          "native_test": true
+        },
+        {
+          "index": 1,
+          "entry": "tests/core/speed.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 1426,
+          "leaks": {
+            "definite": 0,
+            "unverified": 202
+          },
+          "native_test": true
+        }
+      ]
+    },
+    "odin-lang/examples": {
+      "commit": "5d24fd4388552d2bd6baf830230dcd045cd7187d",
+      "entries": [
+        {
+          "index": 0,
+          "entry": "absolute_beginners",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 1,
+          "entry": "command_line_arguments",
+          "before": "undetermined",
+          "after": "safe",
+          "open_reasons": 0,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 2,
+          "entry": "dir_info",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 8,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 3,
+          "entry": "dynamic_arrays",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 6,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 4,
+          "entry": "maps",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 5,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 5,
+          "entry": "strings",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 12,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 6,
+          "entry": "console/raw_console",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 12,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 7,
+          "entry": "console/raw_console",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 17,
+          "leaks": {
+            "definite": 0,
+            "unverified": 6
+          },
+          "native_test": false
+        },
+        {
+          "index": 8,
+          "entry": "console/read_console_input",
+          "before": "undetermined",
+          "after": "safe",
+          "open_reasons": 0,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 9,
+          "entry": "code_generation",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 14,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 10,
+          "entry": "code_generation/generate_image_info",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 15,
+          "leaks": {
+            "definite": 0,
+            "unverified": 8
+          },
+          "native_test": false
+        },
+        {
+          "index": 11,
+          "entry": "arena_allocator",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 17,
+          "leaks": {
+            "definite": 0,
+            "unverified": 9
+          },
+          "native_test": false
+        },
+        {
+          "index": 12,
+          "entry": "directx/d3d12_triangle_sdl2",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 13,
+          "entry": "glfw/window",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 10,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 14,
+          "entry": "json/load_json",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 8,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 15,
+          "entry": "json/load_json_unmarshal",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 10,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 16,
+          "entry": "json/write_json_marshal",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 5,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 17,
+          "entry": "thread/basics",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 18,
+          "entry": "thread/sync_mutex",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 9,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 19,
+          "entry": "thread/pool/basic",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 5,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 20,
+          "entry": "lua/global_variables",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 11,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 21,
+          "entry": "lua/hellope_lua",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 9,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 22,
+          "entry": "math/noise/draw_texture",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 25,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 23,
+          "entry": "math/rand/markov",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 3,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 24,
+          "entry": "raylib/game_of_life",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 6,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 25,
+          "entry": "raylib/log",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 15,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 26,
+          "entry": "raylib/microui",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Missing type in compound literal",
+          "native_test": false
+        },
+        {
+          "index": 27,
+          "entry": "raylib/ports/examples_template.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 28,
+          "entry": "raylib/ports/shaders/shaders_mesh_instancing.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 31,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 29,
+          "entry": "raylib/ports/shapes/shapes_basic_shapes.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 30,
+          "entry": "raylib/ports/shapes/shapes_bouncing_ball.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 31,
+          "entry": "raylib/ports/shapes/shapes_colors_palette.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 9,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 32,
+          "entry": "raylib/ports/shapes/shapes_logo_raylib_anim.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 4,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 33,
+          "entry": "raylib/ports/shapes/shapes_following_eyes.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 3,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 34,
+          "entry": "raylib/ports/shapes/shapes_rectangle_scaling.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 35,
+          "entry": "raylib/ports/shapes/shapes_collision_area.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 4,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 36,
+          "entry": "raylib/ports/shapes/shapes_logo_raylib.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 37,
+          "entry": "raylib/ports/text/text_codepoints_loading.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 17,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 38,
+          "entry": "raylib/ports/textures/textures_gif_player.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 11,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 39,
+          "entry": "raylib/ports/textures/textures_bunnymark.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 8,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 40,
+          "entry": "raylib/ports/textures/textures_npatch_drawing.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 3,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 41,
+          "entry": "raylib/ports/textures/textures_background_scrolling.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 5,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 42,
+          "entry": "raylib/ports/textures/textures_blend_modes.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 4,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 43,
+          "entry": "raylib/tetroid",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 25,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 44,
+          "entry": "raylib/box2d",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Cannot assign value '&ground_polygon' of type '^Polygon' to 'Polygon' in a procedure argument",
+          "native_test": false
+        },
+        {
+          "index": 45,
+          "entry": "raylib/ports/core/core_3d_camera_fps.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 12,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 46,
+          "entry": "raylib/ports/core/core_basic_window.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 47,
+          "entry": "raylib/ports/models/models_loading_iqm.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 9,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 48,
+          "entry": "raylib/ports/core/core_3d_camera_mode.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 49,
+          "entry": "raylib/ports/core/core_input_mouse_wheel.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 4,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 50,
+          "entry": "raylib/ports/core/core_window_should_close.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 51,
+          "entry": "raylib/ports/core/core_input_keys.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 52,
+          "entry": "raylib/ports/core/core_input_mouse.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 53,
+          "entry": "raylib/ports/core/core_world_screen.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 5,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 54,
+          "entry": "raylib/ports/core/core_3d_camera_free.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 3,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 55,
+          "entry": "raylib/ports/core/core_render_texture.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 56,
+          "entry": "raylib/ports/core/core_scissor_test.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 57,
+          "entry": "raylib/ports/core/core_random_values.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 4,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 58,
+          "entry": "raylib/ports/models/models_orthographic_projection.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 59,
+          "entry": "raylib/ports/models/models_geometric_shapes.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 60,
+          "entry": "raylib/ports/audio/audio_music_stream.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 3,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 61,
+          "entry": "raylib/ports/audio/audio_sound_loading.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 4,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 62,
+          "entry": "raylib/ports/audio/audio_module_playing.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 5,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 63,
+          "entry": "directx/d3d11_minimal_sdl2",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 64,
+          "entry": "directx/d3d11_minimal_sdl3",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 65,
+          "entry": "opengl/minimal_sdl2",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 28,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 66,
+          "entry": "vulkan/triangle_glfw",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 111,
+          "leaks": {
+            "definite": 0,
+            "unverified": 67
+          },
+          "native_test": false
+        },
+        {
+          "index": 67,
+          "entry": "metal/minimal_sdl2",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 19,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 68,
+          "entry": "metal/learn_metal/00-window",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 69,
+          "entry": "metal/learn_metal/01-primitive",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 70,
+          "entry": "metal/learn_metal/02-argbuffers",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 71,
+          "entry": "metal/learn_metal/02-argbuffers-no-sdl",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 9
+          },
+          "native_test": false
+        },
+        {
+          "index": 72,
+          "entry": "metal/learn_metal/03-animation",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 73,
+          "entry": "metal/learn_metal/04-instancing",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 4
+          },
+          "native_test": false
+        },
+        {
+          "index": 74,
+          "entry": "metal/learn_metal/05-perspective",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 21,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 75,
+          "entry": "metal/learn_metal/06-lighting",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 76,
+          "entry": "metal/learn_metal/07-texturing",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 77,
+          "entry": "metal/learn_metal/08-compute",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 78,
+          "entry": "metal/learn_metal/09-compute-to-render",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 79,
+          "entry": "sdl2/chase_in_space",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 34,
+          "leaks": {
+            "definite": 0,
+            "unverified": 6
+          },
+          "native_test": false
+        },
+        {
+          "index": 80,
+          "entry": "sdl2/hellope",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "'res_img.pixels' of type '[dynamic]u8' has no field 'buf'",
+          "native_test": false
+        },
+        {
+          "index": 81,
+          "entry": "sdl2/microui",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 111,
+          "leaks": {
+            "definite": 0,
+            "unverified": 10
+          },
+          "native_test": false
+        },
+        {
+          "index": 82,
+          "entry": "sdl3/microui",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 110,
+          "leaks": {
+            "definite": 0,
+            "unverified": 12
+          },
+          "native_test": false
+        },
+        {
+          "index": 83,
+          "entry": "sdl3/gpu",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 116,
+          "leaks": {
+            "definite": 0,
+            "unverified": 34
+          },
+          "native_test": false
+        },
+        {
+          "index": 84,
+          "entry": "simd/approaches",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 45,
+          "leaks": {
+            "definite": 0,
+            "unverified": 12
+          },
+          "native_test": false
+        },
+        {
+          "index": 85,
+          "entry": "simd/basic-sum",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 20,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 86,
+          "entry": "simd/motion",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 28,
+          "leaks": {
+            "definite": 0,
+            "unverified": 20
+          },
+          "native_test": false
+        },
+        {
+          "index": 87,
+          "entry": "slices/prefer_to_pass_slices",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 2,
+          "leaks": {
+            "definite": 0,
+            "unverified": 1
+          },
+          "native_test": false
+        },
+        {
+          "index": 88,
+          "entry": "wasm/js_wasm32",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 1,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 89,
+          "entry": "wasm/webgl/webgl_triangle",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 17,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 90,
+          "entry": "wgpu/microui",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 189,
+          "leaks": {
+            "definite": 0,
+            "unverified": 41
+          },
+          "native_test": false
+        },
+        {
+          "index": 91,
+          "entry": "wgpu/microui",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 180,
+          "leaks": {
+            "definite": 0,
+            "unverified": 36
+          },
+          "native_test": false
+        },
+        {
+          "index": 92,
+          "entry": "wgpu/glfw-triangle",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 49,
+          "leaks": {
+            "definite": 0,
+            "unverified": 11
+          },
+          "native_test": false
+        },
+        {
+          "index": 93,
+          "entry": "wgpu/glfw-triangle",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 34,
+          "leaks": {
+            "definite": 0,
+            "unverified": 10
+          },
+          "native_test": false
+        },
+        {
+          "index": 94,
+          "entry": "wgpu/sdl3-triangle",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 52,
+          "leaks": {
+            "definite": 0,
+            "unverified": 13
+          },
+          "native_test": false
+        },
+        {
+          "index": 95,
+          "entry": "wgpu/sdl3-triangle",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 34,
+          "leaks": {
+            "definite": 0,
+            "unverified": 10
+          },
+          "native_test": false
+        },
+        {
+          "index": 96,
+          "entry": "win32/game_of_life",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 66,
+          "leaks": {
+            "definite": 0,
+            "unverified": 18
+          },
+          "native_test": false
+        },
+        {
+          "index": 97,
+          "entry": "win32/open_window",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 98,
+          "entry": "win32/embedded_manifest",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 22,
+          "leaks": {
+            "definite": 0,
+            "unverified": 6
+          },
+          "native_test": false
+        },
+        {
+          "index": 99,
+          "entry": "nanovg/example.thor",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "Cannot assign value 'i32(w) * 4' of type 'i32' to 'ptrdiff_t' in a procedure argument",
+          "native_test": false
+        },
+        {
+          "index": 100,
+          "entry": "nanovg/fbo.thor",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 47,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 101,
+          "entry": "nbio/context",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 6,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 102,
+          "entry": "nbio/game-loop",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 13,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 103,
+          "entry": "nbio/no-callbacks",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 18,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        },
+        {
+          "index": 104,
+          "entry": "nbio/sendfile",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 8,
+          "leaks": {
+            "definite": 0,
+            "unverified": 3
+          },
+          "native_test": false
+        },
+        {
+          "index": 105,
+          "entry": "nbio/tcp-echo",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 17,
+          "leaks": {
+            "definite": 0,
+            "unverified": 7
+          },
+          "native_test": false
+        },
+        {
+          "index": 106,
+          "entry": "nbio/udp-echo",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 17,
+          "leaks": {
+            "definite": 0,
+            "unverified": 11
+          },
+          "native_test": false
+        },
+        {
+          "index": 107,
+          "entry": "nbio/workers",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 13,
+          "leaks": {
+            "definite": 0,
+            "unverified": 6
+          },
+          "native_test": false
+        },
+        {
+          "index": 108,
+          "entry": "net/tcp_echo_server/client",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 6,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 109,
+          "entry": "net/tcp_echo_server/server",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 8,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 110,
+          "entry": "net/udp_echo_server/client",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 6,
+          "leaks": {
+            "definite": 0,
+            "unverified": 0
+          },
+          "native_test": false
+        },
+        {
+          "index": 111,
+          "entry": "net/udp_echo_server/server",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 8,
+          "leaks": {
+            "definite": 0,
+            "unverified": 2
+          },
+          "native_test": false
+        },
+        {
+          "index": 112,
+          "entry": "miniaudio/ports/simple_playback.thor",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "'len' is not supported for 'union #no_nil {[]cstring, []cstring16}'",
+          "native_test": false
+        },
+        {
+          "index": 113,
+          "entry": "miniaudio/ports/engine_effects.thor",
+          "before": "compile-error",
+          "after": "compile-error",
+          "compiler_error": "'len' is not supported for 'union #no_nil {[]cstring, []cstring16}'",
+          "native_test": false
+        },
+        {
+          "index": 114,
+          "entry": "text_edit",
+          "before": "undetermined",
+          "after": "undetermined",
+          "open_reasons": 37,
+          "leaks": {
+            "definite": 0,
+            "unverified": 5
+          },
+          "native_test": false
+        }
+      ]
+    }
+  },
+  "counts": {
+    "local": {
+      "before": {
+        "undetermined": 21,
+        "compile-error": 1
+      },
+      "after": {
+        "undetermined": 19,
+        "compile-error": 1,
+        "safe": 2
+      },
+      "blockers_before": {
+        "import": 21,
+        "import core:fmt": 14,
+        "import core:math/rand": 11,
+        "import core:mem": 2,
+        "import core:os": 5,
+        "import core:slice": 2,
+        "import core:strings": 4,
+        "import core:testing": 2,
+        "import core:thread": 3,
+        "import core:time": 5,
+        "package declaration": 16,
+        "procedure attributes": 2,
+        "import core:strconv": 1,
+        "import vendor:raylib": 9,
+        "import thor:basic": 7,
+        "local declaration": 8,
+        "import core:mem/virtual": 1,
+        "import core:unicode/utf8": 1,
+        "import core:math": 4,
+        "call without contract": 1,
+        "import core:sys/info": 2,
+        "import core:encoding/endian": 1,
+        "import core:math/bits": 1,
+        "unknown file-level syntax": 1
+      },
+      "blockers_after": {
+        "import": 15,
+        "import core:testing": 2,
+        "package declaration": 16,
+        "procedure attributes": 2,
+        "import vendor:raylib": 9,
+        "local declaration": 7,
+        "import core:mem/virtual": 1,
+        "import core:sys/info": 2,
+        "import core:encoding/endian": 1
+      }
+    },
+    "upstream_executable": {
+      "before": {
+        "undetermined": 109,
+        "compile-error": 6
+      },
+      "after": {
+        "undetermined": 107,
+        "safe": 2,
+        "compile-error": 6
+      },
+      "blockers_before": {
+        "call without contract": 19,
+        "import": 108,
+        "import core:fmt": 62,
+        "strict style": 109,
+        "unknown file-level syntax": 13,
+        "import core:os": 28,
+        "local declaration": 38,
+        "import core:mem": 5,
+        "import core:strings": 9,
+        "import core:io": 2,
+        "import core:sys/posix": 1,
+        "import core:time": 14,
+        "import core:unicode/utf8": 5,
+        "package declaration": 37,
+        "import core:c/libc": 1,
+        "import core:sys/windows": 5,
+        "import core:image": 2,
+        "import core:image/png": 2,
+        "import core:path/slashpath": 1,
+        "import core:mem/virtual": 1,
+        "import vendor:directx/d3d12": 1,
+        "import vendor:directx/d3d_compiler": 3,
+        "import vendor:directx/dxgi": 3,
+        "import vendor:sdl2": 16,
+        "import vendor:OpenGL": 4,
+        "import vendor:glfw": 6,
+        "import core:encoding/json": 4,
+        "import base:builtin": 1,
+        "import base:runtime": 14,
+        "import core:thread": 5,
+        "import core:math/rand": 8,
+        "import core:sync": 1,
+        "import vendor:lua/5.4": 2,
+        "import core:c": 3,
+        "import core:math/linalg/glsl": 9,
+        "import core:math/noise": 1,
+        "import vendor:raylib": 39,
+        "import core:log": 4,
+        "import vendor:stb/sprintf": 1,
+        "procedure attributes": 7,
+        "import core:math": 11,
+        "import core:slice": 2,
+        "import core:math/linalg": 5,
+        "import vendor:directx/d3d11": 2,
+        "import vendor:sdl3": 4,
+        "import vendor:vulkan": 1,
+        "import vendor:darwin/AppKit": 12,
+        "import vendor:darwin/Metal": 12,
+        "import vendor:darwin/QuartzCore": 12,
+        "import base:intrinsics": 7,
+        "import core:sys/darwin/ObjectiveC": 1,
+        "import vendor:microui": 4,
+        "import core:simd": 3,
+        "import core:sys/wasm/js": 4,
+        "import vendor:wasm/WebGL": 1,
+        "import vendor:wgpu": 6,
+        "import vendor:wgpu/glfwglue": 2,
+        "import core:unicode": 1,
+        "import vendor:wgpu/sdl3glue": 1,
+        "import vendor:nanovg": 1,
+        "import vendor:nanovg/gl": 1,
+        "import core:nbio": 7,
+        "import core:container/queue": 1,
+        "import core:terminal/ansi": 1,
+        "import core:container/xar": 1,
+        "import core:net": 4,
+        "import core:text/edit": 1
+      },
+      "blockers_after": {
+        "local declaration": 37,
+        "call without contract": 18,
+        "import": 96,
+        "import core:sys/posix": 1,
+        "package declaration": 36,
+        "import core:c/libc": 1,
+        "import core:sys/windows": 5,
+        "import core:image": 2,
+        "import core:image/png": 2,
+        "import core:path/slashpath": 1,
+        "import core:mem/virtual": 1,
+        "import vendor:directx/d3d12": 1,
+        "import vendor:directx/d3d_compiler": 3,
+        "import vendor:directx/dxgi": 3,
+        "import vendor:sdl2": 16,
+        "import vendor:OpenGL": 4,
+        "import vendor:glfw": 6,
+        "import core:encoding/json": 4,
+        "import vendor:lua/5.4": 2,
+        "import core:c": 3,
+        "import core:math/linalg/glsl": 9,
+        "import core:math/noise": 1,
+        "import vendor:raylib": 39,
+        "import core:log": 4,
+        "import vendor:stb/sprintf": 1,
+        "procedure attributes": 7,
+        "import core:math/linalg": 5,
+        "import vendor:directx/d3d11": 2,
+        "import vendor:sdl3": 4,
+        "import vendor:vulkan": 1,
+        "import vendor:darwin/AppKit": 12,
+        "import vendor:darwin/Metal": 12,
+        "import vendor:darwin/QuartzCore": 12,
+        "import core:sys/darwin/ObjectiveC": 1,
+        "import vendor:microui": 4,
+        "import core:simd": 3,
+        "import core:sys/wasm/js": 4,
+        "import vendor:wasm/WebGL": 1,
+        "import vendor:wgpu": 6,
+        "import vendor:wgpu/glfwglue": 2,
+        "import core:unicode": 1,
+        "import vendor:wgpu/sdl3glue": 1,
+        "import vendor:nanovg": 1,
+        "import vendor:nanovg/gl": 1,
+        "import core:nbio": 7,
+        "import core:container/queue": 1,
+        "import core:terminal/ansi": 1,
+        "import core:container/xar": 1,
+        "import core:net": 4,
+        "import core:text/edit": 1
+      }
+    },
+    "upstream_native_test": {
+      "before": {
+        "undetermined": 36,
+        "compile-error": 9
+      },
+      "after": {
+        "undetermined": 36,
+        "compile-error": 9
+      },
+      "blockers_before": {
+        "call without contract": 2,
+        "import": 36,
+        "import base:runtime": 29,
+        "import core:fmt": 21,
+        "import core:mem": 28,
+        "import core:slice": 18,
+        "import core:sync": 16,
+        "import core:testing": 33,
+        "native test runner": 36,
+        "package declaration": 35,
+        "procedure attributes": 17,
+        "import core:c": 6,
+        "import core:hash": 4,
+        "import core:mem/virtual": 9,
+        "import core:strconv": 25,
+        "import core:strings": 31,
+        "unknown file-level syntax": 25,
+        "import core:encoding/json": 7,
+        "import core:os": 23,
+        "import core:reflect": 8,
+        "import base:intrinsics": 15,
+        "import core:math": 19,
+        "import core:time/datetime": 2,
+        "import core:unicode/utf8": 20,
+        "import core:bufio": 4,
+        "import core:bytes": 6,
+        "import core:compress/zlib": 1,
+        "import core:encoding/endian": 5,
+        "import core:encoding/uuid": 2,
+        "import core:io": 11,
+        "import core:log": 17,
+        "import core:math/fixed": 1,
+        "import core:path/filepath": 4,
+        "import vendor:zlib": 1,
+        "import core:math/rand": 7,
+        "import core:time": 11,
+        "import core:encoding/base64": 3,
+        "import core:sys/posix": 7,
+        "import core:unicode": 5,
+        "import core:container/queue": 2,
+        "import core:thread": 6,
+        "import core:container/handle_map": 3,
+        "import core:image": 3,
+        "import core:image/bmp": 3,
+        "import core:image/jpeg": 3,
+        "import core:image/png": 3,
+        "import core:image/tga": 3,
+        "import core:math/linalg": 3,
+        "import core:sys/darwin/CoreGraphics": 2,
+        "import core:sys/darwin/ObjectiveC": 2,
+        "import vendor:OpenGL": 2,
+        "import vendor:darwin/AppKit": 2,
+        "import vendor:darwin/AudioToolbox": 2,
+        "import vendor:darwin/CoreHaptics": 2,
+        "import vendor:darwin/GameController": 2,
+        "import vendor:darwin/QuartzCore": 2,
+        "import vendor:stb/rect_pack": 2,
+        "import vendor:stb/truetype": 2,
+        "import vendor:stb/vorbis": 2,
+        "import base:sanitizer": 2,
+        "import core:math/bits": 4,
+        "import core:sys/info": 2,
+        "import core:sys/kqueue": 2,
+        "import core:odin/ast": 2,
+        "import core:odin/parser": 2,
+        "import core:odin/tokenizer": 2,
+        "import core:odin/tool-format": 1,
+        "import core:path/slashpath": 1,
+        "import core:prof/spall": 1,
+        "import core:sort": 1,
+        "import core:terminal/ansi": 1,
+        "import core:c/libc": 2,
+        "import core:crypto": 3,
+        "import core:encoding/hex": 3,
+        "import core:net": 2,
+        "import core:text/regex": 2,
+        "import core:unicode/utf16": 1,
+        "import core:compress": 2,
+        "import core:compress/bzip2": 1,
+        "import core:compress/deflate": 2,
+        "import core:compress/filters": 1,
+        "import core:compress/lz4": 1,
+        "import core:compress/lzma": 1,
+        "import core:compress/pkzip-legacy": 1,
+        "import core:compress/ppmd": 1,
+        "import core:compress/shoco": 1,
+        "import core:container/avl": 1,
+        "import core:container/bit_array": 1,
+        "import core:container/priority_queue": 1,
+        "import core:container/rbtree": 1,
+        "import core:container/small_array": 1,
+        "import core:container/xar": 1,
+        "import core:crypto/hash": 2,
+        "import core:crypto/x509": 1,
+        "import core:diff": 1,
+        "import core:encoding/asn1": 1,
+        "import core:encoding/base32": 1,
+        "import core:encoding/cbor": 1,
+        "import core:encoding/csv": 1,
+        "import core:encoding/entity": 1,
+        "import core:encoding/hxa": 1,
+        "import core:encoding/ini": 1,
+        "import core:encoding/uuid/legacy": 1,
+        "import core:encoding/varint": 1,
+        "import core:encoding/xml": 1,
+        "import core:flags": 1,
+        "import core:hash/xxhash": 2,
+        "import core:math/big": 2,
+        "import core:math/cmplx": 1,
+        "import core:math/ease": 1,
+        "import core:math/linalg/glsl": 1,
+        "import core:math/linalg/hlsl": 1,
+        "import core:math/noise": 1,
+        "import core:mem/tlsf": 1,
+        "import core:nbio": 1,
+        "import core:sync/chan": 1,
+        "import core:text/edit": 1,
+        "import core:text/i18n": 1,
+        "import core:text/match": 1,
+        "import core:text/regex/common": 1,
+        "import core:text/regex/parser": 1,
+        "import core:text/regex/tokenizer": 1,
+        "import core:text/scanner": 1,
+        "import core:time/timezone": 1,
+        "import core:unicode/utf8/utf8string": 1,
+        "import sys/windows": 1,
+        "import core:crypto/_bigint": 1,
+        "import core:crypto/_chacha20/simd128": 1,
+        "import core:crypto/_chacha20/simd256": 1,
+        "import core:crypto/_fiat/field_curve25519": 1,
+        "import core:crypto/_weierstrass": 1,
+        "import core:crypto/aead": 1,
+        "import core:crypto/aegis": 1,
+        "import core:crypto/aes": 1,
+        "import core:crypto/argon2id": 1,
+        "import core:crypto/blake2b": 1,
+        "import core:crypto/blake2s": 1,
+        "import core:crypto/chacha20": 1,
+        "import core:crypto/deoxysii": 1,
+        "import core:crypto/ecdh": 1,
+        "import core:crypto/ecdsa": 1,
+        "import core:crypto/ed25519": 1,
+        "import core:crypto/hkdf": 1,
+        "import core:crypto/hmac": 1,
+        "import core:crypto/kmac": 1,
+        "import core:crypto/mldsa": 1,
+        "import core:crypto/mlkem": 1,
+        "import core:crypto/noise": 1,
+        "import core:crypto/pbkdf2": 1,
+        "import core:crypto/poly1305": 1,
+        "import core:crypto/ristretto255": 1,
+        "import core:crypto/rsa": 1,
+        "import core:crypto/sha2": 1,
+        "import core:crypto/shake": 1,
+        "import core:crypto/siphash": 1,
+        "import core:crypto/tuplehash": 1,
+        "import core:crypto/turboshake": 1,
+        "import core:image/bng": 1,
+        "import core:image/netpbm": 1,
+        "import core:image/qoi": 1
+      },
+      "blockers_after": {
+        "import": 36,
+        "import core:testing": 33,
+        "native test runner": 36,
+        "package declaration": 35,
+        "procedure attributes": 17,
+        "import core:c": 6,
+        "import core:hash": 4,
+        "import core:mem/virtual": 9,
+        "import core:encoding/json": 7,
+        "import core:reflect": 8,
+        "import core:time/datetime": 2,
+        "import core:bufio": 4,
+        "import core:bytes": 6,
+        "import core:compress/zlib": 1,
+        "import core:encoding/endian": 5,
+        "import core:encoding/uuid": 2,
+        "import core:fmt": 1,
+        "import core:log": 17,
+        "import core:math/fixed": 1,
+        "import core:path/filepath": 4,
+        "import core:strconv": 1,
+        "import vendor:zlib": 1,
+        "import core:encoding/base64": 3,
+        "import core:sys/posix": 7,
+        "import core:unicode": 5,
+        "import core:container/queue": 2,
+        "import core:container/handle_map": 3,
+        "import core:image": 3,
+        "import core:image/bmp": 3,
+        "import core:image/jpeg": 3,
+        "import core:image/png": 3,
+        "import core:image/tga": 3,
+        "import core:math/linalg": 3,
+        "import core:sys/darwin/CoreGraphics": 2,
+        "import core:sys/darwin/ObjectiveC": 2,
+        "import vendor:OpenGL": 2,
+        "import vendor:darwin/AppKit": 2,
+        "import vendor:darwin/AudioToolbox": 2,
+        "import vendor:darwin/CoreHaptics": 2,
+        "import vendor:darwin/GameController": 2,
+        "import vendor:darwin/QuartzCore": 2,
+        "import vendor:stb/rect_pack": 2,
+        "import vendor:stb/truetype": 2,
+        "import vendor:stb/vorbis": 2,
+        "import base:sanitizer": 2,
+        "import core:sys/info": 2,
+        "import core:sys/kqueue": 2,
+        "import core:odin/ast": 2,
+        "import core:odin/parser": 2,
+        "import core:odin/tokenizer": 2,
+        "import core:odin/tool-format": 1,
+        "import core:path/slashpath": 1,
+        "import core:prof/spall": 1,
+        "import core:sort": 1,
+        "import core:terminal/ansi": 1,
+        "call without contract": 1,
+        "import core:c/libc": 2,
+        "import core:crypto": 3,
+        "import core:encoding/hex": 3,
+        "import core:net": 2,
+        "import core:text/regex": 2,
+        "import core:unicode/utf16": 1,
+        "import core:compress": 2,
+        "import core:compress/bzip2": 1,
+        "import core:compress/deflate": 2,
+        "import core:compress/filters": 1,
+        "import core:compress/lz4": 1,
+        "import core:compress/lzma": 1,
+        "import core:compress/pkzip-legacy": 1,
+        "import core:compress/ppmd": 1,
+        "import core:compress/shoco": 1,
+        "import core:container/avl": 1,
+        "import core:container/bit_array": 1,
+        "import core:container/priority_queue": 1,
+        "import core:container/rbtree": 1,
+        "import core:container/small_array": 1,
+        "import core:container/xar": 1,
+        "import core:crypto/hash": 2,
+        "import core:crypto/x509": 1,
+        "import core:diff": 1,
+        "import core:encoding/asn1": 1,
+        "import core:encoding/base32": 1,
+        "import core:encoding/cbor": 1,
+        "import core:encoding/csv": 1,
+        "import core:encoding/entity": 1,
+        "import core:encoding/hxa": 1,
+        "import core:encoding/ini": 1,
+        "import core:encoding/uuid/legacy": 1,
+        "import core:encoding/varint": 1,
+        "import core:encoding/xml": 1,
+        "import core:flags": 1,
+        "import core:hash/xxhash": 2,
+        "import core:math/big": 2,
+        "import core:math/cmplx": 1,
+        "import core:math/ease": 1,
+        "import core:math/linalg/glsl": 1,
+        "import core:math/linalg/hlsl": 1,
+        "import core:math/noise": 1,
+        "import core:mem/tlsf": 1,
+        "import core:nbio": 1,
+        "import core:sync/chan": 1,
+        "import core:text/edit": 1,
+        "import core:text/i18n": 1,
+        "import core:text/match": 1,
+        "import core:text/regex/common": 1,
+        "import core:text/regex/parser": 1,
+        "import core:text/regex/tokenizer": 1,
+        "import core:text/scanner": 1,
+        "import core:time/timezone": 1,
+        "import core:unicode/utf8/utf8string": 1,
+        "import sys/windows": 1,
+        "import core:crypto/_bigint": 1,
+        "import core:crypto/_chacha20/simd128": 1,
+        "import core:crypto/_chacha20/simd256": 1,
+        "import core:crypto/_fiat/field_curve25519": 1,
+        "import core:crypto/_weierstrass": 1,
+        "import core:crypto/aead": 1,
+        "import core:crypto/aegis": 1,
+        "import core:crypto/aes": 1,
+        "import core:crypto/argon2id": 1,
+        "import core:crypto/blake2b": 1,
+        "import core:crypto/blake2s": 1,
+        "import core:crypto/chacha20": 1,
+        "import core:crypto/deoxysii": 1,
+        "import core:crypto/ecdh": 1,
+        "import core:crypto/ecdsa": 1,
+        "import core:crypto/ed25519": 1,
+        "import core:crypto/hkdf": 1,
+        "import core:crypto/hmac": 1,
+        "import core:crypto/kmac": 1,
+        "import core:crypto/mldsa": 1,
+        "import core:crypto/mlkem": 1,
+        "import core:crypto/noise": 1,
+        "import core:crypto/pbkdf2": 1,
+        "import core:crypto/poly1305": 1,
+        "import core:crypto/ristretto255": 1,
+        "import core:crypto/rsa": 1,
+        "import core:crypto/sha2": 1,
+        "import core:crypto/shake": 1,
+        "import core:crypto/siphash": 1,
+        "import core:crypto/tuplehash": 1,
+        "import core:crypto/turboshake": 1,
+        "import core:image/bng": 1,
+        "import core:image/netpbm": 1,
+        "import core:image/qoi": 1
+      }
+    }
+  },
+  "upstream_verdict_stage_ms": {
+    "n": 145,
+    "median": 0.1684,
+    "max": 41.1239,
+    "verified_sdk_ms": [
+      41.037333000000004,
+      22.516792000000002
+    ]
+  },
+  "benchmarks_median_ms": {
+    "empty": {
+      "after-ordinary": {
+        "wall": 146.84,
+        "proof_phase": 0.0
+      },
+      "after-proof": {
+        "wall": 156.21,
+        "proof_phase": 9.596
+      },
+      "before-ordinary": {
+        "wall": 147.75,
+        "proof_phase": 0.0
+      },
+      "before-proof": {
+        "wall": 146.63,
+        "proof_phase": 0.062
+      }
+    },
+    "pythagorean_tripples": {
+      "after-ordinary": {
+        "wall": 188.63,
+        "proof_phase": 0.0
+      },
+      "after-proof": {
+        "wall": 197.81,
+        "proof_phase": 9.832
+      },
+      "before-ordinary": {
+        "wall": 189.3,
+        "proof_phase": 0.0
+      },
+      "before-proof": {
+        "wall": 187.68,
+        "proof_phase": 0.039
+      }
+    },
+    "poker_pmap": {
+      "after-ordinary": {
+        "wall": 396.71,
+        "proof_phase": 0.0
+      },
+      "after-proof": {
+        "wall": 392.5,
+        "proof_phase": 0.361
+      },
+      "before-ordinary": {
+        "wall": 387.52,
+        "proof_phase": 0.0
+      },
+      "before-proof": {
+        "wall": 391.4,
+        "proof_phase": 0.267
+      }
+    }
+  },
+  "target": "macos-aarch64",
+  "method": "Same 22 local packages and 160 manifest vet recipes. Benchmarks alternate two compiler binaries, one warmup and six measured runs for each project/mode/binary."
+}

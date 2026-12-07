@@ -49,6 +49,7 @@ mod parallelcompile;
 pub mod specialization;
 pub mod values;
 pub mod vet;
+mod memory_verdict;
 pub mod unverified;
 mod lifetime;
 

@@ -1521,6 +1521,7 @@ impl Project {
         if source_positions {
             errors = self.translate(&errors);
         }
+        let mut safety = None;
         if output.status.success() && (action == "vet" || self.options.vet.is_some()) {
             let checks = self
                 .options
@@ -1531,6 +1532,14 @@ impl Project {
                 self.discover_vet_type_facts()?;
             }
             let memory_findings = self.lifetime_findings(&checks)?;
+            // The verdict describes the checked source snapshot. Correction
+            // runs can replace it, and a focused lint selection can omit the
+            // lifetime or leak evidence that goes into the report.
+            if action == "vet" && !source_positions && !invalid_source
+                && ["lifetime", "leak"].into_iter().all(|rule| checks.iter().any(|check| check == rule))
+            {
+                safety = Some(crate::memory_verdict::analyze(self, &memory_findings));
+            }
             let mut findings = crate::vet::run(
                 self,
                 &checks,
@@ -1554,9 +1563,9 @@ impl Project {
         let reported_errors = if self.options.raw_diagnostics && errors.is_empty() {
             false
         } else if source_positions {
-            self.report_translated(errors, &information)
+            self.report_translated(errors, &information, None)
         } else {
-            self.report_details(&errors, &information)
+            self.report_translated(self.translate(&errors), &information, safety.as_ref())
         };
         if !output.status.success() || reported_errors {
             return Ok(if backend_status == 0 {
@@ -1565,6 +1574,7 @@ impl Project {
                 backend_status
             });
         }
+        if let Some(report) = safety { return Ok(report.exit_code()); }
         if matches!(action, "build" | "run" | "test")
             && self.options.flags.iter().any(|flag| flag == "-debug")
             && binary.is_file()
@@ -1918,9 +1928,9 @@ impl Project {
         text
     }
     fn report_details(&self, errors: &[Value], information: &str) -> bool {
-        self.report_translated(self.translate(errors), information)
+        self.report_translated(self.translate(errors), information, None)
     }
-    fn report_translated(&self, errors: Vec<Value>, information: &str) -> bool {
+    fn report_translated(&self, errors: Vec<Value>, information: &str, safety: Option<&crate::memory_verdict::Report>) -> bool {
         let _phase = crate::profile::span("diagnostics.report");
         let mut summary = crate::unverified::Summary::default();
         let mut seen = HashSet::new();
@@ -1982,6 +1992,7 @@ impl Project {
             }
         } else if self.options.json {
             let mut packet = json!({"error_count":errors.iter().filter(|error|error["type"]=="error").count(),"errors":errors});
+            if let Some(report) = safety { packet["memory_safety"] = report.json(self.options.unverified); }
             if summary.count > 0 { packet["unverified"] = summary.json(self.options.unverified); }
             if !information.is_empty() { packet["information"] = json!(information); }
             if self.options.editor_info {
@@ -1999,6 +2010,7 @@ impl Project {
                 let raw=error["pos"]["file"].as_str().filter(|_|!corrected).and_then(|file|self.sources.iter().find(|source|source.path==Path::new(file))).map(|source|source.raw.as_str());
                 eprintln!("{}",crate::diagnostic::text(&error,raw,self.options.flags.iter().any(|flag|flag=="-terse-errors"),self.options.flags.iter().any(|flag|flag=="-error-pos-style:unix")));
             }
+            if let Some(report) = safety { eprint!("{}", report.text(self.options.unverified)); }
             let notice = summary.text(self.options.unverified, &self.options.command);
             if !notice.is_empty() { eprintln!("{notice}"); }
         }

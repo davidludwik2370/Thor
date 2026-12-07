@@ -179,3 +179,7 @@ their artifact indices are retained, so a targeted retry does not erase earlier
 suite coverage. The default serial runner unwinds an active command on Ctrl+C.
 Explicit `@(require)` imports must survive convention fixes, including root
 files that import test packages only for their registered tests.
+
+### Project memory verdicts
+
+On a restored replay workspace, run `python3 tests/integration/vet_memory_projects.py --all-entries --work-dir integration-projects --results dist/validation/project-verdicts`. Add `--jobs 2` for concurrent project sweeps and `--unverified` to record individual undetermined reasons. The reports include diagnostics, verdicts, unsafe traces, leak counts and exit statuses for each configured entry, including entries without a usable native baseline. A build failure leaves the verdict absent. An unsafe result with its expected exit status of 3 counts as a completed measurement.

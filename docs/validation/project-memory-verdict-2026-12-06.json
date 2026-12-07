@@ -1,0 +1,518 @@
+{
+  "local": {
+    "poker_pmap": {
+      "verdict": "undetermined",
+      "gaps": 28,
+      "leaks": {
+        "definite": 0,
+        "unverified": 5
+      }
+    },
+    "15_puzzle": {
+      "verdict": "undetermined",
+      "gaps": 43,
+      "leaks": {
+        "definite": 0,
+        "unverified": 6
+      }
+    },
+    "ascending_primes": {
+      "verdict": "compile-error",
+      "reason": "fn safety: cannot prove callee has unresolved safety obligations. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+    },
+    "big_num_demo": {
+      "verdict": "undetermined",
+      "gaps": 2,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "bin_tree": {
+      "verdict": "undetermined",
+      "gaps": 31,
+      "leaks": {
+        "definite": 0,
+        "unverified": 2
+      }
+    },
+    "circles_on_dots": {
+      "verdict": "undetermined",
+      "gaps": 14,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "Dijkstra": {
+      "verdict": "undetermined",
+      "gaps": 17,
+      "leaks": {
+        "definite": 0,
+        "unverified": 3
+      }
+    },
+    "double_bet": {
+      "verdict": "undetermined",
+      "gaps": 3,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "empty": {
+      "verdict": "undetermined",
+      "gaps": 2,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "hilo": {
+      "verdict": "undetermined",
+      "gaps": 9,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "hilo_test": {
+      "verdict": "undetermined",
+      "gaps": 6,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "life": {
+      "verdict": "undetermined",
+      "gaps": 16,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "md5": {
+      "verdict": "undetermined",
+      "gaps": 7,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "othello": {
+      "verdict": "undetermined",
+      "gaps": 12,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "poker": {
+      "verdict": "undetermined",
+      "gaps": 27,
+      "leaks": {
+        "definite": 0,
+        "unverified": 5
+      }
+    },
+    "pythagorean_tripples": {
+      "verdict": "undetermined",
+      "gaps": 3,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "react_time": {
+      "verdict": "undetermined",
+      "gaps": 6,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "sandbox": {
+      "verdict": "undetermined",
+      "gaps": 5,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "sketch": {
+      "verdict": "undetermined",
+      "gaps": 12,
+      "leaks": {
+        "definite": 0,
+        "unverified": 1
+      }
+    },
+    "sudoku": {
+      "verdict": "undetermined",
+      "gaps": 23,
+      "leaks": {
+        "definite": 0,
+        "unverified": 2
+      }
+    },
+    "tetris": {
+      "verdict": "undetermined",
+      "gaps": 9,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    },
+    "triangle_solver": {
+      "verdict": "undetermined",
+      "gaps": 13,
+      "leaks": {
+        "definite": 0,
+        "unverified": 0
+      }
+    }
+  },
+  "upstream": {
+    "NateTheGreatt/odecs": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "GuilHartt/muninn": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "atomicptr/anima": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "benjamindblock/odin-mustache": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "Up05/toml_parser": {
+      "vet": {
+        "undetermined": 1,
+        "compile-error": 1
+      },
+      "baseline_comparison": {
+        "matched": 2,
+        "mismatched": 1
+      },
+      "vet_failures": [
+        {
+          "index": 1,
+          "reason": "Pure callback verification exceeded its bounded specialization budget."
+        }
+      ],
+      "runtime_differences": [
+        "tests"
+      ]
+    },
+    "blob1807/odin-aseprite": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "odin-engine/ode_ecs": {
+      "vet": {
+        "undetermined": 6
+      },
+      "baseline_comparison": {
+        "matched": 6
+      }
+    },
+    "Huseynteymurzade28/hnoss": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "foldcat/oasync": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "native-runtime-unavailable": 1,
+        "matched": 1
+      }
+    },
+    "ariaghora/anvil": {
+      "vet": {
+        "compile-error": 3
+      },
+      "baseline_comparison": {
+        "mismatched": 2,
+        "baseline-unavailable": 1
+      },
+      "vet_failures": [
+        {
+          "index": 0,
+          "reason": "Syntax Error: Expected a normal statement rather than a block statement"
+        },
+        {
+          "index": 1,
+          "reason": "Syntax Error: Expected a normal statement rather than a block statement"
+        },
+        {
+          "index": 2,
+          "reason": "Syntax Error: Expected a normal statement rather than a block statement"
+        }
+      ],
+      "runtime_differences": [
+        "anvil-tensor",
+        "anvil-nn"
+      ]
+    },
+    "karl-zylinski/karl2d": {
+      "vet": {
+        "undetermined": 2
+      },
+      "baseline_comparison": {
+        "native-runtime-unavailable": 2,
+        "matched": 3
+      }
+    },
+    "pmbanugo/tina": {
+      "vet": {
+        "undetermined": 2
+      },
+      "baseline_comparison": {
+        "matched": 2
+      }
+    },
+    "BuLEEto/Skald": {
+      "vet": {
+        "compile-error": 1
+      },
+      "baseline_comparison": {
+        "mismatched": 1
+      },
+      "vet_failures": [
+        {
+          "index": 0,
+          "reason": "fn safety: this generic specialization has no checked ownership/lifetime proof; make its type arguments visible at a checked call site"
+        }
+      ],
+      "runtime_differences": [
+        "skald"
+      ]
+    },
+    "DanielGavin/ols": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 2
+      }
+    },
+    "kvist-lang/kvist": {
+      "vet": {
+        "compile-error": 3,
+        "undetermined": 2
+      },
+      "baseline_comparison": {
+        "mismatched": 4,
+        "matched": 2
+      },
+      "vet_failures": [
+        {
+          "index": 0,
+          "reason": "Pure fn callback contract does not match: use a fn value with matching nested callback contracts. An ordinary proc value cannot be converted to fn."
+        },
+        {
+          "index": 1,
+          "reason": "Pure fn callback contract does not match: use a fn value with matching nested callback contracts. An ordinary proc value cannot be converted to fn."
+        },
+        {
+          "index": 2,
+          "reason": "Pure fn callback contract does not match: use a fn value with matching nested callback contracts. An ordinary proc value cannot be converted to fn."
+        }
+      ],
+      "runtime_differences": [
+        "tests",
+        "src-cli-kvist",
+        "src-odin-kvist_repl",
+        "cli"
+      ]
+    },
+    "BuLEEto/Runa": {
+      "vet": {
+        "undetermined": 10
+      },
+      "baseline_comparison": {
+        "matched": 13
+      }
+    },
+    "Samudevv/runic": {
+      "vet": {
+        "compile-error": 1
+      },
+      "baseline_comparison": {
+        "mismatched": 1
+      },
+      "vet_failures": [
+        {
+          "index": 0,
+          "reason": "fn safety: cannot prove which storage reaches the caller on this or_return exit. Write the status check and early return as separate statements. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+        }
+      ],
+      "runtime_differences": [
+        "."
+      ]
+    },
+    "dresswithpockets/odin-godot": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "krig/LISP": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 4
+      }
+    },
+    "hubastard/speedrun": {
+      "vet": {
+        "undetermined": 1
+      },
+      "baseline_comparison": {
+        "matched": 1
+      }
+    },
+    "odin-lang/Odin": {
+      "vet": {
+        "undetermined": 2
+      },
+      "baseline_comparison": {
+        "matched": 4
+      }
+    },
+    "odin-lang/examples": {
+      "vet": {
+        "undetermined": 109,
+        "compile-error": 6
+      },
+      "baseline_comparison": {
+        "matched": 109,
+        "baseline-unavailable": 6
+      },
+      "vet_failures": [
+        {
+          "index": 26,
+          "reason": "Missing type in compound literal"
+        },
+        {
+          "index": 44,
+          "reason": "Cannot assign value '&ground_polygon' of type '^Polygon' to 'Polygon' in a procedure argument"
+        },
+        {
+          "index": 80,
+          "reason": "'res_img.pixels' of type '[dynamic]u8' has no field 'buf'"
+        },
+        {
+          "index": 99,
+          "reason": "Cannot assign value 'i32(w) * 4' of type 'i32' to 'ptrdiff_t' in a procedure argument"
+        },
+        {
+          "index": 112,
+          "reason": "'len' is not supported for 'union #no_nil {[]cstring, []cstring16}'"
+        },
+        {
+          "index": 113,
+          "reason": "'len' is not supported for 'union #no_nil {[]cstring, []cstring16}'"
+        }
+      ]
+    }
+  },
+  "local_totals": {
+    "undetermined": 21,
+    "compile-error": 1
+  },
+  "vet_totals": {
+    "undetermined": 145,
+    "compile-error": 15
+  },
+  "baseline_comparison_totals": {
+    "matched": 156,
+    "mismatched": 9,
+    "native-runtime-unavailable": 3,
+    "baseline-unavailable": 7
+  },
+  "verdict_phase_ms": {
+    "n": 145,
+    "median": 0.101,
+    "max": 23.648
+  },
+  "compiler_sha256": [
+    "72c368e810debd940621ea29d0acee1c7c0f48b57a0027a9aeaa3b447f886e92"
+  ],
+  "poker_timings": [
+    {
+      "mode": "ordinary",
+      "seconds": 3.1103,
+      "proof_ms": 0
+    },
+    {
+      "mode": "verdict",
+      "seconds": 1.0142,
+      "proof_ms": 0.281
+    },
+    {
+      "mode": "verdict",
+      "seconds": 0.4647,
+      "proof_ms": 0.272
+    },
+    {
+      "mode": "ordinary",
+      "seconds": 0.4376,
+      "proof_ms": 0
+    },
+    {
+      "mode": "ordinary",
+      "seconds": 0.4254,
+      "proof_ms": 0
+    },
+    {
+      "mode": "verdict",
+      "seconds": 0.431,
+      "proof_ms": 0.29
+    },
+    {
+      "mode": "verdict",
+      "seconds": 0.4288,
+      "proof_ms": 0.379
+    },
+    {
+      "mode": "ordinary",
+      "seconds": 0.4441,
+      "proof_ms": 0
+    }
+  ]
+}

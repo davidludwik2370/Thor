@@ -42,3 +42,31 @@ also require the complete pinned SDK fingerprint at use time. Ordinary wrapper
 bodies, argument producers, callbacks and cleanup operations remain checked.
 Catalog generation is not part of compilation, installation, or a normal test
 run. Its generator records the LLVM version and source hash for review.
+
+## Checked project startup and output
+
+`memory-startup.json` binds the standard-package startup assumptions of
+`thor vet` to the Odin 8169255 and 537fac5 SDKs and the bundled Thor
+runtime sources. The reviewed native target families are Darwin and Linux on
+amd64 and arm64. The package sets are the union of the source directories in
+Odin's dependency exports for a Thor executable importing `thor:basic` on
+those targets, including the built-in package sources. The exports contained
+no additional loaded assets. An independent call contract is required for each
+operation. Importing thread types, for example, grants no contract to start a
+thread.
+
+The startup contract covers the default allocator, runtime arguments and their
+finalization, standard file handles, temporary arena cleanup, page-size
+initialization and the SDK and Thor big-number registrations. The I/O contracts
+use the original standard handles and formatter registry. Application changes
+to that state, unknown initializers, unmodeled callbacks, SDK overlays, custom
+defines, and unsupported targets prevent a conclusive verdict.
+
+Before updating these hashes, regenerate dependency exports, review any new
+or changed initialization/finalization and I/O paths and rerun the positive and
+negative contract tests. Each directory digest hashes sorted source filenames
+followed by a NUL and the binary SHA-256 of the file with CRLF normalized.
+The inventory includes Odin, Thor and assembly sources with extensions
+`.odin`, `.thor`, `.s` and `.asm`. Added, renamed and removed files affect
+the digest. System calls and the host ABI are trusted under their documented
+contracts.
