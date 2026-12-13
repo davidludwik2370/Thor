@@ -51,6 +51,7 @@ impl Execution<'_, '_> {
         let alloc = &self.allocations[id];
         let zero = match alloc.elements {
             values::Elements::Integers => Value::Int(0),
+            values::Elements::Bytes => Value::Byte(Some(0)),
             values::Elements::Plain => Value::PlainScalar,
             values::Elements::Strings => Value::Text,
             values::Elements::Slices | values::Elements::DynamicRows => Value::EmptyRow,

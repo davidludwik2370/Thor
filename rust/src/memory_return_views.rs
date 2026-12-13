@@ -24,6 +24,8 @@ struct Slots {
     count: usize,
     // None denotes a single scalar result, e.g. a computed index.
     slice: Option<usize>,
+    // Only a single, ordinary slice result may receive a borrowed header.
+    named: Option<usize>,
 }
 
 struct Summary {
@@ -62,6 +64,11 @@ fn merge(to: &mut Vec<usize>, from: &[usize]) -> Option<()> {
 impl Check<'_, '_> {
     // Cheap dispatch: most declarations and most procedure results are not slices.
     pub(super) fn single_result(&self, p: Ref) -> Option<Ref> {
+        let (ty, named) = self.single_projection_result(p)?;
+        named.is_none().then_some(ty)
+    }
+
+    fn single_projection_result(&self, p: Ref) -> Option<(Ref, Option<usize>)> {
         let s = &self.r.sources[p.file];
         let sig = s.role(p.node, "type")?;
         let [f] = s.node(s.role(sig, "results")?).children.as_ref() else {
@@ -69,12 +76,17 @@ impl Check<'_, '_> {
         };
         if s.role(*f, "default").is_some()
             || !s.group(*f, "attributes").is_empty()
-            || !s.group(*f, "names").iter().all(|&n| s.text(n) == "_")
         {
             return None;
         }
         let t = s.role(*f, "type")?;
-        Some(Ref { node: t, ..p })
+        let named = match s.group(*f, "names") {
+            [] => None,
+            [n] if s.text(*n) == "_" => None,
+            [n] if s.node(*n).kind == "Ident" => Some(self.r.symbol(Ref { node: *n, ..p })?),
+            _ => return None,
+        };
+        Some((Ref { node: t, ..p }, named))
     }
 
     // Preserve the exact slice slot. Other slots must be plain scalar
@@ -85,8 +97,11 @@ impl Check<'_, '_> {
         let sig = s.role(p.node, "type")?;
         let fields = &s.node(s.role(sig, "results")?).children;
         if fields.len() == 1 {
-            let ty = self.single_result(p)?;
+            let (ty, named) = self.single_projection_result(p)?;
             let slice = if values::number(self.r, ty) {
+                if named.is_some() {
+                    return None;
+                }
                 None
             } else {
                 let result = self.shapes.slice_type(ty, depth)?;
@@ -95,7 +110,7 @@ impl Check<'_, '_> {
                 }
                 Some(0)
             };
-            return Some(Slots { count: 1, slice });
+            return Some(Slots { count: 1, slice, named });
         }
         if !(2..=MAX_ORIGINS).contains(&fields.len()) {
             return None;
@@ -130,6 +145,7 @@ impl Check<'_, '_> {
                 found = Some(Slots {
                     count: fields.len(),
                     slice: Some(i),
+                    named: None,
                 });
             }
         }
@@ -245,6 +261,12 @@ impl Check<'_, '_> {
             }
             "Return" => {
                 let values = s.group(at.node, "values");
+                if values.is_empty() && slots.named.is_some() {
+                    // Each assignment below contributes all its possible
+                    // origins. The initial nil result adds no borrow.
+                    self.coverage.checked(at);
+                    return Some(true);
+                }
                 if values.len() != slots.count {
                     return None;
                 }
@@ -263,6 +285,20 @@ impl Check<'_, '_> {
                 let ([dst], [src]) = (s.group(at.node, "lhs"), s.group(at.node, "rhs")) else {
                     return None;
                 };
+                if s.node(*dst).kind == "Ident"
+                    && s.node(at.node).op == "="
+                    && slots.named.is_some_and(|id| self.r.symbol(r(*dst)) == Some(id))
+                {
+                    let Value::Slice(v) = self.projection_expr(r(*src), Some(env), depth + 1)? else {
+                        return None;
+                    };
+                    // Union even superseded writes. Never let one arm's last
+                    // assignment erase the other arm's owner, or add the
+                    // mutable output to the environment of stable inputs.
+                    merge(origins, &v)?;
+                    self.coverage.checked(at);
+                    return Some(false);
+                }
                 if s.node(*dst).kind != "Deref"
                     || !matches!(
                         self.projection_expr(r(s.role(*dst, "expr")?), Some(env), depth + 1)?,
@@ -312,7 +348,7 @@ impl Check<'_, '_> {
                     depth + 1,
                 )?;
                 // Bindings are keyed by declaration identity; arm-local names cannot
-                // be referenced in another arm. Reassignment isn't in this language.
+                // be referenced in another arm. Result writes only add origins.
                 let no = if let Some(n) = s.role(at.node, "else") {
                     self.projection_stmt(r(n), env, origins, slots, depth + 1)?
                 } else {
@@ -615,8 +651,8 @@ impl Check<'_, '_> {
 
     fn projection_call(&mut self, at: Ref, depth: usize) -> bool {
         self.called_body(at, depth)
-            .and_then(|p| self.single_result(p))
-            .is_some_and(|ty| self.shapes.slice_type(ty, depth).is_some())
+            .and_then(|p| self.single_projection_result(p))
+            .is_some_and(|(ty, _)| self.shapes.slice_type(ty, depth).is_some())
     }
 
     // A temporary projection has no uses beyond the consuming expression. Its

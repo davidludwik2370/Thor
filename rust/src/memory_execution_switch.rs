@@ -10,6 +10,7 @@ impl Execution<'_, '_> {
         frame: &Frame,
         depth: usize,
     ) -> Result<bool> {
+        let tag = tag.comparison_operand();
         let node = self.s(at).node(at.node);
         if node.kind == "Binary" && matches!(node.op.as_str(), "..<" | "..=") {
             let inclusive = node.op == "..=";
@@ -44,7 +45,7 @@ impl Execution<'_, '_> {
             (at, "==")
         };
         let value = self.expr(operand, frame, depth + usize::from(operand != at))?;
-        match (tag, value, op) {
+        match (tag, value.comparison_operand(), op) {
             (Value::Int(x), Value::Int(y), "==") => Ok(x == y),
             (Value::Int(x), Value::Int(y), "!=") => Ok(x != y),
             (Value::Int(x), Value::Int(y), "<") => Ok(x < y),

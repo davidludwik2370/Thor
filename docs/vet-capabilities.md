@@ -31,12 +31,16 @@ specialized operations and the limits on joined workers.
 
 ### Which guarantees have a proof?
 
-There are two levels of evidence.
+There are three kinds of evidence.
 
 * **A machine-checked rule for ordinary buffers.** For a view of a known
   allocation, vet decides whether an access, subview or release can proceed.
   [The Lean model](../proofs/VetAccess.lean) proves properties of this rule
   and generates [the table vet uses](../rust/src/memory_access.rs).
+* **Per-program proofs for a restricted source subset.** The optional
+  [source checker](#checking-a-source-file) builds a model from an actual
+  Thor syntax tree. Lean checks access safety and normal-exit cleanup
+  separately for the translated program.
 * **An executable minimum for source programs.** The tests require the
   examples below and their specified variations to verify. Separate tests
   check which changes require a trace or must keep the verdict open.
@@ -77,9 +81,84 @@ not prove how the compiler constructs views, classifies types, resolves
 calls, models the SDK or finds all paths. The Rust checker uses the generated
 operation table. The source tests cover all twelve decisions on both `int`
 and `u8`, including out-of-bounds cases, and exercise independent allocations
-through nested slices. Separate tests exercise the search and loop proofs.
-The theorem says nothing about cleanup on normal exit. In particular, a
-live allocation with no further accesses can still leak.
+through nested slices. The access theorem alone says nothing about cleanup
+on normal exit. A live allocation with no further accesses can still leak.
+
+#### Checking a source file
+
+The [source checker](../tools/check_vet_source.py) is a developer tool for
+small, self-contained examples. It takes one snapshot, reads the syntax
+tree from `thor ast`, runs the release compiler's normal vet checks and
+builds a separate [Lean program](../proofs/VetSource.lean). For example,
+save this as `main.thor`.
+
+<!-- contract: stable-loop -->
+```thor
+package main
+tail :: proc(x: []int) -> (out: []int) {
+    out = x[1:]
+    return
+}
+main :: proc() {
+    a ~:= make([]int, 100001) or_panic
+    for i in 0..<100000 {
+        b := tail(a)
+        _ = b[i]
+    }
+}
+```
+
+From a built Thor checkout with Lean available, run
+
+```sh
+python3 tools/check_vet_source.py main.thor --require-clean --certificate Replay.lean
+```
+
+The command requires both a safe vet verdict and a Lean access proof.
+`--require-clean` also requires a separate proof that every modeled
+allocation has been released on every normal exit. Without this option, a
+missing delete can pass the access check while the cleanup check fails.
+The optional certificate contains the source SHA-256, the translated
+program and kernel-checkable proofs. Choose a new output filename.
+To recheck it independently with the same model files, run
+
+```sh
+(
+    LEAN_PATH=$(mktemp -d) || exit 1
+    export LEAN_PATH
+    trap 'rm -f "$LEAN_PATH/VetAccess.olean" "$LEAN_PATH/VetSource.olean"; rmdir "$LEAN_PATH"' EXIT
+    lean -o "$LEAN_PATH/VetAccess.olean" proofs/VetAccess.lean &&
+    lean -o "$LEAN_PATH/VetSource.olean" proofs/VetSource.lean &&
+    lean Replay.lean
+)
+```
+
+| What the model accepts | What it checks |
+| --- | --- |
+| Nonempty `make([]int, n) or_panic` and `[]u8` buffers, copies, literal subviews, scalar reads and stores | Each successful allocation has a fresh identity. Freeing a whole view retires that identity for every alias. A new allocation of the same length cannot revive it. |
+| Braced `if` and integer `switch`, early and named returns, `defer delete(name)`, `~:=` and `~:>` | A comparison can select either arm. A missing default can fall through. A return skips later statements. Registered cleanups run in reverse order on normal scope exit and read the final binding, including an explicitly assigned return value. |
+| Direct, nonrecursive `proc` calls with one slice argument and one slice result | A matching projection reuses the caller's backing storage. A matching allocation transfers a new whole owner. Lean proves that replacing these calls with their summaries preserves the caller's obligations. Other supported helpers get a separate frame and share the heap. Their result must still be live after cleanup. |
+| `for i in 0..<n` with a decimal literal or `len(buffer)` as the upper bound | The body must restore the same heap and visible headers on each continuing iteration. Local bindings may go out of scope. Scalar elements may change. The proof covers every finite trip count and checks early returns separately. |
+
+The checker analyzes the example's body once for ten iterations or
+100,000. It considers even a zero-iteration path and arbitrary
+indices. Consequently, a safe loop that always frees an owner on its
+single iteration can fail this proof. Failure to certify gives no unsafe
+witness. Consult the regular vet verdict and trace separately.
+
+The current adapter accepts ASCII, one `package main` file, ordinary
+identifier names, decimal bounds and a small statement grammar. It rejects
+comments, directives, imports, shadowing and unsupported operations in
+translated bodies. It allows up to 1,024 AST nodes, five binary choices
+and 16 expanded calls. These are limits on the separate replay tool.
+Ordinary vet keeps its own budgets and has no Lean dependency.
+
+The kernel checks the **translated program**. Correspondence with Thor
+still depends on the parser, the adapter, checked bounds, and the allocator
+and backend following the modeled semantics. Normal vet does not produce
+this certificate. The [source tests](../tests/test_vet_source_proof.py)
+compare results on representative programs. The [validation record](validation/vet-source-floor.md)
+lists the theorems, controls and measurements.
 
 ## When the verdict is undetermined
 
@@ -324,15 +403,15 @@ python3 tools/check_vet_proof.py --compiler rust/target/release/thor-rust
 ```
 
 Lean generates 40 small plans and predicts whether each one certifies.
-The driver vets each plan as both `int` and `u8` source. It requires a
-`safe` verdict exactly when the plan certifies. A failed proof can indicate
-an unsafe operation or an unresolved one. The Python regression tests check
-that distinction and the source locations separately. The generator and
-source translation are part of the test harness. No negative case runs. The
+The driver vets each plan as both `int` and `u8` source. It also reconstructs
+the operations from the compiler's AST. For these 80 fixtures the plan,
+both source proofs and vet's safe classification must agree. A failed proof
+can indicate an unsafe operation or an unresolved one. The Python tests
+check that distinction and the source locations separately. No negative case runs. The
 [validation record](validation/vet-capability-floor.md) lists the measured
 results and the scope of the proof.
 
-Run `python3 tools/test_compiler.py --match 'tests\.test_vet_capabilities\.'`.
+Run `python3 tools/test_compiler.py --match 'tests\.test_vet_(capabilities|source_proof)\.'`.
 For a new capability, add a small working example and a variation that
 removes one required fact. Check the verdict, cleanup and diagnostic
 location separately. Expand the positive cases when a limitation goes

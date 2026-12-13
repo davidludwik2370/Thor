@@ -29,6 +29,8 @@ pub(super) type AddressNames = HashMap<usize, HashSet<crate::ast::NameId>>;
 #[derive(Clone, Copy)]
 enum Value {
     Int(i32),
+    // Losing the value must not lose the width of later assignments.
+    Byte(Option<u8>),
     IntLocal(usize),
     ElementSlot(usize, usize),
     IntAddress(usize),
@@ -64,7 +66,24 @@ enum Value {
 }
 impl Value {
     fn plain_scalar(self) -> bool {
-        matches!(self, Value::Int(_) | Value::UnknownInt | Value::Bool(_) | Value::UnknownBool | Value::PlainScalar)
+        matches!(self, Value::Int(_) | Value::Byte(_) | Value::UnknownInt | Value::Bool(_) | Value::UnknownBool | Value::PlainScalar)
+    }
+    // A byte and an integer literal compare exactly. Never use this widening
+    // for arithmetic: 255 + 1 has different behavior at the two widths.
+    fn comparison_operand(self) -> Self {
+        match self {
+            Self::Byte(Some(n)) => Self::Int(i32::from(n)),
+            other => other,
+        }
+    }
+    // An opaque store must overwrite any earlier precise value, even when
+    // made through a subview or a by-reference iteration variable.
+    fn stored_byte(self) -> Self {
+        match self {
+            Self::Byte(_) => self,
+            Self::Int(n) => Self::Byte(u8::try_from(n).ok()),
+            _ => Self::Byte(None),
+        }
     }
 }
 #[derive(Clone, Copy)]
@@ -415,6 +434,10 @@ impl<'a, 's> Execution<'a, 's> {
                         Value::Bool(false)
                     } else if self.r.native_builtin(t, "int") {
                         Value::Int(0)
+                    } else if regular && self.scalar_slice(t, depth + 1)? {
+                        // A named slice result starts with the nil header. A
+                        // bare return reads its last assignment after cleanup.
+                        Value::EmptyRow
                     } else {
                         return Err(
                             self.gap(t, "This named result needs a zero-initialization proof.")
@@ -590,6 +613,14 @@ impl<'a, 's> Execution<'a, 's> {
         }
         self.calls.pop();
         Ok(result)
+    }
+    fn single_output_name(&self) -> Option<&str> {
+        let sig = self.role(*self.calls.last()?, "type")?;
+        let results = self.role(sig, "results")?;
+        let s = self.s(results);
+        let [field] = s.node(results.node).children.as_ref() else { return None };
+        let [name] = s.group(*field, "names") else { return None };
+        Some(s.text(*name))
     }
     fn block(&mut self, at: Ref, frame: &mut Frame, depth: usize) -> Result<Option<Value>> {
         self.block_before(at, frame, depth, None)
@@ -857,7 +888,21 @@ impl<'a, 's> Execution<'a, 's> {
                     let values = self.list(a, "values");
                     returned = Some(match values.as_slice() {
                         [] => Value::Unit,
-                        [v] => self.expr(*v, frame, depth + 1)?,
+                        [v] => {
+                            let value = self.expr(*v, frame, depth + 1)?;
+                            // An explicit return writes the named result before
+                            // even the innermost scope runs its deferred calls.
+                            // In particular, defer delete(out) sees this value.
+                            if matches!(value, Value::Slice { .. } | Value::EmptyRow) {
+                                if let Some(name) = self.single_output_name() {
+                                    let slot = frame.get_mut(name).ok_or_else(|| {
+                                        self.gap(a, "Cannot identify the named slice result at this return.")
+                                    })?;
+                                    *slot = value;
+                                }
+                            }
+                            value
+                        }
                         _ => return Err(self.gap(a, "Multiple returned owners require a transfer proof.")),
                     });
                 }
@@ -920,6 +965,11 @@ impl<'a, 's> Execution<'a, 's> {
                             self.live(a, id)?;
                             continue;
                         }
+                        if self.allocations[id].elements == values::Elements::Bytes && value.plain_scalar() {
+                            self.live(a, id)?;
+                            self.allocations[id].entries.insert(index, value.stored_byte());
+                            continue;
+                        }
                         if self.allocations[id].elements == values::Elements::Plain && value.plain_scalar() {
                             // A plain read always returns an opaque scalar, even after a store.
                             self.live(a, id)?;
@@ -966,7 +1016,14 @@ impl<'a, 's> Execution<'a, 's> {
                             if matches!(slot,Value::Arena(_)|Value::LocalRecord(_)) || matches!(value,Value::LocalRecord(_)) {
                                 return Err(self.gap(a,"Replacing the backing record of an arena needs an ownership proof."));
                             }
-                            *slot = value;
+                            *slot = match *slot {
+                                Value::Byte(_) if value.plain_scalar() => value.stored_byte(),
+                                // An untyped literal takes the destination's
+                                // type. A scalar of unknown width cannot
+                                // acquire int arithmetic by reassignment.
+                                Value::PlainScalar if value.plain_scalar() => Value::PlainScalar,
+                                _ => value,
+                            };
                         }
                     } else {
                         return Err(self.gap(lhs[0], "Cannot establish which live allocation receives this store."));
@@ -1106,18 +1163,13 @@ impl<'a, 's> Execution<'a, 's> {
                     }
                 }
                 (Value::Arena(id), Some(Value::Arena(other))) if id==other => self.end_arena(site,id,true)?,
-                (
-                    Value::Slice {
-                        id: i,
-                        start: a,
-                        len: b,
-                    },
-                    Some(Value::Slice {
-                        id: j,
-                        start: c,
-                        len: d,
-                    }),
-                ) if (i, a, b) == (j, c, d) => self.release(site, original)?,
+                // Both scoped slices and defer delete(name) read the final
+                // header. The frame rejects shadowing. Keep the registered
+                // allocator and recheck extent, lifetime and allocator at exit.
+                (Value::Slice { .. } | Value::EmptyRow,
+                 Some(current @ (Value::Slice { .. } | Value::EmptyRow))) => {
+                    self.release(site, current)?;
+                }
                 _ => {
                     return Err(self.gap(
                         site,
@@ -1161,6 +1213,10 @@ impl<'a, 's> Execution<'a, 's> {
         let elem = self.unalias(self.field(ty, "elem")?, depth + 1)?;
         Ok(if self.r.native_builtin(elem, "int") {
             Some(values::Elements::Integers)
+        } else if self.role(ty, "len").is_none()
+            && (self.r.native_builtin(elem, "u8") || self.r.native_builtin(elem, "byte"))
+        {
+            Some(values::Elements::Bytes)
         } else if values::number(self.r, elem) {
             Some(values::Elements::Plain)
         } else { None })
@@ -1525,6 +1581,11 @@ impl<'a, 's> Execution<'a, 's> {
                     return Ok(left);
                 }
                 let right = self.expr(self.field(a, "right")?, frame, depth + 1)?;
+                let (left, right) = if matches!(op, "==" | "!=" | "<" | "<=" | ">" | ">=") {
+                    (left.comparison_operand(), right.comparison_operand())
+                } else {
+                    (left, right)
+                };
                 match (left, right) {
                     (Value::Int(x), Value::Int(y)) => match op {
                         "==" => Ok(Value::Bool(x == y)),
@@ -1799,6 +1860,7 @@ impl<'a, 's> Execution<'a, 's> {
                 n,
                 match elements {
                     values::Elements::Integers => "integers",
+                    values::Elements::Bytes => "bytes",
                     values::Elements::Plain => "scalar elements",
                     values::Elements::Strings => "string headers",
                     _ => "row headers",
@@ -1865,6 +1927,7 @@ impl<'a, 's> Execution<'a, 's> {
                     | Value::UnknownInt
                     | Value::UnknownBool
                     | Value::Text
+                    | Value::Byte(_)
                     | Value::PlainScalar
                     | Value::Arguments => {}
                     Value::Slice { id, len: 0, .. } if self.released(id) => {

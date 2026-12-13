@@ -62,7 +62,7 @@ impl Execution<'_, '_> {
                     if buffer.len > MAX_ROW as usize {
                         continue;
                     }
-                    if matches!(buffer.elements, values::Elements::Plain | values::Elements::Strings) {
+                    if matches!(buffer.elements, values::Elements::Plain | values::Elements::Bytes | values::Elements::Strings) {
                         continue;
                     }
                     if buffer.elements == values::Elements::Integers {

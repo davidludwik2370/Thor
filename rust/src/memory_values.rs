@@ -186,10 +186,10 @@ pub(super) fn callback_shape<E>(
 /// Closed, non-evaluating type syntax. The outer slice can contain scalar
 /// elements or zero-initialized slice/dynamic-array headers for scalar rows.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Elements { Integers, Plain, Strings, Slices, DynamicRows }
+pub(super) enum Elements { Integers, Bytes, Plain, Strings, Slices, DynamicRows }
 impl Elements {
     pub(super) fn flat(self) -> bool {
-        matches!(self, Self::Integers | Self::Plain)
+        matches!(self, Self::Integers | Self::Bytes | Self::Plain)
     }
 }
 pub(super) fn slice_rows(r: &Resolver<'_>, at: Ref) -> Option<Elements> {
@@ -208,6 +208,8 @@ pub(super) fn slice_rows(r: &Resolver<'_>, at: Ref) -> Option<Elements> {
             if layer == 1 && number(r, e) {
                 return Some(if r.native_builtin(e, "int") || r.native_builtin(e, "rune") {
                     Elements::Integers
+                } else if r.native_builtin(e, "u8") || r.native_builtin(e, "byte") {
+                    Elements::Bytes
                 } else {
                     Elements::Plain
                 });

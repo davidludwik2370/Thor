@@ -533,6 +533,9 @@ impl Execution<'_, '_> {
                 let value = self.expr(rhs, frame, depth + 1)?;
                 self.live(lhs,id)?;
                 match kind {
+                    values::Elements::Bytes if value.plain_scalar() => {
+                        self.allocations[id].entries.insert(index, value.stored_byte());
+                    }
                     values::Elements::Plain if value.plain_scalar() => {}
                     values::Elements::Slices if matches!(value, Value::Slice { id, .. } if self.allocations[id].elements == values::Elements::Integers)
                         || matches!(value, Value::EmptyRow) => {
