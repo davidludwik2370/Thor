@@ -15,8 +15,8 @@ thor_contract_clauses := []struct{name, description:string}{
     {"take", "`.take(data)` transfers the whole input. Release it, return it with .return_owned, or store it with .owns. Add `if ok` or `if !failed` for a conditional transfer."},
     {"owns", "`.owns(list, data)` stores the whole input in a writable slice slot or list. Pair it with `.take(data)` and use the same guard on both. On failure the caller keeps the input."},
     {"drain", "`.drain(rows)` releases each independently owned row exactly once. The caller still owns the outer slice."},
-    {"return_view", "`.return_view(xs)` borrows from one input. Use `.return_view(a, b)` for multiple possible sources. Keep every possible source alive through the last use. Never delete the view. With multiple results, name the result first, e.g. `.return_view(part, xs)`."},
-    {"return_owned", "`.return_owned` transfers a fresh allocation or a whole .take input to the caller. The caller must release it or return ownership. Use `.return_owned(data)` for a named result among several."},
+    {"return_view", "`.return_view(xs)` borrows from one input. Use `.return_view(a, b)` for multiple possible sources. Keep every possible source alive through the last use. Never delete the view. With multiple results, name the result first, e.g. `.return_view(part, xs)`. A single record result can also name a field, e.g. `.return_view(result.part, xs)`."},
+    {"return_owned", "`.return_owned` transfers a fresh allocation or a whole .take input to the caller. The caller must release it or return ownership. Use `.return_owned(data)` for a named result among several or `.return_owned(result.inner.data)` for a record field."},
 }
 
 Thor_Contract_Site :: struct {
@@ -125,7 +125,14 @@ thor_contract_multiple :: proc(sig:^ast.Proc_Type) -> bool {
 // work on an unfinished selector before the parser can resolve the field.
 thor_contract_members :: proc(doc:^Document,t:^ast.Expr) -> ^ast.Field_List {
     if t==nil {return nil}
-    name,ok:=t.derived.(^ast.Ident)
+    base:=t
+    args:[]^ast.Expr
+    if call,found:=t.derived.(^ast.Call_Expr);found {
+        if call.expr==nil {return nil}
+        base=call.expr
+        args=call.args
+    }
+    name,ok:=base.derived.(^ast.Ident)
     if !ok {return nil}
     for decl in doc.ast.decls {
         v,found:=decl.derived.(^ast.Value_Decl)
@@ -133,7 +140,37 @@ thor_contract_members :: proc(doc:^Document,t:^ast.Expr) -> ^ast.Field_List {
         if v.names[0]==nil {continue}
         binding,bound:=v.names[0].derived.(^ast.Ident)
         if !bound || binding.name!=name.name {continue}
-        if record,is_struct:=v.values[0].derived.(^ast.Struct_Type);is_struct {return record.fields}
+        record,is_struct:=v.values[0].derived.(^ast.Struct_Type)
+        if !is_struct || record.fields==nil {return nil}
+        if record.poly_params==nil {return record.fields}
+        // Specialize the completion view without mutating the shared AST.
+        types:=make(map[string]^ast.Expr,context.temp_allocator)
+        index:=0
+        for field in record.poly_params.list {
+            if field==nil {return nil}
+            for n in field.names {
+                if n==nil || index>=len(args) {return nil}
+                param,valid:=n.derived.(^ast.Poly_Type)
+                if !valid || param.type==nil {return nil}
+                types[param.type.name]=args[index]
+                index+=1
+            }
+        }
+        if index!=len(args) {return nil}
+        result:=new(ast.Field_List,context.temp_allocator)
+        result.list=make([]^ast.Field,len(record.fields.list),context.temp_allocator)
+        for field,i in record.fields.list {
+            if field==nil || field.type==nil {continue}
+            result.list[i]=field
+            id,plain:=field.type.derived.(^ast.Ident)
+            if !plain {continue}
+            if actual:=types[id.name]; actual!=nil {
+                result.list[i]=new(ast.Field,context.temp_allocator)
+                result.list[i]^=field^
+                result.list[i].type=actual
+            }
+        }
+        return result
     }
     return nil
 }
@@ -154,7 +191,9 @@ get_thor_contract_completion :: proc(document:^Document,position:common.Position
             sig:=thor_contract_type(value.values[0])
             if sig==nil || sig.params==nil {continue}
             fields:=sig.params
-            named_result:=thor_contract_multiple(sig) && !site.second && (site.argument_of=="return_view" || site.argument_of=="return_owned")
+            record_result:=sig.results!=nil && len(sig.results.list)==1 && sig.results.list[0]!=nil &&
+                thor_contract_members(document,sig.results.list[0].type)!=nil
+            named_result:=(thor_contract_multiple(sig) || record_result) && !site.second && (site.argument_of=="return_view" || site.argument_of=="return_owned")
             if named_result {fields=sig.results}
             for part in site.path {
                 next:^ast.Field_List
@@ -185,6 +224,8 @@ get_thor_contract_completion :: proc(document:^Document,position:common.Position
                     result,is_name:=field.type.derived.(^ast.Ident)
                     if !is_name || result.name!="bool" || len(field.names)!=1 {continue}
                     detail="Boolean result controlling the transfer"
+                } else if record_result && named_result && thor_contract_members(document,field.type)!=nil {
+                    detail="Record result with ownership fields"
                 } else if named_result {
                     if !thor_contract_slice(field.type) {continue}
                     detail="Slice result"
@@ -297,7 +338,8 @@ thor_contract_bindings :: proc(decl:^ast.Value_Decl, entry:^ast.Expr) -> (bindin
     bindings=make([]Thor_Contract_Binding,len(call.args)+(result!=nil ? 1 : 0),context.temp_allocator)
     if result!=nil {bindings[len(call.args)]=thor_contract_binding(result,sig.results)}
     first_result:=false
-    if thor_contract_multiple(sig) && call.expr!=nil {
+    if call.expr!=nil && len(call.args)>0 && (thor_contract_multiple(sig) ||
+        thor_contract_binding(call.args[0],sig.results).formal!=nil) {
         if op,ok:=call.expr.derived.(^ast.Implicit_Selector_Expr); ok && op.field!=nil {
             first_result=op.field.name=="return_owned" || op.field.name=="return_view"
         }

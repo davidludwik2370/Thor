@@ -80,12 +80,7 @@ impl Proof<'_, '_, '_> {
             *combined = Some((params, output, possible));
             return Some(());
         };
-        if let (Output::From(a, whole), Output::From(b, w)) = (&mut *old, &output) {
-            a.extend_from_slice(b);
-            a.sort_unstable();
-            a.dedup();
-            *whole &= *w && a.len() == 1;
-        } else if *old != output {
+        if !merge_origins(old, &output) {
             self.gap=Some((at,"Both returns must have compatible ownership. Name all borrowed sources in .return_view or return a whole owner on every exit."));
             return None;
         }
@@ -142,6 +137,15 @@ impl Proof<'_, '_, '_> {
                     Value::Flag(Guard::site(x, true))
                 }
             }
+            (Value::Pack(a), Value::Pack(b)) if op == "=" => {
+                // Snapshots share their underlying obligations. Do not drop
+                // them when replacing a record or allow a dynamic header copy.
+                let (prev, next) = (&st.packs[a], &st.packs[b]);
+                if prev.dynamic || next.dynamic || !self.same_record(prev.ty?, next.ty?) {
+                    return None;
+                }
+                value
+            }
             (Value::Buffer(a), Value::Buffer(b)) if op == "=" => {
                 let src = &st.objects[b.id];
                 let dst = &st.objects[a.id];
@@ -172,6 +176,27 @@ impl Proof<'_, '_, '_> {
         Some(())
     }
 
+    pub(super) fn short_circuit(
+        &mut self,
+        x: Ref,
+        st: &mut State,
+        d: usize,
+    ) -> Option<Value> {
+        let s = &self.r.sources[x.file];
+        let at = |node| Ref { node, ..x };
+        let left = at(s.role(x.node, "left")?);
+        let right = at(s.role(x.node, "right")?);
+        let (guard, mut yes, mut no) = self.fork(x, left, st, d)?;
+        // Only that edge runs the right operand. Retain possible loan
+        // invalidations, but never count optional cleanup as unconditional.
+        let taken = if s.node(x.node).op == "&&" { &mut yes } else { &mut no };
+        self.plain(right, taken, d + 1)?;
+        self.merge_names(x, st, &yes, &no, guard, st.loans.len())?;
+        self.join(x, st, yes, no, guard)?;
+        // The result isn't a witness for either operand's transfer flag.
+        Some(Value::Plain)
+    }
+
     pub(super) fn if_flow(
         &mut self,
         x: Ref,
@@ -182,7 +207,10 @@ impl Proof<'_, '_, '_> {
         self.step(x, d)?;
         let s = &self.r.sources[x.file];
         let at = |node| Ref { node, ..x };
-        let (g, mut yes, mut no) = self.fork(x, st, d)?;
+        if s.role(x.node, "init").is_some() || s.role(x.node, "label").is_some() {
+            return None;
+        }
+        let (g, mut yes, mut no) = self.fork(x, at(s.role(x.node, "cond")?), st, d)?;
         let first = exits.len();
         let a = self.flow(at(s.role(x.node, "body")?), &mut yes, d + 1, exits)?;
         let b = if let Some(other) = s.role(x.node, "else") {
@@ -614,6 +642,38 @@ impl Proof<'_, '_, '_> {
         }
     }
 
+    // A cursor may advance without changing owner, loan or guard identity.
+    // Compare every leaf, never just the record type or its first field.
+    fn same_snapshot(
+        &mut self,
+        at: Ref,
+        head: &State,
+        edge: &State,
+        a: Value,
+        b: Value,
+        d: usize,
+    ) -> Option<()> {
+        self.step(at, d)?;
+        match (a, b) {
+            (Value::Pack(i), Value::Pack(j)) => {
+                let l = &head.packs[i];
+                let r = &edge.packs[j];
+                if !self.same_record(l.ty?, r.ty?) || l.items.len() != r.items.len() {
+                    return None;
+                }
+                for ((x, v), (y, w)) in l.items.iter().zip(&r.items) {
+                    if x != y {
+                        return None;
+                    }
+                    self.same_snapshot(at, head, edge, *v, *w, d + 1)?;
+                }
+                Some(())
+            }
+            _ if a == b => Some(()),
+            _ => None,
+        }
+    }
+
     fn invariant(
         &mut self,
         at: Ref,
@@ -627,7 +687,14 @@ impl Proof<'_, '_, '_> {
             (at,"The loop does not preserve ownership. Check that each iteration cleans up its allocations, keeps live inputs valid and resolves transfers before continuing.")
         };
         for (k, v) in &head.names {
-            if !locals.contains(k) && !changed.contains(k) && edge.names.get(k) != Some(v) {
+            if !locals.contains(k)
+                && !changed.contains(k)
+                && edge.names.get(k) != Some(v)
+                && (!matches!(v, Value::Pack(_))
+                    || self
+                        .same_snapshot(at, head, edge, *v, *edge.names.get(k)?, d)
+                        .is_none())
+            {
                 self.gap = Some(incompatible());
                 return None;
             }
@@ -679,5 +746,30 @@ impl Proof<'_, '_, '_> {
             return None;
         }
         Some(retry)
+    }
+}
+
+// Merge each path independently. Joining with an owner or a differently
+// shaped result must fail, even when the other fields agree.
+fn merge_origins(dst: &mut Output, src: &Output) -> bool {
+    match (dst, src) {
+        (Output::From(a, whole), Output::From(b, w)) => {
+            a.extend_from_slice(b);
+            a.sort_unstable();
+            a.dedup();
+            *whole &= *w && a.len() == 1;
+            true
+        }
+        (Output::Tuple(a), Output::Tuple(b)) => {
+            a.len() == b.len() && a.iter_mut().zip(b).all(|(x, y)| merge_origins(x, y))
+        }
+        (Output::Record(t, a), Output::Record(u, b)) => {
+            t == u
+                && a.len() == b.len()
+                && a.iter_mut()
+                    .zip(b)
+                    .all(|((x, m), (y, n))| x == y && merge_origins(m, n))
+        }
+        (a, b) => a == b,
     }
 }

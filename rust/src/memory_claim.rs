@@ -37,6 +37,7 @@ struct Contract {
     paths: Vec<(usize, String)>,
     access: HashMap<usize, Access>,
     output: Option<Output>,
+    result_fields: HashMap<String, Output>,
     // Both maps are keyed by the source parameter, independent of clause order.
     guards: HashMap<usize, bool>,
     owners: HashMap<usize, (usize, Option<bool>)>,
@@ -46,7 +47,8 @@ pub(super) fn takes_result(s: &Source, p: NodeId, i: usize) -> bool {
         .parent
         .and_then(|decl| parse(s, decl).ok())
         .is_some_and(|c| {
-            c.output == Some(Output::Owned)
+            (c.output == Some(Output::Owned)
+                || c.result_fields.values().any(|v| *v == Output::Owned))
                 && c.access.get(&i) == Some(&Access::Take)
                 && !c.guards.contains_key(&i)
         })
@@ -60,6 +62,25 @@ pub(crate) fn conditional_inputs(s: &Source, decl: NodeId) -> impl Iterator<Item
         .into_iter()
         .flat_map(|c| c.guards.into_keys())
 }
+// Offline proof replay consumes the resolved contract. Unknown effects
+// never silently fall back to an unannotated call.
+pub(crate) fn replay_call(s: &Source, decl: NodeId) -> Option<&'static str> {
+    if !marked(s, decl) {
+        return Some("call");
+    }
+    let c = parse(s, decl).ok()?;
+    if c.access.len() != 1 || c.access.get(&0) != Some(&Access::Read)
+        || !c.guards.is_empty() || !c.owners.is_empty() || !c.result_fields.is_empty()
+    {
+        return None;
+    }
+    match c.output? {
+        Output::Owned => Some("callOwner"),
+        Output::From(indices, false) if indices == [0] => Some("callView"),
+        _ => None,
+    }
+}
+
 fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
     let mut list = items(s, decl);
     let item = list
@@ -121,6 +142,18 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
         .iter()
         .map(|f| s.group(*f, "names").len())
         .sum::<usize>();
+    let mut results = vec![];
+    if let Some(fs) = s.role(signature, "results") {
+        for &f in s.node(fs).children.iter() {
+            let names = s.group(f, "names");
+            if names.is_empty() {
+                results.push("")
+            } else {
+                results.extend(names.iter().map(|&n| s.text(n)))
+            }
+        }
+    }
+    let mut named_fields = HashMap::new();
     let mut paths = std::collections::BTreeSet::new();
     let mut fields = HashMap::new();
     for &clause in s.group(set, "elems") {
@@ -150,10 +183,17 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             if s.node(x).kind != "Ident" {
                 return Err(error("Expected a parameter field."));
             }
+            parts.reverse();
+            if results.as_slice() == [s.text(x)]
+                && s.text(x) != "_"
+                && !slots.contains_key(s.text(x))
+            {
+                named_fields.insert(a, parts.join("."));
+                continue;
+            }
             let root = *slots
                 .get(s.text(x))
                 .ok_or_else(|| error("Unknown parameter in field path."))?;
-            parts.reverse();
             let key = (root, parts.join("."));
             paths.insert(key.clone());
             fields.insert(a, key);
@@ -167,20 +207,10 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             Some(arity + paths.binary_search(fields.get(&a)?).ok()?)
         }
     };
-    let mut results = vec![];
-    if let Some(fs) = s.role(signature, "results") {
-        for &f in s.node(fs).children.iter() {
-            let names = s.group(f, "names");
-            if names.is_empty() {
-                results.push("")
-            } else {
-                results.extend(names.iter().map(|&n| s.text(n)))
-            }
-        }
-    }
     let mut outputs = vec![Output::Plain; results.len()];
     let mut c = Contract {
         paths: Vec::new(),
+        result_fields: HashMap::new(),
         item,
         access: HashMap::new(),
         output: None,
@@ -289,6 +319,10 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             result_slot = Some(index);
             result_args = rest;
         }
+        let result_field = result_args.first().and_then(|key| named_fields.get(key));
+        if result_field.is_some() && matches!(operation, "return_owned" | "return_view") {
+            result_args = &result_args[1..];
+        }
         let output = if operation == "return_view" {
             let args = result_args;
             if !is_call || args.is_empty() || s.node(entry).spans.contains_key("ellipsis") {
@@ -312,7 +346,7 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             Output::From(origins, false)
         } else if operation == "return_owned" {
             if is_call
-                && (result_slot.is_none()
+                && (result_slot.is_none() && result_field.is_none()
                     || !result_args.is_empty()
                     || s.node(entry).spans.contains_key("ellipsis"))
             {
@@ -352,6 +386,12 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
             continue;
         };
+        if let Some(field) = result_field {
+            if c.result_fields.insert(field.clone(), output).is_some() {
+                return Err(err("Duplicate ownership clause for this result field."));
+            }
+            continue;
+        }
         if let Some(index) = result_slot {
             outputs[index] = output;
             continue;
@@ -367,7 +407,7 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
         Some(Output::Tuple(parts)) => parts.as_slice(),
         _ => c.output.as_slice(),
     };
-    for output in entries {
+    for output in entries.iter().chain(c.result_fields.values()) {
         if let Output::From(origins, _) = output {
             if origins.iter().any(|i| {
                 !matches!(
@@ -476,6 +516,38 @@ impl Contract {
                 };
                 return Err(fail(format!("Parameter '{}' is {actual}. Declare the matching permission for each slice and omit scalar parameters.",s.text(name.node))));
             }
+        }
+        if matches!(summary.output, Output::Record(..)) || !self.result_fields.is_empty() {
+            let mut leaves = HashMap::new();
+            fn collect<'a>(o: &'a Output, path: String, leaves: &mut HashMap<String, &'a Output>) {
+                match o {
+                    Output::Record(_, items) => {
+                        for (k, v) in items {
+                            let name = if path.is_empty() {
+                                k.clone()
+                            } else {
+                                format!("{path}.{k}")
+                            };
+                            collect(v, name, leaves);
+                        }
+                    }
+                    Output::Plain => (),
+                    _ => {
+                        leaves.insert(path, o);
+                    }
+                }
+            }
+            collect(&summary.output, String::new(), &mut leaves);
+            if self.output.is_some()
+                || !matches!(summary.output, Output::Record(..))
+                || leaves.len() != self.result_fields.len()
+                || leaves
+                    .iter()
+                    .any(|(k, v)| self.result_fields.get(k) != Some(*v))
+            {
+                return Err(fail("Describe each returned slice field with its exact ownership, e.g. .return_owned(result.data) or .return_view(result.part, xs).".into()));
+            }
+            return Ok(());
         }
         let ok = match (&self.output, &summary.output) {
             (None, Output::Unit | Output::Plain) | (Some(Output::Owned), Output::Owned) => true,
@@ -660,7 +732,12 @@ impl Proof<'_, '_, '_> {
         out: Option<Kind>,
     ) -> Option<Summary> {
         let c = parse(&self.r.sources[p.file], decl).ok()?;
-        if !c.owners.is_empty() || !c.guards.is_empty() || c.paths != paths || c.output.is_some() {
+        if !c.owners.is_empty()
+            || !c.guards.is_empty()
+            || c.paths != paths
+            || c.output.is_some()
+            || !c.result_fields.is_empty()
+        {
             return None;
         }
         let mut params = params.to_vec();
@@ -681,10 +758,30 @@ impl Proof<'_, '_, '_> {
 
     // A callback signature is a requirement, never a proof of an arbitrary
     // implementation. Application checks a known target against this shape.
-    pub(super) fn callback_signature(&self, p: Ref) -> Option<Summary> {
+    fn callback_record(&mut self, ty: Ref, prefix: &str, c: &Contract, d: usize) -> Option<Output> {
+        let mut fields = vec![];
+        for (k, t) in self.field_types(ty, d)? {
+            let path = if prefix.is_empty() {
+                k.clone()
+            } else {
+                format!("{prefix}.{k}")
+            };
+            let out = match self.kind(t)? {
+                Kind::Plain => Output::Plain,
+                Kind::Record(child) => self.callback_record(child, &path, c, d + 1)?,
+                Kind::Buffer => c.result_fields.get(&path)?.clone(),
+                _ => return None,
+            };
+            fields.push((k, out))
+        }
+        fields.sort_by(|a, b| a.0.cmp(&b.0));
+        Some(Output::Record(ty, fields))
+    }
+
+    pub(super) fn callback_signature(&mut self, p: Ref, d: usize) -> Option<Summary> {
         let s = &self.r.sources[p.file];
         let c = parse(s, s.node(p.node).parent?).ok()?;
-        if !c.paths.is_empty() || !c.owners.is_empty() || !c.guards.is_empty() {
+        if !c.owners.is_empty() || !c.guards.is_empty() {
             return None;
         }
         let mut params = vec![];
@@ -704,12 +801,50 @@ impl Proof<'_, '_, '_> {
                 params.push((Ref { node, ..p }, kind, e));
             }
         }
+        let mut paths = vec![];
+        let mut state = State::default();
+        let arity = params.len();
+        for i in 0..arity {
+            if let Kind::Record(ty) = params[i].1 {
+                self.formal_record(ty, &mut state, i, "", &mut params, &mut paths, d + 1)?;
+            }
+        }
+        if c.paths != paths {
+            return None;
+        }
+        for i in arity..params.len() {
+            params[i].2 = Self::access_bound(&c, params[i].1, i)?;
+        }
+        let compatible = |kind: &Kind, output: &Output| {
+            matches!(
+                (kind, output),
+                (Kind::Plain, Output::Plain) | (Kind::Buffer, Output::Owned | Output::From(..))
+            )
+        };
         let output = if let Some(node) = s.role(p.node, "results") {
-            let kinds = self.result_kinds(Ref { node, ..p })?;
-            match (kinds.as_slice(), c.output) {
-                ([Kind::Plain], None) => Output::Plain,
-                ([Kind::Buffer], Some(v @ (Output::Owned | Output::From(..)))) => v,
-                _ => return None,
+            let fields = Ref { node, ..p };
+            let single = match s.node(node).children.as_slice() {
+                [f] if s.group(*f, "names").len() == 1 => self.kind(Ref {
+                    node: s.role(*f, "type")?,
+                    ..p
+                }),
+                _ => None,
+            };
+            if let Some(Kind::Record(ty)) = single {
+                self.callback_record(ty, "", &c, d + 1)?
+            } else {
+                let kinds = self.result_kinds(fields)?;
+                match (kinds.as_slice(), &c.output) {
+                    ([Kind::Plain], None) => Output::Plain,
+                    ([k], Some(v)) if compatible(k, v) => v.clone(),
+                    (ks, Some(v @ Output::Tuple(parts)))
+                        if ks.len() == parts.len()
+                            && ks.iter().zip(parts).all(|(k, p)| compatible(k, p)) =>
+                    {
+                        v.clone()
+                    }
+                    _ => return None,
+                }
             }
         } else if c.output.is_none() {
             Output::Unit
@@ -720,7 +855,7 @@ impl Proof<'_, '_, '_> {
             params,
             output,
             selection: None,
-            paths: vec![],
+            paths,
         })
     }
 }

@@ -898,7 +898,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         {
             let mut all_arms = fresh_coverage();
             let mut shapes = values::Shapes::new(&r, &folded);
-            if ownership::verify(&r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None)
+            if ownership::verify(&r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None, startup.shared)
                 && all_arms.pending.is_subset(&coverage.pending)
             {
                 coverage = all_arms;

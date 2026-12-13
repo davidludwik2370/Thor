@@ -35,7 +35,7 @@ impl Proof<'_, '_, '_> {
         loop {
             let s = &self.r.sources[ty.file];
             match s.node(ty.node).kind.as_str() {
-                "StructType" | "ProcedureType" => return Some(ty),
+                "StructType" | "ProcedureType" | "Call" => return Some(ty),
                 "Ident" | "Selector" => {
                     let id = self.r.symbol(ty)?;
                     let sym = &self.r.symbols[id];
@@ -56,13 +56,93 @@ impl Proof<'_, '_, '_> {
             }
         }
     }
-    fn field_types(&mut self, ty: Ref, d: usize) -> Option<Vec<(String, Ref)>> {
-        self.step(ty, d)?;
+    // Keep the application, not just the struct definition, as the type
+    // witness. Two specializations may have completely different owners.
+    fn record_base(&self, ty: Ref) -> Option<Ref> {
         let s = &self.r.sources[ty.file];
-        if s.node(ty.node).kind != "StructType"
-            || s.role(ty.node, "params").is_some()
-            || s.text(ty.node).contains('#')
-        {
+        let base = if s.node(ty.node).kind == "Call" {
+            self.type_definition(Ref {
+                node: s.role(ty.node, "callee")?,
+                ..ty
+            })?
+        } else {
+            ty
+        };
+        (self.r.sources[base.file].node(base.node).kind == "StructType").then_some(base)
+    }
+
+    pub(super) fn same_record(&self, a: Ref, b: Ref) -> bool {
+        if a == b {
+            return true;
+        }
+        // Odin checks nominal type identity. Additionally require matching
+        // ownership shapes here, including every nested type argument.
+        let mut work = vec![(a, b, 0)];
+        let mut remaining = values::NESTING_LIMIT;
+        while let Some((left, right, depth)) = work.pop() {
+            if left == right {
+                continue;
+            }
+            if depth >= values::NESTING_LIMIT || remaining == 0 {
+                return false;
+            }
+            remaining -= 1;
+            if self.record_base(left).is_none() || self.record_base(left) != self.record_base(right)
+            {
+                return false;
+            }
+            let args = |t: Ref| self.r.sources[t.file].group(t.node, "args");
+            if args(left).len() != args(right).len() || args(left).len() > remaining {
+                return false;
+            }
+            for (&x, &y) in args(left).iter().zip(args(right)) {
+                match (
+                    self.kind(Ref { node: x, ..left }),
+                    self.kind(Ref { node: y, ..right }),
+                ) {
+                    (Some(Kind::Record(a)), Some(Kind::Record(b))) => work.push((a, b, depth + 1)),
+                    (Some(a), Some(b)) if a == b => (),
+                    _ => return false,
+                }
+            }
+        }
+        true
+    }
+
+    pub(super) fn field_types(&mut self, application: Ref, d: usize) -> Option<Vec<(String, Ref)>> {
+        self.step(application, d)?;
+        let ty = self.record_base(application)?;
+        let s = &self.r.sources[ty.file];
+        if s.text(ty.node).contains('#') {
+            return None;
+        }
+        let mut bindings = HashMap::new();
+        if let Some(ps) = s.role(ty.node, "params") {
+            let call = &self.r.sources[application.file];
+            let mut args = call.group(application.node, "args").iter();
+            for &f in s.node(ps).children.iter() {
+                if s.node(s.role(f, "type")?).kind != "TypeidType" || s.role(f, "default").is_some()
+                {
+                    return None;
+                }
+                for &name in s.group(f, "names") {
+                    self.step(Ref { node: name, ..ty }, d)?;
+                    let param = s.text(name).strip_prefix('$')?;
+                    let arg = Ref {
+                        node: *args.next()?,
+                        ..application
+                    };
+                    if call.node(arg.node).kind == "FieldValue"
+                        || bindings.insert(param, arg).is_some()
+                    {
+                        return None;
+                    }
+                }
+            }
+            if args.next().is_some() {
+                return None;
+            }
+        } else if ty != application {
             return None;
         }
         let mut fields = vec![];
@@ -79,13 +159,13 @@ impl Proof<'_, '_, '_> {
                 if s.text(n) == "_" {
                     return None;
                 }
-                fields.push((
-                    s.text(n).to_string(),
-                    Ref {
-                        node: s.role(field, "type")?,
-                        ..ty
-                    },
-                ));
+                fields.push((s.text(n).to_string(), {
+                    let node = s.role(field, "type")?;
+                    bindings
+                        .get(s.text(node))
+                        .copied()
+                        .unwrap_or(Ref { node, ..ty })
+                }));
             }
         }
         Some(fields)
@@ -159,7 +239,15 @@ impl Proof<'_, '_, '_> {
             if !used.insert(key.clone()) {
                 return None;
             }
-            let value = self.expr(Ref { node: rhs, ..x }, st, d + 1)?;
+            let val = Ref { node: rhs, ..x };
+            let value = if s.node(rhs).kind == "Compound" && s.role(rhs, "type").is_none() {
+                let Kind::Record(child) = self.kind(t)? else {
+                    return None;
+                };
+                self.literal_record(val, child, st, d + 1)?
+            } else {
+                self.expr(val, st, d + 1)?
+            };
             if self.dynamic_type(t) {
                 let Value::Buffer(v) = value else { return None };
                 if !v.whole
@@ -180,7 +268,7 @@ impl Proof<'_, '_, '_> {
             }
             match (self.kind(t)?, value) {
                 (Kind::Plain, v) if v.scalar() => (),
-                (Kind::Record(t), Value::Pack(i)) if st.packs[i].ty == Some(t) => (),
+                (Kind::Record(t), Value::Pack(i)) if self.same_record(st.packs[i].ty?, t) => (),
                 (Kind::Buffer | Kind::Rows, Value::Buffer(v))
                     if !st.objects[v.id].dynamic && st.objects[v.id].place.is_none() =>
                 {
@@ -205,6 +293,15 @@ impl Proof<'_, '_, '_> {
             st,
             d + 1,
         )?;
+        let base = if let Value::Snapshot(v, i) = base {
+            if st.read(v).is_none() {
+                self.gap=Some((x,"A field of this snapshot is no longer live. Use it before shared.free_snapshot."));
+                return None;
+            }
+            Value::Pack(i)
+        } else {
+            base
+        };
         let v = st.field(base, s.text(s.role(x.node, "field")?))?;
         if let Value::Buffer(b) = v {
             if st.access(b, false, false).is_none() {
@@ -298,12 +395,19 @@ impl Proof<'_, '_, '_> {
         };
         s.node(params).children.iter().any(|&f| {
             s.role(f, "type").is_some_and(|a| {
-                s.node(a).kind == "ArrayType"
-                    && s.role(a, "len").is_none()
-                    && s.role(a, "elem").is_some_and(|e| {
-                        s.node(e).kind == "PolyType"
-                            && s.text(e).strip_prefix('$') == Some(s.text(el))
-                    })
+                let params = if s.node(a).kind == "Call" {
+                    s.group(a, "args")
+                } else {
+                    std::slice::from_ref(&a)
+                };
+                params.iter().any(|&a| {
+                    s.node(a).kind == "ArrayType"
+                        && s.role(a, "len").is_none()
+                        && s.role(a, "elem").is_some_and(|e| {
+                            s.node(e).kind == "PolyType"
+                                && s.text(e).strip_prefix('$') == Some(s.text(el))
+                        })
+                })
             })
         })
     }
@@ -330,27 +434,75 @@ impl Proof<'_, '_, '_> {
     }
     // Permissions are upper bounds. Consuming an argument and returning
     // ownership are obligations. Never coerce a release into a read.
-    pub(super) fn compatible_callback(expected: &Summary, real: &Summary) -> bool {
-        let result = match (&expected.output, &real.output) {
-            (Output::From(allowed, _), Output::From(actual, _)) => {
-                actual.iter().all(|i| allowed.contains(i))
-            }
-            (a, b) => a == b,
+    pub(super) fn bind_callback(
+        &mut self,
+        interface: Ref,
+        x: Ref,
+        st: &State,
+        d: usize,
+    ) -> Option<Value> {
+        let s = &self.r.sources[x.file];
+        if !matches!(s.node(x.node).kind.as_str(), "Ident" | "Selector") {
+            return None;
+        }
+        let target = if let Some(Value::Callback(p)) =
+            self.r.symbol(x).and_then(|k| st.names.get(&k))
+        {
+            *p
+        } else {
+            let Some(p) = self
+                .shapes
+                .procedure(x, d)
+                .and_then(|decl| self.procedures.get(&decl))
+            else {
+                self.gap=Some((x,"Use a known procedure or a checked callback. A nil or unknown target has no ownership contract."));
+                return None;
+            };
+            *p
         };
-        result
+        let expected = self.summary(interface, d)?;
+        let actual = self.summary(target, d)?;
+        if !self.compatible_callback(&expected, &actual) {
+            self.gap=Some((x,"Callback ownership does not match this binding. Check input permissions and returned origins."));
+            return None;
+        }
+        // Keep the interface at joins. No assumption about which target ran.
+        Some(Value::Callback(interface))
+    }
+
+    fn result_within(&self, expected: &Output, real: &Output) -> bool {
+        match (expected, real) {
+            (Output::From(allowed, _), Output::From(actual, _)) => {
+                !actual.is_empty() && actual.iter().all(|i| allowed.binary_search(i).is_ok())
+            }
+            (Output::Record(a, x), Output::Record(b, y)) => {
+                self.same_record(*a, *b)
+                    && x.len() == y.len()
+                    && x.iter()
+                        .zip(y)
+                        .all(|((i, l), (j, r))| i == j && self.result_within(l, r))
+            }
+            (Output::Tuple(x), Output::Tuple(y)) => {
+                x.len() == y.len() && x.iter().zip(y).all(|(l, r)| self.result_within(l, r))
+            }
+            _ => expected == real,
+        }
+    }
+    pub(super) fn compatible_callback(&self, expected: &Summary, real: &Summary) -> bool {
+        self.result_within(&expected.output,&real.output) && expected.paths==real.paths
             && expected.params.len() == real.params.len()
             && expected
                 .params
                 .iter()
                 .zip(&real.params)
                 .all(|((_, a, want), (_, b, got))| {
-                    a == b
-                        && want.consume == got.consume
-                        && !got.drain
-                        && !got.forwarded
-                        && got.owner.is_none()
-                        && got.when.is_none()
-                        && rules::within(got.write, want.write, got.exclusive, want.exclusive)
+                    (a == b || matches!((a,b),(Kind::Record(x),Kind::Record(y)) if self.same_record(*x,*y)))
+                        && rules::callback(
+                            want.consume,
+                            got.consume,
+                            got.drain || got.forwarded || got.owner.is_some() || got.when.is_some(),
+                            rules::within(got.write, want.write, got.exclusive, want.exclusive),
+                        )
                 })
     }
 }

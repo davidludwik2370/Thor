@@ -103,6 +103,42 @@ class OwnershipFlow(unittest.TestCase):
         for edge in ('break', 'continue', 'return'):
             self.verify(program(FRESH, nested.replace(edge, 'delete(b); '+edge)), 'scope exit')
 
+    def test_short_circuit_borrows_only_on_the_live_edge(self):
+        for op, guard, wrong in [('&&', '!ok', 'ok'), ('||', 'ok', '!ok')]:
+            with self.subTest(op=op):
+                body = f"""
+    a:=make([]int,1)
+    ok:=maybe(a, false)
+    combined:={guard} {op} a[0]!=0
+    if combined {{panic("unexpected value")}}
+    if !ok {{delete(a)}}
+"""
+                source = program(MAYBE, body)
+                self.verify(source, command='run')
+                self.clean(source)
+                self.verify(source.replace('combined:='+guard, 'combined:='+wrong), 'live owner', at='a[0]')
+                # Neither compound predicate establishes that a is live.
+                self.verify(source.replace('if !ok', 'if !combined'), 'contract:')
+
+    def test_optional_exclusive_call_still_invalidates_a_view(self):
+        helper = """
+@(contract={.exclusive(xs)})
+set_first :: proc(xs: []int) -> bool { xs[0]=1; return true }
+"""
+        for op in ('||', '&&'):
+            body = f"""
+    a := make([]int,1)
+    view := a[:]
+    _ = view[0]
+    ok := a[0]==0 {op} set_first(a)
+    _ = ok
+    _ = a[0]
+    delete(a)
+"""
+            with self.subTest(op=op):
+                self.verify(program(helper, body.replace('_ = a[0]', '_ = view[0]')), 'exclusive')
+                self.verify(program(helper, body), command='run')
+
     def test_every_finite_exit_must_clean_up(self):
         for edge, effect, deferred in itertools.product(
                 ('continue', 'break', 'return'), ('', 'delete(a)', 'delete(a); delete(a)'), (True, False)):

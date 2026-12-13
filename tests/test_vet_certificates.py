@@ -23,6 +23,7 @@ class Certificates(unittest.TestCase):
                              capture_output=True, text=True, timeout=240)
         self.assertEqual(run.returncode, 0, run.stdout+run.stderr)
         self.assertIn('All three generated Rust tables match', run.stdout)
+        self.assertIn('Generated Odin guards match', run.stdout)
 
     @unittest.skipUnless(shutil.which('lean'), 'requires Lean for ownership comparisons')
     def test_normalized_loans_and_deferred_cleanup(self):

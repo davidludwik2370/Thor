@@ -320,16 +320,11 @@ impl Proof<'_, '_, '_> {
     pub(super) fn fork(
         &mut self,
         x: Ref,
+        cond: Ref,
         st: &mut State,
         d: usize,
     ) -> Option<(Option<Guard>, State, State)> {
-        let s = &self.r.sources[x.file];
-        let at = |node| Ref { node, ..x };
-        if s.role(x.node, "init").is_some() || s.role(x.node, "label").is_some() {
-            return None;
-        }
-        let cond = s.role(x.node, "cond")?;
-        let val = self.expr(at(cond), st, d + 1)?;
+        let val = self.expr(cond, st, d + 1)?;
         if !val.scalar() {
             return None;
         }

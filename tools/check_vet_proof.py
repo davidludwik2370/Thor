@@ -19,6 +19,12 @@ TABLE = ROOT / 'rust/src/memory_access.rs'
 
 
 def lean(*options, model=MODEL):
+    if model.stem in ('VetOwnership', 'VetTickets', 'VetVerdict'):
+        # Importable alongside VetAccess, which already defines a main.
+        dependencies = ('VetOwnership',) if model.stem == 'VetTickets' else ()
+        with replay.kernel((*dependencies, model.stem)) as (run, script):
+            script.write_text(f'import {model.stem}\ndef main := {model.stem}.emit\n', encoding='utf-8')
+            return run('--run', str(script), *options)
     try:
         result = subprocess.run(['lean', '-DwarningAsError=true', '--run', str(model), *options],
                                 cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding='utf-8')
@@ -33,14 +39,26 @@ def check_models():
     # A theorem may compile even if it depends on an unproved assumption.
     # Inspect transitive dependencies of the claims used in certificates.
     groups = [
-        (('VetOwnership',), tuple('VetOwnership.' + rule for rule in (
-            'all_origins', 'joined_view', 'no_stale', 'exclusive_until_last_use',
+        ((*replay.OWNERSHIP, 'VetTickets', 'VetChecks'), tuple('VetOwnership.' + rule for rule in (
+            'accessible_generation', 'callback_effect', 'all_origins', 'joined_view', 'no_stale', 'exclusive_until_last_use',
             'before_registration', 'after_registration', 'unwind_live',
             'no_double_cleanup', 'unique_cleanup', 'branch', 'loop',
             'rename', 'retire_rename', 'transfer_exact', 'partial_move', 'independent_copy',
-            'permission_refinement', 'recursive_rule', 'borrow_step', 'borrow_history', 'stale_ticket'))),
-        (('VetVerdict',), ('VetVerdict.safe_exact', 'VetVerdict.unsafe_exact',
-                          'VetVerdict.exhausted', 'VetVerdict.discharge_exact')),
+            'permission_refinement', 'recursive_rule', 'borrow_step', 'borrow_history',
+            'returned_field', 'specialized_alias', 'mutual_rule', 'payload_lifetime',
+            'callback_origins', 'interface_preserves_results', 'stale_ticket',
+            'checked_refinement', 'specialized_refinement', 'specialize_callback')) + (
+            'VetGenerations.allocated', 'VetGenerations.dropped', 'VetGenerations.move_expires_aliases',
+            'VetGenerations.path_covered', 'VetGenerations.access_exact',
+            'VetGenerations.loan_never_releases', 'VetGenerations.release_expires',
+            'VetFlow.return_bypasses', 'VetFlow.defer_order', 'VetFlow.repeat_safe',
+            'VetFlow.no_fault', 'VetFlow.clean_exit', 'VetFlow.frame_exact',
+            'VetFlow.caller_preserved', 'VetFlow.callee_obligations', 'VetFlow.target_coverage',
+            'VetTickets.initial_valid', 'VetTickets.corresponds', 'VetTickets.account',
+            'VetTickets.no_resurrection', 'VetTickets.copied_ticket_closes_once',
+            'VetTickets.owner_present', 'VetTickets.library_guards', 'VetTickets.destroy_exact',
+            'VetVerdict.safe_exact', 'VetVerdict.unsafe_exact', 'VetVerdict.exhausted',
+            'VetVerdict.discharge_exact', 'VetReplay.verified')),
         ((*replay.FUNCTIONS, 'ThorLower'),
          ('VetSource.safe_of_check', 'VetSource.clean_of_check', 'VetSource.walk_checks',
           'VetStorage.grow_alias', 'VetStorage.byte_range', 'VetFn.scoped_floor',
@@ -156,7 +174,8 @@ def check_composition(exe):
     model = MODEL.with_name('VetOwnership.lean')
     fields = lean('--fields', model=model).splitlines()
     callbacks = lean('--callbacks', model=model).splitlines()
-    for cases, size in [(fields, 32), (callbacks, 9)]:
+    projections = lean('--projections', model=model).splitlines()
+    for cases, size in [(fields, 32), (callbacks, 9), (projections, 36)]:
         if len(cases) != size or len(set(cases)) != size:
             sys.exit(f'Expected {size} distinct composition cases.')
     counts = Counter()
@@ -218,6 +237,32 @@ main :: proc() {{
     delete(data)
 }}
 """, row, 'Callback ownership')
+        for row in projections:
+            choice, released, copied, owned, _ = row.split()
+            field = 'fresh' if owned == 'true' else 'view'
+            sources = ['p.a','p.b','p.a,p.b'][int(choice)]
+            actual = 'p.b' if choice == '1' else 'p.a'
+            alias = 'alias:=result' if copied == 'true' else ''
+            ref = 'alias' if copied == 'true' else 'result'
+            owners = ['pair.a', 'pair.b', 'result.fresh']
+            early = owners.pop(int(released))
+            compare(f"""package main
+Pair :: struct {{a,b:[]int}}
+Result :: struct {{view,fresh:[]int}}
+@(contract={{.read(p.a),.read(p.b),.return_view(r.view,{sources}),.return_owned(r.fresh)}})
+Reader :: proc(p:Pair)->(r:Result)
+target :: proc(p:Pair)->(r:Result) {{return Result{{view={actual}[:],fresh=make([]int,1)}}}}
+via :: proc(p:Pair, read:Reader)->(r:Result) {{return read(p)}}
+main :: proc(){{
+    pair:=Pair{{a=make([]int,2),b=make([]int,2)}}
+    result:=via(pair,target)
+    {alias}
+    delete({early})
+    _={ref}.{field}[0]
+    delete({owners[0]})
+    delete({owners[1]})
+}}
+""", row, 'live owner')
     print(f'All {sum(counts.values())} composition cases agree with Lean. {dict(counts)}')
 
 
@@ -259,14 +304,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--write', action='store_true',
-                        help='replace the Rust table only after a successful proof check')
+                        help='replace generated Rust and Odin decisions only after a successful proof check')
     action.add_argument('--compiler', type=Path, help='also compare the specified Thor build with Lean')
     args = parser.parse_args()
     tables = [(TABLE, lean()),
               (TABLE.with_name('memory_ownership_rules.rs'), lean(model=MODEL.with_name('VetOwnership.lean'))),
-              (TABLE.with_name('memory_decision.rs'), lean(model=MODEL.with_name('VetVerdict.lean')))]
+              (TABLE.with_name('memory_decision.rs'), lean(model=MODEL.with_name('VetVerdict.lean'))),
+              (ROOT/'runtime/shared/permissions.odin', lean(model=MODEL.with_name('VetTickets.lean')))]
     for path, table in tables:
-        if not table.startswith('// Generated by lean '):
+        if not table.startswith(('// Generated by lean ', '// Generated by tools/check_vet_proof.py ')):
             sys.exit(table)
     check_models()
     for path, table in tables:
@@ -274,7 +320,7 @@ def main():
             path.write_bytes(table.encode('utf-8'))
         if path.read_text(encoding='utf-8') != table:
             sys.exit(f'{path.name} differs from the proof. Review the model and rerun with --write.')
-    print('Lean proofs passed. All three generated Rust tables match.')
+    print('Lean proofs passed. All three generated Rust tables match. Generated Odin guards match.')
     if args.compiler:
         check_programs(args.compiler.resolve(strict=True))
         check_ownership(args.compiler.resolve(strict=True))

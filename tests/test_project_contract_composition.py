@@ -406,7 +406,7 @@ class Composition(unittest.TestCase):
         import re
         manual = flow.builds.base.ROOT / 'docs/ownership-composition.md'
         programs = re.findall(r'^```thor\n(.*?)^```$', manual.read_text(), re.M | re.S)
-        self.assertEqual(len(programs), 4)
+        self.assertEqual(len(programs), 7)
         for src in programs:
             with self.subTest(src=src[:90]):
                 self.verify(src,command='run')

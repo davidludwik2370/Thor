@@ -5939,7 +5939,13 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                                 .and_then(|node|a.r.symbol(Ref{node,..at}))
                                 .is_some_and(|id|a.r.symbols[id].parameter);
                         if typed_callback { sites.insert(proc); }
-                        calls.is_some() || shallow_removal || number || graph || callback || typed_callback
+                        // A ticket pins its payload, never an independent copy.
+                        // Require a completed cleanup proof at this exact call.
+                        let shared_copy = finding.origin.is_none() && finding.message == UNKNOWN_RESULT_CLEANUP
+                            && a.r.sources[at.file].role(at.node, "callee").is_some_and(|node|
+                                matches!(crate::evaluation::library_member(a.r, Ref{node,..at}, "thor:shared").as_deref(),
+                                    Some("snapshot" | "copy_slice")));
+                        calls.is_some() || shallow_removal || number || graph || callback || typed_callback || shared_copy
                     } else { true };
                     // Wide budget notices are not claims about just this operation.
                     // Cap auxiliary evidence independently of the proof budget.

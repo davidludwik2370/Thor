@@ -57,11 +57,12 @@ impl State {
     pub(super) fn access(&mut self, v: View, exclusive: bool, consume: bool) -> Option<()> {
         let live = self.roots(&v).iter().all(|&id| {
             let obj = &self.objects[id];
-            !obj.effect.consume
-                && obj.released_when.is_none()
-                && !obj
-                    .place
-                    .is_some_and(|p| p.kind == Destination::Slot && p.fill != Fill::Full)
+            rules::available(
+                obj.effect.consume,
+                obj.released_when.is_some(),
+                obj.place.is_some_and(|p| p.kind == Destination::Slot),
+                obj.place.is_some_and(|p| p.fill == Fill::Full),
+            )
         });
         let invalid = v.loan.is_some_and(|i| self.loans[i].invalid);
         if !rules::admit(live, invalid, consume, v.whole) {

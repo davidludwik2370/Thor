@@ -47,7 +47,10 @@ tested examples.
 * **Per-program proofs for a restricted source subset.** The optional
   [source checker](#checking-a-source-file) builds a model from an actual
   Thor syntax tree. Lean checks access safety and normal-exit cleanup
-  separately for the translated program.
+  separately for the translated program. The stricter
+  [ownership replay](validation/vet-ownership.md#checking-one-program)
+  requires both, checks borrowed and owned helper results after cleanup,
+  and binds the proof to a safe verdict.
 * **A checked call graph over valid inputs.** In the restricted scalar and
   slice fragment, a [function certificate](validation/vet-checked-functions.md)
   establishes access safety, borrowing and normal-exit ownership together.
@@ -406,10 +409,12 @@ Boolean slices (including `[]$T` with a supported specialization), tables
 of independently owned rows and explicitly initialized plain records.
 The checker handles scalar loops, nested conditionals, early exits, scoped
 and deferred cleanup, and full table initialization and drain loops.
-Direct recursion with a scalar or void result can use declared permissions.
-For recursive views use a base return and a direct read-only tail call that
-preserves the promised owner. Mutable callback targets, arbitrary generic
-element ownership, mutually recursive effects, global escapes, complex
+Direct or mutual recursion with scalar or void results can use declared
+permissions. For recursive views use a base return and a direct read-only
+tail call that preserves the promised owner. A record result can mix owned
+and borrowed fields. Generic record fields can use positional type arguments.
+Explicitly typed local callbacks must satisfy the interface on every assignment.
+Unknown targets, arbitrary generic element ownership, global escapes, complex
 predicates or changing alias graphs can still prevent a proof.
 The supported transfer sources are flat slices. Destinations are pointers to
 slice slots or to dynamic or fixed-capacity lists of such slices. The checker
@@ -672,9 +677,11 @@ attempt cannot turn a checked prefix into a safe verdict.
 ## Keeping the minimum useful
 
 Run `python3 tools/check_vet_proof.py` with Lean 4 and its standard library
-(tested with 4.33.0 and 4.36.0). It checks the proofs and compares the emitted Rust
-with the checked-in table. After reviewing a model change, pass `--write`
-to regenerate the table, rebuild Thor and rerun the source tests. Ordinary
+(ownership replay tested with 4.36.0). It checks the proofs and compares
+the generated Rust tables and Odin guards with the checked-in files.
+After reviewing a model change, pass `--write` to regenerate the decisions.
+If shared runtime code changed, review its source profile before updating
+the corresponding digest. Rebuild Thor and rerun the source tests. Ordinary
 Thor builds require no Lean installation.
 
 For a direct comparison with the built compiler, run
@@ -692,7 +699,7 @@ check that distinction and the source locations separately. No negative case run
 [validation record](validation/vet-capability-floor.md) lists the measured
 results and the scope of the proof.
 
-Run `python3 tools/test_compiler.py --match 'tests\.test_vet_(capabilities|source_proof)\.'`.
+Run `python3 tools/test_compiler.py --match 'tests\.test_vet_(capabilities|source_proof|ownership_replay)\.'`.
 For a new capability, add a small working example and a variation that
 removes one required fact. Check the verdict, cleanup and diagnostic
 location separately. Expand the positive cases when a limitation goes

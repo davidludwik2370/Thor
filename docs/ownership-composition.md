@@ -49,6 +49,39 @@ After `append`, `reserve`, `resize` or `clear`, take a new view before reading.
 The checker conservatively expires old views even if capacity was sufficient.
 The size proof for reserve and resize currently needs a bounded constant.
 
+## Returning an owner and a view in one record
+
+```thor
+package main
+Page :: struct { data: []int }
+Result :: struct { saved: Page, tail: []int }
+
+@(contract={.read(xs), .return_owned(r.saved.data), .return_view(r.tail, xs)})
+prepare :: proc(xs: []int) -> (r: Result) {
+    return Result{saved={data=make([]int, 2)}, tail=xs[1:]}
+}
+
+main :: proc() {
+    input := make([]int, 4)
+    result := prepare(input)
+    defer delete(result.saved.data)
+    _ = result.tail[0]
+    delete(input)
+    _ = result.saved.data[0]
+}
+```
+
+Name the single record result in the signature and describe every returned
+slice by its full path. Use an explicit return expression. The caller owns
+`result.saved.data` and borrows `result.tail`. Deleting `input` invalidates
+the tail in **every** shallow copy. It leaves the saved page live.
+A deferred field cleanup reads the binding at exit. Replacing the field
+does not transfer the old allocation to the defer.
+
+A returned owner may also be a whole `.take` input. In that case the
+caller must use the result for cleanup and retire all former aliases.
+Two returned owners cannot be different names for one allocation.
+
 ## Generic helpers, multiple results and callbacks
 
 ```thor
@@ -82,15 +115,53 @@ For several results, put the result name first in each slice clause. Each
 owned result needs a distinct allocation and cleanup. Omit scalar results.
 For a single result, keep using `.return_owned` or `.return_view(xs)`.
 
-The generic rule covers flat slices of scalar elements. A specialization with
-owning elements needs a separate ownership proof. Use a known target or a
-constant alias for the callback. Requiring write or exclusive access through
-a read-only callback type is an error, even if the callback happens never to
-be called. A consuming signature must consume. Borrowed results must come
-from the allowed inputs. Nil, mutable or escaping targets, callbacks with
-conditional effects and arbitrary generic containers remain outside this rule.
+### Specialization and callbacks
 
-## Direct recursion
+```thor
+package main
+Box :: struct($T: typeid) { value: T }
+Item :: struct { values: []int }
+
+@(contract={.read(b.value), .return_view(b.value)})
+tail :: proc(b: Box([]$T)) -> []T { return b.value[1:] }
+
+@(contract={.consume(b.value.values)})
+dispose :: proc(b: Box(Item)) { delete(b.value.values) }
+
+main :: proc() {
+    a := Box(Item){value={values=make([]int, 3)}}
+    b := Box([]int){value=a.value.values}
+    view := tail(b)
+    _ = view[0]
+    dispose(a)
+}
+```
+
+The checker substitutes positional type arguments for direct fields of
+plain generic records and tracks the resulting paths. A flat `[]$T`
+helper needs scalar elements. For independently allocated rows, declare
+`[][]$T` and prove a full drain or cleanup. A flat shallow copy cannot
+establish independent row ownership.
+
+Callback types accept record parameters, a named record result or multiple
+slice and scalar results. A callback may return a narrower set of sources
+for each view. For example, a type promising `.return_view(r.part, p.a, p.b)`
+can accept a target returning only `p.a`. Through that interface the caller
+must keep **both** inputs live. Every target must fulfill promised ownership
+and cleanup and stay within the permitted writes and exclusive borrows.
+
+Use a known procedure, a constant alias or an explicitly typed local
+such as `f: Reader = first`. Every assignment to `f` must satisfy `Reader`,
+including assignments on branches and before the first call. Nil, unknown
+or escaping targets and conditional callback effects need another design.
+
+## Iterators and recursion
+
+A cursor can be a plain record holding a slice. An advance operation with
+`.read(c.remaining)` and `.return_view(rest.remaining, c.remaining)` can
+return a record containing `c.remaining[1:]`. A loop can replace its cursor
+when the new fields preserve the same ownership and loan identities.
+Changing the backing store in the loop needs a separate proof.
 
 ```thor
 package main
@@ -108,13 +179,13 @@ main :: proc() {
 }
 ```
 
-A direct self call can reuse the declared read, write, exclusive or consume
+Direct and mutually recursive calls can reuse declared read, write, exclusive or consume
 effects for a scalar or void result. The checker validates the arguments
 again at each call site and verifies every exit. A consuming helper must
 release on the base path too. For a recursive borrowed result, use the
 [single-origin tail form](vet-capabilities.md#procedure-contracts).
 These rules cover finite returning calls. They do not prove termination,
-stack capacity or the absence of a bounds trap. Mutual recursion, graph
+stack capacity or the absence of a bounds trap. Recursive graph
 mutation and ownership that depends on an arbitrary recursive result can
 still require restructuring.
 
@@ -159,8 +230,7 @@ main :: proc() {
 }
 ```
 
-Only programs that use this library pay for its checks. It supports numeric
-and Boolean values. Keep every operation for a payload type on one thread.
+Only programs that use this library pay for its checks. Use `create`, `get` and `set` for numbers and Booleans. Keep every operation for a payload type on one thread.
 The implementation uses a heap pool per type, recycles slots and releases
 the backing arrays when the last ticket closes. Handles carry an index and
 generation. Treat their fields as opaque.
@@ -182,6 +252,54 @@ generation. Treat their fields as opaque.
   can track local tickets and their aliases. A verified protocol may still
   encounter a runtime borrow conflict. Test the handle before access.
 
-The library provides no synchronization, automatic cycle collection or
-implicit ownership of nested allocations. The [proof boundary](validation/vet-ownership.md)
+### Shared payloads
+
+```thor
+package main
+import "thor:shared"
+
+main :: proc() {
+    input := make([]int, 3)
+    owner := shared.create_copy(&input)
+    delete(input)
+    reader := shared.try_read(owner)
+    shared.release(owner)
+    saved := shared.copy_slice(reader)
+    shared.release(reader)
+    _ = saved[0]
+    delete(saved)
+}
+```
+
+| Operation | Responsibility |
+| --- | --- |
+| `shared.create_copy(&value)` | Deep-copy a stable source into the heap. The source remains yours. |
+| `shared.replace_copy(writer, &value)` | Copy first, then release the old graph. Requires a live writer. |
+| `shared.snapshot(guard)` | Return an independent, heap-owned graph root. Release the intact graph **once** with `shared.free_snapshot(root)`. Never delete individual fields. |
+| `shared.copy_slice(guard)` | For numeric or Boolean slices, return a separate slice in the current allocator. Use `delete`. |
+| `shared.create_child(owner)` | Store a separate strong ticket in a new parent. The caller keeps its ticket. |
+| `shared.child(guard)` | Acquire an independent strong ticket to that child. Release it separately. |
+
+A guard pins the payload until it closes. Weak tickets cannot resurrect
+the payload. Parent links are immutable. Keep child handles separate
+from copied data graphs. Copying a handle as data copies the ticket bits
+and does not retain it.
+
+Graph operations follow the [deep-copy rules](deepclone.md). Invalid inputs,
+unsupported graphs and allocation failures can trap. The runtime can copy
+a wider range of stable graphs than vet can prove. The structural checker
+tracks plain records of scalars and flat slices, their nested fields,
+independent snapshots, numeric slice copies and retained child tickets.
+Checks such as `if first.values[0] != 7 || second.values[0] != 11 { panic("unexpected copy") }`
+can read both snapshots. For `||`, the second read happens only if the
+first test is false. For `&&`, it happens only if the first test is true.
+Keep both snapshots live through the check and free each one on every
+normal exit. A built-in `panic` with a literal message supplies no evidence
+of cleanup. Test a transfer flag directly when deciding who should free an
+allocation, since a combined Boolean can lose that information.
+
+Cycles, mutable ownership graphs, arbitrary maps of owning records and
+changing allocation boundaries may still need a different representation.
+
+The library provides no synchronization or automatic cycle collection. The [proof boundary](validation/vet-ownership.md)
 describes which abstract rules are machine checked.

@@ -199,6 +199,27 @@ example :: proc(xs, ys: []int, count: int) {}
         client.diagnostic(uri, empty=True)
         self.assertEqual(path.read_text(), text)
 
+    def test_generic_ownership_fields(self):
+        from tests.test_project_ownership_advanced import GENERIC
+        for path, partial, expected in [
+            ('.consume(b.value.numbers)', '.consume(b.|)', 'value'),
+            ('.consume(b.value.numbers)', '.consume(b.value.|)', 'numbers'),
+            ('.read(b.value)', '.read(b.|)', 'value')]:
+            _,_,_,result=self.complete(GENERIC.replace(path,partial),trigger=None)
+            self.assertEqual({i['label'] for i in result['items']}, {expected},partial)
+
+    def test_nested_result_paths(self):
+        from tests.test_project_ownership_advanced import BUNDLE
+        for fragment, names in [
+            ('.return_owned(|)', {'result'}),
+            ('.return_owned(result.|)', {'inner','part'}),
+            ('.return_owned(result.inner.|)', {'data'}),
+            ('.return_view(result.part, |)', {'xs'}),
+        ]:
+            text=BUNDLE.replace('.return_owned(result.inner.data)',fragment)
+            _,_,_,result=self.complete(text,trigger=None)
+            self.assertEqual({i['label'] for i in result['items']}, names, fragment)
+
     def test_record_paths_callback_signatures_and_named_results(self):
         for marker, expected in [
             ('.read(p.|)', {'inner','other'}),
@@ -224,11 +245,20 @@ example :: proc(xs, ys: []int, count: int) {}
         text = 'package main\nimport "thor:shared"\nmain :: proc(){ x:=shared.| }\n'
         _, _, _, result = self.complete(text)
         names = {item['label'] for item in result['items']}
-        self.assertTrue({'create','try_read','try_write','release','upgrade','downgrade'} <= names, names)
+        self.assertTrue({'create','try_read','try_write','release','upgrade','downgrade','create_copy','replace_copy','free_snapshot','snapshot','copy_slice','child','create_child'} <= names, names)
 
     def test_unsaved_partial_move_callback_and_relocation_errors(self):
         from tests.test_project_contract_composition import RECORD, CALLBACK, DYNAMIC
+        from tests.test_project_ownership_advanced import BUNDLE, GENERIC, CURSOR, ROUTE
+        # Give the wrapper's contract a unique spelling for the diagnostic range check.
+        wrapper = ROUTE.replace("contract={.read(p.a)", "contract={ .read(p.a)", 1)
         for text, before, after, message, token in [
+            (BUNDLE, "_=b.inner.data[0]", "_=alias.part[0]", "live owner", "alias.part[0]"),
+            (GENERIC, "_=u[0]", "_=v[0]", "live owner", "v[0]\n    delete(y.value)"),
+            (CURSOR, "_=c.remaining[0]", "delete(a); _=c.remaining[0]", "live owner", "c.remaining[0]"),
+            (ROUTE, "via(pair,pick)", "via(pair,nil)", "nil or unknown target", "nil"),
+            (wrapper, "r.part.data,x.a,x.b", "r.part.data,x.a",
+             "Describe each returned slice field", "contract={.read(p.a)"),
             (RECORD, "_=view[0]", "_=alias.b[0]", "live owner", "alias.b[0]"),
             (DYNAMIC, "append(&a.data,2)", "append(&a.data,2); _=b[2]", "live owner", "b[2]"),
             (CALLBACK, "return tail(xs)", "xs[0]=9; return tail(xs)", "Callback ownership", "invoke(a,get)"),

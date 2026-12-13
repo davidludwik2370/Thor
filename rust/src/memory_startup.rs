@@ -37,7 +37,7 @@ pub(super) fn output(r: &Resolver<'_>, callee: Ref) -> Option<bool> {
 pub(super) struct Startup {
     sdk: Option<Ref>,
     basic: bool,
-    shared: bool,
+    pub(super) shared: bool,
     testing: bool,
     endian: bool,
     app: bool,
@@ -213,7 +213,7 @@ impl Startup {
             verify_raylib(sdk)?;
         }
         if self.shared {
-            verify_package(runtime, "shared", "a633adb543594849ef07bad395ab99293720a07fc02f29f4e0a0a7b7affa52de")?;
+            verify_package(runtime, "shared", "be542f5bf5bf37a4d0d2ff8316ac7bcae0db2d8548f547f0522d693b661dcee9")?;
         }
         if self.basic {
             verify_tree(runtime, &profiles()["thor"])?;

@@ -47,12 +47,13 @@ class Source:
     """Strict structural adapter for the single-file AST returned by thor ast."""
 
     allow_caller_strings = False
+    ownership = False
 
     def __init__(self, raw, packet, *, summarize=True):
         self.summarize = summarize
         require(raw.isascii(), 'expected ASCII source')
         self.raw = raw.decode('ascii')
-        require(not re.search(r'[#@\x00]', self.raw)
+        require(not re.search(r'[#\x00]' if self.ownership else r'[#@\x00]', self.raw)
                 and (self.allow_caller_strings or '"' not in self.raw), 'unsupported directive or literal')
         files = packet['sources']
         require(len(files) == 1, 'expected one file')
@@ -71,6 +72,7 @@ class Source:
         self.indices = set()
         self.ids = 0
         self.procs = {}
+        self.contracts = {}
         self.forks = 0
         self.active = []
         self.result = None
@@ -122,9 +124,17 @@ class Source:
         end = self.nodes[items[0]]['start']
         for i in items:
             self.cover(end, self.nodes[i]['start'])
-            require(self.kind(i) == 'Declaration' and len(self.children[i]) == 2,
+            children = self.children[i]
+            start = self.nodes[i]['start']
+            annotation = None
+            if self.ownership and len(children) == 3 and self.kind(children[0]) == 'Attribute':
+                attr, *children = children
+                require(self.nodes[attr]['start'] == start, 'unexpected text before contract')
+                annotation = ''.join(self.text(attr).split())
+                start = self.nodes[attr]['end']
+            require(self.kind(i) == 'Declaration' and len(children) == 2,
                     'only procedures may appear at file scope')
-            name, p = self.children[i]
+            name, p = children
             if allow_fn_types and self.kind(p) == 'ProcedureType':
                 alias = self.name(self.text(name))
                 require(alias not in found and alias not in self.aliases, 'duplicate callback type')
@@ -133,9 +143,12 @@ class Source:
                 continue
             require(self.kind(p) == 'Procedure' and self.kind(name) == 'Ident', 'expected procedure')
             body = self.one(p, 'body')
-            header = ''.join(self.raw[self.nodes[i]['start']:self.nodes[body]['start']].split())
+            header = ''.join(self.raw[start:self.nodes[body]['start']].split())
             label = self.text(name)
             require(label not in found, 'duplicate procedure')
+            if annotation is not None:
+                require(label != 'main', 'expected an unannotated main')
+                self.contracts[label] = annotation
             if label == 'main':
                 require(header == 'main::proc()', 'expected plain main procedure')
             else:
@@ -154,7 +167,18 @@ class Source:
             else:
                 m = re.fullmatch(r'\w+::proc\((\w+):\[\](?:int|u8)\)->'
                                  r'(?:\[\](?:int|u8)|\((\w+):\[\](?:int|u8)\))', header)
+                if self.ownership and not m:
+                    # The same element type must flow from argument to result.
+                    m = re.fullmatch(r'\w+::proc\((\w+):\[\]\$T\)->(?:\[\]T|\((\w+):\[\]T\))', header)
                 require(m, 'expected helper with one slice input and one slice result')
+                if label in self.contracts:
+                    contracts = {
+                        f'@(contract={{.read({m[1]}),.return_view({m[1]})}})': 'callView',
+                        f'@(contract={{.read({m[1]}),.return_owned}})': 'callOwner',
+                    }
+                    kind = contracts.get(self.contracts[label])
+                    require(kind, 'expected a read contract with one borrowed or owned result')
+                    self.contracts[label] = kind
                 self.procs[label] = (body, self.name(m[1]), self.name(m[2]) if m[2] else None)
         return self.block(self.procs['main'][0])
 
@@ -171,6 +195,9 @@ class Source:
         code = self.block(body)
         self.active.pop()
         self.slots, self.ids, self.result, self.indices = caller
+        if self.ownership:
+            op = self.contracts.get(name, 'call')
+            return lambda dst: f'({op} {dst} {arg} {code})'
         # This is exactly VetSource.projecting. The generic proof lets us
         # use the relative slice summary without replaying the callee.
         projection = re.fullmatch(r'\(seq \(act \(\.slice 1 0 (\d+) (none|\(some \d+\))\)\)'
@@ -326,6 +353,8 @@ class Source:
             m = re.fullmatch(r'_=(\w+)\[(\w+)\]', text)
             if not m:
                 m = re.fullmatch(r'(\w+)\[(\w+)\]=\d+', text)
+                require(not (m and self.ownership and self.active),
+                        'ownership replay requires read-only helpers')
             if m:
                 if m[2] in self.indices:
                     return f'(indexed {self.find(m[1])})'
@@ -363,6 +392,10 @@ class Source:
         return lambda dst: f'(act (.copy {dst} {y}))'
 
 
+class OwnershipSource(Source):
+    ownership = True
+
+
 @dataclass
 class Result:
     term: str
@@ -380,10 +413,11 @@ def proof_input(raw, verdict):
     return candidate, digest
 
 
-def validate(raw, ast, verdict):
+def validate(raw, ast, verdict, *, ownership=False):
     """Use only locally reconstructed syntax as Lean input, never compiler text."""
     candidate, digest = proof_input(raw, verdict)
-    expanded = Source(raw, ast, summarize=False).program()
+    reader = OwnershipSource if ownership else Source
+    expanded = reader(raw, ast, summarize=False).program()
     require(expanded == candidate.get('code'), 'Rust and source operations disagree')
     inputs = candidate.get('decision')
     require(isinstance(inputs, list) and len(inputs) == 4 and all(type(b) is bool for b in inputs),
@@ -394,7 +428,8 @@ def validate(raw, ast, verdict):
                'safe' if complete or alternative else 'undetermined')
     require(verdict['verdict'] == outcome and bool(verdict['trace']) == (outcome == 'unsafe'),
             'proof inputs disagree with project verdict')
-    return Result(Source(raw, ast).program(), verdict, digest, expanded)
+    term = expanded if ownership else Source(raw, ast).program()
+    return Result(term, verdict, digest, expanded)
 
 
 @dataclass
@@ -416,7 +451,8 @@ def validate_function(raw, verdict, identity, term, entries=()):
     return CheckedFn(identity, term, digest, entries)
 
 
-def extract(exe, raw, *, function=None, types=None, callbacks=None):
+def extract(exe, raw, *, function=None, types=None, callbacks=None, ownership=False):
+    require(not (function and ownership), 'select either fn or project ownership replay')
     require(function or not (types or callbacks), 'type and callback bindings need --fn')
     with tempfile.TemporaryDirectory(prefix='thor-source-') as tmp:
         path = Path(tmp, 'main.thor')
@@ -432,7 +468,8 @@ def extract(exe, raw, *, function=None, types=None, callbacks=None):
         ast = json.loads(parsed.stdout)
         # Reject unsupported syntax before vet or any lowering.
         if function is None:
-            Source(raw, ast).program()
+            reader = OwnershipSource if ownership else Source
+            reader(raw, ast).program()
         else:
             if __package__:
                 from .fn_certificate import Function
@@ -447,7 +484,7 @@ def extract(exe, raw, *, function=None, types=None, callbacks=None):
         require(run.returncode == (3 if packet['memory_safety']['verdict'] == 'unsafe' else 0),
                 'inconsistent project verdict and exit code')
         if function is None:
-            return validate(raw, ast, packet['memory_safety'])
+            return validate(raw, ast, packet['memory_safety'], ownership=ownership)
         return validate_function(raw, packet['memory_safety'], reader.identity, term, reader.entries)
 
 
@@ -469,6 +506,33 @@ def kernel(models):
 
 BUFFERS = ('VetAccess', 'VetSource')
 FUNCTIONS = (*BUFFERS, 'VetStorage', 'VetFn', 'VetFloor', 'VetCall', 'VetScope', 'VetCompose')
+OWNERSHIP = (*BUFFERS, 'VetOwnership', 'VetGenerations', 'VetFlow', 'VetProcedure',
+             'VetVerdict', 'VetReplay')
+
+
+def prove_ownership(cases):
+    """One closed program per digest. #eval only selects claims for kernel reduction."""
+    source = 'import VetReplay\nopen VetReplay VetReplay.Program\n'
+    evaluations = []
+    claims = []
+    for i, case in enumerate(cases):
+        bits = case.verdict['proof_input']['decision']
+        args = ' '.join('true' if b else 'false' for b in bits)
+        bindings = ' '.join(f'({name} := {v})' for name, v in zip(
+            ('startup', 'witness', 'complete', 'alternate'), args.split()))
+        source += f'-- SHA256 {case.digest}\ndef p{i} : Program := {case.expanded}\n'
+        evaluations.append(f'#eval accept p{i} {args}\n')
+        claims.append(f'theorem ownership{i} : Guarantee p{i} :=\n'
+                      f'  (verified p{i} {bindings} (by decide +kernel)).2.2.2\n')
+    with kernel(OWNERSHIP) as (lean, script):
+        script.write_text(source + ''.join(evaluations), encoding='utf-8')
+        answers = lean(str(script)).splitlines()
+        if len(answers) != len(cases) or set(answers) - {'true', 'false'}:
+            raise RuntimeError('unexpected ownership replay results')
+        source += ''.join(claim for claim, a in zip(claims, answers) if a == 'true')
+        script.write_text(source, encoding='utf-8')
+        lean(str(script))
+        return source, [a == 'true' for a in answers]
 
 
 def prove_functions(cases):
@@ -559,7 +623,10 @@ def main():
     binary = 'thor-rust.exe' if os.name == 'nt' else 'thor-rust'
     parser.add_argument('--compiler', type=Path, default=ROOT/'rust/target/release'/binary)
     parser.add_argument('--require-clean', action='store_true', help='also require normal-exit cleanup')
-    parser.add_argument('--fn', metavar='NAME', help='check a pure fn and its callees for all valid inputs')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--fn', metavar='NAME', help='check a pure fn and its callees for all valid inputs')
+    mode.add_argument('--ownership', action='store_true',
+                      help='require a safe verdict, checked ownership, extents and normal-exit cleanup')
     parser.add_argument('--type', action='append', default=[], metavar='T=int',
                         help='select a checked generic substitution, repeat for each type parameter')
     parser.add_argument('--callback', action='append', default=[], metavar='PARAM=TARGET',
@@ -570,8 +637,15 @@ def main():
     opts = parser.parse_args()
     try:
         case = extract(opts.compiler.resolve(strict=True), opts.source.read_bytes(), function=opts.fn,
-                       types=bindings(opts.type), callbacks=bindings(opts.callback, multiple=True))
-        if opts.fn is not None:
+                       types=bindings(opts.type), callbacks=bindings(opts.callback, multiple=True),
+                       ownership=opts.ownership)
+        if opts.ownership:
+            source, answers = prove_ownership([case])
+            print('Vet', case.verdict['verdict'])
+            print('Lean ownership, access and cleanup proof', 'passed' if answers[0] else 'inconclusive')
+            if not answers[0]:
+                raise SystemExit(1)
+        elif opts.fn is not None:
             source, answers = prove_functions([case])
             if opts.callback:
                 print('Conditional on callback targets:', ', '.join(opts.callback))

@@ -206,7 +206,8 @@ impl Emit<'_, '_> {
                     local.result = Some(1);
                 }
                 let body = self.block(s.role(callee, "body")?, &mut local, depth + 1)?;
-                Some(format!("(call {dst} {arg} {body})"))
+                let op = claim::replay_call(s, s.node(callee).parent?)?;
+                Some(format!("({op} {dst} {arg} {body})"))
             }
             _ => None,
         }

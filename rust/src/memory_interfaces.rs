@@ -104,6 +104,13 @@ impl Proof<'_, '_, '_> {
         if !matches!(
             name,
             "create"
+                | "create_copy"
+                | "snapshot"
+                | "free_snapshot"
+                | "replace_copy"
+                | "copy_slice"
+                | "create_child"
+                | "child"
                 | "retain"
                 | "downgrade"
                 | "upgrade"
@@ -120,6 +127,77 @@ impl Proof<'_, '_, '_> {
             .filter(|resolved| resolved == name)
     }
 
+    fn copy_source(&mut self, x: Ref, st: &mut State, d: usize) -> Option<Option<usize>> {
+        let s = &self.r.sources[x.file];
+        if s.node(x.node).kind != "Unary" || s.node(x.node).op != "&" {
+            return None;
+        }
+        let source = Ref {
+            node: s.role(x.node, "expr")?,
+            ..x
+        };
+        let value = self.expr(source, st, d + 1)?;
+        match value {
+            Value::Pack(i) => {
+                self.payload_fields(x, i, None, st, d + 1)?;
+                Some(Some(i))
+            }
+            Value::Buffer(v) if st.objects[v.id].rows.is_none() && !st.objects[v.id].dynamic => {
+                st.read(v)?;
+                Some(None)
+            }
+            _ => None,
+        }
+    }
+
+    // On input check every header, including hidden stale aliases. On output
+    // all fields borrow a single fresh graph lifetime. Do not reproduce the
+    // source's loans, branch flags or independent cleanup permissions.
+    fn payload_fields(
+        &mut self,
+        x: Ref,
+        i: usize,
+        root: Option<View>,
+        st: &mut State,
+        d: usize,
+    ) -> Option<usize> {
+        let pack = st.packs.get(i)?.clone();
+        let ty = pack.ty?;
+        if pack.dynamic {
+            return None;
+        }
+        let mut items = vec![];
+        for (key, val) in &pack.items {
+            self.step(x, d)?;
+            let field = match *val {
+                Value::Pack(j) => Value::Pack(self.payload_fields(x, j, root, st, d + 1)?),
+                Value::Buffer(v) => {
+                    if let Some(r) = root {
+                        Value::Buffer(View { whole: false, ..r })
+                    } else {
+                        if st.objects[v.id].rows.is_some() || st.read(v).is_none() {
+                            self.gap=Some((x,"A shared copy requires live source fields. Check earlier releases and transfers."));
+                            return None;
+                        }
+                        *val
+                    }
+                }
+                v if v.scalar() => Value::Plain,
+                _ => return None,
+            };
+            if root.is_some() {
+                items.push((key.clone(), field))
+            }
+        }
+        if root.is_none() {
+            return Some(i);
+        }
+        let Value::Pack(id) = st.pack(Some(ty), items) else {
+            return None;
+        };
+        Some(id)
+    }
+
     pub(super) fn shared_call(
         &mut self,
         x: Ref,
@@ -130,11 +208,31 @@ impl Proof<'_, '_, '_> {
         use Ticket::*;
         let s = &self.r.sources[x.file];
         let args = s.group(x.node, "args");
-        if args.len() != if name == "set" { 2 } else { 1 } {
+        if args.len()
+            != if matches!(name, "set" | "replace_copy") {
+                2
+            } else {
+                1
+            }
+        {
             return None;
         }
         let arg = |i: usize| Ref { node: args[i], ..x };
-        let kind = if name == "create" {
+        let payload;
+        let kind = if name == "create_copy" {
+            payload = self.copy_source(arg(0), st, d + 1)?;
+            Strong
+        } else if name == "free_snapshot" && self.standalone(x) {
+            let Value::Snapshot(v, _) = self.expr(arg(0), st, d + 1)? else {
+                return None;
+            };
+            if st.release(v).is_none() {
+                self.gap=Some((x,"This snapshot was already released. All copies share a single cleanup obligation."));
+                return None;
+            }
+            return Some(Value::Unit);
+        } else if name == "create" {
+            payload = None;
             self.plain(arg(0), st, d + 1)?;
             Strong
         } else {
@@ -148,7 +246,27 @@ impl Proof<'_, '_, '_> {
                 self.gap=Some((x,"A shared ticket was already released. Copies share one ticket. Use retain to obtain an independent reference."));
                 return None;
             }
+            payload = st.objects[v.id].payload;
             match (name, kind) {
+                ("create_child", Strong) | ("child", Read | Write) => Strong,
+                ("copy_slice", Read | Write) if payload.is_none() => {
+                    let fresh = st.new_object(None);
+                    st.objects[fresh.id].obligation = Some(x);
+                    self.cover_allocation(x);
+                    return Some(Value::Buffer(fresh));
+                }
+                ("snapshot", Read | Write) => {
+                    let fresh = st.new_object(None);
+                    st.objects[fresh.id].obligation = Some(x);
+                    self.cover_allocation(x);
+                    let i = self.payload_fields(x, payload?, Some(fresh), st, d + 1)?;
+                    return Some(Value::Snapshot(fresh, i));
+                }
+                ("replace_copy", Write) if self.standalone(x) => {
+                    self.copy_source(arg(1), st, d + 1)?;
+                    st.read(v)?;
+                    return Some(Value::Unit);
+                }
                 ("retain", Strong) | ("upgrade", Weak) => Strong,
                 ("downgrade", Strong) => Weak,
                 ("try_read", Strong) => Read,
@@ -168,6 +286,7 @@ impl Proof<'_, '_, '_> {
         };
         let v = st.new_object(None);
         st.objects[v.id].obligation = Some(x);
+        st.objects[v.id].payload = payload;
         self.cover_allocation(x);
         Some(Value::Ticket(v, kind))
     }

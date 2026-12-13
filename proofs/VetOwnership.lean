@@ -18,6 +18,26 @@ def admit (live invalid needsOwner whole : Bool) : Bool :=
 def within (writes allowsWrites exclusive allowsExclusive : Bool) : Bool :=
   (!writes || allowsWrites) && (!exclusive || allowsExclusive)
 
+-- The compiler supplies the facts for one possible generation. In
+-- particular a pending conditional move is not a live generation.
+def available (consumed pending slot full : Bool) : Bool :=
+  !consumed && !pending && (!slot || full)
+
+theorem accessible_generation (c p s f : Bool) :
+    available c p s f ↔ c = false ∧ p = false ∧ (s → f) := by
+  cases c <;> cases p <;> cases s <;> cases f <;> decide
+
+-- A callback cannot weaken a consumption obligation or hide an effect
+-- outside the supported permissions behind a simpler signature.
+def callback (promised actual extra permission : Bool) : Bool :=
+  (promised == actual) && !extra && permission
+
+theorem callback_effect (p a x w r u v : Bool) :
+    callback p a x (within w r u v) ↔
+    p = a ∧ x = false ∧ (w → r) ∧ (u → v) := by
+  simp [callback,within]
+  grind
+
 theorem permission_refinement (w e w' e' w'' e'' : Bool)
     (target : within w w' e e') (wrapper : within w' w'' e' e'') :
     within w w'' e e'' := by
@@ -306,6 +326,106 @@ theorem stale_ticket {ticket last fresh : Nat} (past : ticket ≤ last) (later :
   have ne : ticket ≠ fresh := by omega
   by_cases h : ticket = 0 <;> simp [current, h, ne]
 
+-- The caller must use a live origin for every projection of the result.
+-- Retiring that origin invalidates even a path through a shallow copy.
+theorem returned_field {h : Heap} (result : List Nat → View)
+    (path : List Nat) (root : Nat) (member : root ∈ (result path).roots)
+    (valid : ∀ p, permitted h (result p) false) :
+    h root ∧ permitted (retire h root) (result path) false = false := by
+  exact ⟨(all_origins (valid path) member).1, no_stale member false⟩
+
+-- Instantiate a field layout by mapping abstract owner identities to
+-- concrete origins. Aliases through another specialization still expire.
+theorem specialized_alias (f g : Fields) (left right : List Nat) (h : Heap)
+    (shared : f left = g right) (v : View) (src : g right ∈ v.roots) :
+    permitted (retire h (f left)) v false = false := by
+  rw [shared]
+  exact no_stale src false
+
+-- Tag states with the current procedure. Each recursive edge can
+-- select a different tag, but always uses a strictly smaller call tree.
+theorem mutual_rule {I S : Type}
+    (body : Relation (I × S) → Relation (I × S))
+    (spec : I → S → S → Prop)
+    (step : ∀ calls : Relation (I × S),
+      (∀ a b, calls a b → spec a.1 a.2 b.2) →
+      ∀ a b, body calls a b → spec a.1 a.2 b.2) (n : Nat) :
+    ∀ a b, returnsWithin body n a b → spec a.1 a.2 b.2 :=
+  recursive_rule body (fun a b => spec a.1 a.2 b.2) step n
+
+def pinned (c : Cell) : Bool := c.strong != 0 || c.readers != 0 || c.writing
+
+-- After the last pin is gone, no valid transition can acquire a new
+-- reference or guard. Thus destruction at the falling edge is unique.
+theorem payload_lifetime {a b : Cell} (history : History a b)
+    (closed : pinned a = false) : pinned b = false := by
+  induction history with
+  | refl => exact closed
+  | tail _ step ih => cases step <;> simp_all [pinned]
+
+-- A target can return a strict subset of a signature's declared
+-- sources. Each projected result is checked independently.
+theorem callback_origins {h : Heap} {declared actual : View}
+    (ok : permitted h declared false)
+    (narrow : ∀ n, n ∈ actual.roots → n ∈ declared.roots)
+    (fresh : actual.invalid = false) : permitted h actual false := by
+  simp [permitted, admit, fresh]
+  exact fun x mem => (all_origins ok (narrow x mem)).1
+
+-- A projected callback result may select either input. Releasing the
+-- independent field has no effect on that borrow, even through an alias.
+def projectionSamples : IO Unit := do
+  for allowed in [0,1,2] do
+    for released in [0,1,2] do
+      for aliasCopy in [false,true] do
+        for readOwned in [false,true] do
+          let a : View := ⟨[0],false,false⟩
+          let b : View := ⟨[1],false,false⟩
+          let borrowed := if allowed == 0 then a else if allowed == 1 then b else join a b
+          let actual := if readOwned then View.mk [2] true false else borrowed
+          let ok := permitted (retire (fun _ => true) released) actual false
+          IO.println s!"{allowed} {released} {aliasCopy} {readOwned} {ok}"
+
+-- An arbitrary record (or tuple) is a binary product of result paths.
+-- A checked interface abstracts only borrowed origins. Owning leaves
+-- retain their exact generation, and both sides of every product must
+-- have disjoint ownership.
+inductive Results where
+  | scalar
+  | owner (id : Nat)
+  | loan (origins : List Nat)
+  | pair (a b : Results)
+
+def Results.owners : Results → List Nat
+  | .scalar | .loan _ => []
+  | .owner i => [i]
+  | .pair a b => a.owners ++ b.owners
+
+def Results.live (h : Heap) : Results → Prop
+  | .scalar => True
+  | .owner i => h i
+  | .loan roots => ∀ i, i ∈ roots → h i
+  | .pair a b => a.live h ∧ b.live h
+
+inductive Refines : Results → Results → Prop
+  | scalar : Refines .scalar .scalar
+  | owner (i : Nat) : Refines (.owner i) (.owner i)
+  | loan (xs ys : List Nat) (subset : ∀ i, i ∈ xs → i ∈ ys) : Refines (.loan xs) (.loan ys)
+  | pair {a b x y} (l : Refines a x) (r : Refines b y) : Refines (.pair a b) (.pair x y)
+
+theorem interface_preserves_results {actual declared : Results} (h : Heap)
+    (target : Refines actual declared) :
+    actual.owners = declared.owners ∧
+      (declared.live h → actual.live h) ∧
+      (declared.owners.Nodup → actual.owners.Nodup) := by
+  induction target with
+  | scalar => exact ⟨rfl, id, id⟩
+  | owner => exact ⟨rfl, id, id⟩
+  | loan xs ys sub => exact ⟨rfl, fun ok i member => ok i (sub i member), id⟩
+  | pair _ _ l r =>
+    simp only [Results.owners, Results.live, l.1, r.1]
+    exact ⟨True.intro, fun ok => ⟨l.2.1 ok.1, r.2.1 ok.2⟩, id⟩
+
 def fieldSamples : IO Unit := do
   for moved in [0,1] do
     for field in [0,1] do
@@ -362,19 +482,20 @@ def cleanupSamples : IO Unit := do
 end VetOwnership
 
 open VetOwnership
-def main (args : List String) : IO Unit := do
+def VetOwnership.emit (args : List String) : IO Unit := do
+  if args == ["--projections"] then return ← projectionSamples
   if args == ["--fields"] then return ← fieldSamples
   if args == ["--callbacks"] then return ← callbackSamples
   if args == ["--samples"] then return ← samples
   if args == ["--cleanup"] then return ← cleanupSamples
-  IO.println "// Generated by lean --run proofs/VetOwnership.lean. Do not edit."
-  for name in ["admit", "conflict", "within"] do
+  IO.println "// Generated by tools/check_vet_proof.py --write from VetOwnership.lean. Do not edit."
+  for (name, rule) in [("admit",admit), ("conflict",conflict), ("within",within),
+                        ("available",available), ("callback",callback)] do
     IO.println s!"pub(super) fn {name}(a: bool, b: bool, c: bool, d: bool) -> bool \{"
     IO.println "    match (a, b, c, d) {"
     for a in [false, true] do
       for b in [false, true] do
         for c in [false, true] do
           for d in [false, true] do
-            let rule := if name == "admit" then admit else if name == "within" then within else conflict
             IO.println s!"        ({a}, {b}, {c}, {d}) => {rule a b c d},"
     IO.println "    }\n}"

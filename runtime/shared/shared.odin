@@ -1,9 +1,10 @@
-// Single-threaded reference counting and checked borrowing. Only value
-// payloads are supported. No operation exposes an address into the pool.
+// Single-threaded checked borrowing. Compound payloads cross the cell
+// boundary by deep copy or by a separately retained ticket.
 package shared
 
 import "base:intrinsics"
 import "base:runtime"
+import "thor:graph"
 
 Kind :: enum { Strong, Weak, Read, Write }
 
@@ -69,6 +70,11 @@ issue :: proc(pool: ^Pool($T), cell: int, $K: Kind) -> Handle(T, K) {
 // Create a strong reference. Storage uses the heap and never a scratch allocator.
 create :: proc(value: $T) -> Handle(T, .Strong)
 where intrinsics.type_is_numeric(T) || T == bool {
+    return store(value)
+}
+
+@(private="file")
+store :: proc(value: $T) -> Handle(T, .Strong) {
     pool := pool_for(T)
     i := pool.free_cell - 1
     if i < 0 {
@@ -115,7 +121,7 @@ downgrade :: proc(h: Handle($T, .Strong)) -> Handle(T, .Weak) {
 upgrade :: proc(h: Handle($T, .Weak)) -> Handle(T, .Strong) {
     i := lookup(h)
     pool := pool_for(T)
-    if i < 0 || pool.cells[i].strong == 0 { return {} }
+    if i < 0 || !can_upgrade(pool.cells[i].strong != 0, false, false) { return {} }
     return issue(pool, i, .Strong)
 }
 
@@ -123,7 +129,7 @@ upgrade :: proc(h: Handle($T, .Weak)) -> Handle(T, .Strong) {
 try_read :: proc(h: Handle($T, .Strong)) -> Handle(T, .Read) {
     i := lookup(h)
     pool := pool_for(T)
-    if i < 0 || pool.cells[i].writing { return {} }
+    if i < 0 || !can_read(true, false, pool.cells[i].writing) { return {} }
     return issue(pool, i, .Read)
 }
 
@@ -131,19 +137,21 @@ try_read :: proc(h: Handle($T, .Strong)) -> Handle(T, .Read) {
 try_write :: proc(h: Handle($T, .Strong)) -> Handle(T, .Write) {
     i := lookup(h)
     pool := pool_for(T)
-    if i < 0 || pool.cells[i].writing || pool.cells[i].readers != 0 { return {} }
+    if i < 0 || !can_write(true, pool.cells[i].readers != 0, pool.cells[i].writing) { return {} }
     return issue(pool, i, .Write)
 }
 
 // Read a copy through a live guard. A stale guard is an error in all builds.
-get :: proc(h: Handle($T, $K)) -> T where K == .Read || K == .Write {
+get :: proc(h: Handle($T, $K)) -> T
+where (K == .Read || K == .Write) && (intrinsics.type_is_numeric(T) || T == bool) {
     i := lookup(h)
     if i < 0 { panic("shared.get needs a live read or write guard") }
     return pool_for(T).cells[i].value
 }
 
 // Replace the value through the exclusive guard.
-set :: proc(h: Handle($T, .Write), value: T) {
+set :: proc(h: Handle($T, .Write), value: T)
+where intrinsics.type_is_numeric(T) || T == bool {
     i := lookup(h)
     if i < 0 { panic("shared.set needs a live write guard") }
     pool_for(T).cells[i].value = value
@@ -160,7 +168,18 @@ release :: proc(h: Handle($T, $K)) {
     when K == .Read { c.readers -= 1 }
     when K == .Write { c.writing = false }
     c.tickets -= 1
-    if c.strong == 0 && c.readers == 0 && !c.writing { c.value = {} }
+    // Weak tickets never pin the payload or destroy it a second time.
+    when K != .Weak {
+        if unpinned(c.strong != 0, c.readers != 0, c.writing) {
+            when intrinsics.type_is_pointer(T) {
+                free_snapshot(c.value)
+            } else when intrinsics.type_is_struct(T) {
+                // The only stored struct type is a retained child ticket.
+                release(c.value)
+            }
+            c.value = {}
+        }
+    }
     if c.tickets == 0 {
         c.next = pool.free_cell
         pool.free_cell = i + 1
@@ -173,4 +192,70 @@ release :: proc(h: Handle($T, $K)) {
         delete(pool.cells)
         pool^ = Pool(T){generation=pool.generation}
     }
+}
+
+@(private="file")
+clone_payload :: proc(source: ^$T) -> ^T {
+    if source == nil { panic("shared copy needs a live source") }
+    heap := runtime.heap_allocator()
+    value, err := graph.deepclone(source, heap, heap)
+    if err != .None { panic("cannot copy shared payload") }
+    return value
+}
+
+// Take an independent deep copy of a stable graph. The caller keeps the input.
+create_copy :: proc(source: ^$T) -> Handle(^T, .Strong) {
+    return store(clone_payload(source))
+}
+
+// Read an independent graph. Release it once with free_snapshot.
+snapshot :: proc(h: Handle(^$T, $K)) -> ^T where K == .Read || K == .Write {
+    i := lookup(h)
+    if i < 0 { panic("shared.snapshot needs a live guard") }
+    return clone_payload(pool_for(^T).cells[i].value)
+}
+
+// Free a complete, independently owned snapshot with its original allocator.
+free_snapshot :: proc(value: ^$T) {
+    heap := runtime.heap_allocator()
+    err := graph.deepfree(value, heap, heap)
+    if err != .None { panic("cannot release shared snapshot") }
+}
+
+// Copy a numeric slice out as an ordinary slice owned by the caller.
+copy_slice :: proc(h: Handle(^[]$T, $K)) -> []T
+where (K == .Read || K == .Write) && (intrinsics.type_is_numeric(T) || T == bool) {
+    i := lookup(h)
+    if i < 0 { panic("shared.copy_slice needs a live guard") }
+    src := pool_for(^[]T).cells[i].value^
+    dst, err := make([]T, len(src))
+    if err != .None { panic("cannot allocate shared slice copy") }
+    copy(dst, src)
+    return dst
+}
+
+// Replace the stored graph with a deep copy. Existing snapshots are independent.
+replace_copy :: proc(h: Handle(^$T, .Write), source: ^T) {
+    i := lookup(h)
+    if i < 0 { panic("shared.replace_copy needs a live writer") }
+    fresh := clone_payload(source)
+    c := &pool_for(^T).cells[i]
+    previous := c.value
+    c.value = fresh
+    free_snapshot(previous)
+}
+
+// Hold a separate strong reference. There is no mutable child link.
+create_child :: proc(h: Handle($T, .Strong)) -> Handle(Handle(T, .Strong), .Strong) {
+    owned := retain(h)
+    if !valid(owned) { return {} }
+    return store(owned)
+}
+
+// Acquire an independent reference to a child, never the parent's ticket.
+child :: proc(h: Handle(Handle($T, .Strong), $K)) -> Handle(T, .Strong)
+where K == .Read || K == .Write {
+    i := lookup(h)
+    if i < 0 { return {} }
+    return retain(pool_for(Handle(T, .Strong)).cells[i].value)
 }
