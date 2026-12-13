@@ -103,15 +103,14 @@ impl Startup {
         true
     }
 
-    pub(super) fn finish(&self, p: &Project, r: &Resolver<'_>, report: &mut Report) {
-        let Some(site) = self.sdk else { return };
+    pub(super) fn finish(&self, p: &Project, r: &Resolver<'_>, report: &mut Report, ready: bool) -> bool {
+        let Some(site) = self.sdk else { return true };
         // Don't read the SDK for a program that already lacks a complete proof.
-        if report.verdict == "undetermined" {
+        if !ready {
             report.gap(Event::at(r, site, "Standard package source identities are checked once the other entry and execution obligations are resolved."));
-            return;
+            return false;
         }
         if let Err(reason) = self.verify(p, r) {
-            report.verdict = "undetermined";
             if let Some(point) = report.trace.pop() {
                 report.gap(Event {
                     message: format!("{} Reachability depends on the unverified startup.", point.message),
@@ -120,7 +119,9 @@ impl Startup {
             }
             report.trace.clear();
             report.gap(Event::at(r, site, reason));
+            return false;
         }
+        true
     }
 
     fn verify(&self, p: &Project, r: &Resolver<'_>) -> Result<(), String> {

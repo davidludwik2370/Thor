@@ -2,6 +2,14 @@
 
 This inventory follows a program from Thor source to its observable behavior. The [feature index](../README.md#thor-extensions) also has executable examples. A passing example establishes its particular result. The table identifies stronger checks where available and the dimensions those checks leave open.
 
+[ThorLower](../proofs/ThorLower.lean) proves that lowering a model of
+short-circuit expressions, branches, returns and defers preserves the full
+event sequence and captured return value. The [translation checks](../tests/test_translation_validation.py)
+compare real executions with both a separate reference and the Lean model.
+They cover four expression shapes and all 32 Boolean inputs per shape, with
+a comparison switch, optional fallback and nested cleanup. The general
+theorem covers the model. The link to emitted Odin is tested on these cases.
+
 | Language or compiler surface | What supplies the verdict | Limit of that evidence |
 | --- | --- | --- |
 | Source discovery, build tags, mixed Odin/Thor, migration, reflection | [File selection](../tests/test_source_discovery.py), [migration](../tests/test_migrate.py) and [executable contracts](../tests/test_extension_contracts.py) exercise selected files, migrated native bounds and reflected names. | Native comparisons cover fixtures drawn from Odin. Arbitrary Odin projects and target combinations remain open. |

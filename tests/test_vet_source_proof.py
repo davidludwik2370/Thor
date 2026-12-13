@@ -182,8 +182,13 @@ class FloorBoundaries(unittest.TestCase):
                 self.check(a+'v:=a[1:]; v[0]=255; if a[1]==255 {delete(a); return}; delete(a)',
                            'safe', declarations=helper)
                 # Widening before the addition would give 256 and miss the release.
-                self.check(a+'a[1]=255; if a[1]+1==0 {delete(a)}; _=a[0]',
-                           'undetermined', declarations=helper)
+                for expr in ('a[1]+1', '1+a[1]', 'x+y', '(x+2)+255'):
+                    with self.subTest(expr=expr):
+                        prefix = a+'a[1]=255; x:=a[1]; a[0]=1; y:=a[0]; '
+                        self.check(prefix+f'if {expr}==0 {{delete(a)}}; _=a[0]',
+                                   'unsafe', declarations=helper)
+                        self.check(prefix+f'if {expr}!=0 {{delete(a)}}; _=a[0]; delete(a)',
+                                   'safe', declarations=helper)
                 # A byte from a fixed array has no concrete value in this model.
                 # Overwrite an earlier known value even through an interior alias.
                 opaque = a+f'b:=[1]{element}{{0}}; '
@@ -194,7 +199,7 @@ class FloorBoundaries(unittest.TestCase):
                 for bind in ('x:=a[0]; x=b[0]', 'x:=b[0]', 'other:=b[0]; a[0]=other; x:=a[0]'):
                     with self.subTest(bind=bind):
                         self.check(opaque+bind+'; x=255; if x+1==0 {delete(a)}; _=a[0]',
-                                   'undetermined', declarations=helper)
+                                   'undetermined' if bind == 'x:=b[0]' else 'unsafe', declarations=helper)
                 # When the destination width is known, a new value can restore
                 # an exact comparison without allowing widened arithmetic.
                 self.check(opaque+'x:=a[0]; x=b[0]; x=255; if x==255 {delete(a)}; _=a[0]',

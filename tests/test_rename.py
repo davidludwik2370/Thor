@@ -352,6 +352,51 @@ sorted :: proc(
         edit = self.rename(client, main, text, 'fmt.println', 'format')
         self.assertEqual(set(edit['changes']), {main.as_uri()})
 
+    def test_contract_arguments_bind_to_the_formal_even_before_its_declaration(self):
+        original = """package main
+@(contract={.read(xs), .return_view(xs)})
+tail :: proc(xs: []int) -> []int { return xs[1:] }
+main :: proc() { data := make([]int, 4); _ = tail(xs=data); delete(data) }
+"""
+        text = original + 'xs :: 7\n'
+        files = {'main.thor': text}
+        for target in ['xs)', 'xs:', 'xs ::']:
+            with self.subTest(target=target):
+                client, root, main = self.project(files)
+                pos = {'textDocument': {'uri': main.as_uri()}, 'position': self.pos(text, 'xs)', 0)}
+                definition = client.request('textDocument/definition', pos)
+                self.assertEqual(definition['range']['start'], self.pos(text, 'xs:', 0))
+                edit = self.rename(client, main, text, target, 'input')
+                expected = (original + 'input :: 7\n' if target == 'xs ::'
+                            else original.replace('xs', 'input') + 'xs :: 7\n')
+                actual = self.apply(root, files, edit)
+                self.assertEqual(actual['main.thor'], expected)
+                self.assert_builds(root, actual)
+
+    def test_contract_pair_and_negated_result_resolve_to_distinct_bindings(self):
+        original = """package main
+@(contract={.take(data) if !failed, .owns(dst, data) if !failed})
+put :: proc(dst: ^[]int, data: []int, accept: bool) -> (failed: bool) {
+    if !accept {return true}
+    dst^ = data
+    return false
+}
+main :: proc() {}
+"""
+        globals_text = 'data :: 1\ndst :: 2\nfailed :: 3\n'
+        text = original + globals_text
+        files = {'main.thor': text}
+        for name, token in [('data', 'data) if !failed}'), ('dst', 'dst,'), ('failed','failed,')]:
+            with self.subTest(name=name):
+                client, root, main = self.project(files)
+                definition = client.request('textDocument/definition', {
+                    'textDocument': {'uri': main.as_uri()}, 'position': self.pos(text, token, 0)})
+                self.assertEqual(definition['range']['start'], self.pos(text, name + ':', 0))
+                changes = self.rename(client, main, text, token, 'renamed')
+                actual = self.apply(root, files, changes)
+                self.assertEqual(actual['main.thor'], original.replace(name, 'renamed') + globals_text)
+                self.assert_builds(root, actual)
+
     def test_parameter_renames_include_named_arguments_in_other_files(self):
         files = {'main.thor': 'package main\nwork::proc(value:int)->int{return value}\nmain::proc(){_=work(value=1)}\n',
                  'caller.thor': 'package main\ncaller::proc()->int{return work(value=2)}\n'}

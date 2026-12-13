@@ -6,6 +6,10 @@ The original checker starts with resolved identities and offsets. The new
 checker starts with bindings, calls and structured control flow extracted
 from one Thor syntax tree.
 
+The [checked function proof](vet-checked-functions.md) extends the model to
+arbitrary caller slices and adds verdict and translation checks. The counts
+below describe the original buffer experiments.
+
 ## What Lean checks
 
 [The model](../../proofs/VetSource.lean) defines a state, an executable
@@ -96,8 +100,8 @@ require the trace to end on the caller's read.
 One regression checks a byte local whose value becomes unknown before a
 later assignment of `255`. A backend control confirms that `x+1 == 0` in
 all three build modes. Vet keeps the byte width across the assignment.
-It leaves the wrapping arithmetic undetermined and can still follow a
-direct comparison with `255`.
+The subsequent width extension models wrapping byte addition and direct
+comparisons. Scalars of unknown width still require independent evidence.
 
 ## Project comparison
 

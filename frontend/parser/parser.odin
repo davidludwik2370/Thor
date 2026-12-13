@@ -1218,10 +1218,16 @@ parse_attribute :: proc(p: ^Parser, tok: tokenizer.Token, open_kind, close_kind:
 		for p.curr_tok.kind != close_kind &&
 			p.curr_tok.kind != .EOF {
 			elem: ^ast.Expr
-			elem = parse_ident(p)
+			key := parse_ident(p)
+			elem = key
 			if p.curr_tok.kind == .Eq {
 				eq := expect_token(p, .Eq)
-				value := parse_value(p)
+				value: ^ast.Expr
+				if p.thor && key.name == "contract" && p.curr_tok.kind == .Open_Brace {
+					value = parse_literal_value(p, nil, true)
+				} else {
+					value = parse_value(p)
+				}
 				fv := ast.new(ast.Field_Value, elem.pos, value)
 				fv.field = elem
 				fv.sep   = eq.pos
@@ -3406,11 +3412,37 @@ parse_value :: proc(p: ^Parser) -> ^ast.Expr {
 	return parse_expr(p, false)
 }
 
-parse_elem_list :: proc(p: ^Parser) -> []^ast.Expr {
+parse_elem_list :: proc(p: ^Parser, contract := false) -> []^ast.Expr {
 	elems: [dynamic]^ast.Expr
 
 	for p.curr_tok.kind != .Close_Brace && p.curr_tok.kind != .EOF {
 		elem := parse_value(p)
+		// Only contract entries admit argument lists on contextual .names.
+		// Keep ordinary implicit selectors and the Odin grammar unchanged.
+		if contract && p.curr_tok.kind == .Open_Paren {
+			if _, ok := elem.derived.(^ast.Implicit_Selector_Expr); ok {
+				elem = parse_call_expr(p, elem)
+			}
+			// This is a result guard, with no implicit else expression.
+			if p.curr_tok.kind == .If {
+				op := expect_token(p, .If)
+				// Preserve the closing brace and following signature when
+				// completion is requested immediately after "if" or "if !".
+				condition: ^ast.Expr
+				next := p.curr_tok
+				if next.kind == .Not { next = peek_token(p) }
+				if next.kind == .Close_Brace || next.kind == .Comma {
+					if p.curr_tok.kind == .Not { advance_token(p) }
+					error(p, next.pos, "Expected a named bool result in the contract guard")
+					condition = ast.new(ast.Bad_Expr, next.pos, next.pos)
+				} else {
+					condition = parse_expr(p, false)
+				}
+				guard := ast.new(ast.Binary_Expr, elem.pos, end_pos(p.prev_tok))
+				guard.left, guard.op, guard.right = elem, op, condition
+				elem = guard
+			}
+		}
 		if p.curr_tok.kind == .Eq {
 			eq := expect_token(p, .Eq)
 			value := parse_value(p)
@@ -3431,7 +3463,7 @@ parse_elem_list :: proc(p: ^Parser) -> []^ast.Expr {
 	return elems[:]
 }
 
-parse_literal_value :: proc(p: ^Parser, type: ^ast.Expr) -> ^ast.Expr {
+parse_literal_value :: proc(p: ^Parser, type: ^ast.Expr, contract := false) -> ^ast.Expr {
 	elems: []^ast.Expr
 	open := expect_token(p, .Open_Brace)
 	if p.thor && thor_comprehension_follows(p,.Close_Brace) {
@@ -3440,7 +3472,7 @@ parse_literal_value :: proc(p: ^Parser, type: ^ast.Expr) -> ^ast.Expr {
 	prev_expr_level := p.expr_level
 	p.expr_level = 0
 	if p.curr_tok.kind != .Close_Brace {
-		elems = parse_elem_list(p)
+		elems = parse_elem_list(p, contract)
 	}
 	p.expr_level = prev_expr_level
 

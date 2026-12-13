@@ -91,6 +91,7 @@ pub(super) fn main(
     extra: &mut Option<Event>,
     detailed: bool,
     coverage: &mut Coverage,
+    fresh_coverage: impl FnOnce() -> Coverage,
 ) -> bool {
     let mut check = Check {
         cleanup: coverage.audit_cleanup.then(cleanup::Audit::default),
@@ -161,6 +162,16 @@ pub(super) fn main(
             (s.text(n).contains("deepclone") && check.clone_graph(body)) || check.stmt(body, 0)
         });
 
+    // Try parameter-relative ownership with the *remaining* structural
+    // budget. Never carry partial coverage from the previous attempt.
+    if !safe && check.shapes.exhausted.is_none() {
+        let mut independent = fresh_coverage();
+        if ownership::verify(r, proc, procedures, &mut check.shapes, &mut independent, &mut check.gap) {
+            startup.runtime(proc);
+            *check.coverage = independent;
+            return true;
+        }
+    }
     if safe {
         check.coverage.checked(proc);
         if let Some(audit)=check.cleanup.take() {

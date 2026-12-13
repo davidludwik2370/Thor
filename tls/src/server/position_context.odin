@@ -106,6 +106,9 @@ get_document_position_decls :: proc(decls: []^ast.Stmt, position_context: ^Docum
 			// first identifier (rename consistently resolves from token.start).
 			if attr.pos.offset == attr.end.offset {continue}
 			if position_in_node(attr, position_context.position) {
+				if position_context.hint != .Completion && thor_contract_redirect(decl, attr, position_context) {
+					return true
+				}
 				get_document_position(attr, position_context)
 				return true
 			}

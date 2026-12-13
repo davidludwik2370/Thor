@@ -1710,6 +1710,8 @@ Definite findings are shown normally. Unverified analysis is summarized by defau
 
 Plain `thor vet` reports **safe**, **unsafe** with a source trace from `main`, or **undetermined** for the checked executable. The proof covers ordinary single-threaded code and supported groups of joined workers. Use `--unverified` to see what prevented a proof. An unsafe verdict exits 3. An undetermined verdict is informational. CI that requires a proof can run `thor vet -json-errors` and require `memory_safety.verdict == "safe"` as well as exit 0. Leak findings remain separate. [Verdicts, supported operations and exit codes](docs/lifetime-vet.md#checked-project-verdict)
 
+Vet normally infers how procedures use slices. Add `@(contract={.read(xs), .return_view(xs)})` to promise that a procedure borrows `xs` for reading and returns a view into it. **Regular builds check both the procedure and its callers**, including in release mode. A violation or an unprovable explicit contract stops compilation. Use `@(contract={.take(data) if ok, .owns(list, data) if ok})` to transfer a slice into a list on success and keep it on failure. [All eight clauses and worked examples](docs/vet-capabilities.md#procedure-contracts)
+
 See [what vet can verify and how to resolve gaps](docs/vet-capabilities.md), [vet checks and suppression policy](docs/compiler-guide.md#thor-vetting), [immutable advice](docs/immutable-vet.md) and [lifetime/ownership analysis](docs/lifetime-vet.md).
 
 <a id="create-run-and-debug-a-project"></a>

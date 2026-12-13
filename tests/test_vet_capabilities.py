@@ -48,7 +48,8 @@ class CapabilityFloor(unittest.TestCase):
         self.assertEqual(len(cases), text.count('```thor'))
         self.assertCountEqual([name for name, _ in cases],
                               ['record', 'view', 'growth', 'table', 'allocations', 'file',
-                               'generic', 'scalar', 'words', 'map-loop', 'stable-loop'])
+                               'generic', 'scalar', 'words', 'map-loop', 'stable-loop', 'recursive-view',
+                               'conditional-transfer'])
         for name, program in cases:
             with self.subTest(example=name):
                 if name in ('file', 'words'):

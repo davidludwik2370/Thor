@@ -132,6 +132,28 @@ future_limit :: 100
 // print(future_limit) // Error: this declaration was promised to be unused.
 ```
 
+<a id="attr-contract"></a>
+#### `@(contract={...})` — Thor
+
+Declares slice ownership for an ordinary package-level procedure with a body.
+`@(contract={.read(xs), .return_view(xs)})` allows reads through `xs` and
+returns a borrow of the same storage. Give every slice one permission from
+`.read(xs)`, `.write(xs)`, `.consume(xs)`, `.take(xs)` or `.drain(rows)`. For a
+slice result also specify `.return_view(xs)` or `.return_owned`. Omit scalar
+parameters.
+
+`@(contract={.take(data) if ok, .owns(list, data) if ok})` transfers an entire
+slice to a writable slot or list when the procedure returns true. On failure
+the caller retains it. Pair `.owns` with `.take` using identical guards.
+Both clauses and `.consume` accept `if ok` or `if !ok` referring to the sole
+named `bool` result. Omit the guard for an unconditional effect. TLS offers
+clauses after the dot, parameters by position, and the result in the guard.
+
+The compiler must establish the declared effects and the caller's ownership
+obligations. Failure to prove either is a compile error, even without vet.
+The attribute can share a group with other attributes and adds no runtime
+code. See the [rules and example](vet-capabilities.md#procedure-contracts).
+
 <a id="attr-vet_ignore"></a>
 #### `@(vet_ignore={.checks})` — Thor
 

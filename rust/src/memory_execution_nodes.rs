@@ -255,6 +255,11 @@ impl Execution<'_, '_> {
         self.coverage.checked(at);
         Ok((id, name))
     }
+    pub(super) fn fold_field(&self, id: usize, name: &str) -> Option<Value> {
+        let obj = self.nodes.objects.get(id)?;
+        self.nodes.layouts.get(&obj.ty)?.get(name)?;
+        Some(self.read_record(id, name))
+    }
     pub(super) fn read_record(&self, id: usize, name: &str) -> Value {
         let obj = &self.nodes.objects[id];
         obj.fields

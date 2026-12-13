@@ -670,6 +670,9 @@ impl Project {
             resolver.set_evaluations(self.evaluated.clone());
             if let Some(plan) = &self.evaluation { crate::specialization::Specializations::apply_bindings(&plan.bindings, &mut resolver); }
             resolver.callback_instances = callback_instances.clone();
+            if crate::memory_verdict::claim::present(&self.sources) {
+                crate::memory_verdict::claim::validate(&mut resolver)?;
+            }
             let analysis = crate::fnsafety::analyze(&mut resolver, self.options.fn_safety, self.evaluation.as_ref());
             self.retain_resolver(resolver);
             match analysis {

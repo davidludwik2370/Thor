@@ -33,6 +33,7 @@ pub(crate) fn only_unused_attributes(source: &Source, declaration: NodeId) -> bo
             .iter()
             .all(|attribute| {
                 source.group(*attribute, "elems").len() == elements(source, *attribute).len() + crate::vet_attributes::elements(source,*attribute).len() + crate::noalloc::elements(source,*attribute).len()
+                    + crate::memory_verdict::claim::elements(source,*attribute).len()
             })
 }
 

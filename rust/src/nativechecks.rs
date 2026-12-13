@@ -152,7 +152,8 @@ fn advanced_source(source: &Source) -> bool {
             || source.nodes.iter().enumerate().any(|(i, n)| {
                 n.kind == "CaseComparison" || n.kind == "Attribute"
                     && (!crate::unused_attributes::elements(source, NodeId(i)).is_empty()
-                        || !crate::vet_attributes::elements(source, NodeId(i)).is_empty())
+                        || !crate::vet_attributes::elements(source, NodeId(i)).is_empty()
+                        || !crate::memory_verdict::claim::elements(source, NodeId(i)).is_empty())
             }))
 }
 fn advanced(project: &Project) -> bool {

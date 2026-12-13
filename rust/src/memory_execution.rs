@@ -13,6 +13,8 @@ mod arrays;
 mod loops;
 #[path = "memory_execution_nodes.rs"]
 mod nodes;
+#[path = "memory_execution_fold.rs"]
+mod fold;
 #[path = "memory_execution_rows.rs"]
 mod rows;
 #[path = "memory_execution_maps.rs"]
@@ -592,6 +594,10 @@ impl<'a, 's> Execution<'a, 's> {
                 }
             }
             return Err(Stop::Gap(gap));
+        }
+        if let Some(value) = self.reduction(proc, args, body, depth + 1)? {
+            self.calls.pop();
+            return Ok(value);
         }
         let result = self
             .block(body, &mut frame, depth + 1)?
@@ -1580,7 +1586,22 @@ impl<'a, 's> Execution<'a, 's> {
                 if matches!((left, op), (Value::Bool(false), "&&") | (Value::Bool(true), "||")) {
                     return Ok(left);
                 }
-                let right = self.expr(self.field(a, "right")?, frame, depth + 1)?;
+                let right = self.expr(rhs, frame, depth + 1)?;
+                // A byte fixes the width of an adjacent untyped literal. Do
+                // not coerce a computed integer or reuse comparison widening.
+                if op == "+" {
+                    let pair = match (left, right) {
+                        (Value::Byte(Some(x)), Value::Byte(Some(y))) => Some((x,y)),
+                        (Value::Byte(Some(x)), Value::Int(n)) if self.kind(rhs) == "Literal" =>
+                            u8::try_from(n).ok().map(|y| (x,y)),
+                        (Value::Int(n), Value::Byte(Some(y))) if self.kind(lhs) == "Literal" =>
+                            u8::try_from(n).ok().map(|x| (x,y)),
+                        _ => None,
+                    };
+                    if let Some((x,y)) = pair {
+                        return Ok(Value::Byte(Some(x.wrapping_add(y))));
+                    }
+                }
                 let (left, right) = if matches!(op, "==" | "!=" | "<" | "<=" | ">" | ">=") {
                     (left.comparison_operand(), right.comparison_operand())
                 } else {

@@ -71,6 +71,7 @@ get_hover_information :: proc(
 ) {
 	spall.trace(#procedure, document.fullpath)
 
+	if info,ok:=get_thor_contract_hover(document,position);ok {return info,true,true}
 	hover := Hover {
 		contents = {kind = "plaintext"},
 	}

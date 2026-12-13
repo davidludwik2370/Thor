@@ -182,7 +182,9 @@ get_thor_vet_ignore_completion :: proc(document:^Document,position:common.Positi
     for declaration in document.ast.imports {ast.walk(&visitor,declaration)}
     if !state.found {
         if document.ast.syntax_error_count>0 && strings.contains(string(src),"vet_ignore") {
-            return thor_vet_ignore_recovery_completion(document,int(offset))
+            if start,found:=thor_attribute_set_at(document,int(offset),"vet_ignore");found {
+                return thor_vet_ignore_set_completion(document,start,int(offset))
+            }
         }
         return {},false
     }
@@ -294,10 +296,10 @@ thor_vet_ignore_set_completion :: proc(document:^Document,first,cursor:int)->(Co
     return {items=items[:],isIncomplete=true},true
 }
 
-// An empty `.` can make the native parser discard the surrounding declaration.
-// In that editing state only, recover an actual @(..., vet_ignore={...}) token
-// context. Never infer an attribute from text inside comments/strings or calls.
-thor_vet_ignore_recovery_completion :: proc(document:^Document,cursor:int)->(CompletionList,bool) {
+// Incomplete dotted clauses can make the parser discard the declaration.
+// Recover only inside a top-level attribute key, even for mixed attributes.
+thor_attribute_set_at :: proc(document:^Document,cursor:int,attribute:string)->(int,bool) {
+    first := -1
     src:=string(document.text[:document.used_text])
     scanner:lexer.Tokenizer
     lexer.init(&scanner,src,document.fullpath,common.parser_warning_handler)
@@ -306,7 +308,7 @@ thor_vet_ignore_recovery_completion :: proc(document:^Document,cursor:int)->(Com
     key:string
     for {
         token:=lexer.scan(&scanner)
-        if token.kind==.EOF || token.pos.offset>cursor {break}
+        if token.kind==.EOF || token.pos.offset>=cursor {break}
         if token.kind==.Comment {continue}
         if at_pending {
             at_pending=false
@@ -317,24 +319,26 @@ thor_vet_ignore_recovery_completion :: proc(document:^Document,cursor:int)->(Com
         if parens==0 {continue}
         if rule_value_pending {
             if token.kind==.Open_Brace {
-                if result,handled:=thor_vet_ignore_set_completion(document,token.pos.offset+1,cursor);handled {return result,true}
+                first=token.pos.offset+1
             }
             rule_value_pending=token.kind==.Open_Paren
         }
         top:=parens==1 && braces==0 && brackets==0
         if top {
             if token.kind==.Ident && want_key {key=token.text;want_key=false}
-            else if token.kind==.Eq {rule_value_pending=key=="vet_ignore"}
+            else if token.kind==.Eq {rule_value_pending=key==attribute}
             else if token.kind==.Comma {want_key=true;key=""}
         }
         #partial switch token.kind {
         case .Open_Paren:parens+=1
         case .Close_Paren:parens-=1
         case .Open_Brace:braces+=1
-        case .Close_Brace:braces=max(0,braces-1)
+        case .Close_Brace:
+            braces=max(0,braces-1)
+            if braces==0 {first = -1}
         case .Open_Bracket:brackets+=1
         case .Close_Bracket:brackets=max(0,brackets-1)
         }
     }
-    return {},false
+    return first,first>=0
 }

@@ -10,8 +10,15 @@ use serde::Serialize;
 use serde_json::{json, Value as Json};
 use std::collections::{HashMap, HashSet};
 
+#[path = "memory_certificate.rs"]
+mod certificate;
+#[path = "memory_decision.rs"]
+mod decision;
 #[path = "memory_execution.rs"]
 mod execution;
+#[path = "memory_ownership.rs"]
+mod ownership;
+pub(crate) use ownership::claim;
 #[path = "memory_scalar.rs"]
 mod scalar;
 #[path = "memory_partitions.rs"]
@@ -33,6 +40,7 @@ pub(crate) struct Report {
     seen_reasons: HashSet<(String, Option<String>, Option<u64>)>,
     leaks: Json,
     cleanup_budget_stops: usize,
+    certificate: Option<Box<Json>>,
 }
 
 #[derive(Clone, Serialize)]
@@ -177,11 +185,15 @@ impl Report {
         }
     }
     pub(crate) fn json(&self, mode: Mode) -> Json {
-        json!({
+        let mut packet = json!({
             "verdict": self.verdict, "entry": self.entry, "target": self.target, "flags": self.flags,
             "trace": self.trace, "leaks": self.leaks, "cleanup_budget_stops": self.cleanup_budget_stops, "undetermined_count": self.undetermined.len(),
             "undetermined": self.visible_reasons(mode)
-        })
+        });
+        if let Some(candidate) = &self.certificate {
+            packet["proof_input"] = (**candidate).clone();
+        }
+        packet
     }
     pub(crate) fn text(&self, mode: Mode) -> String {
         use crate::diagnostic::{paint, terminal_color, unverified_message, Tone};
@@ -538,6 +550,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         trace: vec![],
         undetermined: vec![],
         seen_reasons: HashSet::new(),
+        certificate: None,
         cleanup_budget_stops: count("thor/cleanup-incomplete"),
         leaks: json!({"definite":count("thor/leak"),"unverified":count("thor/leak-unknown")}),
     };
@@ -655,7 +668,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                                     // no_alloc is a compile-time obligation, never
                                     // an exemption from checking the procedure.
                                     items.find(|item| !matches!(source.text(*item), "private" | "vet_ignore" | "test" | "unused")
-                                        && !(source.thor && source.text(*item) == "no_alloc"))
+                                        && !(source.thor && matches!(source.text(*item), "no_alloc" | "contract")))
                                 };
                                 if let Some(item) = unsupported {
                                     report.gap(Event::at(&r, Ref { node: item, ..at }, format!(
@@ -768,12 +781,14 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         reclaimed: obligations.iter().filter_map(|o| o.allocation.map(|s| (s, None))).collect(),
     };
     let mut coverage = fresh_coverage();
+    let closed_start = main.len() == 1 && report.undetermined.is_empty();
+    let mut complete = false;
+    let mut alternative = false;
     if main.len() != 1 {
         report.gap(Event::config(
             "Could not identify one unconditional main procedure in the checked entry package.",
         ));
     } else {
-        let closed_start = report.undetermined.is_empty();
         let detailed = project.options.unverified != Mode::Summary;
         let mut pending = vec![(Vec::new(), (main[0], Vec::new()))];
         let mut address_names=execution::AddressNames::new();
@@ -785,7 +800,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         let structural = |startup: &mut startup::Startup, extra: &mut Option<Event>| {
             let mut alternative = fresh_coverage();
             scalar::main(&r, main[0], &procedures, &folded, project.fn_safety_proofs.as_ref(),
-                startup, extra, detailed, &mut alternative).then_some(alternative)
+                startup, extra, detailed, &mut alternative, &fresh_coverage).then_some(alternative)
         };
         while let Some((path, (origin, calls))) = pending.pop() {
             runs += 1;
@@ -794,6 +809,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                 if report.undetermined.is_empty() && !scalar_checked {
                     if let Some(proved) = structural(&mut startup, &mut extra) {
                         coverage = proved;
+                        alternative = true;
                         break;
                     }
                 }
@@ -829,7 +845,6 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                     pending.push((yes, (site, calls)));
                 }
                 Err(execution::Stop::Violation(point)) if closed_start && execution.feasibility_gap.is_none() => {
-                    report.verdict = "unsafe";
                     report.trace = execution.take_trace();
                     report.trace.push(point);
                     break;
@@ -851,6 +866,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                         // the independent proof that actually establishes safety.
                         if let Some(proved) = structural(&mut startup, &mut extra) {
                             coverage = proved;
+                            alternative = true;
                             break;
                         }
                         if let Some(event) = extra {
@@ -866,16 +882,44 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                 }
             }
         }
-        if report.verdict != "unsafe" && report.undetermined.is_empty() {
-            report.verdict = "safe";
+        // A stopped search is not exhaustion, even at the last queued path.
+        complete = !alternative && pending.is_empty() && report.trace.is_empty()
+            && report.undetermined.is_empty();
+        alternative &= report.undetermined.is_empty();
+        // A concrete run may never enter a conditional transfer's failure
+        // arm. Only replace its coverage with a complete independent proof
+        // that checks both arms. Do not combine partial proofs or retry a
+        // spent structural budget. This cannot change the safety verdict.
+        if complete && closed_start && !scalar_checked && !coverage.pending.is_empty()
+            && claim::present(r.sources)
+        {
+            let mut all_arms = fresh_coverage();
+            let mut shapes = values::Shapes::new(&r, &folded);
+            if ownership::verify(&r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None)
+                && all_arms.pending.is_subset(&coverage.pending)
+            {
+                coverage = all_arms;
+            }
         }
     }
-    startup.finish(project, &r, &mut report);
+    let witness = !report.trace.is_empty();
+    let ready = closed_start && (witness || complete || alternative);
+    let verified = startup.finish(project, &r, &mut report, ready);
+    report.verdict = decision::verdict(closed_start && verified, witness, complete, alternative);
+    if project.options.json && main.len() == 1 && std::env::var_os("THOR_VET_PROOF").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        report.certificate = certificate::emit(
+            &r, main[0], [closed_start && verified, witness, complete, alternative],
+            project.fn_safety_proofs.as_ref(),
+        ).map(Box::new);
+    }
     if report.verdict == "safe" && !obligations.is_empty() {
-        let mut covered = obligations.iter().filter(|o| o.sites.iter().all(|s| !coverage.pending.contains(s))
-            && (!o.budget || coverage.cleanup_complete)
-            && o.callback.is_none_or(|site| !coverage.pending_callbacks.contains(&site))
-            && o.allocation.is_none_or(|site| coverage.reclaimed.get(&site) == Some(&Some(true))))
+        let mut covered = obligations.iter().filter(|o| decision::discharge(
+            report.verdict == "safe",
+            o.sites.iter().all(|s| !coverage.pending.contains(s)),
+            !o.budget || coverage.cleanup_complete,
+            o.callback.is_none_or(|site| !coverage.pending_callbacks.contains(&site)),
+            o.allocation.is_none_or(|site| coverage.reclaimed.get(&site) == Some(&Some(true))),
+        ))
             .map(|o| o.index).peekable();
         let mut index = 0;
         findings.retain(|_| {
@@ -958,4 +1002,22 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         }
     }
     report
+}
+
+#[cfg(test)]
+mod decision_tests {
+    use super::decision;
+    #[test]
+    fn every_evidence_combination() {
+        for mask in 0..32 {
+            let [start, witness, complete, alternative, owner] =
+                [1,2,4,8,16].map(|bit| mask & bit != 0);
+            let verdict = decision::verdict(start, witness, complete, alternative);
+            assert_eq!(verdict == "unsafe", start && witness);
+            assert_eq!(verdict == "safe", start && !witness && (complete || alternative));
+            assert_eq!(verdict == "undetermined", !start || !(witness || complete || alternative));
+            let hide = decision::discharge(start, witness, complete, alternative, owner);
+            assert_eq!(hide, mask == 31);
+        }
+    }
 }

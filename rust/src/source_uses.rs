@@ -12,6 +12,10 @@ pub(crate) fn names(source: &Source) -> HashSet<NodeId> {
         let id = NodeId(i);
         pending.extend(source.group(id, "names").iter().copied());
         pending.extend(source.role(id, "label"));
+        // Contract operands name formal slots even when a global has the same name.
+        if source.thor && source.node(id).kind == "Attribute" {
+            pending.extend(crate::memory_verdict::claim::elements(source, id));
+        }
     }
     while let Some(id) = pending.pop() {
         if names.insert(id) {

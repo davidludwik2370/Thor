@@ -38,10 +38,23 @@ allocations inside a function.
 
 This is a language and implementation contract. Its trusted components include
 the Thor checker and lowering, the Odin backend, reviewed runtime operations
-and the allocator. Testing supplies evidence for the implementation. A formal
-soundness proof and independent validation of those components would provide
-stronger assurance. Termination, successful allocation, cleanup of arbitrary resources in ordinary procedures
-and program-wide race freedom are separate properties.
+and the allocator. Termination, successful allocation, cleanup of arbitrary
+resources in ordinary procedures and program-wide race freedom are separate
+properties.
+
+## Machine-checked subset
+
+The optional [function certificate](validation/vet-checked-functions.md)
+checks an acyclic graph of pure functions over integers, bytes and slices.
+It covers concrete generic instances and finite sets of first-order callbacks.
+For the normalized operations, Lean proves that every accepted path respects
+the caller's storage and releases every local owner except a whole returned
+result. This includes overlapping inputs, early returns and reverse-order
+cleanup. Each helper may borrow its arguments and transfer a fresh result.
+The converse holds for graphs satisfying the same obligations within the
+certificate budget. The proof assumes accurate extraction and lowering.
+An input callback must belong to the specified target set. Recursion,
+general loops and unknown callback targets remain outside this proof.
 
 ## Unchecked builds
 

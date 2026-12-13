@@ -62,7 +62,7 @@ def inventory(root: Path) -> dict[str, set[str]]:
     thor_unused = (PROJECT / "rust/src/unused_attributes.rs").read_text()
     if '"unused"' not in thor_unused:
         raise ValueError("Thor unused-attribute handler changed; review inventory")
-    attributes.update({"unused", "vet_ignore", "no_alloc"})
+    attributes.update({"unused", "vet_ignore", "contract", "no_alloc"})
 
     directives = compared_names(parser, r"(?:name\.string|tag\.string|tag)")
     directives.discard("_")  # A package-name check, not a directive.

@@ -720,7 +720,26 @@ resolve_node :: proc(node: ^ast.Node, data: ^FileResolveData) {
 	case ^ast.Proc_Group:
 		resolve_nodes(n.args, data)
 	case ^ast.Attribute:
-		resolve_nodes(n.elems, data)
+		for elem in n.elems {
+			set := thor_contract_set(elem)
+			if set == nil || !strings.has_suffix(data.document.fullpath, ".thor") {
+				resolve_node(elem, data)
+				continue
+			}
+			for entry in set.elems {
+				for binding in thor_contract_bindings(data.position_context.value_decl,entry) {
+					arg, formal := binding.arg, binding.formal
+					if arg == nil || data.target_name != "" && arg.name != data.target_name {continue}
+					data.symbols[cast(uintptr)arg] = SymbolAndNode{
+						node = arg,
+						symbol = Symbol{
+							range = common.get_token_range(formal, data.document.ast.src),
+							uri = data.document.uri.uri, type = .Variable, flags = {.Local, .Parameter},
+						},
+					}
+				}
+			}
+		}
 	case ^ast.Field:
 		resolve_nodes(n.names, data)
 		resolve_node(n.type, data)

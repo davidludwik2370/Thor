@@ -3815,16 +3815,32 @@ impl Analysis<'_, '_> {
                 result[i].unknown = false;
                 result[i].may_nil = true;
             }
-            if let Some(after) = after {
-                *state = after;
-            } else {
-                state.terminated = true;
-            }
             let declaration = self.r.sources[procedure.file]
                 .node(procedure.node)
                 .parent
                 .map(|node| Ref { node, ..procedure })
                 .unwrap_or(procedure);
+            // This interpreter joins return values before evaluating the
+            // caller's branch. A conditional release cannot be definite on
+            // both edges. Keep both possibilities until an independent proof
+            // from main checks the exact guard and covers the affected sites.
+            if let Some(mut after) = after {
+                if source.thor && !source.group(declaration.node, "attributes").is_empty() {
+                    for i in crate::memory_verdict::claim::conditional_inputs(source, declaration.node) {
+                        let Some(input) = captured_inputs.get(i) else { continue };
+                        for place in &input.refs {
+                            if state.cells.get(&place.id).is_some_and(|c| c.life == LIVE) {
+                                if let Some(cell) = after.cells.get_mut(&place.id) {
+                                    cell.life |= LIVE;
+                                }
+                            }
+                        }
+                    }
+                }
+                *state = after;
+            } else {
+                state.terminated = true;
+            }
             for (name, effect) in self.r.attributes(declaration) {
                 if !matches!(
                     name.as_str(),

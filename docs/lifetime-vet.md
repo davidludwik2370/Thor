@@ -824,6 +824,16 @@ Normal builds and generated runtime code are unaffected. Vet's graph is local to
 the request; type-independent library models and existing resolver facts are
 reused, with explicit budgets instead of unbounded analysis.
 
+## Optional procedure contracts
+
+Vet infers slice effects from ordinary helpers. For a recursive helper, an
+author can supply an invariant such as `@(contract={.read(xs), .return_view(xs)})`.
+The compiler checks the body and the calling code before vet runs. A contract
+error stops the build and cannot be suppressed with `vet_ignore`. A successful
+check establishes only the specified ownership obligations. Run `thor vet` for
+the project verdict. See [procedure contracts](vet-capabilities.md#procedure-contracts)
+for all eight clauses and examples of recursive borrows and conditional transfers.
+
 ## Cached procedure proofs
 
 Each vet request caches verified procedure summaries by declaration and generic

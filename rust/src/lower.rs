@@ -1163,6 +1163,7 @@ impl<'a, 'r> Lower<'a, 'r> {
         {
             let mut removed = crate::unused_attributes::elements(self.source, id);
             removed.extend(crate::vet_attributes::elements(self.source,id));
+            removed.extend(crate::memory_verdict::claim::elements(self.source,id));
             removed.extend(crate::noalloc::elements(self.source,id));
             if !removed.is_empty() {
                 let mut parts = vec![];

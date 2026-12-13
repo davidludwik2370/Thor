@@ -24,7 +24,7 @@ class AttributeCompletionTLSTests(unittest.TestCase):
         self.assertIn('@', client.capabilities['completionProvider']['triggerCharacters'])
         items = {item['label']: item for item in result['items']}
         self.assertTrue({'test', 'private', 'static', 'deprecated', 'require_results',
-                         'link_name', 'unused', 'vet_ignore', 'no_alloc'} <= items.keys(), result)
+                         'link_name', 'unused', 'vet_ignore', 'contract', 'no_alloc'} <= items.keys(), result)
         reference = (base.ROOT / 'docs/attributes-and-directives.md').read_text()
         supported = reference.split('## Obsolete, removed, and reserved forms', 1)[0]
         self.assertEqual(set(items), set(re.findall(r'id="attr-([\w]+)"', supported)))

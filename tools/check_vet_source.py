@@ -1,9 +1,10 @@
-"""Replay an ordinary-buffer Thor source file through vet and Lean.
+"""Replay an ordinary-buffer Thor program or a checked fn through vet and Lean.
 
 Only fixed constructors and bounded decimal numerals reach Lean. Source
-identifiers become slots. The input to the theorem is the printed Code term.
+identifiers become slots. The theorem covers the generated Code or Routes term.
 """
 import argparse
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import json
@@ -45,10 +46,14 @@ class Binding:
 class Source:
     """Strict structural adapter for the single-file AST returned by thor ast."""
 
-    def __init__(self, raw, packet):
+    allow_caller_strings = False
+
+    def __init__(self, raw, packet, *, summarize=True):
+        self.summarize = summarize
         require(raw.isascii(), 'expected ASCII source')
         self.raw = raw.decode('ascii')
-        require(not re.search(r'[#@"\x00]', self.raw), 'unsupported directive or literal')
+        require(not re.search(r'[#@\x00]', self.raw)
+                and (self.allow_caller_strings or '"' not in self.raw), 'unsupported directive or literal')
         files = packet['sources']
         require(len(files) == 1, 'expected one file')
         f = files[0]['frontend']
@@ -107,7 +112,9 @@ class Source:
     def cover(self, lo, hi):
         require(not self.raw[lo:hi].strip(' \t\r\n;'), 'unmodeled source between statements')
 
-    def program(self):
+    def declarations(self, *, allow_fn_types=False):
+        """Validate the complete file boundary before selecting a procedure."""
+        found = {}
         require(self.kind(0) == 'File', 'expected file')
         items = self.children[0]
         require(items and re.fullmatch(r'\s*package\s+main[;\s]*',
@@ -118,24 +125,37 @@ class Source:
             require(self.kind(i) == 'Declaration' and len(self.children[i]) == 2,
                     'only procedures may appear at file scope')
             name, p = self.children[i]
+            if allow_fn_types and self.kind(p) == 'ProcedureType':
+                alias = self.name(self.text(name))
+                require(alias not in found and alias not in self.aliases, 'duplicate callback type')
+                self.aliases[alias] = ''.join(self.text(p).split())
+                end = self.nodes[i]['end']
+                continue
             require(self.kind(p) == 'Procedure' and self.kind(name) == 'Ident', 'expected procedure')
             body = self.one(p, 'body')
             header = ''.join(self.raw[self.nodes[i]['start']:self.nodes[body]['start']].split())
             label = self.text(name)
-            require(label not in self.procs, 'duplicate procedure')
+            require(label not in found, 'duplicate procedure')
             if label == 'main':
                 require(header == 'main::proc()', 'expected plain main procedure')
-                self.procs[label] = (body, None, None)
             else:
                 self.name(label)
+            self.cover(self.nodes[body]['end'], self.nodes[i]['end'])
+            end = self.nodes[i]['end']
+            found[label] = p, body, header
+        self.cover(end, len(self.raw))
+        require('main' in found, 'missing main')
+        return found
+
+    def program(self):
+        for label, (_, body, header) in self.declarations().items():
+            if label == 'main':
+                self.procs[label] = (body, None, None)
+            else:
                 m = re.fullmatch(r'\w+::proc\((\w+):\[\](?:int|u8)\)->'
                                  r'(?:\[\](?:int|u8)|\((\w+):\[\](?:int|u8)\))', header)
                 require(m, 'expected helper with one slice input and one slice result')
                 self.procs[label] = (body, self.name(m[1]), self.name(m[2]) if m[2] else None)
-            self.cover(self.nodes[body]['end'], self.nodes[i]['end'])
-            end = self.nodes[i]['end']
-        self.cover(self.nodes[items[-1]]['end'], len(self.raw))
-        require('main' in self.procs, 'missing main')
         return self.block(self.procs['main'][0])
 
     def helper(self, name, arg):
@@ -155,10 +175,10 @@ class Source:
         # use the relative slice summary without replaying the callee.
         projection = re.fullmatch(r'\(seq \(act \(\.slice 1 0 (\d+) (none|\(some \d+\))\)\)'
                                   r' \(result 1\)\)', code)
-        if projection:
+        if self.summarize and projection:
             return lambda dst: f'(borrow {dst} {arg} {projection[1]} {projection[2]})'
         allocation = re.fullmatch(r'\(seq \(act \(\.make 1 (\d+)\)\) \(result 1\)\)', code)
-        if allocation:
+        if self.summarize and allocation:
             return lambda dst: f'(supply {dst} {arg} {allocation[1]})'
         return lambda dst: f'(call {dst} {arg} {code})'
 
@@ -348,31 +368,91 @@ class Result:
     term: str
     verdict: dict
     digest: str
+    expanded: str
 
 
-def extract(exe, raw):
+def proof_input(raw, verdict):
+    candidate = verdict.get('proof_input')
+    require(isinstance(candidate, dict) and type(candidate.get('version')) is int
+            and candidate['version'] == 1, 'no matching Rust proof input for this file')
+    digest = hashlib.sha256(raw).hexdigest()
+    require(candidate.get('sha256') == digest, 'source digest mismatch')
+    return candidate, digest
+
+
+def validate(raw, ast, verdict):
+    """Use only locally reconstructed syntax as Lean input, never compiler text."""
+    candidate, digest = proof_input(raw, verdict)
+    expanded = Source(raw, ast, summarize=False).program()
+    require(expanded == candidate.get('code'), 'Rust and source operations disagree')
+    inputs = candidate.get('decision')
+    require(isinstance(inputs, list) and len(inputs) == 4 and all(type(b) is bool for b in inputs),
+            'malformed decision inputs')
+    start, witness, complete, alternative = inputs
+    require(sum((witness, complete, alternative)) <= 1, 'conflicting proof routes')
+    outcome = ('undetermined' if not start else 'unsafe' if witness else
+               'safe' if complete or alternative else 'undetermined')
+    require(verdict['verdict'] == outcome and bool(verdict['trace']) == (outcome == 'unsafe'),
+            'proof inputs disagree with project verdict')
+    return Result(Source(raw, ast).program(), verdict, digest, expanded)
+
+
+@dataclass
+class CheckedFn:
+    identity: dict
+    term: str
+    digest: str
+    entries: tuple = ()
+
+
+def validate_function(raw, verdict, identity, term, entries=()):
+    candidate, digest = proof_input(raw, verdict)
+    checked = candidate.get('checked_functions')
+    require(isinstance(checked, list), 'missing checked specializations')
+    for ident in [identity, *(entry.identity for entry in entries)]:
+        require(checked.count(ident) == 1,
+                f'missing or ambiguous checked specialization for {ident["name"]} '
+                f'{ident.get("types", {})} at {ident["start"]}')
+    return CheckedFn(identity, term, digest, entries)
+
+
+def extract(exe, raw, *, function=None, types=None, callbacks=None):
+    require(function or not (types or callbacks), 'type and callback bindings need --fn')
     with tempfile.TemporaryDirectory(prefix='thor-source-') as tmp:
         path = Path(tmp, 'main.thor')
         path.write_bytes(raw)
 
         def invoke(*args):
-            return subprocess.run([exe, *args, str(path)], cwd=tmp, env=dict(os.environ, THOR_ROOT=str(ROOT)),
+            return subprocess.run([exe, *args, str(path)], cwd=tmp,
+                                  env=dict(os.environ, THOR_ROOT=str(ROOT), THOR_VET_PROOF="1"),
                                   capture_output=True, text=True, encoding='utf-8', timeout=90)
 
         parsed = invoke('ast')
         require(parsed.returncode == 0, parsed.stderr)
-        term = Source(raw, json.loads(parsed.stdout)).program()
+        ast = json.loads(parsed.stdout)
+        # Reject unsupported syntax before vet or any lowering.
+        if function is None:
+            Source(raw, ast).program()
+        else:
+            if __package__:
+                from .fn_certificate import Function
+            else:
+                from fn_certificate import Function
+            reader = Function(raw, ast)
+            term = reader.normalize(function, types=types, callbacks=callbacks)
         run = invoke('vet', '--unverified', '--vet=lifetime,leak', '-thread-count:1', '-json-errors')
         require(run.returncode in (0, 3), run.stderr)
         packet = json.loads(run.stderr)
         require(not packet['error_count'], run.stderr)
         require(run.returncode == (3 if packet['memory_safety']['verdict'] == 'unsafe' else 0),
                 'inconsistent project verdict and exit code')
-        return Result(term, packet['memory_safety'], hashlib.sha256(raw).hexdigest())
+        if function is None:
+            return validate(raw, ast, packet['memory_safety'])
+        return validate_function(raw, packet['memory_safety'], reader.identity, term, reader.entries)
 
 
-def prove(cases):
-    """Check the two models, then have the kernel replay each positive claim."""
+@contextmanager
+def kernel(models):
     with tempfile.TemporaryDirectory(prefix='thor-lean-') as tmp:
         def lean(*args):
             run = subprocess.run(['lean', '-DwarningAsError=true', *args], cwd=ROOT,
@@ -382,14 +462,64 @@ def prove(cases):
                 raise RuntimeError(run.stdout)
             return run.stdout
 
-        for name in ('VetAccess', 'VetSource'):
+        for name in models:
             lean('-o', str(Path(tmp, name+'.olean')), f'proofs/{name}.lean')
+        yield lean, Path(tmp, 'Replay.lean')
+
+
+BUFFERS = ('VetAccess', 'VetSource')
+FUNCTIONS = (*BUFFERS, 'VetStorage', 'VetFn', 'VetFloor', 'VetCall', 'VetScope', 'VetCompose')
+
+
+def prove_functions(cases):
+    """Replay every positive result as a theorem for arbitrary callers."""
+    with kernel(FUNCTIONS) as (lean, script):
+        source = 'import VetCompose\nopen VetFn\n'
+        checks = []
+        for i, c in enumerate(cases):
+            ident = c.identity
+            source += f"-- SHA256 {c.digest} fn {ident['name']} [{ident['start']}, {ident['end']})\n"
+            if c.entries:
+                names = []
+                for j, entry in enumerate(c.entries):
+                    name = f'item{i}_{j}'
+                    names.append(name)
+                    source += (f'-- {entry.identity["name"]}\n'
+                               f'def {name} : Entry := ⟨{entry.key}, {entry.term}⟩\n')
+                source += f'def graph{i} : List Entry := [{", ".join(names)}]\n'
+                checks.append(f'#eval admitGraph 4096 graph{i}\n')
+            else:
+                # Isolated model controls can be tested without a Rust witness.
+                source += f'def paths{i} : Routes := {c.term}\n'
+                checks.append(f'#eval admitBody 4096 (normalize paths{i})\n')
+        script.write_text(source+''.join(checks), encoding='utf-8')
+        results = lean(str(script)).splitlines()
+        if len(results) != len(cases) or set(results) - {'true', 'false'}:
+            raise RuntimeError('unexpected fn replay results')
+        for i, ok in enumerate(results):
+            if ok == 'true' and cases[i].entries:
+                source += (f'theorem verified{i} : Verified graph{i} := '
+                           f'((graph_floor 4096 graph{i}).mp (by decide +kernel)).2.2\n'
+                           f'theorem root{i} : ∀ c : Caller, item{i}_0.body.Pre c := '
+                           f'(member_safe verified{i} (List.mem_cons_self ..)).1.2\n')
+            elif ok == 'true':
+                source += (f'theorem verified{i} : ∀ c : Caller, paths{i}.Pre c := '
+                           '((scoped_floor 4096 _).mp (by decide +kernel)).2\n')
+        script.write_text(source, encoding='utf-8')
+        lean(str(script))
+        return source, [x == 'true' for x in results]
+
+
+def prove(cases):
+    """Check both representations, then replay each positive claim."""
+    with kernel(BUFFERS) as (lean, script):
         if not cases:
             return '', []
         source = 'import VetSource\nopen VetSource\n'
         for i, c in enumerate(cases):
-            source += f'-- SHA256 {c.digest}\ndef p{i} : Code := {c.term}\n'
-        script = Path(tmp, 'Replay.lean')
+            source += f'-- SHA256 {c.digest}\ndef p{i} : Code := {c.expanded}\n'
+            if c.term != c.expanded:
+                source += f'def summary{i} : Code := {c.term}\n'
         script.write_text(source + ''.join(f'#eval safe p{i}\n#eval clean p{i}\n'
                                             for i in range(len(cases))), encoding='utf-8')
         answers = lean(str(script)).splitlines()
@@ -401,9 +531,26 @@ def prove(cases):
                 source += f'theorem safe{i} : p{i}.Pre {{}} (fun _ _ => True) := safe_of_check _ (by decide +kernel)\n'
             if cleanup:
                 source += f'theorem clean{i} : p{i}.Pre {{}} (fun t _ => NoLeak t) := clean_of_check _ (by decide +kernel)\n'
+            if cases[i].expanded != cases[i].term:
+                source += f'example : safe p{i} = safe summary{i} := by decide +kernel\n'
+                source += f'example : clean p{i} = clean summary{i} := by decide +kernel\n'
         script.write_text(source, encoding='utf-8')
         lean(str(script))
         return source, checks
+
+
+def bindings(items, multiple=False):
+    result = {}
+    for item in items:
+        pair = item.split('=')
+        require(len(pair) == 2 and all(pair), 'expected NAME=VALUE')
+        key, value = pair
+        if multiple:
+            result.setdefault(key, []).append(value)
+        else:
+            require(key not in result, 'duplicate type assignment')
+            result[key] = value
+    return result
 
 
 def main():
@@ -412,17 +559,36 @@ def main():
     binary = 'thor-rust.exe' if os.name == 'nt' else 'thor-rust'
     parser.add_argument('--compiler', type=Path, default=ROOT/'rust/target/release'/binary)
     parser.add_argument('--require-clean', action='store_true', help='also require normal-exit cleanup')
-    parser.add_argument('--certificate', type=Path)
+    parser.add_argument('--fn', metavar='NAME', help='check a pure fn and its callees for all valid inputs')
+    parser.add_argument('--type', action='append', default=[], metavar='T=int',
+                        help='select a checked generic substitution, repeat for each type parameter')
+    parser.add_argument('--callback', action='append', default=[], metavar='PARAM=TARGET',
+                        help='restrict an input callback to this target, repeat for every alternative')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--certificate', type=Path)
+    output.add_argument('--verify', type=Path, help='compare an existing certificate with fresh kernel-checked output')
     opts = parser.parse_args()
     try:
-        case = extract(opts.compiler.resolve(strict=True), opts.source.read_bytes())
-        source, answers = prove([case])
-        access, cleanup = answers[0]
-        print('Vet', case.verdict['verdict'])
-        print('Lean access proof', 'passed' if access else 'inconclusive')
-        print('Lean normal-exit cleanup proof', 'passed' if cleanup else 'inconclusive')
-        if not access or case.verdict['verdict'] != 'safe' or (opts.require_clean and not cleanup):
-            raise SystemExit(1)
+        case = extract(opts.compiler.resolve(strict=True), opts.source.read_bytes(), function=opts.fn,
+                       types=bindings(opts.type), callbacks=bindings(opts.callback, multiple=True))
+        if opts.fn is not None:
+            source, answers = prove_functions([case])
+            if opts.callback:
+                print('Conditional on callback targets:', ', '.join(opts.callback))
+            print('Lean fn access and ownership proof', 'passed' if answers[0] else 'inconclusive')
+            if not answers[0]:
+                raise SystemExit(1)
+        else:
+            source, answers = prove([case])
+            access, cleanup = answers[0]
+            print('Vet', case.verdict['verdict'])
+            print('Lean access proof', 'passed' if access else 'inconclusive')
+            print('Lean normal-exit cleanup proof', 'passed' if cleanup else 'inconclusive')
+            if not access or case.verdict['verdict'] != 'safe' or (opts.require_clean and not cleanup):
+                raise SystemExit(1)
+        if opts.verify:
+            require(opts.verify.read_text(encoding='utf-8') == source, 'certificate differs from fresh replay')
+            print('Certificate matches source and kernel replay')
         if opts.certificate:
             with opts.certificate.open('x', encoding='utf-8') as f:
                 f.write(source)
@@ -431,4 +597,7 @@ def main():
 
 
 if __name__ == '__main__':
+    import sys
+    # The sibling fn adapter must use this same OutsideFloor class.
+    sys.modules.setdefault('check_vet_source', sys.modules[__name__])
     main()

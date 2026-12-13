@@ -540,6 +540,7 @@ pub fn candidates(project: &Project, checks: &[String]) -> Vec<Fix> {
                 }
             }
             if !checks.iter().any(|check| check == "pure")
+                || crate::memory_verdict::claim::marked(source, id)
                 || !crate::unused_attributes::only_unused_attributes(source, id)
                 || source.ancestors(id).any(|id| source.node(id).kind == "When")
                 || values.len() != 1

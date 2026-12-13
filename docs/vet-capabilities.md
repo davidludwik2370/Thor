@@ -31,16 +31,29 @@ specialized operations and the limits on joined workers.
 
 ### Which guarantees have a proof?
 
-There are three kinds of evidence.
+The guide distinguishes machine-checked rules, individual certificates and
+tested examples.
 
 * **A machine-checked rule for ordinary buffers.** For a view of a known
   allocation, vet decides whether an access, subview or release can proceed.
   [The Lean model](../proofs/VetAccess.lean) proves properties of this rule
   and generates [the table vet uses](../rust/src/memory_access.rs).
+* **A machine-checked verdict rule.** Given the startup, feasibility and
+  coverage evidence, [Lean](../proofs/VetVerdict.lean) decides the result.
+  A search limit leaves the project open unless an independent proof covers
+  the whole entry point or a feasible violation is established. Rust uses
+  [the generated tables](../rust/src/memory_decision.rs). Constructing that
+  evidence is still the analyzer's responsibility.
 * **Per-program proofs for a restricted source subset.** The optional
   [source checker](#checking-a-source-file) builds a model from an actual
   Thor syntax tree. Lean checks access safety and normal-exit cleanup
   separately for the translated program.
+* **A checked call graph over valid inputs.** In the restricted scalar and
+  slice fragment, a [function certificate](validation/vet-checked-functions.md)
+  establishes access safety, borrowing and normal-exit ownership together.
+  It checks concrete generic specializations, direct calls and all supplied
+  callback alternatives, including forwarding through helpers. Lean proves
+  both directions of the acceptance rule within this model.
 * **An executable minimum for source programs.** The tests require the
   examples below and their specified variations to verify. Separate tests
   check which changes require a trace or must keep the verdict open.
@@ -89,7 +102,10 @@ on normal exit. A live allocation with no further accesses can still leak.
 The [source checker](../tools/check_vet_source.py) is a developer tool for
 small, self-contained examples. It takes one snapshot, reads the syntax
 tree from `thor ast`, runs the release compiler's normal vet checks and
-builds a separate [Lean program](../proofs/VetSource.lean). For example,
+builds a separate [Lean program](../proofs/VetSource.lean). The optional
+Rust exporter uses resolved bindings. The replay tool reconstructs lexical
+slots separately, checks that the two expanded programs agree, and sends
+only its own constructors to Lean. For example,
 save this as `main.thor`.
 
 <!-- contract: stable-loop -->
@@ -120,7 +136,13 @@ allocation has been released on every normal exit. Without this option, a
 missing delete can pass the access check while the cleanup check fails.
 The optional certificate contains the source SHA-256, the translated
 program and kernel-checkable proofs. Choose a new output filename.
-To recheck it independently with the same model files, run
+To compare it with a fresh extraction and proof, run
+
+```sh
+python3 tools/check_vet_source.py main.thor --require-clean --verify Replay.lean
+```
+
+To check just the saved proof with the same model files, run
 
 ```sh
 (
@@ -159,6 +181,165 @@ and backend following the modeled semantics. Normal vet does not produce
 this certificate. The [source tests](../tests/test_vet_source_proof.py)
 compare results on representative programs. The [validation record](validation/vet-source-floor.md)
 lists the theorems, controls and measurements.
+
+## Procedure contracts
+
+Vet normally infers how a helper treats each argument. It checks the
+helper once and matches the effects to the actual storage at each call.
+For example, an allocation returned by a factory is fresh on each call.
+Two names for one buffer still designate one owner. A summary that releases
+one argument cannot be reused if another argument aliases that storage.
+
+An explicit contract can express a relationship vet needs before it can
+finish checking a recursive call.
+
+<!-- contract: recursive-view -->
+```thor
+package main
+@(contract={.read(xs), .return_view(xs)})
+suffix :: proc(xs: []int) -> []int {
+    if len(xs) < 2 { return xs }
+    return suffix(xs[1:])
+}
+main :: proc() {
+    data := make([]int, 200)
+    last := suffix(data)
+    _ = last[0]
+    delete(data)
+}
+```
+
+If the base case returns, the result refers to `xs`. The recursive call
+takes a narrower view of the same allocation. Applying the same rule to
+that call keeps the original owner. No copy or runtime check is added.
+This argument covers returning calls. It does not establish termination
+or rule out a checked bounds trap.
+
+### Writing a contract
+
+Use `@(contract={...})` on an ordinary package-level `proc` with a body.
+Give each slice parameter one permission and omit scalar parameters. The
+names in the set refer to formal parameters. For example,
+`@(contract={.read(src), .write(dst)})` allows a helper to copy elements
+from `src` into `dst`. To migrate an old string annotation, replace
+`@(vet_contract="read(xs), return_view(xs)")` with the set in the example above.
+The compiler rejects the old spelling with a migration diagnostic.
+
+| Clause | Required effect on every normal return |
+| --- | --- |
+| `.read(xs)` | May read through this input. No writes, drain or release through it. |
+| `.write(xs)` | May read or change elements. Keep the storage live. |
+| `.consume(xs)` | Release the whole allocation once. Release owned rows before releasing their table. |
+| `.take(xs)` | Take a whole input. Release it, forward it as an owned result or store it in the specified destination. |
+| `.owns(dst, xs)` | Store that input in the caller’s empty slot or append it to the caller’s list. Requires a matching `.take(xs)`. |
+| `.drain(rows)` | Release every independently owned row once. The caller still owns the outer slice. |
+| `.return_view(xs)` | Return a borrow of the named `.read` or `.write` input. Even a full-length result is a borrow. |
+| `.return_owned` | Return a fresh whole allocation or a whole `.take` input. The caller must clean it up or transfer ownership. |
+
+A slice result requires exactly one result clause. For example,
+`@(contract={.read(src), .return_owned})` can describe a copy. A caller can
+bind that result with `~:=`, delete it explicitly, pass it to a consuming
+procedure, or return ownership. Keep the source of a view alive through its
+last use. Deleting a view, passing a subslice as a whole owner, or scheduling
+a second release with `defer` is an error. Releasing or draining an argument
+requires that no other argument in the same call aliases that allocation.
+Overlapping non-consuming arguments are allowed. These permissions describe
+access through a parameter and do not imply exclusive access for writes.
+
+### Transferring ownership
+
+Use `.consume(data)` when the procedure releases the allocation. Use
+`.take(data)` when the caller gives up ownership and the procedure can
+also pass it on. For example, `@(contract={.take(data), .return_owned})`
+allows `return data` without a copy. After the call, use the returned owner.
+The original argument and its aliases are retired.
+
+Add `if ok` or `if !failed` to `.take`, `.owns` or `.consume` when ownership
+depends on the procedure’s **single named Boolean result**. The result must
+identify the transfer on every normal exit. On the opposite outcome the
+caller keeps the allocation. Give both halves of a `.take` and `.owns` pair
+the same guard, or leave both unguarded for an unconditional transfer.
+
+<!-- contract: conditional-transfer -->
+```thor
+package main
+@(contract={
+    .take(data) if ok,
+    .owns(list, data) if ok,
+})
+push :: proc(list: ^[dynamic][]int, data: []int) -> (ok: bool) {
+    return append(list, data) == 1
+}
+
+main :: proc() {
+    list: [dynamic][]int
+    defer delete(list)
+    row :> make([]int, 3)
+    if !push(&list, row) { delete(row) }
+    for item in list { delete(item) }
+}
+```
+
+One appended element means the list now owns the row. Zero means `row`
+still belongs to the caller. The loop releases every accepted row and the
+defer releases the outer list. An unconditional `defer delete(row)` would
+release the same storage twice on success. Checking the append count also
+works with a full fixed-capacity list such as `[dynamic; 4][]int`.
+
+The checker accepts a direct test, a local copy or negation of the result,
+and a helper that forwards the result. An unrelated flag, an ignored result
+with pending cleanup, or the allocator error alone cannot prove insertion.
+A transfer needs the whole owner, even when a view spans the entire input.
+A single-slot destination uses `dst: ^[]int` and `dst^ = data`. Pass the
+address of an empty slot such as `saved: []int`, then use and release
+`saved` only on success. The destination is implicitly writable. An explicit
+`.write(dst)` is optional. Each input may name only one destination.
+
+**Enforcement.** Regular check, build and run commands verify annotated bodies
+in the selected Thor sources, even uncalled ones. They follow calls through
+constant procedure aliases and through wrappers that carry ownership. The
+same checks apply in release builds, with assertions disabled, and during
+vet. Contradictory effects and missing proof are both errors. The latter
+means the checker needs a simpler expression of the contract. Removing the
+annotation restores ordinary inference. It removes this build requirement
+and may leave vet unable to prove the project safe.
+
+**Current limits.** Use direct calls with positional or named arguments,
+explicit slices of built-in numbers or booleans, or tables of independently
+owned slices. Procedures may have one unnamed result or one named `bool`
+result. The checker handles simple element access, slices, copies, allocation, scoped and deferred
+cleanup, and certain complete row loops. For recursive views, use a base return
+and a direct tail call with read-only inputs. The recursive argument must
+preserve the promised owner. General loops, mutable procedure values, global
+escapes, arbitrary rebinding, generic signatures, compound predicates,
+multiple results and storage in arbitrary record fields can prevent a proof.
+The supported transfer sources are flat slices. Destinations are pointers to
+slice slots or to dynamic or fixed-capacity lists of such slices. The checker
+inspects the surrounding caller too. If its control flow is too complex,
+isolate the allocation, call and cleanup in a small helper with a scalar
+interface.
+
+The attribute is erased before Odin compilation. It changes neither runtime
+behavior nor `fn` ownership rules. The contract checks slice ownership.
+Bounds, thread behavior and whole-program safety still need separate checks.
+
+### Other inferred patterns
+
+* **Rows.** Fill every slot of a new slice of slices with a fresh allocation
+  using `for i in 0..<len(rows) { rows[i] = fresh() }`. A complete pass over
+  the rows may use their elements or release them. Keep outer cleanup
+  separate. Skipped slots, shared payloads and early exits need another proof.
+* **Linked records.** An integer reduction with a nil base case can reuse
+  results for shared children during one read-only traversal. A new call
+  checks the links and lifetimes again. A back edge into the active traversal
+  needs a separate stopping argument.
+* **Conditional release.** Vet can remember one pending release condition per
+  allocation. Reuse the same unchanged Boolean or its negation to select the
+  surviving owner. Recomputing a condition from mutable data loses that link.
+
+These [compiler regression cases](../tests/test_project_modular_ownership.py)
+extend the tested minimum. The new inference rules and induction check have
+no separate Lean proof.
 
 ## When the verdict is undetermined
 
