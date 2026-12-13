@@ -1,0 +1,346 @@
+# What can Thor vet verify?
+
+Use this guide for a checked, single-threaded executable with one `main`.
+The [regression tests](../tests/test_vet_capabilities.py) vet the programs
+on this page. The **minimum** is that each one keeps its safe verdict
+without lifetime, leak or incomplete-cleanup findings. The tests also check
+that a known invalid access gets a trace and that missing cleanup gets its
+own finding. A more capable checker is allowed to prove additional cases.
+
+`safe` covers memory accesses and releases on paths from startup through
+exit in the selected build. A checked trap can stop a path. A program can
+still panic, compute the wrong answer, or leak. Check other configurations
+separately. [Checked fn](fn-memory-safety.md) has a different boundary.
+It relies on the caller supplying valid inputs. Vet checks the caller too.
+
+## What to expect
+
+| When the code does this | Evidence vet can use | Where the proof often stops |
+| --- | --- | --- |
+| Updates plain values, records and arrays in loops | A representative iteration preserves the same live storage. [Fixed storage tests](../tests/test_project_fixed_storage.py) | An operation changes which allocation a field or index refers to. Some byte buffers need a separate text or initialization proof. |
+| Passes a slice to a helper | The caller owns the backing storage. A `proc` can return a view of an input. [View tests](../tests/test_project_returned_views.py) | A deferred operation, helper or later iteration could invalidate the view. An unresolved specialization or a slice of references needs more evidence. |
+| Returns allocated results from a checked `fn` | Vet reuses a matching specialization and checks its actual inputs. The caller takes responsibility for owned results. [Entry tests](../tests/test_project_memory_verdict.py) | A generic specialization, nested result or input lifetime cannot be matched. A `fn` cannot return a borrowed input slice. |
+| Stores rows or keys in a container | Vet distinguishes the table, its slots and separately owned payloads. [Map tests](../tests/test_project_map_ownership.py) and [set tests](../tests/test_vet_set_ownership.py) | A retained address may move, or it is unclear who owns a row after replacement or failed insertion. A shallow copy of a set still borrows its keys. |
+| Walks linked structures or calls through a table | Vet can track distinct nodes, cycles, saved aliases and known callback targets. [Graph tests](../tests/test_project_cyclic_nodes.py) and [callback tests](../tests/test_project_callback_tables.py) | An unknown target, unbounded changes to links or a recursive call with different storage needs a stronger argument. |
+| Formats text, reads a file or uses an arena | Reviewed operations specify what they retain, return or invalidate. [Library tests](../tests/test_vet_more_contracts.py) | A borrowed string outlives its bytes, an arena can reset, or a call or allocator lacks a contract. A reviewed import alone does not cover every call. |
+
+These are supported patterns. Combining two verified fragments can change
+the lifetime of a borrow, the available proof or the amount of work required.
+The [full reference](lifetime-vet.md#checked-project-verdict) covers more
+specialized operations and the limits on joined workers.
+
+### Which guarantees have a proof?
+
+There are two levels of evidence.
+
+* **A machine-checked rule for ordinary buffers.** For a view of a known
+  allocation, vet decides whether an access, subview or release can proceed.
+  [The Lean model](../proofs/VetAccess.lean) proves properties of this rule
+  and generates [the table vet uses](../rust/src/memory_access.rs).
+* **An executable minimum for source programs.** The tests require the
+  examples below and their specified variations to verify. Separate tests
+  check which changes require a trace or must keep the verdict open.
+  A compiler regression can break this contract even if the Lean proof
+  still passes.
+
+#### What the proof assumes
+
+One identity denotes one allocation generation. Copies and subviews retain
+that identity. Every starting view fits its allocation. The caller supplies
+the right lengths, normalized offsets, live identities and bounds checks.
+For release, the model covers nonempty ordinary heap buffers. Local arrays,
+arenas, custom allocators and zero-sized buffers have separate rules.
+
+| Operation | Validity condition | If invalid | If valid but already released |
+| --- | --- | --- | --- |
+| Read or write an element | `0 ≤ i < len` | A checked bounds trap ends this path | Unsafe access |
+| Take a subview | `0 ≤ lo ≤ hi ≤ len` | A checked bounds trap ends this path | Unverified backing storage |
+| Release storage | Start is zero and length equals the allocation extent | A live partial view requires another proof | A repeated release is unsafe, even for a partial view |
+
+Lean proves that successful accesses stay in the live allocation, slicing
+preserves extent containment and identity, and a successful whole release
+retires all aliases without changing any other allocation. For **any finite
+tree** of these normalized operations, `exact_on_trees` proves that the model
+accepts exactly the trees satisfying the stated safety predicate. Both arms
+of a fork must pass. A reachable gap fails certification. A terminal bounds
+trap needs no proof of the continuation.
+
+The second theorem, `exact_on_plans`, starts one step earlier. Its small
+language includes named slots, shallow header copies, nested slices, element
+uses, releases and forks. With initially well-formed views it proves that
+lowering any such plan preserves the safety predicate, including absolute
+bounds in the original allocation. Slot numbers and offsets are natural
+numbers. Allocation, arithmetic, calls and loops must already be resolved.
+
+This model assumes the tree includes every possible execution. It does
+not prove how the compiler constructs views, classifies types, resolves
+calls, models the SDK or finds all paths. The Rust checker uses the generated
+operation table. The source tests cover all twelve decisions on both `int`
+and `u8`, including out-of-bounds cases, and exercise independent allocations
+through nested slices. Separate tests exercise the search and loop proofs.
+The theorem says nothing about cleanup on normal exit. In particular, a
+live allocation with no further accesses can still leak.
+
+## When the verdict is undetermined
+
+Run `thor vet --unverified` with the same target, flags and source. Start
+with the first operation you can explain in the call chain. Read the other
+reasons at that location too. One check follows concrete paths and another
+can reason about all iterations together. They can stop at different places.
+
+1. **Check validity first.** Identify the owner, all copied headers, and the
+   last read. Look for a release, resize, replacement or reset in between.
+   If the verdict is `unsafe`, follow the trace to the invalid use.
+2. **If the data stays live, make that relationship visible.** The examples
+   below show equivalent ways to express an existing borrow. Keep guards
+   and error handling in place.
+3. **If the reason is a budget, check which paths must continue.** Handle
+   allocation failure where the program really should stop or recover.
+   If no equivalent rewrite helps, keep the correct code and reduce it to
+   a small example for a checker improvement.
+4. **Rerun vet on the whole entry package.** A smaller program can explain
+   a gap. Its verdict covers only that program. Suppressing a notice with
+   `vet_ignore` cannot establish a proof.
+
+### A record borrows a slice
+
+<!-- contract: record -->
+```thor
+package main
+Box :: struct { items: []int }
+main :: proc() {
+    xs ~:= make([]int, 3)
+    box := Box{items=xs}
+    _ = len(box.items)
+}
+```
+
+The record copies the header. Only `xs` needs cleanup. Here `Box{xs}` has
+the same meaning. Positional initialization follows declaration order.
+A copy of `box` has its own fields and still borrows the same allocation.
+
+### A helper returns a view
+
+<!-- contract: view -->
+```thor
+package main
+tail :: proc(xs: []u8) -> []u8 { return xs[1:] }
+main :: proc() {
+    xs ~:= make([]u8, 3)
+    if len(xs) < 2 { return }
+    view := tail(xs)
+    _ = view[0]
+}
+```
+
+For just this read, `_ = xs[1]` also verifies. When the view itself is
+needed, this helper states its source without copying. The equivalent
+inline `view := xs[1:]` and temporary `xs[1:][0]` work with `int`, `rune`,
+`u8`, `bool` and `f64` in this example. Knowing an element contains no
+references can be enough for a read, even when its value is unknown.
+
+### A generic helper uses a specific element type
+
+<!-- contract: generic -->
+```thor
+package main
+Byte :: u8
+first :: fn(xs: []$T) -> T { return xs[0] }
+main :: proc() {
+    bytes ~:= make([]Byte, 3)
+    if len(bytes) > 0 { _ = first(bytes) }
+}
+```
+
+Vet checks the argument's storage at the call site and uses the resolved
+element type. The same read works in a `proc`. A second call needs its own
+argument proof. A reference-containing type requires more than the scalar
+rule, even if another specialization of `first` was verified.
+
+### A pointer to one scalar
+
+<!-- contract: scalar -->
+```thor
+package main
+main :: proc() {
+    p := new(int) or_panic
+    defer free(p)
+    q := p
+    q^ = 7
+    _ = p^
+}
+```
+
+Both names designate one cell. Freeing either ends both borrows. With a
+nullable result, check `p != nil` before dereferencing it. Use `or_panic`
+only when allocation failure really should terminate the program.
+
+### A dynamic array grows
+
+<!-- contract: growth -->
+```thor
+package main
+tail :: proc(xs: []int) -> []int { return xs[1:] }
+main :: proc() {
+    xs: [dynamic]int
+    defer delete(xs)
+    append(&xs, 1)
+    append(&xs, 2)
+    if len(xs) < 2 { return }
+    view := tail(xs[:])
+    saved := view[0]
+    append(&xs, 3)
+    _ = saved
+}
+```
+
+This saves the old integer. Keeping the view and reading it after
+`append` can access relocated storage. If the new contents are needed,
+take a new view **after** the append and check its bounds again.
+
+### A map may move its entries
+
+<!-- contract: table -->
+```thor
+package main
+main :: proc() {
+    table := make(map[int][]int)
+    defer delete(table)
+    row ~:= make([]int, 2)
+    table[7] = row
+    table[9] = row
+    value, ok := table[7]
+    if ok { _ = len(value) }
+}
+```
+
+Obtain the current entry after insertion. Retaining `&table[7]` across
+insertion of another key can leave a stale address. To retain the old row
+instead, copy its header before mutation and keep the row owner live.
+Deleting the table does not free the row. Here the independent owner
+also covers insertion failure.
+
+### Many independent allocations
+
+<!-- contract: allocations -->
+```thor
+package main
+main :: proc() {
+    for i in 0..<12 {
+        xs ~:= make([]int, 2)
+        if len(xs) != 2 { return }
+        xs[0] = i
+    }
+}
+```
+
+This program requires two elements and stops on failure. If both success
+and failure can continue, the number of possible paths can grow quickly.
+Vet can prove independent iterations together when the same storage facts
+hold at the start of the next iteration. Keep the intended failure behavior.
+
+### Repeated map insertion
+
+<!-- contract: map-loop -->
+```thor
+package main
+main :: proc() {
+    m := make(map[int]int)
+    defer delete(m)
+    for i in 0..<1000 { m[i] = i }
+    for key, value in m { _ = key + value }
+}
+```
+
+No address into the map survives an insertion. A proof can describe this
+invariant once, regardless of how many keys are inserted. If an entry
+address is needed later, perform a fresh lookup and check for absence.
+
+### Borrowed words
+
+<!-- contract: words -->
+```thor
+package main
+import "core:strings"
+main :: proc() {
+    text ~:= f"score {2}"
+    words := strings.fields(text)
+    defer delete(words)
+    if len(words) > 0 { _ = len(words[0]) }
+    for word in words { _ = len(word) }
+}
+```
+
+Keep both the outer slice and the original text alive while using a word.
+The tests also cover literals, process arguments and the standard
+`split`, `split_n` and `split_lines` operations. A word that needs to
+outlive a temporary source needs independent storage.
+
+### File data on an error path
+
+<!-- contract: file -->
+```thor
+package main
+import "core:os"
+main :: proc() {
+    data, err := os.read_entire_file("input.txt", context.allocator)
+    defer delete(data)
+    if err != nil { return }
+    view := data[:]
+    if len(view) > 0 { _ = view[0] }
+}
+```
+
+A partial read can return storage as well as an error. Register cleanup
+before taking the error exit. The test only vets this example and requires
+a reviewed native SDK. Standard package startup is currently checked against
+specific source snapshots on native macOS and Linux, arm64 and amd64.
+A different SDK, cross-target, `-define:` setting or `-disable-assert` can
+leave that startup proof unavailable. `-no-bounds-check` removes a separate
+assumption of the project proof.
+
+## How to interpret a limit
+
+With `--unverified -json-errors`, inspect `memory_safety.undetermined`.
+Budget events include `limit` and `maximum` alongside the operation and
+call chain. Vet explores at most 32 executions of 16,384 steps each. The
+structural proof has 4,096 shared steps. Both have a nesting limit of 80.
+When path enumeration runs out of room, an independent proof can start
+again at `main`. Only a complete proof can close the gap. An unsuccessful
+attempt cannot turn a checked prefix into a safe verdict.
+
+## Keeping the minimum useful
+
+Run `python3 tools/check_vet_proof.py` with Lean 4 and its standard library
+(tested with 4.33.0 and 4.36.0). It checks the proofs and compares the emitted Rust
+with the checked-in table. After reviewing a model change, pass `--write`
+to regenerate the table, rebuild Thor and rerun the source tests. Ordinary
+Thor builds require no Lean installation.
+
+For a direct comparison with the built compiler, run
+
+```sh
+python3 tools/check_vet_proof.py --compiler rust/target/release/thor-rust
+```
+
+Lean generates 40 small plans and predicts whether each one certifies.
+The driver vets each plan as both `int` and `u8` source. It requires a
+`safe` verdict exactly when the plan certifies. A failed proof can indicate
+an unsafe operation or an unresolved one. The Python regression tests check
+that distinction and the source locations separately. The generator and
+source translation are part of the test harness. No negative case runs. The
+[validation record](validation/vet-capability-floor.md) lists the measured
+results and the scope of the proof.
+
+Run `python3 tools/test_compiler.py --match 'tests\.test_vet_capabilities\.'`.
+For a new capability, add a small working example and a variation that
+removes one required fact. Check the verdict, cleanup and diagnostic
+location separately. Expand the positive cases when a limitation goes
+away. Avoid making a harmless example stay undetermined forever.
+
+In CI, use `thor vet --unverified -json-errors` and read the JSON on stderr.
+Require a zero exit status **and** `memory_safety.verdict == "safe"` for
+access safety. Both safe and undetermined can exit zero. Separately inspect
+`memory_safety.leaks.definite`, `memory_safety.leaks.unverified`,
+`memory_safety.cleanup_budget_stops` and any remaining lifetime diagnostics.
+Zero findings only describe what vet checked and reported.

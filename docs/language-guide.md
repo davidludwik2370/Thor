@@ -383,8 +383,10 @@ Floating-point ranges keep Odin's unit stepping and precision limits, including
 the inability to advance by one at sufficiently large magnitudes.
 
 Floating-point powers use `core:math.pow`, including fractional exponents.
-Integer powers require a nonnegative exponent (a compile error when known, a
-panic otherwise). `0 ** 0` is `1`; runtime integer overflow follows ordinary
+Integer powers require a nonnegative exponent. A negative exponent fails when
+the power is evaluated. This gives a compile error for a power evaluated at
+compile time and a panic for a runtime power, even with assertions disabled.
+`0 ** 0` is `1`. Runtime integer overflow follows ordinary
 Odin multiplication. Untyped integer constants retain exact values through 128
 bits. Operands execute once in base/exponent order and retain lazy surrounding
 control flow. Powers work in constants, array sizes, `when`/`#switch`, specialized
@@ -494,6 +496,15 @@ generic fields.
 
 
 ## Interpolation, switches, Sets and negative indices
+
+For a sequence of length `n`, a negative offset `i` means `n+i`. An index
+must be in `[0, n)`. A slice requires `0 <= start <= end <= n` after resolving
+the offsets. With `a := [1, 2]`, the slice `a[-2:0]` is empty, while the bounds
+of `a[-1:-2]` are reversed. Thor diagnoses invalid constant signed bounds
+when it knows the fixed array length or UTF-8 string length. String offsets count bytes. Runtime
+offsets use the current view's length. The [Odin bounds
+policy](extension-contracts.md#odin-compatibility-and-migration) applies in
+migrated code.
 
 ```odin
 main :: proc() {

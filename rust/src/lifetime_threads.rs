@@ -122,6 +122,7 @@ impl Analysis<'_, '_> {
         let mut before = state.clone();
         before.allocator = task.allocator.clone();
         before.temp_allocator=task.temp_allocator.clone();
+        before.random_generator = None;
         self.active.push((proc, task.at));
         let previous = self.async_callback;
         self.async_callback = true;
@@ -135,6 +136,7 @@ impl Analysis<'_, '_> {
             }
             exit.state.allocator = old_allocator.clone();
             exit.state.temp_allocator=old_temp_allocator.clone();
+            exit.state.random_generator = state.random_generator.clone();
             if let Some(old) = &mut result {
                 old.merge(&exit.state);
             } else {

@@ -1,4 +1,4 @@
-"""Unused declaration warnings and import-only corrections on unsaved buffers."""
+"""Unused declaration warnings and compiler-validated fixes on unsaved buffers."""
 import unittest
 from tests import test_vet_tls as base
 
@@ -32,12 +32,19 @@ class VetDeclarationTLSTests(unittest.TestCase):
         client.diagnostic(path.as_uri(),empty=True)
         self.assertEqual(path.read_text(), text)
 
-    def test_unused_type_is_warning_only_and_has_no_removal_action(self):
+    def check_mark_action(self, client, path, text, word):
+        actions = self.actions(client,path,text,word)
+        self.assertEqual([action['title'] for action in actions], ['Mark declaration as @(unused)'])
+        pos = self.position(text,word,0)
+        self.assertEqual(actions[0]['edit']['changes'][path.as_uri()], [
+            {'range': {'start': pos, 'end': pos}, 'newText': '@(unused) '}])
+
+    def test_unused_type_has_an_attribute_insertion_action(self):
         text = 'package main\nUnused::struct{x:int}\nmain::proc(){}\n'
         client, path = self.open(text, vet=True)
         errors = client.diagnostic(path.as_uri(), code='thor/unused-type')
         self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
-        self.assertEqual(self.actions(client,path,text,'Unused::'), [])
+        self.check_mark_action(client,path,text,'Unused::')
 
     def test_native_type_alias_warning_keeps_the_import_and_original_range(self):
         text = 'package main\nimport "core:time"\nUnused::time.Duration\nmain::proc(){}\n'
@@ -45,7 +52,7 @@ class VetDeclarationTLSTests(unittest.TestCase):
         errors = client.diagnostic(path.as_uri(), code='thor/unused-type')
         self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
         self.assertEqual(errors[0]['range']['start'], self.position(text,'Unused::',0))
-        self.assertEqual(self.actions(client,path,text,'Unused::'), [])
+        self.check_mark_action(client,path,text,'Unused::')
 
     def test_unused_proc_and_fn_warnings_have_no_removal_fixes_and_recover_on_calls(self):
         text = '// 😀\npackage main\nunused_proc::proc()->int{return 1}\nunused_fn::fn()->int{return 1}\nmain::proc(){}\n'
@@ -59,7 +66,10 @@ class VetDeclarationTLSTests(unittest.TestCase):
             self.assertEqual(error['severity'],2)
             self.assertEqual(error['tags'],[1])
             actions = self.actions(client,path,text,word)
-            self.assertEqual([action['title'] for action in actions], ['Declare as fn'] if word=='unused_proc::' else [])
+            titles = ['Mark declaration as @(unused)']
+            if word=='unused_proc::':
+                titles.append('Declare as fn')
+            self.assertCountEqual([action['title'] for action in actions], titles)
             self.assertFalse(any('remove' in action['title'].lower() for action in actions))
         changed = text.replace('main::proc(){}','main::proc(){_=unused_proc();_=unused_fn()}')
         client.notifications.clear()

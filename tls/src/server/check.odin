@@ -683,7 +683,7 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 	}
 
 	diagnostics := make(map[DiagnosticKey]struct{}, context.temp_allocator)
-	Unverified_File :: struct {count, locations:int, pos:Json_Type_Error}
+	Unverified_File :: struct {count, locations, cleanup_stops, possible_leaks:int, pos:Json_Type_Error}
 	Unverified_Location :: struct {path:string, line,column:int}
 	unverified_files := make(map[string]Unverified_File, context.temp_allocator)
 	unverified_locations := make(map[Unverified_Location]struct{}, context.temp_allocator)
@@ -747,6 +747,8 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 				stats, present := unverified_files[path]
 				if !present { stats.pos = error.pos }
 				stats.count += 1
+				if error.code == "thor/cleanup-incomplete" { stats.cleanup_stops += 1 }
+				if error.code == "thor/leak-unknown" { stats.possible_leaks += 1 }
 				location := Unverified_Location{path,error.pos.line,error.pos.column}
 				if location not_in unverified_locations {
 					unverified_locations[location] = {}
@@ -801,6 +803,9 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 		finding := summary.count == 1 ? "finding" : "findings"
 		location := summary.locations == 1 ? "location" : "locations"
 		message := fmt.tprintf("Unverified analysis: %d %s at %d source %s. These are incomplete checks, not confirmed bugs. Set tls.unverified to show (or pass --unverified in checker_args) to see details.",summary.count,finding,summary.locations,location)
+		if summary.cleanup_stops > 0 {
+			message = fmt.tprintf("%s Cleanup budget stops: %d. Possible leaks: %d.", message, summary.cleanup_stops, summary.possible_leaks)
+		}
 		add_diagnostics(.Check,uri.uri,Diagnostic{code="thor/unverified-summary",severity=.Information,
 			range=compiler_error_range(summary.pos),message=message})
 	}

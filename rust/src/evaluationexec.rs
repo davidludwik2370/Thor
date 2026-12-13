@@ -225,6 +225,67 @@ mod process_tests {
     use super::*;
 
     #[test]
+    fn only_a_silent_compiler_fault_gets_one_serial_retry() {
+        use std::os::unix::process::ExitStatusExt;
+        for (action, signal, detail, explicit, expected) in [
+            ("build", libc::SIGSEGV, "", false, 2),
+            ("check", libc::SIGSEGV, "", false, 2),
+            ("run", libc::SIGSEGV, "", false, 1),
+            ("test", libc::SIGSEGV, "", false, 1),
+            ("build", libc::SIGSEGV, "checker diagnostic", false, 1),
+            ("build", libc::SIGSEGV, "", true, 1),
+            ("build", libc::SIGTERM, "", false, 1),
+            ("build", 0, "", false, 1),
+        ] {
+            let mut compiler = Command::new("odin");
+            compiler.arg(action);
+            if explicit {
+                compiler.arg("-thread-count:4");
+            }
+            let mut attempts = 0;
+            let limit = Duration::from_secs(30);
+            let result = compile_odin(&mut compiler, limit, |command, timeout| {
+                attempts += 1;
+                let serial = command.get_args().any(|arg| arg == "-thread-count:1");
+                assert_eq!(serial, attempts == 2);
+                assert!(!timeout.is_zero() && timeout <= limit);
+                Ok(Captured {
+                    status: std::process::ExitStatus::from_raw(signal),
+                    stdout: vec![],
+                    stderr: detail.as_bytes().to_vec(),
+                    timed_out: false,
+                    oversized: false,
+                })
+            }).expect("simulated compilation");
+            assert_eq!(attempts, expected);
+            assert_eq!(result.stderr, detail.as_bytes());
+            assert_eq!(result.status.success(), signal == 0);
+        }
+    }
+
+    #[test]
+    fn compiler_retry_can_recover_without_a_deadline() {
+        use std::os::unix::process::ExitStatusExt;
+        let mut compiler = Command::new("odin");
+        compiler.arg("build");
+        let mut attempts = 0;
+        let result = compile_odin(&mut compiler, Duration::ZERO, |command, timeout| {
+            attempts += 1;
+            let serial = command.get_args().any(|arg| arg == "-thread-count:1");
+            assert!(timeout.is_zero());
+            Ok(Captured {
+                status: std::process::ExitStatus::from_raw(if serial { 0 } else { libc::SIGSEGV }),
+                stdout: vec![],
+                stderr: vec![],
+                timed_out: false,
+                oversized: false,
+            })
+        }).expect("simulated serial recovery");
+        assert_eq!(attempts, 2);
+        assert!(result.status.success());
+    }
+
+    #[test]
     fn zero_timeout_waits_for_successful_helper_output() {
         let result = capture(
             Command::new("/bin/sh").args(["-c", "sleep 0.05; printf done"]),
@@ -319,6 +380,40 @@ pub(crate) fn capture(command: &mut Command, timeout: Duration) -> Result<Captur
         oversized: large_out || large_err,
     })
 }
+// Odin can terminate without a diagnostic while compiling in parallel.
+// Retry only a compiler invocation, within the same deadline.
+// A user program or an already-started #run expression must never be replayed.
+pub(super) fn compile_odin(
+    command: &mut Command,
+    timeout: Duration,
+    mut run: impl FnMut(&mut Command, Duration) -> Result<Captured>,
+) -> Result<Captured> {
+    let start = Instant::now();
+    let first = run(command, timeout)?;
+    #[cfg(unix)]
+    let backend_fault = {
+        use std::os::unix::process::ExitStatusExt;
+        first.status.signal() == Some(libc::SIGSEGV)
+    };
+    #[cfg(not(unix))]
+    let backend_fault = false;
+    if !backend_fault || first.timed_out || first.oversized
+        || !first.stdout.is_empty() || !first.stderr.is_empty()
+        || !matches!(command.get_args().next().and_then(|s| s.to_str()), Some("build" | "check"))
+        || command.get_args().any(|a| a.to_string_lossy().starts_with("-thread-count:"))
+    {
+        return Ok(first);
+    }
+    let remaining = timeout.saturating_sub(start.elapsed());
+    if !timeout.is_zero() && remaining.is_zero() {
+        return Ok(first);
+    }
+    check_cancellation()?;
+    crate::profile::count("backend.serial_retries", 1);
+    command.arg("-thread-count:1");
+    run(command, remaining)
+}
+
 impl Project {
     /// Construct a helper from the already selected source snapshot. In
     /// particular, a file-entry request never rediscovers unrelated files.
@@ -502,6 +597,7 @@ impl Project {
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
             fn_safety_proofs: None,
+            vet_constants: Default::default(),
             evaluated: context.results.clone(),
             specialized: context.cases.clone(),
             evaluation_scheduled: true,
@@ -681,7 +777,7 @@ impl Project {
         };
         let built = helper
             .run_backend(&mut command, |command| {
-                capture(command, compile_timeout)
+                compile_odin(command, compile_timeout, capture)
             })
             .map_err(|error| {
                 fail(format!(

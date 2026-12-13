@@ -34,7 +34,9 @@ pub(crate) fn is_unverified(error: &Value) -> bool {
 /// Classification uses the already-computed reason; there is no new graph walk.
 pub(crate) fn prepare(error: &mut Value, mode: Mode) {
     let message = error["msgs"][0].as_str().unwrap_or_default();
-    let (reason, help) = if error["code"] == "thor/correction-unknown" {
+    let (reason, help) = if error["code"] == "thor/cleanup-incomplete" {
+        ("analysis-limit", "This location marks where checking stopped. No specific allocation was identified as leaking here.")
+    } else if error["code"] == "thor/correction-unknown" {
         ("correction-validation", "Compiler validation of this suggested edit did not finish. Review it manually; no automatic correction is offered.")
     } else if message.contains("budget") || message.contains("work limit") {
         ("analysis-limit", "The analyzer reached a work or depth limit. The remaining operations were not fully checked; this does not establish a memory bug.")
@@ -74,7 +76,9 @@ pub(crate) struct Summary {
     pub count: usize,
     pub definite: usize,
     categories: BTreeMap<String, usize>,
-    locations: HashSet<(String, u64)>,
+    leak_locations: HashSet<(String, u64)>,
+    cleanup_locations: HashSet<(String, u64)>,
+    other_locations: HashSet<(String, u64)>,
 }
 impl Summary {
     pub fn add(&mut self, error: &Value) {
@@ -83,24 +87,42 @@ impl Summary {
             let category = match error["code"].as_str() {
                 Some("thor/lifetime-unknown") => "lifetime",
                 Some("thor/leak-unknown") => "leak",
+                Some("thor/cleanup-incomplete") => "cleanup_budget",
                 _ => "correction",
             };
             *self.categories.entry(category.into()).or_default() += 1;
-            self.locations.insert((error["pos"]["file"].as_str().unwrap_or_default().into(),
-                error["pos"]["offset"].as_u64().unwrap_or_default()));
+            let pos = (error["pos"]["file"].as_str().unwrap_or_default().into(),
+                error["pos"]["offset"].as_u64().unwrap_or_default());
+            if category == "leak" { self.leak_locations.insert(pos); } else if category == "cleanup_budget" { self.cleanup_locations.insert(pos); } else { self.other_locations.insert(pos); }
         } else if error["stage"] == "vet" && error["certainty"] == "definite" {
             self.definite += 1;
         }
     }
     pub fn json(&self, mode: Mode) -> Value {
-        json!({"mode":mode.name(),"count":self.count,"locations":self.locations.len(),
+        json!({"mode":mode.name(),"count":self.count,"locations":self.other_locations.union(&self.leak_locations).count() + self.cleanup_locations.iter().filter(|p| !self.other_locations.contains(*p) && !self.leak_locations.contains(*p)).count(),
             "categories":self.categories,"definite_memory_issues":self.definite})
     }
     pub fn text(&self, mode: Mode, command: &str) -> String {
         if self.count == 0 { return String::new(); }
-        let finding = if self.count == 1 { "finding" } else { "findings" };
-        let location = if self.locations.len() == 1 { "location" } else { "locations" };
-        let mut text = format!("Unverified analysis: {} {finding} at {} source {location}. These are incomplete checks, not confirmed bugs.", self.count, self.locations.len());
+        let counts = |n, loc| format!("{n} {} at {loc} source {}", if n == 1 { "finding" } else { "findings" },
+            if loc == 1 { "location" } else { "locations" });
+        let yellow = |s| crate::diagnostic::paint(s, Some(crate::diagnostic::Tone::Yellow), crate::diagnostic::terminal_color());
+        let leaks = self.categories.get("leak").copied().unwrap_or(0);
+        let mut lines = Vec::new();
+        let stops = self.categories.get("cleanup_budget").copied().unwrap_or(0);
+        if self.count > leaks + stops {
+            lines.push(format!("{} analysis: {}. These are incomplete checks, not confirmed bugs.", yellow("Unverified"),
+                counts(self.count - leaks - stops, self.other_locations.len())));
+        }
+        if leaks > 0 {
+            lines.push(format!("{}: {}. Cleanup or ownership transfer is unverified.", yellow("Possible leaks"),
+                counts(leaks, self.leak_locations.len())));
+        }
+        if stops > 0 {
+            lines.push(format!("{}: {} budget {}. Some cleanup paths were not checked.", yellow("Cleanup analysis incomplete"),
+                stops, if stops == 1 { "stop" } else { "stops" }));
+        }
+        let mut text = lines.join("\n");
         if mode == Mode::Summary {
             let vet = if command == "vet" { "" } else { " --vet" };
             text.push_str(&format!("\nShow details with thor {command}{vet} --unverified (keep the same source and build options)."));

@@ -121,6 +121,40 @@ class DiagnosticColorTests(unittest.TestCase):
                     self.assertEqual(status, 7, output)
                     self.assertEqual(output, 'Error: application text\n')
 
+    def test_vet_verdicts_notices_and_related_underlines(self):
+        callback = 'work::proc(callback:proc(v:[]int)){v~:=make([]int,2);callback(v)}\nmain::proc(){}'
+        for body, flags, status, verdict, code, finding in [
+            ('main::proc(){}', [], 0, 'safe', 32, None),
+            ('main::proc(){}', ['-no-bounds-check'], 0, 'undetermined', 33, None),
+            (callback, ['--unverified'], 0, 'safe', 32, 33),
+            (callback, ['--unverified=error', '-no-bounds-check'], 1, 'undetermined', 33, 33),
+            ('main::proc(){v:=make([]int,2);delete(v);_=v[0]}', [], 3, 'unsafe', 31, 31),
+        ]:
+            with self.subTest(verdict=verdict, finding=finding):
+                self.source.write_text('package main\n'+body+'\n')
+                flags = ['--vet=lifetime,leak', *flags]
+                plain_status, plain = self.invoke('rust', flags, command='vet')
+                color_status, color = self.invoke('rust', flags, command='vet', terminal=True)
+                self.assertEqual((plain_status, color_status), (status, status), color)
+                self.assertIn(f'Memory safety: \x1b[{code}m{verdict}\x1b[0m', color)
+                self.assertEqual(re.sub(r'\x1b\[[0-9;]*m', '', color), plain)
+                if finding:
+                    carets = [line.strip() for line in color.splitlines() if '^' in line]
+                    self.assertGreaterEqual(len(carets), 2, color)  # Primary and origin.
+                    for span in carets:
+                        self.assertRegex(span, rf'^\x1b\[{finding}m\^+\x1b\[0m$')
+                if finding == 33:
+                    self.assertIn('\x1b[33mUnverified\x1b[0m lifetime', color)
+                    self.assertIn('\x1b[33mUnverified\x1b[0m analysis', color)
+                    if verdict == 'undetermined':
+                        self.assertIn('\x1b[33mUndetermined\x1b[0m:', color)
+                        self.assertEqual(color.count('\x1b[33mUnverified\x1b[0m lifetime'), 2)
+                _, opted_out = self.invoke('rust', flags, command='vet', terminal=True, environment={'NO_COLOR':'1'})
+                self.assertEqual(opted_out, plain)
+                _, machine = self.invoke('rust', [*flags, '-json-errors'], command='vet', terminal=True)
+                self.assertNotIn('\x1b', machine)
+                self.assertEqual(json.loads(machine)['memory_safety']['verdict'], verdict)
+
     def test_vet_correction_underlines_use_the_edited_source(self):
         source = ('package main\nhelper::proc(unused_parameter:int)->int{return 1}\n'
                   'main::proc(){unused_value:=helper(2)}\n')
@@ -129,6 +163,11 @@ class DiagnosticColorTests(unittest.TestCase):
             status, output = self.invoke(engine, ['--apply'], command='vet', terminal=True)
             self.assertEqual(status, 0, output)
             self.assertIn('    helper::fn(unused_parameter:int)', output)
-            self.assertIn('    main::proc(){unused_value:=helper(2)}', output)
+            if engine == 'rust':
+                self.assertIn('@(unused) unused_value:=helper(2)', self.source.read_text())
+                self.assertNotIn('unused_value', output)
+                self.assertRegex(output, r'\n {15}\x1b\[33m\^{16}\x1b\[0m')
+            else:
+                self.assertIn('    main::proc(){unused_value:=helper(2)}', output)
             self.assertNotIn('helper::proc(', output)
             self.assertIn('\x1b[33mWarning:\x1b[0m', output)

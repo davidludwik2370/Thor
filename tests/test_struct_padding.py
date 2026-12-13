@@ -182,6 +182,17 @@ RUN::#run safe(Pad{number=4})
 local::fn()->int{x:=2;obj:=Plain{&x,4};p,n:=expand_values(obj);p^+=n;return x}
 ''')
 
+    def test_expanding_fields_preserves_pointer_provenance_by_position(self):
+        for expr in ('**obj', '(**obj)', 'expand_values(obj)', '(expand_values(obj))'):
+            with self.subTest(expr=expr):
+                declarations = ('Record::struct{n:int,p:^int}\n'
+                                'bump::fn()->int{x:=2; obj:=Record{4,&x}; n,p:='+expr+'; p^+=n;return x}\n')
+                self.run_both('if bump()!=6 || RESULT!=6 {panic("wrong field")}\n',
+                              declarations+'RESULT::#run bump()\n')
+                self.compare(self.program('', 'Record::struct{n:int,row:[]int}\n'
+                             'bad::fn(src:[]int)->[]int{obj:=Record{4,src}; _,row:='+expr+';return row}\n'),
+                             command='check', fail='borrow')
+
     def test_padding_has_no_optimized_runtime_reflection_or_arithmetic(self):
         self.source.write_text('''package main
 Pair::struct{_:[5]byte,a,b:f64,_:bool}

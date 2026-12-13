@@ -193,10 +193,10 @@ main::proc(){row:Row;work(&row);delete(row.items)}
         self.assertTrue(any(action['title']=='Make declaration immutable' for action in actions),actions)
         self.assertEqual(path.read_text(),text)
 
-    def test_unused_bindings_have_warning_ranges_and_no_automatic_removal(self):
+    def test_unused_bindings_offer_an_annotation_only_on_the_local(self):
         text = ('// 😀 header\npackage main\n'
                 'helper::fn(parameter:int)->int{return 1}\n'
-                'main::proc(){/* 😀 */value:>helper(2);_=0}\n')
+                'main::proc(){/* 😀 */@(vet_ignore={.immutable}) value:>helper(2);_=0}\n')
         client, path = self.open(text, vet=True)
         errors = client.diagnostic(path.as_uri(), code='thor/unused')
         self.assertEqual(len(errors), 2, errors)
@@ -205,7 +205,14 @@ main::proc(){row:Row;work(&row);delete(row.items)}
             position = self.position(text, word, 0)
             matching = [error for error in errors if error['range']['start'] == position]
             self.assertEqual(len(matching), 1, errors)
-            self.assertEqual(self.actions(client, path, text, word), [])
+            actions = self.actions(client, path, text, word)
+            if word == 'parameter:int':
+                self.assertEqual(actions, [])
+            else:
+                action = next(item for item in actions if item['title'] == 'Mark declaration as @(unused)')
+                start = self.position(text, '@(vet_ignore', 0)
+                self.assertEqual(action['edit']['changes'][path.as_uri()], [
+                    {'range': {'start': start, 'end': start}, 'newText': '@(unused) '}])
         changed = text.replace('return 1', 'return parameter').replace('_=0', '_=value')
         client.notifications.clear()
         client.send('textDocument/didChange', {
@@ -232,7 +239,7 @@ main::proc(){row:Row;work(&row);delete(row.items)}
             self.assertEqual([error['code'] for error in errors], [code])
             actions = self.actions(client, path, changed, 'x:=')
             if code == 'thor/unused':
-                self.assertEqual(actions, [])
+                self.assertTrue(any(action['title'] == 'Mark declaration as @(unused)' for action in actions), actions)
             else:
                 self.assertTrue(any(action['title'] == 'Make declaration immutable' for action in actions))
         self.assertEqual(path.read_text(), text)

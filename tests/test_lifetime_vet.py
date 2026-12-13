@@ -336,7 +336,12 @@ class LifetimeVetTests(unittest.TestCase):
     def test_analysis_budget_is_an_explicit_unknown(self):
         calls=';'.join('read()' for _ in range(280))
         findings=self.vet('read::proc(){p~:=new(int,allocator=context.allocator);_=p^}\nmain::proc(){'+calls+'}')
-        self.assertTrue(any(f['certainty']=='unverified' and 'budget' in str(f['msgs']) for f in findings),findings)
+        self.assertEqual(findings,[])  # Reuse the completed, isolated helper.
+        # Each call now touches its caller's storage and needs a fresh walk.
+        calls=';'.join('read(&x)' for _ in range(280))
+        findings=self.vet('read::proc(x:^int){p~:=new(int,allocator=context.allocator);p^=x^}\nmain::proc(){x:=1;'+calls+'}')
+        self.assertTrue(any(f['certainty']=='unverified' and f['code']=='thor/cleanup-incomplete'
+                            and 'budget' in str(f['msgs']) for f in findings),findings)
         self.assertFalse(any(f['certainty']=='definite' for f in findings))
 
     def test_allocator_and_callback_expressions_are_evaluated_once(self):

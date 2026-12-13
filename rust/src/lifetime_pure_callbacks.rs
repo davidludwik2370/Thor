@@ -9,6 +9,75 @@ pub(super) enum ResultShape {
 }
 
 impl Analysis<'_, '_> {
+    /// A strict fn proof covers internal scratch storage. It says nothing about
+    /// the lifetime of a reference supplied by the caller or an owned return.
+    pub(super) fn checked_inline_call(
+        &mut self,
+        plan: &crate::semantics::CallPlan,
+        inputs: &[Value],
+    ) -> Option<Vec<Value>> {
+        let instances = self.fn_proofs?.instances.get(&plan.procedure)?;
+        if !instances.contains(&plan.bindings)
+            || plan.arguments.len() != inputs.len()
+            || plan.arguments.iter().any(|slot| slot.len() != 1)
+        {
+            return None;
+        }
+        let key = (plan.procedure, plan.bindings.clone());
+        let count = if let Some(count) = self.summaries.checked_inline_results.get(&key) {
+            *count
+        } else {
+            let count = self.inline_call_interface(plan);
+            self.summaries.checked_inline_results.insert(key, count);
+            count
+        }?;
+        // Address casts, file-status predicates and other tracked values can
+        // carry provenance even through a nominally inline field.
+        fn carries_provenance(v: &Value) -> bool {
+            !v.refs.is_empty() || !v.procedures.is_empty() || v.allocator.is_some()
+                || v.caller_tail || v.file_status.is_some() || !v.absent_when.is_empty()
+                || v.nil_procedure || v.fields.values().any(carries_provenance)
+        }
+        if inputs.iter().any(carries_provenance) {
+            return None;
+        }
+        crate::profile::count("lifetime.checked_inline_calls", 1);
+        // No scalar value or branch outcome was established by this proof.
+        Some(vec![Value { unknown: true, ..Value::default() }; count])
+    }
+
+    fn inline_call_interface(&mut self, plan: &crate::semantics::CallPlan) -> Option<usize> {
+        let proc = plan.procedure;
+        let source = &self.r.sources[proc.file];
+        let decl = Ref { node: source.node(proc.node).parent?, ..proc };
+        if source.node(proc.node).data["pure"] != true
+            || source.node(plan.signature.node).data["diverging"] == true
+            || self.r.attributes(decl).iter()
+                .any(|(name, _)| name.starts_with("deferred_") || name == "disabled")
+        {
+            return None;
+        }
+        // Flatten grouped fields with the same arity the argument binder uses.
+        for role in ["params", "results"] {
+            if let Some(fields) = self.role(plan.signature, role) {
+                for &node in &source.node(fields.node).children {
+                    let field = Ref { node, ..fields };
+                    if source.node(node).kind != "Field" || source.node(node).data["variadic"] == true
+                        || source.node(node).data["by_ptr"] == true
+                    {
+                        return None;
+                    }
+                    let annotation = self.role(field, "type").or_else(|| self.role(field, "default"))?;
+                    let typ = self.r.specialized_type(annotation, &plan.bindings);
+                    if !self.inline_type(&typ, 0) {
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(self.r.fields(plan.signature, "results").len())
+    }
+
     fn callback_result_shape(
         &mut self,
         typ: &Type,

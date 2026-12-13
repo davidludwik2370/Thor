@@ -17,6 +17,29 @@ class DiagnosticHardeningTests(unittest.TestCase):
     invoke=diagnostics.DiagnosticTests.invoke
     at=diagnostics.DiagnosticTests.at
 
+    def test_signed_fixed_array_slices_locate_the_bad_endpoint(self):
+        for bounds, culprit, message in [
+            ('-3:', '-3', 'lower slice bound -3'),
+            (':-3', '-3', 'upper slice bound -3'),
+            ('-1:3', '3', 'upper slice bound 3'),
+            ('-1:-2', '-2', 'starts at 1 and ends at 0'),
+            ('-1:0', '0', 'starts at 1 and ends at 0'),
+        ]:
+            with self.subTest(bounds=bounds):
+                text = 'package main\r\nmain::proc(){/* 😀 */ a:=[1,2]; _=a['+bounds+']}\r\n'
+                errors = self.at(text, culprit, message=message)
+                self.assertEqual(len(errors), 1, errors)
+                pos = errors[0]['pos']
+                self.assertEqual(pos['end_offset'] - pos['offset'], len(culprit))
+
+    def test_signed_string_bounds_count_bytes_only_when_length_is_known(self):
+        self.at('package main\nmain::proc(){_="é"[-3:]}\n', '-3',
+                message='bound -3 is out of bounds for length 2')
+        self.at('package main\nS::"🥝"\nmain::proc(){_=S[-5]}\n', '-5',
+                message='index -5 is out of bounds for length 4')
+        self.invoke('package main\nmain::proc(){_="é"[-2:]; s:="a"; s="ab"; _=s[-2:]}\n',
+                    success=True)
+
     def test_partial_copied_word_ranges_preserve_unicode_and_expression_boundaries(self):
         raw='/* 😀 */ using naïve_name + other'.encode()
         for word in ['using','naïve_name']:

@@ -13,14 +13,24 @@ use crate::{
 use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+#[path = "lifetime_induction.rs"]
+mod induction;
+#[path = "lifetime_testing.rs"]
+mod testing;
 #[path = "lifetime_contracts.rs"]
 mod contracts;
 #[path = "lifetime_foreign.rs"]
 mod foreign;
+#[path = "lifetime_numbers.rs"]
+mod numbers;
 #[path = "lifetime_loops.rs"]
 mod loops;
+#[path = "lifetime_basic.rs"]
+mod basic;
 #[path = "lifetime_models.rs"]
 mod models;
+#[path = "lifetime_sets.rs"]
+mod sets;
 #[path = "lifetime_pure_callbacks.rs"]
 mod pure_callbacks;
 #[path = "lifetime_recursive.rs"]
@@ -29,6 +39,12 @@ mod recursive;
 mod resources;
 #[path = "lifetime_owned.rs"]
 mod owned;
+#[path = "lifetime_trees.rs"]
+mod trees;
+#[path = "lifetime_literals.rs"]
+mod literals;
+#[path = "lifetime_closed.rs"]
+mod closed;
 #[path = "lifetime_summary.rs"]
 mod summaries;
 #[path = "lifetime_scratch.rs"]
@@ -51,10 +67,14 @@ mod demand;
 mod memory;
 #[path = "lifetime_workers.rs"]
 mod workers;
+#[path="lifetime_batches.rs"]
+mod batches;
 
 const LIVE: u8 = 1;
 const DEAD: u8 = 2;
 const ABSENT: u8 = 4;
+const FN_SCRATCH_TAG: u8 = 9;
+const FN_BUFFER_RESULT_TAG: u8 = 10;
 const MAX_STEPS: usize = 4_096;
 const MAX_PROJECT_STEPS: usize = 65_536;
 const MAX_OBJECTS: usize = 512;
@@ -338,6 +358,7 @@ struct State {
     exports: BTreeSet<Id>,
     allocator: Allocator,
     temp_allocator:Allocator,
+    random_generator: Option<Arc<Value>>,
     cleanups: BTreeMap<(usize, Ref), Vec<Pending>>,
     terminated: bool,
     pools: BTreeMap<Place,threads::Pool>,
@@ -354,6 +375,7 @@ impl Default for State {
             exports: BTreeSet::new(),
             allocator: Allocator::Unknown,
             temp_allocator:Allocator::Temporary(0),
+            random_generator: None,
             cleanups: BTreeMap::new(),
             terminated: false,
             pools:BTreeMap::new(),
@@ -365,6 +387,12 @@ impl Default for State {
     }
 }
 impl State {
+    // Context copies, including those saved by defer, retain generator.data.
+    fn generators(&self) -> impl Iterator<Item = &Value> {
+        self.random_generator.as_deref().into_iter().chain(self.cleanups.values()
+            .flatten().filter_map(|c| c.random_generator.as_deref()))
+    }
+
     fn merge(&mut self, s: &Self) {
         self.regions.retain(|p,b|s.regions.get(p).is_some_and(|other|b.join(other)));
         for (p,worker) in &mut self.workers{if let Some(other)=s.workers.get(p){worker.join(other)}else{worker.opaque=true;}}
@@ -405,6 +433,11 @@ impl State {
             self.allocator = Allocator::Unknown;
         }
         if self.temp_allocator!=s.temp_allocator{self.temp_allocator=Allocator::Unknown;}
+        if self.random_generator != s.random_generator {
+            let mut joined = self.random_generator.as_deref().cloned().unwrap_or_default();
+            joined.join(s.random_generator.as_deref().unwrap_or(&Value::default()));
+            self.random_generator = Some(Arc::new(joined));
+        }
         let keys = self
             .cleanups
             .keys()
@@ -418,18 +451,19 @@ impl State {
             for item in &mut all {
                 if !right
                     .iter()
-                    .any(|r| r.action == item.action && r.allocator==item.allocator && !r.conditional)
+                    .any(|r| r.same_capture(item) && !r.conditional)
                 {
                     item.conditional = true;
                 }
             }
             for item in right {
-                if !all.iter().any(|r| r.action == item.action && r.allocator==item.allocator) {
+                if !all.iter().any(|r| r.same_capture(&item)) {
                     all.push(Pending {
                         action: item.action,
                         conditional: true,
                         allocator:item.allocator,
                         temp_allocator:item.temp_allocator,
+                        random_generator: item.random_generator,
                     });
                 }
             }
@@ -534,6 +568,13 @@ struct Pending {
     conditional: bool,
     allocator:Allocator,
     temp_allocator:Allocator,
+    random_generator: Option<Arc<Value>>,
+}
+impl Pending {
+    fn same_capture(&self, other: &Self) -> bool {
+        self.action == other.action && self.allocator == other.allocator
+            && self.temp_allocator == other.temp_allocator && self.random_generator == other.random_generator
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cleanup {
@@ -566,6 +607,11 @@ enum Control {
     Continue,
     Stop,
 }
+const UNKNOWN_PMAP_CLEANUP: &str = "pmap callback allocation effects require manual review";
+const UNKNOWN_NUMBER_CLEANUP: &str = "arbitrary-precision storage ownership requires manual cleanup review";
+const UNKNOWN_RECORD_CLEANUP: &str = "cleanup of this cloned record cannot be verified from its reference fields";
+const UNKNOWN_RESULT_CLEANUP: &str = "ownership and cleanup responsibility for this reference result cannot be verified";
+
 #[derive(Clone)]
 struct Exit {
     state: State,
@@ -603,6 +649,7 @@ struct Finding {
     rule: &'static str,
     message: String,
     chain: Vec<Ref>,
+    exit_allocation: bool,
 }
 #[derive(Clone)]
 struct CallModel {
@@ -612,13 +659,28 @@ struct CallModel {
 }
 struct Analysis<'a, 'r> {
     r: &'r mut Resolver<'a>,
+    fn_proofs: Option<&'r crate::fnsafety::Proofs>,
+    numeric_bindings: bool,
+    numeric_defers: &'r mut HashMap<Ref, HashSet<Ref>>,
     objects: Vec<Object>,
     ids: HashMap<(usize, Ref, u8), Id>,
     findings: Vec<Finding>,
+    // Register only proven join / destroy sites in this invocation.
+    batch_fallback: Option<(usize,batches::Group)>,
+    batch_ops: HashMap<(usize, Ref), (Place, bool)>,
+    // Effects not represented by a local allocation graph preclude reuse.
+    ambient_effect: bool,
+    induction: Option<Ref>,
+    // Only compiler-promoted, reconstructed or explicitly cloned storage
+    // can justify recursive release through thor:pure.
+    tree_storage: HashSet<Id>,
+    // An exit diagnostic is emitted after inlined frames have returned. Keep
+    // the actual origins of heap effects, including alternative callers.
+    allocation_calls: HashMap<Id, Box<[Ref]>>,
     active: Vec<(Ref, Ref)>,
     steps: usize,
     frames: usize,
-    exhausted: bool,
+    exhausted_at: Option<Ref>,
     expression_depth: usize,
     lifetime: bool,
     leak: bool,
@@ -631,6 +693,7 @@ struct Analysis<'a, 'r> {
     scalar_facts: &'r mut HashMap<Ref, HashMap<Substitutions, (Option<Option<u8>>, Option<bool>,Option<i128>)>>,
     inline_types: &'r mut HashMap<Type, bool>,
     summaries: &'r mut summaries::Cache,
+    registry: Option<&'r crate::memory_verdict::format::Registry>,
     custom_formatting: bool,
     custom_io: bool,
     custom_random: bool,
@@ -721,38 +784,7 @@ impl Analysis<'_, '_> {
         typ
     }
     fn inline_type(&mut self, typ: &Type, depth: usize) -> bool {
-        if depth > 16 {
-            return false;
-        }
-        if let Some(answer) = self.inline_types.get(typ) {
-            return *answer;
-        }
-        let answer = match base(typ) {
-            Type::Scalar { name, .. } => {
-                !matches!(name.as_str(), "rawptr" | "any" | "cstring" | "cstring16")
-            }
-            Type::Enum(_)
-            | Type::Constant(Constant::Integer(_) | Constant::Boolean(_) | Constant::Enum(..)) => {
-                true
-            }
-            Type::Array { elem, .. }
-            | Type::Fixed { elem, .. }
-            | Type::Vector { elem, .. }
-            | Type::Matrix { elem, .. } => self.inline_type(elem, depth + 1),
-            Type::Struct(owner) | Type::Record(owner, _)
-                if self.r.sources[owner.file].node(owner.node).op == "raw_union" =>
-            {
-                false
-            }
-            Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) => self
-                .r
-                .record_fields(typ)
-                .iter()
-                .all(|(_, t)| self.inline_type(t, depth + 1)),
-            _ => false,
-        };
-        self.inline_types.insert(typ.clone(), answer);
-        answer
+        self.r.inline_storage(typ, self.inline_types, depth, &mut |depth| depth <= 16)
     }
     fn refined_type(&mut self, at: Ref, f: &Frame, depth: usize) -> Type {
         let typ = self.r.specialized_type(at, &f.bindings);
@@ -830,6 +862,14 @@ impl Analysis<'_, '_> {
                         .or_else(|| self.group(parent, "elems").iter().position(|e| *e == child));
                     if let Some((_, t)) = index.and_then(|i| fields.get(i)) {
                         return t.clone();
+                    }
+                } else if self.kind(parent)=="Assignment" && self.role(at, "type").is_none() {
+                    let lhs=self.group(parent,"lhs");
+                    let rhs=self.group(parent,"rhs");
+                    if rhs.len()==lhs.len() {
+                        if let Some(i)=rhs.iter().position(|value| *value==child) {
+                            return self.refined_type(lhs[i], f, depth + 1);
+                        }
                     }
                 } else if self.kind(parent)=="Call" {
                     let plans=self.r.call_plans(parent,&f.bindings);
@@ -1042,7 +1082,7 @@ impl Analysis<'_, '_> {
                 None,
                 false,
                 "leak",
-                "pmap callback allocation effects require manual review",
+                UNKNOWN_PMAP_CLEANUP,
             );
         }
         if !returns {
@@ -1064,6 +1104,99 @@ impl Analysis<'_, '_> {
         }
         vec![out]
     }
+    // A named logical number has value semantics. A whole-value assignment
+    // releases the old value, and a same-block defer destroys the final one.
+    // This local proof only establishes cleanup registration, never liveness
+    // or the safety of an opaque call. Build the index once per queried block.
+    fn deferred_number(&mut self, decl: Ref) -> bool {
+        let s = &self.r.sources[decl.file];
+        let Some(parent) = s.node(decl.node).parent else { return false };
+        if s.node(parent).kind != "Block" { return false; }
+        let names=s.group(decl.node,"names");
+        // A two-result text parse owns only its first slot. Do not
+        // generalize a defer for one name to a second numeric owner.
+        if names.len()!=1 && !(names.len()==2 && matches!(s.group(decl.node,"values"),
+            [node] if self.r.logical_constructor(Ref{node:*node,..decl}).is_some())) {
+            return false;
+        }
+        let block = Ref { node: parent, ..decl };
+        if let Some(registered) = self.numeric_defers.get(&block) {
+            return registered.contains(&decl);
+        }
+        let mut pending = HashSet::new();
+        let mut registered = HashSet::new();
+        let mut borrowed = HashSet::new();
+        let mut remaining = MAX_STEPS;
+        'block: for &stmt in &s.node(parent).children {
+            let n = s.node(stmt);
+            let mut straight = matches!(n.kind.as_str(), "Declaration" | "Defer" | "Other");
+            // A declaration can itself leave via or_return or or_break.
+            // An escaped header could have its storage replaced externally.
+            for id in std::iter::once(stmt).chain(s.descendants(stmt)) {
+                if remaining == 0 {
+                    registered.clear();
+                    break 'block;
+                }
+                remaining -= 1;
+                let node = s.node(id);
+                if node.kind == "Other" {
+                    // The frontend also uses Other for comments and the
+                    // wrapper around receiver->method(args). Only the wrapper
+                    // is transparent. Keep visiting the receiver and arguments
+                    // for an address escape, or_return or or_break.
+                    let method = matches!(node.children.as_ref(), [selector, call]
+                        if s.node(*selector).kind == "Selector" && s.node(*selector).op == "->"
+                            && s.node(*call).kind == "Call" && s.node(*call).span == node.span
+                            && s.role(*call, "callee").is_some_and(|callee|
+                                s.node(callee).span == s.node(*selector).span));
+                    if !method && !crate::memory_verdict::comment_group(s, id) {
+                        straight = false;
+                    }
+                }
+                if matches!(node.kind.as_str(), "OrReturn" | "OrBranch" | "Return" | "Branch"
+                    | "SwitchBreak" | "When" | "If" | "For" | "Switch")
+                {
+                    straight = false;
+                }
+                if node.kind == "Unary" && node.op == "&" {
+                    if let Some(mut expr) = self.role(Ref {node: id, ..decl}, "expr") {
+                        while s.node(expr.node).kind == "Paren" {
+                            let Some(inner) = self.role(expr, "expr") else { break };
+                            expr = inner;
+                        }
+                        if let Some(i) = self.r.symbol(expr) {
+                            borrowed.insert(self.r.symbols[i].reference);
+                        }
+                    }
+                }
+            }
+            if !straight { pending.clear(); }
+            if n.kind == "Declaration" {
+                pending.insert(Ref { node: stmt, ..decl });
+                continue;
+            }
+            if n.kind != "Defer" || !straight { continue; }
+            let Some(call) = s.role(stmt, "stmt").and_then(|st| s.role(st, "expr")) else { continue };
+            if s.node(call).kind != "Call" || !s.role(call, "callee")
+                .is_some_and(|node| self.r.native_builtin(Ref {node, ..decl}, "delete"))
+            {
+                continue;
+            }
+            let [name] = s.group(call, "args") else { continue };
+            if s.node(*name).kind != "Ident" { continue; }
+            if let Some(i) = self.r.symbol(Ref {node: *name, ..decl}) {
+                let owner = self.r.symbols[i].reference;
+                if pending.contains(&owner) && s.group(owner.node,"names").first()==Some(&self.r.symbols[i].name_node) {
+                    registered.insert(owner);
+                }
+            }
+        }
+        registered.retain(|d| !borrowed.contains(d));
+        let proved = registered.contains(&decl);
+        self.numeric_defers.insert(block, registered);
+        proved
+    }
+
     fn report(
         &mut self,
         at: Ref,
@@ -1072,7 +1205,7 @@ impl Analysis<'_, '_> {
         rule: &'static str,
         message: impl Into<String>,
     ) {
-        if rule == "lifetime" && !self.lifetime || rule == "leak" && !self.leak {
+        if rule == "lifetime" && !self.lifetime || matches!(rule,"leak" | "cleanup") && !self.leak {
             return;
         }
         self.findings.push(Finding {
@@ -1081,13 +1214,15 @@ impl Analysis<'_, '_> {
             definite,
             rule,
             message: message.into(),
+            exit_allocation: false,
             chain: self.active.iter().map(|(_, call)| *call).collect(),
         });
     }
     fn budget(&mut self, at: Ref) -> bool {
         self.steps += 1;
         if self.steps > MAX_STEPS || self.objects.len() > MAX_OBJECTS || self.frames > MAX_CALLS {
-            if !self.exhausted {
+            if self.exhausted_at.is_none() {
+                self.exhausted_at = Some(at);
                 self.report(
                     at,
                     None,
@@ -1099,11 +1234,10 @@ impl Analysis<'_, '_> {
                     at,
                     None,
                     false,
-                    "leak",
-                    "analysis budget reached; remaining cleanup obligations cannot be verified",
+                    "cleanup",
+                    "procedure analysis budget reached before all cleanup paths were checked",
                 );
             }
-            self.exhausted = true;
             false
         } else {
             true
@@ -1418,6 +1552,10 @@ impl Analysis<'_, '_> {
         }
     }
     fn unknown_call(&mut self, state: &mut State, at: Ref, args: &[Value], why: &str) -> Value {
+        self.unknown_effects(state, at, args, why, None)
+    }
+    fn unknown_effects(&mut self, state: &mut State, at: Ref, args: &[Value], why: &str, checked_scratch: Option<Id>) -> Value {
+        self.ambient_effect = true;
         let ids = state.reachable(args.iter().cloned());
         if args.iter().any(|v| v.unknown) && ids.is_empty() {
             self.report(
@@ -1431,16 +1569,18 @@ impl Analysis<'_, '_> {
         for id in ids {
             Self::forget_memory(state,id);
             for (place,bytes)in &mut state.buffers{if place.id==id{bytes.forget();}}
-            // Foreign/unknown code can retain data even when it cannot mutate it.
-            self.report(
-                at,
-                Some(id),
-                false,
-                "lifetime",
-                format!(
+            // Only a loop widening can supply an exact fn proof. Follow each
+            // edge separately: a scratch container can refer to caller storage.
+            let covered = checked_scratch.is_some_and(|scratch| {
+                let object = &self.objects[id];
+                object.resource.is_none() && matches!(&object.storage,
+                    Storage::Heap(Allocator::Region(p)) if **p == Place::root(scratch))
+            });
+            if !covered {
+                self.report(at, Some(id), false, "lifetime", format!(
                     "{why}; retention, release, and lifetime of this reference cannot be verified"
-                ),
-            );
+                ));
+            }
             if let Some(c) = state.cells.get_mut(&id) {
                 c.uncertain = true;
                 c.value.invalidate();
@@ -1476,6 +1616,7 @@ impl Analysis<'_, '_> {
                     ||matches!(&self.objects[*owner].storage,Storage::Heap(Allocator::Region(p))if p.id==id)))
                 || matches!(&state.allocator,Allocator::Region(p)if p.id==id)
                 || matches!(&state.temp_allocator,Allocator::Region(p)if p.id==id)
+                || state.generators().any(|g| g.references(id))
                 || f.range_places.values().flatten().any(|p|p.id==id)
                 || f.keys.values().any(|v|v.references(id))
                 || state.pools.values().any(|pool|pool.tasks.values().any(|task|task.data.references(id)))
@@ -1493,10 +1634,13 @@ impl Analysis<'_, '_> {
             }
         }
         let id = self.object(state, f.id, at, 1, Storage::Heap(allocator), value);
+        if self.leak {
+            self.allocation_calls.entry(id).or_insert_with(|| self.active.iter().map(|(_, call)| *call).collect());
+        }
         Value::reference(Place::root(id))
     }
     fn member_places(&mut self, state: &mut State, f: &mut Frame, at: Ref) -> Vec<Place> {
-        if self.expression_depth >= MAX_VALUE_DEPTH || !self.budget(at) {
+        if self.expression_depth >= MAX_VALUE_DEPTH {
             self.report(
                 at,
                 None,
@@ -1506,6 +1650,7 @@ impl Analysis<'_, '_> {
             );
             return vec![];
         }
+        if !self.budget(at) { return vec![]; }
         self.expression_depth += 1;
         let places = self.places(state, f, at);
         self.expression_depth -= 1;
@@ -1726,7 +1871,7 @@ impl Analysis<'_, '_> {
                 at,
                 None,
                 false,
-                "leak",
+                "cleanup",
                 "value ownership expression exceeds the analysis depth budget",
             );
             return Value {
@@ -1776,6 +1921,60 @@ impl Analysis<'_, '_> {
         self.end_temporaries(state, f, at);
         v
     }
+    // A folded call has no runtime argument or callee effects. Reconstruct
+    // independent ownership per nonempty field, even for equal packets. A
+    // nested or opaque result still needs the normal provenance analysis.
+    fn folded_value(&mut self, state: &mut State, f: &Frame, at: Ref) -> Option<Value> {
+        let packet = self.r.evaluated.get(&at)?;
+        match packet["kind"].as_str()? {
+            "integer" | "float" | "bool" => return Some(Value::default()),
+            // A serialized nil slice of zero-sized values carries a count
+            // but no backing allocation. Never generalize to non-nil empty
+            // views or dynamic arrays with spare capacity.
+            "sequence" if packet["storage"] == "slice" && packet["nil"] == true
+                && (packet["zero_sized"] == true || packet["values"].as_array()?.is_empty()) =>
+                    return Some(Value::default()),
+            "record" => {}
+            _ => return None,
+        }
+        let fields = packet["fields"].as_array()?;
+        if fields.len() > 64 { return None; }
+        let mut owned = Vec::new();
+        for pair in fields {
+            let value = &pair[1];
+            let nonempty = match value["kind"].as_str()? {
+                "string" => !value["bytes"].as_str()?.is_empty(),
+                "sequence" if value["storage"] == "slice" => !value["values"].as_array()?.is_empty(),
+                "integer" | "float" | "bool" => false,
+                _ => return None,
+            };
+            if nonempty { owned.push(pair[0].as_str()?.to_owned()); }
+        }
+        let ty = self.typ(at, f);
+        let Type::Struct(def) = base(&ty) else { return None };
+        if self.r.sources[def.file].node(def.node).op == "raw_union" { return None; }
+        let layout = self.r.shared_record_fields(&ty);
+        if !layout.iter().all(|(_, t)| match base(t) {
+            Type::Slice(elem) => elem.numeric() || matches!(base(elem), Type::Scalar { name, .. } if name == "bool"),
+            Type::String { name, .. } => name == "string",
+            Type::Scalar { name, .. } => name == "bool" || t.numeric(),
+            _ => false,
+        }) { return None; }
+        let mut result = Value::default();
+        for field in owned {
+            let storage = self.allocate(state, f, at, state.allocator.clone(), Value::default());
+            self.tree_storage.extend(storage.refs.iter().map(|p| p.id));
+            result.fields.insert(Key::Field(field), storage);
+        }
+        Some(result)
+    }
+
+    fn context_generator(&self, at: Ref) -> bool {
+        self.kind(at) == "Selector"
+            && self.role(at, "field").is_some_and(|field| self.text(field) == "random_generator")
+            && self.role(at, "expr").is_some_and(|expr| self.text(expr) == "context" && self.symbol(expr).is_none())
+    }
+
     fn expression(&mut self, state: &mut State, f: &mut Frame, at: Ref, depth: usize) -> Value {
         if depth > MAX_VALUE_DEPTH || !self.budget(at) {
             return Value {
@@ -1784,15 +1983,34 @@ impl Analysis<'_, '_> {
             };
         }
         let kind = self.kind(at).to_owned();
-        if self.text(at)=="context"{return Value{fields:BTreeMap::from([
-            (Key::Field("allocator".into()),Self::allocator_value(&state.allocator)),
-            (Key::Field("temp_allocator".into()),Self::allocator_value(&state.temp_allocator)),
-        ]),..Value::default()};}
+        if kind == "Run" {
+            if let Some(v) = self.folded_value(state, f, at) { return v; }
+        }
+        if self.text(at) == "context" {
+            self.ambient_effect = true;
+            let mut fields = BTreeMap::from([
+                (Key::Field("allocator".into()), Self::allocator_value(&state.allocator)),
+                (Key::Field("temp_allocator".into()), Self::allocator_value(&state.temp_allocator)),
+            ]);
+            if let Some(generator) = &state.random_generator {
+                fields.insert(Key::Field("random_generator".into()), (**generator).clone());
+            }
+            return Value {fields, ..Value::default()};
+        }
         match kind.as_str() {
             "Ident" => {
                 if self.r.native_builtin(at, "nil") { return Value { nil_procedure: true, ..Value::default() }; }
-                let ps = self.member_places(state, f, at);
-                let mut v = self.read_many(state, &ps, at, false);
+                // A direct binding has one root and needs no separate
+                // place walk. Explicit projections and aliases still do.
+                let local = self.symbol(at).filter(|key| !f.range_places.contains_key(key))
+                    .and_then(|key|f.env.get(&key)).copied()
+                    .filter(|_| self.r.projection(at).is_none());
+                let mut v = if let Some(id) = local {
+                    self.read(state, &Place::root(id), at)
+                } else {
+                    let ps = self.member_places(state, f, at);
+                    self.read_many(state, &ps, at, false)
+                };
                 if v == Value::default() {
                     v.procedures.extend(self.r.candidates(at));
                 }
@@ -1800,6 +2018,19 @@ impl Analysis<'_, '_> {
             }
             "Literal" => {
                 if self.text(at).starts_with(['"', '`']) {
+                    // A quoted comparison operand or membership probe is
+                    // always live and the boolean result cannot retain it.
+                    // Keep identities and byte facts for stored keys, views
+                    // and calls, where a reference can actually escape.
+                    let s = &self.r.sources[at.file];
+                    if s.node(at.node).parent.is_some_and(|p| {
+                        let op = s.node(p);
+                        op.kind == "Binary" && (matches!(op.op.as_str(), "==" | "!=")
+                            || matches!(op.op.as_str(), "in" | "not_in")
+                                && s.role(p, "left") == Some(at.node))
+                    }) {
+                        return Value::default();
+                    }
                     let id = self.object(state, 0, at, 3, Storage::Static, Value::default());
                     if let Some(Constant::Text(text))=self.r.constant_value(at,&f.bindings,None){
                         let bytes=text.as_bytes();let mut b=buffers::Bytes::new(bytes.len() as i128+1,Some(0));
@@ -1874,6 +2105,10 @@ impl Analysis<'_, '_> {
             "Deref" | "Selector" | "Index" | "MatrixIndex" => {
                 if self.text(at) == "context.allocator" {
                     return Self::allocator_value(&state.allocator);
+                }
+                if self.context_generator(at) {
+                    self.ambient_effect = true;
+                    return state.random_generator.as_deref().cloned().unwrap_or_default();
                 }
                 if self.text(at)=="context.temp_allocator"{return Self::allocator_value(&state.temp_allocator);}
                 let ps = self.member_places(state, f, at);
@@ -1986,6 +2221,9 @@ impl Analysis<'_, '_> {
                 let fields = self.r.record_fields(&t);
                 let mut v = Value::default();
                 let elements=self.group(at,"elems");
+                if f.id == 0 {
+                    if let Some(table)=self.text_table(state,at,&t,&elements){return table;}
+                }
                 // Native empty slice literals are nil headers, without a
                 // backing stack allocation. Do not erase provenance from a
                 // zero-length view of existing storage instead.
@@ -2103,6 +2341,11 @@ impl Analysis<'_, '_> {
                         }
                     }
                 }
+                if self.r.sources[at.file].thor && matches!(op.as_str(),"in"|"not_in"|"=="|"!="|"|"|"&"|"-"|"~")
+                    && (lv.has_refs() || rv.has_refs() || matches!(op.as_str(),"|"|"&"|"-"|"~"))
+                    && self.r.sets_enabled() {
+                    if let Some(result)=self.set_binary(state,f,at,&op,&lv,&rv) {return result;}
+                }
                 let mut result=self.number_binary(&op,&lv,&rv);
                 if matches!(op.as_str(),"+"|"-"|"*"|"/"|"%"|"<<"|">>"|"&"|"|"|"~")&&(lv.has_refs()||rv.has_refs()){
                     result.merge(&lv);result.merge(&rv);result.invalidate();
@@ -2115,6 +2358,25 @@ impl Analysis<'_, '_> {
                     let value = self.value(state, f, arg, depth + 1);
                     let typ = self.typ(arg, f);
                     self.consume(state, &value, arg, &typ, 0);
+                    // The interpolation builder releases its selected fresh
+                    // field after writing it. Never release the borrowed arm,
+                    // a manual f! string or a value reached through a call.
+                    for p in &value.refs {
+                        let origin = self.objects[p.id].origin;
+                        if origin.file != arg.file || self.kind(origin) != "Interpolation" { continue; }
+                        let s = &self.r.sources[arg.file];
+                        if s.node(origin.node).data["manual_lifetime"] == true { continue; }
+                        let mut current = origin.node;
+                        while current != arg.node {
+                            let Some(parent) = s.node(current).parent else { break };
+                            if !matches!(s.node(parent).kind.as_str(), "Paren"|"WhenExpr"|"Ternary")
+                                || s.role(parent,"cond") == Some(current) { break; }
+                            current = parent;
+                        }
+                        if current == arg.node {
+                            self.release(state, &Value::reference(p.clone()), at);
+                        }
+                    }
                 }
                 // Default f-strings carry compiler cleanup at their statement;
                 // owned f! strings are caller-managed allocations.
@@ -2249,8 +2511,11 @@ impl Analysis<'_, '_> {
                 "core:os",
                 "core:mem/virtual",
                 "thor:parallel",
+                "thor:app",
                 "thor:basic",
                 "thor:sets",
+                "thor:format",
+                "thor:pure",
                 "thor:big",
                 "core:sort",
                 "core:unicode/utf8",
@@ -2258,10 +2523,11 @@ impl Analysis<'_, '_> {
                 "core:strconv",
                 "core:math/rand",
                 "core:thread",
+                "core:testing",
                 "vendor:raylib",
             ] {
                 if let Some(name) = crate::evaluation::library_member(self.r, callee, path) {
-                    if crate::privileges::verified_library(self.r, callee, path) {
+                    if (path != "thor:pure" || matches!(name.as_str(), "destroy" | "clone")) && crate::privileges::verified_library(self.r, callee, path) {
                         library = Some((path, name));
                         break;
                     }
@@ -2284,6 +2550,19 @@ impl Analysis<'_, '_> {
         let Some(callee) = self.role(at, "callee") else {
             return vec![];
         };
+        // The callee receives static metadata. The operand names a
+        // parameter, it is not evaluated when the default is supplied.
+        if self.r.sources[callee.file].node(callee.node).kind == "Directive"
+            && self.text(callee) == "#caller_expression" {
+            return vec![Value::default()];
+        }
+        if self.kind(callee) == "Directive" && matches!(self.text(callee), "#load" | "#exists")
+            && matches!(self.r.sources[at.file].group(at.node, "args"), [v] if self.r.sources[at.file].node(*v).kind == "Literal")
+        {
+            if self.text(callee) == "#exists" { return vec![Value::default()]; }
+            let id = self.object(state, 0, at, 3, Storage::Static, Value::default());
+            return vec![Value::reference(Place::root(id))];
+        }
         let CallModel { builtin, cloning, library } = self.call_model(at, callee);
         if builtin.as_deref() == Some("assert")
             && self.r.flags.iter().any(|flag| flag == "-disable-assert")
@@ -2321,13 +2600,30 @@ impl Analysis<'_, '_> {
                 self.direct(state,&vs[0],at);self.check_termination(state,&vs[0],at);
             }
             if t.big_name().is_some() {
-                self.report(
-                    at,
-                    None,
-                    false,
-                    "leak",
-                    "arbitrary-precision storage ownership requires manual cleanup review",
-                );
+                // The exact checked fn body proves cleanup of its private
+                // numeric scratch. This says nothing about the caller's own
+                // result, a proc or a different generic specialization.
+                if self.fn_proofs.and_then(|p|p.instances.get(&f.procedure))
+                    .is_some_and(|instances|instances.contains(&f.bindings))
+                    && (self.r.logical_type(callee).is_some()
+                        || self.r.sources[at.file].node(at.node).parent.is_some_and(|id|{
+                        let s=&self.r.sources[at.file];
+                        s.group(id, "values") == [at.node]
+                            && (s.node(id).kind == "Return" || s.node(id).kind == "Declaration"
+                                && s.group(id,"names").len()==1 && (s.node(id).mutable || s.node(id).immutable))
+                    }))
+                {
+                    return vec![Value::default()];
+                }
+                let deferred = self.leak && self.r.sources[at.file].node(at.node).parent
+                    .is_some_and(|node| {
+                        let s = &self.r.sources[at.file];
+                        s.node(node).kind == "Declaration" && s.group(node, "values") == [at.node]
+                            && self.deferred_number(Ref {node, ..at})
+                    });
+                if self.leak && !deferred && !self.consumed_number(at) {
+                    self.report(at, None, false, "leak", UNKNOWN_NUMBER_CLEANUP);
+                }
                 return vec![Value {
                     unknown: true,
                     ..Value::default()
@@ -2368,8 +2664,94 @@ impl Analysis<'_, '_> {
             .or_else(|| library.as_ref().map(|(_, name)| name.as_str()))
             .unwrap_or("");
         let lib = library.as_ref().map(|(path, _)| *path).unwrap_or("");
+        if self.kind(callee)=="Directive" && self.text(callee)=="#hash"
+            && matches!(args.as_slice(),[_,_]) && args.iter().all(|v| self.kind(*v)=="Literal" && self.r.sources[v.file].node(v.node).op=="string") {
+            return vec![Value::default()];
+        }
+        if matches!(lib, "vendor:raylib" | "core:thread" | "thor:parallel")
+            || matches!(name, "free_all" | "mem_free_all" | "set_user_formatters" | "register_user_formatter") {
+            self.ambient_effect = true;
+        }
+        if lib == "core:math/rand" || lib == "base:runtime" && name == "default_random_generator" {
+            match name {
+                "create" | "create_u64" | "create_bytes" => {
+                    for arg in &vs { self.direct(state, arg, at); }
+                    return vec![Value::default()];
+                }
+                "default_random_generator" => {
+                    // A generator borrows its backing state, including when
+                    // it is copied, returned or embedded in another record.
+                    for arg in &vs { self.direct(state, arg, at); }
+                    let data = vs.first().cloned().unwrap_or_default();
+                    return vec![Value {
+                        fields: BTreeMap::from([(Key::Field("data".into()), data)]),
+                        ..Value::default()
+                    }];
+                }
+                _ => if let Some(generator) = &state.random_generator {
+                    self.valid(state, generator, at);
+                }
+            }
+        }
+        if lib == "core:testing" && name == "expect_leaks" {
+            if self.expect_leaks(state, f, at, &args, &vs).is_none() {
+                let reason = "test callback target, tracker borrow or allocator reset cannot be verified";
+                self.unknown_call(state, at, &vs, reason);
+                if !vs.iter().any(|v| v.has_refs() || v.unknown) {
+                    self.report(at, None, false, "lifetime", reason);
+                }
+            }
+            return vec![];
+        }
+        if lib == "core:testing" && matches!(name, "expect" | "expectf" | "expect_value")
+            && !self.custom_formatting && !vs.is_empty()
+        {
+            for arg in &vs { self.valid(state, arg, at); }
+            return vec![Value::default()];
+        }
+        if self.registry.is_some_and(|reg| reg.operation(at)) {
+            self.direct(state, &vs[0], at);
+            return vec![];
+        }
+        if lib=="thor:sets" && vs.len()==1 {
+            if name=="clone" {return vec![self.clone_set(state,f,at,&vs[0])];}
+            if name=="destroy" {
+                self.release(state,&vs[0],at);
+                return vec![];
+            }
+        }
+        if builtin.is_some() && matches!(name,"clear"|"len") && vs.len()==1
+            && vs[0].has_refs() && self.r.sets_enabled() && matches!(base(&self.typ(args[0],f)),Type::Set(_)) {
+            if name=="clear" {
+                self.clear_set(state,at,&vs[0]);
+                return vec![];
+            }
+            self.consume_set_operand(state,args[0],&vs[0]);
+            return vec![Value::default()];
+        }
+        if lib=="thor:basic" {
+            if let Some(result)=self.basic_call(state,f,at,&args,&vs,name){return result;}
+        }
         if let Some(result)=self.memory_call(state,f,at,&args,&vs,builtin.as_deref(),lib,name){return result;}
         if let Some(result)=self.buffer_call(state,f,at,&args,&vs,builtin.as_deref(),lib,name){return result;}
+        if matches!((lib,name), ("thor:app","resource_path") | ("thor:big","to_string"))
+            && args.len() == 1 && self.argument_name(args[0]).is_none() {
+            self.direct(state, &vs[0], at);
+            return vec![self.allocate(state, f, at, state.allocator.clone(), Value::default())];
+        }
+        if lib == "core:os" && matches!(name, "read_entire_file" | "read_entire_file_from_path")
+            && args.len() == 2 && args.iter().all(|a| self.argument_name(*a).is_none())
+            && self.text(args[1]) == "context.allocator"
+            && matches!(base(&self.typ(args[0], f)),Type::String{name,..} if name=="string")
+        {
+            self.direct(state, &vs[0], at);
+            let mut data = self.allocate(state, f, at, state.allocator.clone(), Value::default());
+            for p in &data.refs {
+                state.cells.get_mut(&p.id).unwrap().life |= ABSENT;
+            }
+            data.may_nil = true;
+            return vec![data, Value::default()];
+        }
         if let Some(result) = self.file_model(state, f, at, &args, &vs, lib, name) {
             return result;
         }
@@ -2382,6 +2764,24 @@ impl Analysis<'_, '_> {
         }
         if lib == "thor:parallel" && name == "pmap" {
             return self.parallel_call(state, f, at, &args, &vs, depth);
+        }
+        if matches!((lib,name),("thor:pure","clone")|("core:slice","reverse")) && args.len()==1 && vs.len()==1 {
+            let ty = self.typ(self.role(args[0],"value").unwrap_or(args[0]),f);
+            if matches!(base(&ty),Type::Slice(elem) if elem.numeric()){
+                self.direct(state,&vs[0],at);
+                if name=="reverse"{return vec![];}
+                let copy = self.allocate(state,f,at,state.allocator.clone(),Value::default());
+                self.tree_storage.extend(copy.refs.iter().map(|p| p.id));
+                return vec![copy];
+            }
+            if lib == "thor:pure" {
+                if let Some(copy) = self.clone_tree(state, f, at, &ty, &vs[0]) {
+                    return vec![copy];
+                }
+                if matches!(base(&ty), Type::Struct(_) | Type::Record(..)) && !self.inline_type(&ty, 0) {
+                    self.report(at, None, false, "leak", UNKNOWN_RECORD_CLEANUP);
+                }
+            }
         }
         if lib == "core:slice" && name == "sort_by" {
             if let (Some(data), Some(less)) = (
@@ -2597,6 +2997,7 @@ impl Analysis<'_, '_> {
                     conditional: false,
                     allocator:state.allocator.clone(),
                     temp_allocator:state.temp_allocator.clone(),
+                    random_generator: state.random_generator.clone(),
                 });
             return vec![Value {
                 allocator: Some(Allocator::Region(Arc::new(Place::root(region)))),
@@ -2634,26 +3035,19 @@ impl Analysis<'_, '_> {
             }
             return vec![];
         }
-        if matches!(
-            name,
-            "arena_init" | "arena_init_growing" | "arena_init_static"
-        ) && matches!(lib, "core:mem" | "core:mem/virtual")
-        {
+        if matches!((lib, name), ("core:mem", "arena_init") | ("core:mem/virtual", "arena_init_buffer")) {
+            // These constructors borrow caller-supplied bytes. Their lifetime
+            // cannot be inferred from the allocator active at initialization.
+            self.unknown_call(state, at, &vs, "buffer arena shares caller-provided backing storage");
+            return vec![Value::default()];
+        }
+        if lib == "core:mem/virtual" && matches!(name, "arena_init_growing" | "arena_init_static") {
             if let Some(arena) = vs.first() {
                 self.direct(state, arena, at);
             }
-            // The arena's backing allocation is owned by its explicit destroy.
-            // Track it as an ordinary heap object behind the arena record.
-            if name == "arena_init_static" {
-                self.unknown_call(
-                    state,
-                    at,
-                    &vs,
-                    "static arena shares caller-provided backing storage",
-                );
-                return vec![Value::default()];
-            }
-            let backing = self.allocate(state, f, at, state.allocator.clone(), Value::default());
+            // Both reserve independent virtual-memory blocks. Destroy owns this
+            // private backing even when a different arena is active in context.
+            let backing = self.allocate(state, f, at, Allocator::Heap, Value::default());
             if let Some(v) = vs.first() {
                 for p in &v.refs {
                     state.write(
@@ -2665,7 +3059,15 @@ impl Analysis<'_, '_> {
             }
             return vec![Value::default()];
         }
-        if (builtin.is_some() && matches!(name, "make" | "new" | "new_clone" | "clone"))
+        // Only the default allocator overloads, with named formatting
+        // options. Explicit allocator arguments still need their own proof.
+        let formatted = lib == "thor:format" && !self.custom_formatting && match name {
+            "group_integer" => args.len() == 1,
+            "format" => !args.is_empty() && args[1..].iter().all(|arg| self.argument_name(*arg)
+                .is_some_and(|key|matches!(self.text(key),"grouping"|"width"|"align"|"fill"))),
+            _ => false,
+        } && self.argument_name(args[0]).is_none();
+        if formatted || (builtin.is_some() && matches!(name, "make" | "new" | "new_clone" | "clone"))
             || cloning
             || matches!(
                 (lib, name),
@@ -2685,7 +3087,7 @@ impl Analysis<'_, '_> {
             )
         {
             let mut contents = Value::default();
-            if lib == "core:fmt"
+            if formatted || lib == "core:fmt"
                 || lib == "thor:basic" && name == "_string"
                 || lib == "core:unicode/utf8"
             {
@@ -2720,7 +3122,14 @@ impl Analysis<'_, '_> {
                     contents.fields.extend(v.fields.clone());
                 }
             }
-            let allocator_arg = crate::scoped::allocator_argument(self.r, at);
+            // A positional allocator can be known from the evaluated
+            // context or an alias even when overload resolution lacks its
+            // native struct type. An allocator is never a size or capacity.
+            let allocator_arg = crate::scoped::allocator_argument(self.r, at).or_else(|| {
+                if name != "make" { return None; }
+                args.iter().zip(&vs).skip(1).find_map(|(&arg,v)|
+                    (self.kind(arg) != "FieldValue" && v.allocator.is_some()).then_some(arg))
+            });
             let allocator = allocator_arg
                 .and_then(|a| {
                     evaluated
@@ -2730,41 +3139,39 @@ impl Analysis<'_, '_> {
                 })
                 .and_then(|v| v.allocator)
                 .unwrap_or_else(|| state.allocator.clone());
-            let empty = if name == "make" {
+            let mut empty = false;
+            let mut uncertain_size = false;
+            if name == "make" {
                 let t = self.typ(at, f);
-                let sizes = args
-                    .iter()
-                    .skip(1)
-                    .filter(|a| self.kind(**a) != "FieldValue")
-                    .filter_map(|a| match self.r.constant_value(*a, &f.bindings, None) {
-                        Some(Constant::Integer(n)) => Some(n),
-                        _ => None,
-                    })
-                    .collect::<Vec<_>>();
-                matches!(base(&t), Type::Slice(_) | Type::Dynamic(_))
-                    && !sizes.is_empty()
-                    && sizes.iter().all(|n| *n == 0)
-                    || matches!(base(&t), Type::Dynamic(_)) && args.len() == 1
-            } else {
-                false
-            };
+                if matches!(base(&t), Type::Slice(_) | Type::Dynamic(_)) {
+                    // Zero length does not imply zero capacity. Keep an
+                    // obligation if *any* extent could request storage.
+                    let mut extent = false;
+                    let mut all_zero = true;
+                    for &arg in args.iter().skip(1) {
+                        let actual = self.role(arg,"value").unwrap_or(arg);
+                        if Some(actual) == allocator_arg || self.argument_name(arg)
+                            .is_some_and(|field| matches!(self.text(field), "allocator" | "loc"))
+                        { continue; }
+                        extent = true;
+                        match self.r.constant_value(actual,&f.bindings,None) {
+                            Some(Constant::Integer(0)) => {}
+                            Some(Constant::Integer(_)) => all_zero = false,
+                            _ => { all_zero = false; uncertain_size = true; }
+                        }
+                    }
+                    empty = all_zero && (extent || matches!(base(&t), Type::Dynamic(_)));
+                }
+            }
             let mut v = if empty {
                 Value::default()
             } else {
                 self.allocate(state, f, at, allocator, contents)
             };
-            if name == "make" {
-                let t = self.typ(at, f);
-                let uncertain_size = matches!(base(&t), Type::Slice(_) | Type::Dynamic(_))
-                    && args.iter().skip(1).any(|a| {
-                        self.kind(*a) != "FieldValue"
-                            && self.r.constant_value(*a, &f.bindings, None).is_none()
-                    });
-                if uncertain_size {
-                    for p in &v.refs {
-                        if let Some(c) = state.cells.get_mut(&p.id) {
-                            c.life |= ABSENT;
-                        }
+            if uncertain_size {
+                for p in &v.refs {
+                    if let Some(c) = state.cells.get_mut(&p.id) {
+                        c.life |= ABSENT;
                     }
                 }
             }
@@ -2775,7 +3182,7 @@ impl Analysis<'_, '_> {
             }}
             return vec![v, Value::default()];
         }
-        if lib == "core:strings" && matches!(name, "fields" | "split" | "split_n" | "split_lines") {
+        if crate::memory_contracts::split_text_arity(lib, name).is_some() {
             // These APIs allocate the outer header array, while each string is
             // a borrowed view of s. The delimiter is read, never retained.
             for (arg, value) in args.iter().zip(&vs) {
@@ -2831,18 +3238,23 @@ impl Analysis<'_, '_> {
             }
             return vec![value, Value::default()];
         }
+        if lib == "thor:pure" && name == "destroy" && vs.len() == 1 {
+            let ty = self.typ(self.role(args[0],"value").unwrap_or(args[0]), f);
+            if self.destroy_tree(state, at, &ty, &vs[0]) {
+                return vec![];
+            }
+        }
         if builtin.is_some() && matches!(name, "delete" | "free" | "delete_slice" | "delete_string" | "delete_cstring" | "delete_dynamic_array" | "delete_map" | "delete_soa_slice" | "delete_soa_dynamic_array")
             || matches!(
                 (lib, name),
                 ("core:mem", "free" | "free_with_size" | "free_bytes" | "delete" | "delete_slice" | "delete_string" | "delete_cstring" | "delete_dynamic_array" | "delete_map" | "delete_soa_slice" | "delete_soa_dynamic_array")
                     | ("base:runtime", "mem_free" | "mem_free_with_size")
-                    | ("thor:sets", "destroy")
                     | ("thor:big", "destroy")
             )
         {
             let target=self.cleanup_target(&args);
             if let Some(v) = vs.get(target) {
-                if matches!(lib, "thor:sets" | "thor:big") {
+                if lib=="thor:big" {
                     for p in &v.refs {
                         let header = state.read(p);
                         self.release(state, &header, at);
@@ -3251,7 +3663,7 @@ impl Analysis<'_, '_> {
                 None,
                 false,
                 "leak",
-                "ownership and cleanup responsibility for this reference result cannot be verified",
+                UNKNOWN_RESULT_CLEANUP,
             );
             vec![v]
         } else {
@@ -3272,6 +3684,10 @@ impl Analysis<'_, '_> {
     ) -> Option<Vec<Value>> {
         let source = &self.r.sources[procedure.file];
         if !source.shared_native && self.role(procedure, "body").is_some() {
+            if procedure == f.procedure && self.active.len() < MAX_DEPTH
+                && self.induction_step(state, f, at, plans, evaluated) {
+                return Some(vec![]);
+            }
             if self.active.len() >= MAX_DEPTH
                 || self.active.iter().any(|(p, _)| *p == procedure)
             {
@@ -3285,10 +3701,11 @@ impl Analysis<'_, '_> {
             }
             let signature = self.role(procedure, "type").unwrap();
             let fields = self.r.fields(signature, "params");
+            let plan = plans.iter().find(|p| p.procedure == procedure);
             let mut inputs = vec![];
             for (i, (name, _)) in fields.iter().enumerate() {
                 let mut v = Value::default();
-                if let Some(plan) = plans.iter().find(|p| p.procedure == procedure) {
+                if let Some(plan) = plan {
                     for actual in plan.arguments.get(i).into_iter().flatten() {
                         let value = if let Some(v) = evaluated.get(actual) {
                             v.clone()
@@ -3311,18 +3728,68 @@ impl Analysis<'_, '_> {
                 }
                 inputs.push(v);
             }
-            let bindings = plans
-                .iter()
-                .find(|p| p.procedure == procedure)
-                .map(|p| p.bindings.clone())
-                .unwrap_or_default();
+            if plan.is_some_and(|p| p.bindings.is_empty() && p.arguments.len()==inputs.len()
+                && p.arguments.iter().all(|slot| slot.len()<=1)) && self.can_reuse_closed(state, procedure)
+                && (source.node(procedure.node).data["pure"] != true || !inputs.iter().any(Value::has_refs))
+                && inputs.iter().zip(&fields).all(|(v,(_,ty))| Self::untracked(v) && !v.unknown
+                    || ty.is_some_and(|t| self.closed_input(state,v,t)))
+            {
+                crate::profile::count("lifetime.closed_calls", 1);
+                return Some(vec![Value::default();self.r.fields(signature,"results").len()]);
+            }
+            // Only a checked, all-numeric interface can skip the scratch
+            // body here. Arguments, including any provenance they carry,
+            // were evaluated by the caller before inspecting the signature.
+            if source.node(procedure.node).data["pure"] == true
+                && plan.is_some_and(|p| p.arguments.len() == inputs.len()
+                    && p.arguments.iter().all(|slot| slot.len() == 1)
+                    && self.fn_proofs.and_then(|proofs| proofs.instances.get(&procedure))
+                        .is_some_and(|instances| instances.contains(&p.bindings)))
+                && inputs.iter().all(|v| !v.has_refs() && v.procedures.is_empty()
+                    && v.allocator.is_none() && v.fields.is_empty() && !v.nil_procedure
+                    && v.file_status.is_none() && v.absent_when.is_empty() && !v.caller_tail)
+                && matches!(self.r.fields(signature, "results").as_slice(),
+                    [(_, Some(ty))] if self.r.logical_type(*ty).is_some())
+                && fields.iter().all(|(_, ty)| ty.is_some_and(|t| {
+                    let name = self.text(t);
+                    self.r.logical_type(t).is_some()
+                        || matches!(name, "int" | "uint" | "i8" | "u8" | "i16" | "u16"
+                            | "i32" | "u32" | "i64" | "u64" | "f32" | "f64")
+                            && self.r.native_builtin(t, name)
+                }))
+                && source.role(signature.node, "params").is_none_or(|params|
+                    source.node(params).children.iter().all(|&id| {
+                        let field = source.node(id);
+                        field.data["variadic"] != true && field.data["by_ptr"] != true
+                            && source.role(id, "default").is_none()
+                            && source.group(id, "attributes").is_empty()
+                    }))
+            {
+                // The caller's declaration tracks its own copy, including
+                // reconstruction from #run, separately from private scratch.
+                return Some(vec![Value { unknown: true, ..Value::default() }]);
+            }
+            if let Some(plan) = plan {
+                if let Some(results) = self.checked_inline_call(plan, &inputs) {
+                    return Some(results);
+                }
+            }
+            let bindings = plan.map(|p| p.bindings.clone()).unwrap_or_default();
             let before_allocator = state.allocator.clone();
             let before_temp_allocator=state.temp_allocator.clone();
+            let before_random_generator = state.random_generator.clone();
             let fresh_start = self.objects.len();
             self.active.push((procedure, at));
             let captured_inputs = inputs.clone();
-            let results = self.procedure(state.clone(), procedure, inputs, bindings);
+            let results = self.procedure(state.clone(), procedure, inputs, bindings.clone());
             self.active.pop();
+            // Joining explicit returns used to turn (fresh owner | nil) into
+            // unknown provenance even if the nil exits never owned that cell.
+            let optional = self.summaries.owners.get(&(procedure, bindings))
+                .filter(|_| results.len() > 1)
+                .map(|owned| self.optional_return_owners(&results, fresh_start, owned))
+                .unwrap_or_default();
+
             let mut result = vec![];
             let mut after = None;
             for exit in results {
@@ -3333,6 +3800,7 @@ impl Analysis<'_, '_> {
                 self.normalize_failed_allocations(&mut s,&exit.values,fresh_start);
                 s.allocator = before_allocator.clone();
                 s.temp_allocator=before_temp_allocator.clone();
+                s.random_generator = before_random_generator.clone();
                 if let Some(after) = &mut after {
                     State::merge(after, &s);
                 } else {
@@ -3342,6 +3810,10 @@ impl Analysis<'_, '_> {
                 for (i, v) in exit.values.iter().enumerate() {
                     result[i].merge(v);
                 }
+            }
+            for i in optional {
+                result[i].unknown = false;
+                result[i].may_nil = true;
             }
             if let Some(after) = after {
                 *state = after;
@@ -3387,6 +3859,7 @@ impl Analysis<'_, '_> {
                             conditional: false,
                             allocator:state.allocator.clone(),
                             temp_allocator:state.temp_allocator.clone(),
+                            random_generator: state.random_generator.clone(),
                         });
                 } else {
                     self.unknown_call(
@@ -3476,6 +3949,27 @@ impl Analysis<'_, '_> {
         }
     }
     fn results(&mut self, state: &mut State, f: &mut Frame, at: Ref, count: usize) -> Vec<Value> {
+        if let Some(operand) = self.r.value_expansion_operand(at) {
+            let aggregate = self.value(state, f, operand, 0);
+            let typ = self.typ(operand, f);
+            let components = match base(&typ) {
+                Type::Array { length: Some(n), .. } if *n == count as i128 => {
+                    Some((0..count).map(|index| aggregate.child(&Key::Item(Some(index as i128)))).collect())
+                }
+                record @ (Type::Struct(_) | Type::Record(..) | Type::Anonymous(_)) => {
+                    let fields = self.r.shared_record_fields(record);
+                    (fields.len() == count).then(|| fields.iter()
+                        .map(|(name, _)| aggregate.child(&Key::Field(name.clone()))).collect())
+                }
+                _ => None,
+            };
+            self.end_temporaries(state, f, at);
+            if let Some(components) = components { return components; }
+            self.report(at, None, false, "lifetime", "expanded storage has an unresolved field or element layout");
+            let mut unknown = aggregate;
+            unknown.invalidate();
+            return vec![unknown; count];
+        }
         match self.kind(at) {
             "Call" => {
                 let v = self.call(state, f, at, 0);
@@ -3488,6 +3982,9 @@ impl Analysis<'_, '_> {
                     self.optional_exit(state, f, at);
                     return values;
                 }
+            }
+            "Run" if self.r.evaluated.contains_key(&at) && count == 1 => {
+                return vec![self.value(state, f, at, 0)];
             }
             "Paren" | "Runtime" | "Run" | "OrPanic" => {
                 if let Some(expr) = self.role(at, "expr") {
@@ -3584,7 +4081,7 @@ impl Analysis<'_, '_> {
         self.bind_buffer(state,f,name,Place::root(id),declaration);
         self.bind_region(state,f,name,Place::root(id));
     }
-    fn iteration(&mut self, state: &mut State, f: &mut Frame, at: Ref, expr: Ref) {
+    fn iteration(&mut self, state: &mut State, f: &mut Frame, at: Ref, expr: Ref) -> Value {
         let iterator = self.iterator_call(expr);
         let mut input = self.value(state, f, expr, 0);
         if input.refs.is_empty()
@@ -3665,6 +4162,7 @@ impl Analysis<'_, '_> {
                 self.bind(state, f, name, value);
             }
         }
+        input
     }
     fn iterator_call(&mut self, expr: Ref) -> bool {
         if self.kind(expr) != "Call" {
@@ -3695,6 +4193,15 @@ impl Analysis<'_, '_> {
         if !self.budget(at) {
             return normal(state);
         }
+        if self.batch_fallback.is_some() && self.represented_fallback(f,&state,at){return normal(state)}
+        if !self.batch_ops.is_empty() {
+            if let Some((place, destroy)) = self.batch_ops.get(&(f.id, at)).cloned() {
+                if self.finish_worker(&mut state, &place, at, destroy) {
+                    if destroy { state.workers.remove(&place); }
+                    return normal(state);
+                }
+            }
+        }
         match self.kind(at).to_owned().as_str() {
             "Block" | "Case" => {
                 let old_scope = f.scope;
@@ -3703,6 +4210,7 @@ impl Analysis<'_, '_> {
                 let transparent=self.kind(at)=="Block"&&self.r.sources[at.file].node(at.node).parent.is_some_and(|p|self.r.sources[at.file].node(p).kind=="When");
                 let initial_allocator = state.allocator.clone();
                 let initial_temp_allocator=state.temp_allocator.clone();
+                let initial_random_generator = state.random_generator.clone();
                 if !transparent {f.scope = at;}
                 let mut exits = normal(state);
                 let children = if self.kind(at) == "Case" {
@@ -3742,8 +4250,10 @@ impl Analysis<'_, '_> {
                         let before = cleanup.conditional.then(|| exit.state.clone());
                         let current_allocator=exit.state.allocator.clone();
                         let current_temp_allocator=exit.state.temp_allocator.clone();
+                        let current_random_generator = exit.state.random_generator.clone();
                         exit.state.allocator=cleanup.allocator.clone();
                         exit.state.temp_allocator=cleanup.temp_allocator.clone();
+                        exit.state.random_generator = cleanup.random_generator.clone();
                         match &cleanup.action {
                             Cleanup::Owner(slot) => {
                                 let value = exit.state.read(slot);
@@ -3796,6 +4306,7 @@ impl Analysis<'_, '_> {
                         }
                         exit.state.allocator=current_allocator;
                         exit.state.temp_allocator=current_temp_allocator;
+                        exit.state.random_generator = current_random_generator;
                     }
                     self.pending_pool_scope(&exit.state,f,at);
                     self.pending_worker_scope(&exit.state,f,at);
@@ -3810,6 +4321,7 @@ impl Analysis<'_, '_> {
                 for exit in &mut exits {
                     exit.state.allocator = initial_allocator.clone();
                     exit.state.temp_allocator=initial_temp_allocator.clone();
+                    exit.state.random_generator = initial_random_generator.clone();
                 }
                 f.scope = old_scope;
                 exits
@@ -3817,6 +4329,30 @@ impl Analysis<'_, '_> {
             "Declaration" => {
                 let names = self.group(at, "names");
                 let expressions = self.group(at, "values");
+                // Thor lowers each named logical number to an independent
+                // owner, even when there is no constructor call in the AST.
+                // A borrowed parameter or a shallow aggregate copy must not
+                // generate a second obligation on the original storage.
+                if self.leak && names.len() == 1 && expressions.len() == 1
+                    && self.r.sources[at.file].thor && self.numeric_bindings
+                    && (self.r.sources[at.file].node(at.node).mutable
+                        || self.r.sources[at.file].node(at.node).immutable)
+                    && self.text(names[0]) != "_"
+                    && !self.fn_proofs.and_then(|proofs| proofs.instances.get(&f.procedure))
+                        .is_some_and(|instances| instances.contains(&f.bindings))
+                    && self.typ(names[0], f).big_name().is_some()
+                {
+                    let expr = expressions[0];
+                    // Direct constructors and native header calls already
+                    // carry their own operation-specific cleanup obligations.
+                    let separate = self.role(expr, "callee").is_some_and(|callee| {
+                        self.r.logical_type(callee).is_some()
+                            || crate::evaluation::library_member(self.r, callee, "thor:big").is_some()
+                    });
+                    if !separate && !self.deferred_number(at) {
+                        self.report(expr, None, false, "leak", UNKNOWN_NUMBER_CLEANUP);
+                    }
+                }
                 let uninitialized = expressions.is_empty();
                 let mut values = if expressions.len() == 1 {
                     self.results(&mut state, f, expressions[0], names.len())
@@ -3850,6 +4386,7 @@ impl Analysis<'_, '_> {
                                     conditional: false,
                                     allocator:state.allocator.clone(),
                                     temp_allocator:state.temp_allocator.clone(),
+                                    random_generator: state.random_generator.clone(),
                                 });
                         }
                     }
@@ -3859,6 +4396,7 @@ impl Analysis<'_, '_> {
             "Assignment" => {
                 let lhs = self.group(at, "lhs");
                 let rhs = self.group(at, "rhs");
+                let single_rhs = (rhs.len() == 1 && lhs.len() == 1).then(||rhs[0]);
                 let destinations = lhs
                     .iter()
                     .map(|target| self.member_places(&mut state, f, *target))
@@ -3877,6 +4415,50 @@ impl Analysis<'_, '_> {
                     self.memory_access(&state,&places,&typ,target,self.r.sources[at.file].node(at.node).op!="=");
                     self.memory_written(&mut state,&Value{refs:places.iter().cloned().collect(),..Value::default()},bytes);
                     if self.r.sources[at.file].node(at.node).op!="="{
+                        if matches!(base(&typ), Type::Set(_)) {
+                            // Set updates mutate the table. The RHS is a key or
+                            // a second table, never the new owner of the LHS.
+                            let op = self.r.sources[at.file].node(at.node).op.as_str();
+                            let mut table = self.read_many(&state, &places, target, places.is_empty());
+                            self.set_keys(&state, &table, target);
+                            let other = single_rhs.filter(|&src| op!="+=" && matches!(base(&self.typ(src,f)),Type::Set(_)));
+                            if other.is_some() {self.set_keys(&state,&v,at);} else {self.valid(&state, &v, at);}
+                            if matches!(op, "+=" | "|=" | "~=") {
+                                let mut key = if op == "+=" { v.clone() } else { self.items(&state, &v, at) };
+                                // A zero header allocates on first insertion. A
+                                // union may insert nothing, so keep that uncertain.
+                                if table.refs.is_empty() && !table.unknown && !places.is_empty() {
+                                    let allocator = state.allocator.clone();
+                                    table = self.allocate(&mut state, f, at, allocator, Value::default());
+                                    if op != "+=" {
+                                        // As with a zero-size make, the allocation
+                                        // may be absent but its origin is known.
+                                        table.may_nil = true;
+                                        for p in &table.refs {
+                                            if let Some(cell) = state.cells.get_mut(&p.id) {
+                                                cell.life |= ABSENT;
+                                            }
+                                        }
+                                    }
+                                    if places.len() > 1 {
+                                        table.unknown = true;
+                                    }
+                                    for p in &places {
+                                        state.write(p, &table, places.len() > 1);
+                                    }
+                                }
+                                if key.has_refs() || key.unknown {
+                                    // Duplicate insertion can keep the original
+                                    // key. Preserve possible edges across removals.
+                                    key.invalidate();
+                                    for p in &table.refs {
+                                        state.write(&p.child(Key::Item(None)), &key, true);
+                                    }
+                                }
+                            }
+                            if let Some(src)=other {self.consume_set_operand(&mut state,src,&v);}
+                            continue;
+                        }
                         let op=self.r.sources[at.file].node(at.node).op.trim_end_matches('=').to_string();
                         v.number=if places.len()==1{self.number_binary(&op,&state.read(&places[0]),&v).number}else{None};
                         self.fit_number(&mut v,&typ);
@@ -3890,7 +4472,19 @@ impl Analysis<'_, '_> {
                         continue;
                     }
                     if self.text(target)=="context.temp_allocator"{state.temp_allocator=v.allocator.clone().unwrap_or(Allocator::Unknown);continue;}
+                    if self.context_generator(target) {
+                        self.ambient_effect = true;
+                        state.random_generator = Some(Arc::new(v.clone()));
+                        // Only a reviewed constructor borrowing a local in the
+                        // enclosing block is covered by scoped restoration.
+                        if single_rhs.is_some() && local_random_generator(self.r, at) {
+                            self.valid(&state, &v, at);
+                            continue;
+                        }
+                    }
                     if self.text(target)=="context"{
+                        self.ambient_effect = true;
+                        state.random_generator = Some(Arc::new(v.child(&Key::Field("random_generator".into()))));
                         state.allocator=v.child(&Key::Field("allocator".into())).allocator.unwrap_or(Allocator::Unknown);
                         state.temp_allocator=v.child(&Key::Field("temp_allocator".into())).allocator.unwrap_or(Allocator::Unknown);
                         continue;
@@ -3979,6 +4573,7 @@ impl Analysis<'_, '_> {
                             conditional: false,
                             allocator:state.allocator.clone(),
                             temp_allocator:state.temp_allocator.clone(),
+                            random_generator: state.random_generator.clone(),
                         });
                 }
                 normal(state)
@@ -3995,6 +4590,10 @@ impl Analysis<'_, '_> {
                 }
                 let known = cond.and_then(|c| {
                     self.r.condition(c).or_else(|| {
+                        if self.kind(at) == "When" {
+                            crate::memory_verdict::number_condition(self.r, c)
+                        } else { None }
+                    }).or_else(|| {
                         match self.r.constant_value(c, &f.bindings, None) {
                             Some(Constant::Boolean(b)) => Some(b),
                             _ => None,
@@ -4030,14 +4629,26 @@ impl Analysis<'_, '_> {
                 let iterator = self
                     .role(at, "expr")
                     .filter(|expr| self.iterator_call(*expr));
-                if let Some(expr) = self.role(at, "expr").filter(|_| iterator.is_none()) {
-                    self.iteration(&mut state, f, at, expr);
-                }
+                // Lower::temporary_iterate owns an anonymous Set literal
+                // until the loop exits. Retain the evaluated table (not its
+                // keys) across the back edge, without re-evaluating the input.
+                let temporary_set = if let Some(expr) = self.role(at, "expr").filter(|_| iterator.is_none()) {
+                    let input = self.iteration(&mut state, f, at, expr);
+                    if self.release_elements(&mut state, f, at, expr, &input) {
+                        return normal(state);
+                    }
+                    (self.kind(expr) == "Compound" && self.r.sources[expr.file].thor
+                        && self.role(expr, "type").is_some_and(|ty| matches!(self.typ(ty, f), Type::Set(_))))
+                        .then_some((expr, input))
+                } else { None };
                 self.discard_unaddressed_locals(&mut state, None);
                 let entry = state.clone();
                 let mut back = state;
                 let mut outward = vec![];
                 let mut stable = false;
+                let mut batch = self.worker_group(f, at);
+                let before_batch = self.findings.len();
+                let first_generation = self.objects.len();
                 for _ in 0..MAX_LOOP {
                     let old = back.clone();
                     if let Some(expr) = iterator {
@@ -4053,7 +4664,10 @@ impl Analysis<'_, '_> {
                         }
                     }
                     let exits = if let Some(body) = self.role(at, "body") {
-                        self.statement(back.clone(), f, body)
+                        let outer=std::mem::replace(&mut self.batch_fallback,batch.filter(|g|g.has_fallback()).map(|g|(f.id,g)));
+                        let result=self.statement(back.clone(), f, body);
+                        self.batch_fallback=outer;
+                        result
                     } else {
                         normal(back.clone())
                     };
@@ -4082,10 +4696,22 @@ impl Analysis<'_, '_> {
                         }
                     }
                     if let Some(mut continuing) = continuing {
+                        // Callback lifetime notices remain visible. They do not
+                        // change which handles are joined and destroyed.
+                        if let Some(group) = batch.take() {
+                            if outward.is_empty() && self.findings[before_batch..].iter()
+                                .all(|f| !f.definite && f.rule=="lifetime")
+                                && self.register_group(f, &continuing, group) {
+                                crate::profile::count("lifetime.worker_groups", 1);
+                                back = continuing;
+                                stable = true;
+                                break;
+                            }
+                        }
                         self.normalize_header_pair(&entry,&mut continuing,f,at);
                         continuing.merge(&entry);
                         self.discard_unaddressed_locals(&mut continuing, None);
-                        self.discard_loop_locals(&mut continuing,f);
+                        self.discard_loop_locals(&mut continuing, f, first_generation);
                         back = continuing;
                     } else {
                         stable = true;
@@ -4101,15 +4727,32 @@ impl Analysis<'_, '_> {
                     for c in back.cells.values() {
                         v.merge(&c.value);
                     }
-                    self.unknown_call(
+                    let checked_scratch = self.fn_proofs
+                        .and_then(|proofs| proofs.instances.get(&f.procedure))
+                        .filter(|instances| instances.contains(&f.bindings))
+                        .and_then(|_| self.ids.get(&(f.id, f.procedure, FN_SCRATCH_TAG))).copied();
+                    self.unknown_effects(
                         &mut back,
                         at,
                         &[v],
                         "loop reference graph did not converge within the analysis budget",
+                        checked_scratch,
                     );
                 }
-                back.merge(&entry);
-                outward.extend(normal(back));
+                // A conditionless loop can leave by return or by an actual
+                // branch. Its fixed-point back-edge is not a fallthrough exit.
+                // Keep the conservative exit for incomplete or nonlocal flow.
+                if !stable || self.exhausted_at.is_some()
+                    || !outward.iter().any(|e| e.control == Control::Return)
+                    || !self.return_only_loop(at) {
+                    back.merge(&entry);
+                    outward.extend(normal(back));
+                }
+                if let Some((site, table)) = temporary_set {
+                    for exit in &mut outward {
+                        self.consume_set_operand(&mut exit.state, site, &table);
+                    }
+                }
                 joined(outward)
             }
             "Switch" | "CompileSwitch" | "TypeSwitch" => {
@@ -4282,7 +4925,7 @@ impl Analysis<'_, '_> {
                 at,
                 None,
                 false,
-                "leak",
+                "cleanup",
                 "pure result ownership exceeds the promotion analysis budget",
             );
             let mut value = value.clone();
@@ -4306,6 +4949,7 @@ impl Analysis<'_, '_> {
             } else {
                 let id = self.objects.len();
                 seen.insert(p.id, id);
+                self.tree_storage.insert(id);
                 self.objects.push(Object {
                     resource: None,
                     origin: at,
@@ -4466,7 +5110,7 @@ impl Analysis<'_, '_> {
                 &mut state,
                 id,
                 proc,
-                9,
+                FN_SCRATCH_TAG,
                 Storage::Stack {
                     frame: id,
                     scope: proc,
@@ -4522,12 +5166,32 @@ impl Analysis<'_, '_> {
             vec![]
         };
         let owning = self.owning_results(proc, &f.bindings);
+        let buffer_site = scratch.and_then(|s| self.buffer_result_site(&f, s, &exits));
         for e in &mut exits {
             if let Some(scratch) = scratch {
                 if e.control != Control::Stop {
                     let mut promoted = vec![];
                     let mut seen = HashMap::new();
                     for value in &e.values {
+                        if let Some(site) = buffer_site.filter(|_| self.budget(e.at)) {
+                            self.direct(&e.state, value, e.at);
+                            let optional = value.may_nil || value.refs.iter()
+                                .any(|p| e.state.cells[&p.id].life & ABSENT != 0);
+                            // The frame is unique per call. Reuse this identity only
+                            // across mutually exclusive exits of that same call.
+                            let owner = self.object(&mut e.state, f.id, site, FN_BUFFER_RESULT_TAG,
+                                Storage::Heap(outer_allocator.clone()), Value::default());
+                            self.tree_storage.insert(owner);
+                            if optional {
+                                e.state.cells.get_mut(&owner).unwrap().life |= ABSENT;
+                            }
+                            let mut result = value.clone();
+                            result.refs = BTreeSet::from([Place::root(owner)]);
+                            result.unknown = false;
+                            result.choice = false;
+                            promoted.push(result);
+                            continue;
+                        }
                         promoted.push(self.promote(
                             &mut e.state,
                             value,
@@ -4701,7 +5365,7 @@ impl Analysis<'_, '_> {
         if exit.control == Control::Stop {
             return;
         }
-        if self.exhausted {
+        if self.exhausted_at.is_some() {
             // A budget diagnostic already describes the proof boundary. Do
             // not invent downstream leaks from cleanups we did not execute.
             return;
@@ -4728,6 +5392,7 @@ impl Analysis<'_, '_> {
                 matches!(self.objects[*id].storage, Storage::Heap(_)).then_some((*id, c.clone()))
             })
             .collect::<Vec<_>>();
+        let first = self.findings.len();
         for (id, c) in allocated {
             if c.life & LIVE == 0 || certain.contains(&id) {
                 continue;
@@ -4745,7 +5410,7 @@ impl Analysis<'_, '_> {
             let definite = matches!(allocator, Allocator::Heap)
                 && c.life == LIVE
                 && !c.uncertain
-                && !self.exhausted;
+                && self.exhausted_at.is_none();
             self.report(self.objects[id].origin,Some(id),definite,"leak",if definite{
                 "heap allocation has no cleanup and no ownership path leaving this procedure"
             }else if c.uncertain{
@@ -4756,6 +5421,9 @@ impl Analysis<'_, '_> {
                 "allocation cleanup is conditional or region-managed; release on every path cannot be verified"
             });
         }
+        for finding in &mut self.findings[first..] {
+            finding.exit_allocation = true;
+        }
     }
 }
 fn pos(r: &Resolver<'_>, at: Ref) -> Json {
@@ -4765,6 +5433,30 @@ fn pos(r: &Resolver<'_>, at: Ref) -> Json {
     let (end_line, end_column) = s.position(span.end);
     json!({"file":s.path,"offset":span.start,"end_offset":span.end,"line":line,"column":column,"end_line":end_line,"end_column":end_column})
 }
+// This context assignment installs the reviewed generator with local
+// state in the same scope. A custom generator or a borrowed state supplied
+// from outside that scope still requires the conservative ambient model.
+fn local_random_generator(r: &Resolver<'_>, assignment: Ref) -> bool {
+    let s = &r.sources[assignment.file];
+    let [call] = s.group(assignment.node, "rhs") else { return false };
+    let [arg] = s.group(*call, "args") else { return false };
+    let Some(x) = s.role(*arg, "expr") else { return false };
+    let Some(i) = r.symbol(Ref { node: x, ..assignment }) else { return false };
+    let sym = &r.symbols[i];
+    let reviewed = |node, name: &str| {
+        s.node(node).kind == "Call" && s.role(node, "callee").is_some_and(|node| {
+            let callee = Ref { node, ..assignment };
+            r.library_member(callee, "core:math/rand").as_deref() == Some(name)
+                && crate::privileges::verified_library(r, callee, "core:math/rand")
+        })
+    };
+    s.node(*arg).kind == "Unary" && s.node(*arg).op == "&"
+        && s.node(x).kind == "Ident" && sym.reference.file == assignment.file
+        && s.node(sym.reference.node).parent == s.node(assignment.node).parent
+        && sym.value.is_some_and(|v| reviewed(v, "create"))
+        && reviewed(*call, "default_random_generator")
+}
+
 pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
     let _phase = crate::profile::span("vet.lifetime");
     let root = if project.options.entry.is_file() {
@@ -4774,7 +5466,10 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
     };
     let mut resolver = project.resolver();
     resolver.set_evaluations(project.evaluated.clone());
-    let roots = project
+    for (&site, packet) in &project.vet_constants {
+        resolver.remember_logical_constant(site, packet.clone());
+    }
+    let mut roots = project
         .sources
         .iter()
         .enumerate()
@@ -4788,6 +5483,13 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
             })
         })
         .collect::<Vec<_>>();
+    // Analyze nested helpers before their callers and library procedures
+    // before their test wrappers. Keep declaration order within each group.
+    roots.sort_by_cached_key(|at| {
+        let s = &project.sources[at.file];
+        let test = s.path.file_stem().is_some_and(|n| n.to_string_lossy().ends_with("_test"));
+        (test, !s.ancestors(at.node).any(|n| s.node(n).kind == "Procedure"))
+    });
     let mut static_values = HashSet::new();
     let mut temporaries = HashMap::new();
     for file in project
@@ -4853,6 +5555,12 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                 })
             })
         });
+    let registry = if custom_formatting {
+        crate::memory_verdict::format::reviewed(&resolver)
+    } else {
+        None
+    };
+    let custom_formatting = custom_formatting && registry.is_none();
     let lifetime = checks.iter().any(|s| s == "lifetime");
     let custom_io=project.sources.iter().enumerate().filter(|(_,s)|!s.excluded && !s.shared_native).any(|(file,s)| {
         s.nodes.iter().enumerate().any(|(i,n)| {
@@ -4922,6 +5630,9 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                             .is_some_and(|field| s.text(field) == "random_generator")
                     {
                         let rhs = s.group(p, "rhs");
+                        if local_random_generator(&resolver, Ref { file, node: p }) {
+                            return false;
+                        }
                         if rhs.len() == 1
                             && s.node(rhs[0]).kind == "Compound"
                             && s.group(rhs[0], "elems").is_empty()
@@ -4980,15 +5691,31 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
     });
     let mut findings = vec![];
     let mut seen = BTreeSet::new();
+    // Dedupe display locations, but retain all call sites behind a lifetime
+    // notice. One unproved caller must keep a shared diagnostic visible.
+    let mut contexts = HashMap::<(Ref, Option<Ref>, bool), (usize, Option<BTreeSet<Ref>>)>::new();
+    // A stop belongs to the entire invocation, not just the node at
+    // which the limit happened to be reached. Retain every contributing root.
+    let mut stops = HashMap::<(Ref, String), (usize, BTreeSet<Ref>)>::new();
     let mut models = HashMap::new();
     let mut inline_types = HashMap::new();
     let mut scalar_facts = HashMap::new();
     let mut summaries = summaries::Cache::default();
+    let fn_proofs = project.lifetime_fn_proofs();
+    // Keep the common non-numeric project off the type-query path.
+    let mut numeric_defers = HashMap::new();
+    let numeric_bindings = leak && project.sources.iter().any(|s| s.thor &&
+        (s.raw.contains("Integer") || s.raw.contains("Rational") || s.raw.contains("thor:big")));
     let mut remaining = MAX_PROJECT_STEPS;
+    let mut complete = HashSet::new();
     for proc in roots {
         if remaining == 0 {
             for (enabled, rule) in [(lifetime, "lifetime"), (leak, "leak")] {
                 if enabled {
+                    if rule == "leak" {
+                        findings.push(json!({"type":"warning","stage":"vet","code":"thor/cleanup-incomplete","certainty":"unverified","pos":pos(&resolver,proc),"msgs":["Cleanup analysis incomplete: project analysis budget reached before all remaining procedures were checked."]}));
+                        continue;
+                    }
                     findings.push(json!({"type":"warning","stage":"vet","code":format!("thor/{rule}-unknown"),"certainty":"unverified","pos":pos(&resolver,proc),"msgs":[format!("Unverified {rule}: project analysis budget reached; remaining procedure bodies require manual review.")]}));
                 }
             }
@@ -5014,11 +5741,15 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
         }
         let mut a = Analysis {
             r: &mut resolver,
+            fn_proofs,
+            numeric_bindings,
+            numeric_defers: &mut numeric_defers,
             models: &mut models,
             refined_types: HashMap::new(),
             scalar_facts: &mut scalar_facts,
             inline_types: &mut inline_types,
             summaries: &mut summaries,
+            registry: registry.as_ref(),
             custom_formatting,
             custom_io,
             custom_random,
@@ -5033,15 +5764,25 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
             objects: vec![],
             ids: HashMap::new(),
             findings: vec![],
+            batch_fallback: None,
+            batch_ops: HashMap::new(),
+            ambient_effect: false,
+            induction: None,
+            tree_storage: HashSet::new(),
+            allocation_calls: HashMap::new(),
             active: vec![],
             steps: 0,
             frames: 0,
-            exhausted: false,
+            exhausted_at: None,
             expression_depth: 0,
             lifetime,
             leak,
         };
         let mut state = State::default();
+        if a.forwarded_root(proc, &complete).is_some() {
+            crate::profile::count("lifetime.forwarded_roots", 1);
+            continue;
+        }
         let mut inputs = vec![];
         if let Some(sig) = a.role(proc, "type") {
             for (name, t) in a.r.fields(sig, "params") {
@@ -5058,15 +5799,41 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
             }
         }
         let exits = a.procedure(state, proc, inputs, Substitutions::new());
-        for e in joined(exits) {
+        let exits = joined(exits);
+        let isolated = a.closed_root(proc, &exits);
+        let closed = isolated && a.induction.is_none();
+        for e in exits {
             a.finish(proc, e);
+        }
+        if let Some(at) = a.induction {
+            if isolated && a.findings.is_empty() {
+                a.summaries.inductive.insert(proc);
+            } else {
+                a.report(at, None, false, "lifetime", "recursive call requires a lifetime summary that did not converge; the procedure does not preserve the borrowed input graph");
+                a.ambient_effect = true;
+            }
+        }
+        // Only store after checking outstanding allocations. Even suppressed
+        // findings prevent reuse, since suppression happens below.
+        if closed && a.findings.is_empty() {
+            a.summaries.closed.insert(proc);
+            if signature.is_some_and(|sig| !a.r.fields(sig, "params").is_empty()
+                || !a.r.fields(sig, "results").is_empty()) {
+                a.summaries.isolated.insert(proc);
+            }
+        }
+        if (a.induction.is_none() || a.summaries.inductive.contains(&proc))
+            && a.exhausted_at.is_none() && !a.findings.iter().any(|f| f.definite || f.rule != "lifetime") {
+            complete.insert(proc);
         }
         remaining = remaining.saturating_sub(a.steps);
         crate::profile::count("vet.lifetime_steps", a.steps as u64);
         crate::profile::count("vet.lifetime_objects", a.objects.len() as u64);
         for finding in a.findings {
             let origin = finding.origin.and_then(|id| a.objects.get(id));
-            let rule = if finding.definite {
+            let rule = if finding.rule == "cleanup" {
+                "cleanup_incomplete".to_owned()
+            } else if finding.definite {
                 finding.rule.to_owned()
             } else {
                 format!("{}_unknown", finding.rule)
@@ -5074,6 +5841,7 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
             // Suppression follows the allocation/reference's declaration, not
             // the location of an incidental alias use or a callee declaration.
             if !finding.definite {
+                let suppression = if finding.rule == "cleanup" { "leak_unknown" } else { &rule };
                 let owner = origin
                     .and_then(|o| o.owner)
                     .or_else(|| origin.map(|o| o.origin))
@@ -5082,7 +5850,7 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                     a.r,
                     owner.file,
                     a.r.sources[owner.file].node(owner.node).span,
-                    &rule,
+                    suppression,
                 ) {
                     continue;
                 }
@@ -5095,7 +5863,7 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                             a.r.sources[finding.at.file].node(procedure).parent
                         {
                             if crate::vet_attributes::rules(a.r, finding.at.file, declaration)
-                                .is_ok_and(|rules| rules.contains(&rule))
+                                .is_ok_and(|rules| rules.iter().any(|r| r == suppression))
                             {
                                 continue;
                             }
@@ -5103,8 +5871,71 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                     }
                 }
             }
+
             let origin_at = origin.map(|o| o.origin);
-            if !seen.insert((finding.at, origin_at, rule.clone())) {
+            if !finding.definite && matches!(finding.rule, "lifetime" | "leak") {
+                let leak = finding.rule == "leak";
+                let (_, evidence) = contexts.entry((finding.at, origin_at, leak))
+                    .or_insert_with(|| (findings.len(), Some(BTreeSet::new())));
+                if let Some(sites) = evidence {
+                    sites.insert(finding.at);
+                    sites.extend(finding.chain.iter().copied());
+                    let eligible = if leak {
+                        // Never discharge a resource, a budget diagnostic or a
+                        // leak merely attached to some enclosing expression.
+                        let calls = finding.origin.and_then(|id| a.allocation_calls.get(&id))
+                            .filter(|_| finding.exit_allocation && origin_at == Some(finding.at)
+                                && origin.is_some_and(|o| o.resource.is_none()));
+                        if let Some(calls) = calls {
+                            sites.insert(proc);
+                            sites.extend(calls.iter().copied());
+                        }
+                        // Map removal can only return storage already in its entry.
+                        // The entry proof still has to resolve the specific table,
+                        // key and stored value before this finding may be discharged.
+                        let at = finding.at;
+                        let shallow_removal = finding.origin.is_none() && finding.message == UNKNOWN_RESULT_CLEANUP
+                            && a.r.sources[at.file].role(at.node, "callee").is_some_and(|callee|
+                                a.r.native_builtin(Ref { node: callee, ..at }, "delete_key"));
+                        // Only a recognized numeric operation can earn the separate
+                        // cleanup proof. An arbitrary reference result, even in
+                        // the same statement, must retain its own diagnostic.
+                        let number = finding.origin.is_none() && (finding.message == UNKNOWN_NUMBER_CLEANUP
+                            || finding.message == UNKNOWN_RECORD_CLEANUP
+                            || finding.message == UNKNOWN_RESULT_CLEANUP
+                                && a.r.sources[at.file].role(at.node,"callee").is_some_and(|node|
+                                    matches!(crate::evaluation::library_member(a.r,Ref{node,..at},"thor:big").as_deref(),
+                                        Some("fraction"|"clone"|"numerator"|"denominator"|"parse_integer"|"parse_rational"))));
+                        // A successful graph proof must account for this exact
+                        // result (including the nil outcome) before granting credit.
+                        let graph = finding.origin.is_none() && finding.message == UNKNOWN_RESULT_CLEANUP
+                            && a.r.sources[at.file].role(at.node, "callee").is_some_and(|node|
+                                crate::evaluation::library_member(a.r, Ref{node,..at}, "thor:basic").as_deref() == Some("deepclone"));
+                        // The callback effect and the returned slice are distinct
+                        // obligations, even though they share a source location.
+                        let callback = finding.origin.is_none() && finding.message == UNKNOWN_PMAP_CLEANUP;
+                        if callback { sites.insert(proc); }
+                        calls.is_some() || shallow_removal || number || graph || callback
+                    } else { true };
+                    // Wide budget notices are not claims about just this operation.
+                    // Cap auxiliary evidence independently of the proof budget.
+                    if !eligible || a.exhausted_at == Some(finding.at) || sites.len() > 64 { *evidence = None; }
+                }
+            }
+            let first = seen.insert((finding.at, origin_at, rule.clone()));
+            let key = (finding.at, rule.clone());
+            if origin_at.is_none() && a.exhausted_at == Some(finding.at)
+                && !finding.definite && matches!(finding.rule,"cleanup"|"lifetime")
+                && (finding.message.starts_with("procedure analysis budget reached") || finding.message.starts_with("analysis budget reached"))
+            {
+                if first { stops.insert(key.clone(), (findings.len(), BTreeSet::new())); }
+                if let Some((_, roots)) = stops.get_mut(&key) {
+                    if roots.len() <= MAX_CALLS { roots.insert(proc); }
+                }
+            } else if !first && origin_at.is_none() {
+                stops.remove(&key);
+            }
+            if !first {
                 continue;
             }
             let mut related = vec![];
@@ -5116,7 +5947,33 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                     related.push(json!({"pos":pos(a.r,call),"message":"Reference effects followed through this call."}));
                 }
             }
-            findings.push(json!({"type":"warning","stage":"vet","code":format!("thor/{}",rule.replace('_',"-")),"certainty":if finding.definite{"definite"}else{"unverified"},"pos":pos(a.r,finding.at),"msgs":[format!("{} {}: {}.",if finding.definite{"Definite"}else{"Unverified"},finding.rule,finding.message)],"related":related}));
+            let message = if finding.rule == "cleanup" {
+                format!("Cleanup analysis incomplete: {}.",finding.message)
+            } else {
+                format!("{} {}: {}.",if finding.definite{"Definite"}else{"Unverified"},finding.rule,finding.message)
+            };
+            findings.push(json!({"type":"warning","stage":"vet","code":format!("thor/{}",rule.replace('_',"-")),"certainty":if finding.definite{"definite"}else{"unverified"},"pos":pos(a.r,finding.at),"msgs":[message],"related":related}));
+        }
+    }
+    for (_, (index, roots)) in stops {
+        if roots.len() > MAX_CALLS {continue;}
+        let roots = roots.into_iter().map(|at| {
+            let s = &resolver.sources[at.file];
+            let n = s.node(at.node);
+            json!([s.path, at.node.0, n.span.start, n.span.end, n.kind.as_str()])
+        }).collect::<Vec<_>>();
+        findings[index]["_proof_sites"] = json!({"cleanup_roots": roots});
+    }
+    for ((at, origin, leak), (index, sites)) in contexts {
+        if let Some(sites) = sites {
+            let sites = serde_json::Value::Array(std::iter::once(at).chain(sites.into_iter().filter(|s| *s != at)).map(|at| {
+                let s = &resolver.sources[at.file];
+                let n = s.node(at.node);
+                json!([s.path, at.node.0, n.span.start, n.span.end, n.kind.as_str()])
+            }).collect());
+            findings[index]["_proof_sites"] = if leak && origin.is_none() && crate::parallelcompile::is_call(&resolver, at) {
+                json!({"pmap_callback":sites})
+            } else {sites};
         }
     }
     findings.sort_by_key(|f| {
@@ -5208,6 +6065,7 @@ mod tests {
                 conditional: false,
                 allocator: Allocator::Unknown,
                 temp_allocator: Allocator::Temporary(0),
+                random_generator: None,
             }],
         );
         s.merge(&State::default());

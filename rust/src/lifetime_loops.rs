@@ -4,15 +4,44 @@
 use super::*;
 
 impl Analysis<'_, '_> {
-    pub(super) fn discard_loop_locals(&self, state: &mut State, f: &Frame) {
+    pub(super) fn return_only_loop(&mut self, at: Ref) -> bool {
+        let s = &self.r.sources[at.file];
+        if s.node(at.node).kind != "For" || s.role(at.node, "cond").is_some() { return false; }
+        *self.summaries.return_only_loops.entry(at).or_insert_with(|| {
+            // Do not guess the target of a labelled break, or elide exits
+            // from opaque control flow. Cache the bounded scan across calls.
+            s.descendants(at.node).enumerate().all(|(i,n)| {
+                let node = s.node(n);
+                i < MAX_STEPS && !matches!(node.kind.as_str(), "Branch" | "OrBranch" | "OrReturn" | "SwitchBreak")
+                    && (node.kind != "Other" || node.op == "continue" || s.text(n).trim_start().starts_with("//"))
+            })
+        })
+    }
+
+    pub(super) fn discard_loop_locals(&self, state: &mut State, f: &Frame, first_generation: Id) {
         let candidates = state
             .cells
             .iter()
             .filter_map(|(id, c)| {
-                (c.life & LIVE == 0
-                    && self.objects[*id].addressed
-                    && matches!(self.objects[*id].storage,Storage::Stack{frame,..}if frame>=f.id))
-                .then_some(*id)
+                let obj = &self.objects[*id];
+                // A conditional temporary can be absent next iteration.
+                // Its retired generation must not join a new live allocation.
+                if c.life & LIVE != 0 { return None; }
+                let retired = match obj.storage {
+                    Storage::Stack {frame, ..} => obj.addressed && frame >= f.id,
+                    Storage::Heap(_) => {
+                        // A frame per helper call means a fresh generation per
+                        // iteration. Never discard a possibly live owner. A
+                        // worker group drops its record only after destruction.
+                        let disposed = obj.resource.is_none() || obj.resource == Some(Resource::Thread)
+                            && !state.workers.contains_key(&Place::root(*id));
+                        *id >= first_generation && !c.uncertain && c.released.is_some() && disposed
+                            || self.kind(obj.origin) == "Interpolation"
+                                && self.ids.get(&(f.id, obj.origin, 1)) == Some(id)
+                    }
+                    _ => false,
+                };
+                retired.then_some(*id)
             })
             .collect::<Vec<_>>();
         if candidates.is_empty() {
@@ -27,6 +56,10 @@ impl Analysis<'_, '_> {
             .filter(|c| c.life & LIVE != 0)
             .map(|c| c.value.clone())
             .collect::<Vec<_>>();
+        roots.extend(state.generators().cloned());
+        roots.extend(state.globals.iter().chain(&state.exports).map(|id| Value::reference(Place::root(*id))));
+        roots.extend(f.range_places.values().flatten().cloned().map(Value::reference));
+        roots.extend(f.keys.values().cloned());
         fn allocator_roots(v: &Value, roots: &mut Vec<Value>) {
             if let Some(Allocator::Region(p)) = &v.allocator {
                 roots.push(Value::reference((**p).clone()));
@@ -52,7 +85,8 @@ impl Analysis<'_, '_> {
                     }
                 }
                 Cleanup::Owner(p) => roots.push(Value::reference(p.clone())),
-                _ => {}
+                Cleanup::Region(id) => roots.push(Value::reference(Place::root(*id))),
+                Cleanup::Statement(_) => {}
             }
         }
         for cleanup in state.cleanups.values().flatten() {
@@ -87,6 +121,101 @@ impl Analysis<'_, '_> {
                 state.pools.retain(|p,pool|p.id!=id || pool.phase!=8);
             }
         }
+    }
+    // Do not join the first retained element with the owners in a suffix.
+    // The expression and any bounds have already been evaluated by iteration.
+    // Fold only a straight-line release of the current item, and only for
+    // exact tracked slots. Unknown indices need the ordinary loop walk.
+    pub(super) fn release_elements(
+        &mut self,
+        state: &mut State,
+        f: &Frame,
+        at: Ref,
+        expr: Ref,
+        input: &Value,
+    ) -> bool {
+        if self.kind(at) != "Range" || input.unknown || input.may_nil || input.refs.len() != 1 {
+            return false;
+        }
+        let Some(mut stmt) = self.role(at, "body") else {
+            return false;
+        };
+        let s = &self.r.sources[at.file];
+        if self.kind(stmt) == "Block" {
+            let [node] = s.node(stmt.node).children.as_slice() else {
+                return false;
+            };
+            stmt.node = *node;
+        }
+        if self.kind(stmt) != "ExpressionStatement" {
+            return false;
+        }
+        let Some(call) = self.role(stmt, "expr") else {
+            return false;
+        };
+        if self.kind(call) != "Call"
+            || !self
+                .role(call, "callee")
+                .is_some_and(|c| self.r.native_builtin(c, "delete"))
+        {
+            return false;
+        }
+        let [item] = s.group(at.node, "names") else {
+            return false;
+        };
+        let [arg] = s.group(call.node, "args") else {
+            return false;
+        };
+        if s.node(*item).kind != "Ident"
+            || s.node(*arg).kind != "Ident"
+            || self.symbol(Ref { node: *arg, ..at }) != Some(Ref { node: *item, ..at })
+        {
+            return false;
+        }
+        let typ = self.typ(expr, f);
+        let Type::Slice(elem) = base(&typ) else {
+            return false;
+        };
+        let backing = input.refs.first().unwrap();
+        if backing.start.is_none()
+            || !backing.path.is_empty()
+            || !state
+                .cells
+                .get(&backing.id)
+                .is_some_and(|c| c.life == LIVE && !c.uncertain)
+            || !matches!(
+                self.objects[backing.id].storage,
+                Storage::Stack { .. } | Storage::Heap(_)
+            )
+        {
+            return false;
+        }
+        let slots = state.read(backing);
+        if slots.unknown
+            || slots.fields.is_empty()
+            || slots.fields.len() > MAX_OBJECTS
+            || !slots.refs.is_empty()
+            || slots.fields.iter().any(|(key, v)| {
+                !matches!(key,Key::Item(Some(i)) if *i>=0)
+                    || v.unknown
+                    || v.may_nil
+                    || v.refs.len() != 1
+                    || v.refs.first().is_some_and(|p| p.id == backing.id)
+            })
+        {
+            return false;
+        }
+        let allocator = state.allocator.clone();
+        for v in slots.fields.values() {
+            if !self.budget(call) {
+                break;
+            }
+            if Self::stored_allocator(elem) || self.check_allocator(state, v, &allocator, call) {
+                self.release(state, v, call);
+            }
+        }
+        crate::profile::count("lifetime.range_releases", 1);
+        true
     }
     fn fresh_header(&mut self, call: Ref, f: &Frame) -> bool {
         self.fresh_header_at(call, f, 0)

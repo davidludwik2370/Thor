@@ -637,6 +637,18 @@ impl Evaluator<'_, '_, '_> {
         self.arena.values[value].location.clone()
     }
     pub fn result_flow(&mut self, node: Ref, index: usize, env: &mut Environment) -> Id {
+        if let Some(operand) = self.resolver.value_expansion_operand(node) {
+            let value = self.flow(operand, env);
+            let typ = self.resolver.type_of(operand);
+            if matches!(base(&typ), Type::Array { .. }) {
+                return self.arena.item(value);
+            }
+            if let Some((name, _)) = self.resolver.shared_record_fields(&typ).get(index) {
+                return self.arena.member(value, name, self.resolver);
+            }
+            // An unspecialized shape can still carry the operand's permissions.
+            return value;
+        }
         match self.kind(node) {
             "Paren" => self
                 .role(node, "expr")

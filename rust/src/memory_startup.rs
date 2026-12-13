@@ -37,27 +37,47 @@ pub(super) fn output(r: &Resolver<'_>, callee: Ref) -> Option<bool> {
 pub(super) struct Startup {
     sdk: Option<Ref>,
     basic: bool,
+    testing: bool,
+    endian: bool,
+    app: bool,
+    info: bool,
+    pub(super) numbers: bool,
+    pub(super) format: bool,
+    pub(super) raylib: bool,
+    pub(super) math: bool,
+    pub(super) thread: bool,
+    pub(super) clock_or_rand: bool,
 }
 
 impl Startup {
+    pub(super) fn runtime(&mut self, site: Ref) {
+        self.sdk.get_or_insert(site);
+        self.basic = true;
+    }
+
     pub(super) fn imported(&mut self, r: &Resolver<'_>, at: Ref, import: &str) -> bool {
-        if import == "thor:basic" {
+        if matches!(import, "thor:basic" | "thor:format" | "thor:parallel" | "thor:app" | "thor:big" | "thor:pure" | "thor:sets" | "thor:intrinsics") {
             let s = &r.sources[at.file];
             if s.collection_roots.get("thor").and_then(|p| r.canonical_path(p)) != r.canonical_path(r.runtime_root()) {
                 return false;
             }
             self.basic = true;
+        } else if import == "vendor:raylib" && r.standard_library(at, import) {
+            self.raylib = true;
         } else if !matches!(
             import,
             "base:builtin"
                 | "base:intrinsics"
                 | "base:runtime"
+                | "core:encoding/endian"
                 | "core:fmt"
+                | "core:testing"
                 | "core:os"
                 | "core:math"
                 | "core:math/bits"
                 | "core:math/rand"
                 | "core:mem"
+                | "core:mem/virtual"
                 | "core:strings"
                 | "core:slice"
                 | "core:strconv"
@@ -66,10 +86,19 @@ impl Startup {
                 | "core:unicode/utf8"
                 | "core:thread"
                 | "core:sync"
+                | "core:sys/info"
         ) || !r.standard_library(at, import)
         {
             return false;
         }
+        self.testing |= import == "core:testing";
+        self.format |= import == "thor:format";
+        self.info |= import == "core:sys/info";
+        self.app |= import == "thor:app";
+        self.endian |= import == "core:encoding/endian";
+        self.math |= import == "core:math";
+        self.thread |= import == "core:thread";
+        self.clock_or_rand |= matches!(import, "core:time" | "core:math/rand");
         self.sdk.get_or_insert(at);
         true
     }
@@ -85,8 +114,8 @@ impl Startup {
             report.verdict = "undetermined";
             if let Some(point) = report.trace.pop() {
                 report.gap(Event {
-                    pos: point.pos,
                     message: format!("{} Reachability depends on the unverified startup.", point.message),
+                    ..point
                 });
             }
             report.trace.clear();
@@ -131,9 +160,13 @@ impl Startup {
             .keys()
             .any(|path| path.starts_with(sdk) || path.starts_with(runtime))
             || r.sources.iter().any(|s| {
-                ["base", "core", "vendor"]
-                    .iter()
-                    .any(|k| s.collection_roots.get(*k).is_some_and(|path| path != &sdk.join(k)))
+                (self.basic
+                    && s.collection_roots
+                        .get("thor")
+                        .is_some_and(|path| r.canonical_path(path) != r.canonical_path(runtime)))
+                    || ["base", "core", "vendor"]
+                        .iter()
+                        .any(|k| s.collection_roots.get(*k).is_some_and(|path| path != &sdk.join(k)))
             })
         {
             return Err(
@@ -141,6 +174,41 @@ impl Startup {
             );
         }
         verify_tree(sdk, expected)?;
+        // An ordinary executable may include @(test) declarations. The
+        // terminal and logger startup hooks inspect the environment and
+        // standard streams. No tests or workers run simply from importing
+        // testing. Pin its extra dependencies only when actually imported.
+        if self.testing {
+            verify_package(sdk, "core/encoding/base64", "7185d768cf8d319df163263701bb7a94dfe223e6a471b7e762590dbcfb8dda1d")?;
+            verify_package(sdk, "core/encoding/json", "90f8bccbae459415587babb2b4894395404833bba6a6107164175344dcd6833b")?;
+            verify_package(sdk, "core/log", "d50dad807c74a65ac767785e795d334c9462e484f957f904f373d841fc6da8a3")?;
+            verify_package(sdk, "core/path/filepath", "2747912db9a4d14ebe4469cc2c12b2b617eb449355290130866a044434b264ea")?;
+            verify_package(sdk, "core/path/slashpath", "f59fc34e035ba5c46d8d08971b1196c1bb28200f36c7bd37d7cb04f4d386895b")?;
+            verify_package(sdk, "core/sync/chan", "1c27388c5cdb6b93880ac9f55ccb1a45d9149a77f3357eec2bb50bdd2579ca74")?;
+            verify_package(sdk, "core/terminal", "bb08db4174459b9dd83cd9044a147d30675fb4d23e847aa6d8a7242bfb25bec8")?;
+            verify_package(sdk, "core/terminal/ansi", "df04f2b479a7e556809606db09ea1c04c4f2c91c0bcd20a8e553efb3a7ef6798")?;
+            verify_package(sdk, "core/testing", "11f03c17ad53eee15e6a3ac61c45cb80367ec012612123c73365c705e45d9aa1")?;
+        }
+        if self.endian
+            && directory_digest(&sdk.join("core/encoding/endian")).ok().as_deref()
+                != Some("eb214844ee9f0378a4a980fffe72a28b83fbfe20b5ec0d106d41b6e374dc2e2b")
+        {
+            return Err("Endian package differs from its reviewed source profile.".into());
+        }
+        if self.info {
+            verify_package(sdk, "core/sys/info", "674735efbb4631f771ce66b6235072ce89b912338802bf166a0605d67254eb53")?;
+            if cfg!(target_os = "macos") {
+                verify_package(sdk, "core/sys/darwin/CoreFoundation", "f547243b594488f4a5086aaf37805b71f82ab2a41f27e387ff8a48040c3dce0c")?;
+                verify_package(sdk, "core/sys/darwin/Foundation", "cbf46f5f8730c551b5207a40197e6a1ca8a73a3e0e4a7b616a54072caae9b812")?;
+            }
+        }
+        if self.app {
+            verify_package(runtime, "app", "4bd0203a59aa881e6811b23ee8049a5894fd66c86b336f4372d9ee006b443806")?;
+            verify_package(sdk, "core/path/filepath", "2747912db9a4d14ebe4469cc2c12b2b617eb449355290130866a044434b264ea")?;
+        }
+        if self.raylib {
+            verify_raylib(sdk)?;
+        }
         if self.basic {
             verify_tree(runtime, &profiles()["thor"])?;
         }
@@ -148,17 +216,69 @@ impl Startup {
     }
 }
 
-fn verify_tree(root: &Path, expected: &Directories) -> Result<(), String> {
-    for (name, hash) in expected {
-        let path = root.join(name);
-        let got =
-            directory_digest(&path).map_err(|e| format!("Cannot verify startup sources in {}: {e}", path.display()))?;
-        if &got != hash {
+#[derive(serde::Deserialize)]
+struct Archive {
+    bytes: u64,
+    sha256: String,
+}
+#[derive(serde::Deserialize)]
+struct RaylibProfile {
+    sources: Directories,
+    archives: BTreeMap<String, Archive>,
+}
+
+fn verify_archive(path: &Path, expected: &Archive) -> std::io::Result<bool> {
+    use std::io::Read;
+    let file = fs::File::open(path)?;
+    let info = file.metadata()?;
+    if !info.is_file() || info.len() != expected.bytes {
+        return Ok(false);
+    }
+    let mut bytes = Vec::with_capacity(expected.bytes as usize);
+    file.take(expected.bytes + 1).read_to_end(&mut bytes)?;
+    Ok(bytes.len() as u64 == expected.bytes && crate::digest::sha256(&bytes) == expected.sha256)
+}
+
+// Verify only the statically linked archives selected by the reviewed bindings.
+fn verify_raylib(sdk: &Path) -> Result<(), String> {
+    static DATA: OnceLock<RaylibProfile> = OnceLock::new();
+    let profile = DATA.get_or_init(|| {
+        serde_json::from_str(include_str!("../data/memory-raylib.json")).expect("valid Raylib profile")
+    });
+    verify_tree(sdk, &profile.sources)?;
+    let files = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => ["macos/libraylib.a", "macos/libraygui-arm64.a"],
+        ("macos", "x86_64") => ["macos/libraylib.a", "macos/libraygui.a"],
+        ("linux", "aarch64") => ["linux-arm64/libraylib.a", "linux/libraygui.a"],
+        ("linux", "x86_64") => ["linux/libraylib.a", "linux/libraygui.a"],
+        _ => return Err("No reviewed Raylib static library for this host.".into()),
+    };
+    for file in files {
+        let path = sdk.join("vendor/raylib").join(file);
+        if !verify_archive(&path, &profile.archives[file]).unwrap_or(false) {
             return Err(format!(
-                "Startup or output sources in {} differ from the reviewed package. Its hooks and calls require review.",
-                path.display()
+                "Raylib archive {file} is missing or differs from the reviewed build."
             ));
         }
+    }
+    Ok(())
+}
+
+fn verify_tree(root: &Path, expected: &Directories) -> Result<(), String> {
+    for (name, hash) in expected {
+        verify_package(root, name, hash)?;
+    }
+    Ok(())
+}
+
+fn verify_package(root: &Path, name: &str, hash: &str) -> Result<(), String> {
+    let path = root.join(name);
+    let got = directory_digest(&path).map_err(|e| format!("Cannot verify startup sources in {}: {e}", path.display()))?;
+    if got != hash {
+        return Err(format!(
+            "Startup or output sources in {} differ from the reviewed package. Its hooks and calls require review.",
+            path.display()
+        ));
     }
     Ok(())
 }
@@ -211,8 +331,13 @@ fn directory_digest(path: &Path) -> std::io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn source_inventory_binds_bytes_names_and_added_initializers() {
+    struct TempDir(std::path::PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    fn temp_dir() -> TempDir {
         let dir = std::env::temp_dir().join(format!(
             "thor-startup-review-{}-{}",
             std::process::id(),
@@ -222,21 +347,36 @@ mod tests {
                 .as_nanos()
         ));
         fs::create_dir(&dir).unwrap();
-        struct Cleanup(std::path::PathBuf);
-        impl Drop for Cleanup {
-            fn drop(&mut self) {
-                let _ = fs::remove_dir_all(&self.0);
-            }
+        TempDir(dir)
+    }
+
+    #[test]
+    fn archive_requires_expected_length_and_bytes() {
+        let dir = temp_dir();
+        let path = dir.0.join("library.a");
+        let expected = Archive {
+            bytes: 4,
+            sha256: crate::digest::sha256(b"ABCD"),
+        };
+        for (data, valid) in [(b"ABCD".as_slice(), true), (b"ACBD", false), (b"ABCDE", false)] {
+            fs::write(&path, data).unwrap();
+            let matched = verify_archive(&path, &expected).unwrap();
+            assert_eq!(matched, valid);
         }
-        let _cleanup = Cleanup(dir.clone());
+    }
+
+    #[test]
+    fn source_inventory_binds_bytes_names_and_added_initializers() {
+        let temporary = temp_dir();
+        let dir = &temporary.0;
         let src = dir.join("fmt.odin");
         fs::write(&src, "package fmt\n").unwrap();
-        let original = directory_digest(&dir).unwrap();
+        let original = directory_digest(dir).unwrap();
         fs::write(&src, "package fmt\r\n").unwrap();
-        let crlf = directory_digest(&dir).unwrap();
+        let crlf = directory_digest(dir).unwrap();
         assert_eq!(original, crlf);
         fs::write(&src, "package alt\n").unwrap();
-        let changed = directory_digest(&dir).unwrap();
+        let changed = directory_digest(dir).unwrap();
         assert_ne!(original, changed);
         fs::write(&src, "package fmt\n").unwrap();
         fs::write(
@@ -244,11 +384,11 @@ mod tests {
             "package fmt\n@init start :: proc \"contextless\"(){}",
         )
         .unwrap();
-        let added = directory_digest(&dir).unwrap();
+        let added = directory_digest(dir).unwrap();
         assert_ne!(original, added);
         fs::remove_file(dir.join("extra.odin")).unwrap();
         fs::rename(&src, dir.join("fmt_linux.odin")).unwrap();
-        let renamed = directory_digest(&dir).unwrap();
+        let renamed = directory_digest(dir).unwrap();
         assert_ne!(original, renamed);
     }
 }

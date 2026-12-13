@@ -1,0 +1,45 @@
+{
+  "borrowed_tail": {
+    "source": "package main\ntail :: proc(xs: []int) -> []int { return xs[1:] }\nmain :: proc() { backing: [4]int; view := tail(backing[:]); view[0] = 8 }\n",
+    "exit": 0,
+    "verdict": "undetermined",
+    "reasons": [
+      "The arguments or signature of 'tail' lack a verified plain-value or local-borrow contract.",
+      "Vet needs the storage and initialization effects of this explicitly typed local."
+    ],
+    "errors": []
+  },
+  "map_slices": {
+    "source": "package main\nmain :: proc() {\n rows := make(map[int][]int)\n defer delete(rows)\n a := make([]int,4)\n rows[7]=a\n rows[7][0]=42\n delete(rows[7]); delete_key(&rows,7)\n}\n",
+    "exit": 0,
+    "verdict": "undetermined",
+    "reasons": [
+      "Call to 'make': vet lacks a verified target and effect summary covering access, release and retention of storage.",
+      "Unverified lifetime: cleanup target has unknown provenance; validity and ownership cannot be verified.",
+      "Unverified lifetime: call has no reviewed lifetime/ownership model or inspectable implementation; retention, release, and lifetime of this reference cannot be verified.",
+      "Unverified lifetime: reference result has unverified provenance and lifetime."
+    ],
+    "errors": []
+  },
+  "cycle": {
+    "source": "package main\nNode :: struct { next: ^Node, value: int }\nmain :: proc() { a: Node; b: Node; a.next=&b; b.next=&a\n a.next.next.value=42 }\n",
+    "exit": 0,
+    "verdict": "undetermined",
+    "reasons": [
+      "Vet cannot establish a live local or borrowed destination for this write.",
+      "Vet needs the storage and initialization effects of this explicitly typed local."
+    ],
+    "errors": []
+  },
+  "callback": {
+    "source": "package main\nadd :: proc(p:^int) { p^ += 1 }\nsub :: proc(p:^int) { p^ -= 1 }\napply :: proc(op: proc(p:^int), p:^int) { op(p) }\nmain :: proc() { x:=10; choices := [2]proc(p:^int){add, sub}\n for cb in choices {apply(cb,&x)} }\n",
+    "exit": 0,
+    "verdict": "undetermined",
+    "reasons": [
+      "Vet cannot establish this operand's value and effects on storage.",
+      "This allocation requires a resolved record layout.",
+      "Unverified lifetime: call has no reviewed lifetime/ownership model or inspectable implementation; retention, release, and lifetime of this reference cannot be verified."
+    ],
+    "errors": []
+  }
+}

@@ -688,13 +688,8 @@ impl Lower<'_, '_> {
             return Ok(None);
         }
         let node = self.source.node(id);
-        let expanded = if node.kind == "Unary" && node.op == "**" {
-            self.source.role(id, "expr")
-        } else if node.kind == "Call" && self.source.role(id,"callee")
-            .is_some_and(|callee|self.resolver.native_builtin_alias(self.reference(callee),"expand_values")) {
-            self.source.group(id,"args").first().copied()
-        } else {None};
-        if let Some(operand) = expanded {
+        if let Some(expanded) = self.resolver.value_expansion_operand(self.reference(id)) {
+            let operand = expanded.node;
             let name = format!("{}pure_expand_type", self.prefix);
             let key = (NodeId(0), self.prefix.clone(), name.clone());
             if !self.helpers.contains_key(&key) {

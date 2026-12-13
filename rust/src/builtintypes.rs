@@ -3,6 +3,16 @@
 use super::*;
 
 impl Resolver<'_> {
+    pub(super) fn expanded_component_type(&mut self, typ: &Type, index: usize) -> Type {
+        match typ {
+            Type::Nominal(_, base) => self.expanded_component_type(base, index),
+            Type::Array { elem, length: Some(n) } if (index as i128) < *n => *elem.clone(),
+            Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) | Type::Pointer(_) => self
+                .shared_record_fields(typ).get(index).map(|(_, field)| field.clone()).unwrap_or(Type::Unknown),
+            _ => Type::Unknown,
+        }
+    }
+
     pub(super) fn builtin_result_type(&mut self, call: Ref, index: usize, context: &Substitutions) -> Option<Type> {
         if let Some(typ)=self.intrinsic_result_type(call,index,context){return Some(typ);}
         let source=&self.sources[call.file];
@@ -69,9 +79,7 @@ impl Resolver<'_> {
             }
         }
         match name.as_str() {
-            "expand_values" => Some(if let Type::Array{elem,length}=base {
-                if length.is_some_and(|length|(index as i128)<length) {*elem.clone()}else{Type::Unknown}
-            } else {self.record_fields(&typ).get(index).map(|(_,typ)|typ.clone()).unwrap_or(Type::Unknown)}),
+            "expand_values" => Some(self.expanded_component_type(&typ, index)),
             "soa_unzip" => Some(if let Type::Soa(elem)=base {
                 self.record_fields(elem).get(index).map(|(_,typ)|Type::Slice(Box::new(typ.clone()))).unwrap_or(Type::Unknown)
             }else{Type::Unknown}),

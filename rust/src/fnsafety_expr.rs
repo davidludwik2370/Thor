@@ -961,6 +961,37 @@ impl Check<'_, '_> {
             }
         }
     }
+    fn expanded_values(&mut self, state: &mut State, frame: &mut Frame, at: Ref, operand: Ref, value: &Value) -> Vec<Value> {
+        let typ = self.typ(operand, frame);
+        self.valid(state, value, at, frame);
+        let fields = match typ.storage_shape() {
+            record @ (Type::Struct(_) | Type::Record(..) | Type::Anonymous(_)) => self.r.record_fields(record),
+            Type::Array { elem, length: Some(n) } if (0..=MAX_FACTS as i128).contains(n) => {
+                (0..*n).map(|i| (format!("[{i}]"), *elem.clone())).collect()
+            }
+            _ => {
+                self.gap(at, "value expansion has no resolved bounded record/array shape");
+                return vec![];
+            }
+        };
+        fields.into_iter().map(|(name, field_type)| {
+            if name == "_" && (self.reference_type(&field_type, 0) || self.contains_callback(&field_type, 0)) {
+                self.gap(at, "expanded padding exposes reference or callable storage forbidden in Pure code");
+            }
+            if let Some(field) = value.fields.get(&name).or_else(|| value.fields.get("[]")) {
+                return field.clone();
+            }
+            if let Some((site, slot, mut path)) = value.opaque.clone() {
+                path.push(name);
+                return self.owned_shape(state, &field_type, site, slot, path, 0);
+            }
+            if self.reference_type(&field_type, 0) || self.contains_callback(&field_type, 0) {
+                self.gap(at, "an expanded reference field has no tracked storage");
+            }
+            self.zero(&field_type, 0)
+        }).collect()
+    }
+
     pub(super) fn values(
         &mut self,
         state: &mut State,
@@ -968,7 +999,19 @@ impl Check<'_, '_> {
         expr: Ref,
         depth: usize,
     ) -> Vec<Value> {
-        let values = if matches!(self.kind(expr), "SwitchExpr" | "CompileSwitchExpr") {
+        let values = if self.kind(expr) == "Paren" {
+            if !self.step(expr, frame, state, depth) { return vec![]; }
+            let Some(inner) = self.role(expr, "expr") else { return vec![]; };
+            self.values(state, frame, inner, depth + 1)
+        } else if self.kind(expr) == "Unary" && self.r.sources[expr.file].node(expr.node).op == "**" {
+            if !self.step(expr, frame, state, depth) { return vec![]; }
+            let Some(operand) = self.role(expr, "expr") else {
+                self.gap(expr, "value expansion needs one resolved operand");
+                return vec![];
+            };
+            let value = self.expr(state, frame, operand, depth + 1);
+            self.expanded_values(state, frame, expr, operand, &value)
+        } else if matches!(self.kind(expr), "SwitchExpr" | "CompileSwitchExpr") {
             self.switch_values(state, frame, expr, depth + 1)
         } else if self.kind(expr) == "OrElse" {
             self.fallback_values(state, frame, expr, depth + 1)
@@ -1178,9 +1221,27 @@ impl Check<'_, '_> {
             .as_deref()
             .or_else(|| library.as_ref().map(|(_, name)| name.as_str()))
             .unwrap_or("");
+        if name == "append" {
+            let ellipsis = self.r.sources[at.file].node(at.node).spans.get("ellipsis");
+            let pack = args.iter().position(|arg| {
+                self.argument_name(*arg).is_some_and(|n| self.text(n) == "args")
+                    || ellipsis.is_some_and(|span| self.r.sources[arg.file].node(arg.node).span.start >= span.end)
+            });
+            let result = self.fixed_sequence_call(state, frame, at, name, &args, &inputs).unwrap_or_else(|| {
+                let (ordered, values) = self.contract_arguments(at, name, &args, &inputs);
+                self.grow(state, frame, at, name, &ordered, &values, pack.is_some());
+                vec![Value::default(), Value::default()]
+            });
+            if let Some(i) = pack {
+                if let Some(site) = self.copied_sequence_site(self.argument_value(args[i]), &inputs[i], frame) {
+                    Self::finish_sequence_copy(state, site, &inputs[i]);
+                }
+            }
+            return result;
+        }
         if matches!(
             name,
-            "append" | "clear" | "pop" | "pop_safe" | "pop_front" | "pop_front_safe"
+            "clear" | "pop" | "pop_safe" | "pop_front" | "pop_front_safe"
         ) {
             if let Some(values) = self.fixed_sequence_call(state, frame, at, name, &args, &inputs) {
                 return values;
@@ -1362,44 +1423,11 @@ impl Check<'_, '_> {
                 }];
             }
             "expand_values" => {
-                let Some(arg) = args.first() else {
-                    return vec![];
-                };
-                let typ = self.typ(*arg, frame);
-                let value = inputs.first().cloned().unwrap_or_default();
-                self.valid(state, &value, at, frame);
-                let fields = match typ.storage_shape() {
-                    Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) => {
-                        self.r.record_fields(&typ)
-                    }
-                    Type::Array {
-                        elem,
-                        length: Some(n),
-                    } if *n >= 0 && *n <= MAX_FACTS as i128 => {
-                        (0..*n).map(|i| (format!("[{i}]"), *elem.clone())).collect()
-                    }
-                    _ => {
-                        self.gap(
-                            at,
-                            "value expansion has no resolved bounded record/array shape",
-                        );
-                        return vec![];
-                    }
-                };
-                return fields.into_iter().map(|(name,typ)| {
-                    if name=="_" && (self.reference_type(&typ,0)||self.contains_callback(&typ,0)) {
-                        self.gap(at,"expanded padding exposes reference or callable storage forbidden in Pure code");
-                    }
-                    if let Some(field)=value.fields.get(&name).or_else(||value.fields.get("[]")) {return field.clone();}
-                    if let Some((site, slot, mut path)) = value.opaque.clone() {
-                        path.push(name);
-                        return self.owned_shape(state, &typ, site, slot, path, 0);
-                    }
-                    if self.reference_type(&typ,0) || self.contains_callback(&typ,0) {
-                        self.gap(at,"an expanded reference field has no tracked storage");
-                    }
-                    self.zero(&typ,0)
-                }).collect();
+                if let ([arg], [value]) = (args.as_slice(), inputs.as_slice()) {
+                    return self.expanded_values(state, frame, at, *arg, value);
+                }
+                self.gap(at, "value expansion needs one resolved operand");
+                return vec![];
             }
             "copy" => {
                 for input in &inputs {
@@ -1435,8 +1463,8 @@ impl Check<'_, '_> {
                 }
                 return vec![Value::default()];
             }
-            "append" | "resize" | "reserve" => {
-                self.grow(state, frame, at, name, &args, &inputs);
+            "resize" | "reserve" => {
+                self.grow(state, frame, at, name, &args, &inputs, false);
                 return vec![Value::default(), Value::default()];
             }
             _ => {}
@@ -1850,6 +1878,17 @@ impl Check<'_, '_> {
             } else if matches!(origin, Origin::Stack(..)) {
                 branch.life.insert(origin.clone(), *life);
             }
+        }
+        for (input, successor) in &summary.grown_inputs {
+            let Some(after) = transfer.owners.get(successor) else { continue };
+            let before = self.project_input(&mut transfer.input_state, actuals, input, at);
+            let Some((old, new)) = before.exact_backing().zip(after.exact_backing()) else { continue };
+            if let Some(name) = branch.named_owners.get(old) {
+                if old != new && branch.named_owners.get(new) == Some(name) {
+                    branch.named_owners.remove(old);
+                }
+            }
+            branch.record_growth(old, new);
         }
         if !summary.complete {
             self.gap(at, "callee has unresolved safety obligations");

@@ -317,6 +317,7 @@ impl View<'_, '_, '_> {
             if local || !n.mutable && !n.immutable {
                 let mut parts = vec![code];
                 for name in self.s().group(id, "names") {
+                    if self.s().text(*name) == "_" { continue; }
                     // Count a marked value as used without introducing a
                     // read that would trip uninitialized/atomic-access vet.
                     let value = n.mutable || n.immutable;
@@ -327,6 +328,15 @@ impl View<'_, '_, '_> {
                     ]);
                 }
                 code = Code::concat(parts);
+                // A do body has room for one statement. Keep the generated
+                // uses in the same lexical scope as their declaration.
+                if let Some(block) = n.parent.filter(|p| self.s().node(*p).kind == "Block"
+                    && self.s().node(*p).children.as_slice() == [id]
+                    && !self.s().text(*p).starts_with('{'))
+                {
+                    self.lower.convert_do(block);
+                    code = Code::concat([self.g("{\n", id), code, self.g("\n}", id)]);
+                }
             }
         }
         if let Some(helpers) = self.lower.declaration_helpers.get(&id) {

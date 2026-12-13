@@ -44,6 +44,8 @@ impl Fix {
             "Unnecessary semicolon.".into()
         } else if self.rule == "iterator" {
             format!("'{}' declared but not used", self.names)
+        } else if self.rule == "unused" {
+            format!("Mark '{}' with @(unused).", self.names)
         } else if self.rule == "import" {
             format!("Unused import '{}'.", self.names)
         } else {
@@ -52,7 +54,7 @@ impl Fix {
     }
     fn diagnostic(&self, sources: &[Source], snapshots: &mut HashMap<usize,u64>, batch_only: bool) -> Value {
         let source = &sources[self.file];
-        let mut diagnostic = json!({"type":"warning","stage":"vet","code":match self.rule {"immutable"=>"thor/prefer-immutable", "semicolon"=>"thor/unnecessary-semicolon", "import"=>"thor/unused-import", "iterator"=>"thor/unused", _=>"thor/prefer-fn"},
+        let mut diagnostic = json!({"type":"warning","stage":"vet","code":match self.rule {"immutable"=>"thor/prefer-immutable", "semicolon"=>"thor/unnecessary-semicolon", "import"=>"thor/unused-import", "iterator" | "unused"=>"thor/unused", _=>"thor/prefer-fn"},
             "pos":position(source,self.highlight),"msgs":[self.message()]});
         if let Some(reason) = self.manual {
             diagnostic.as_object_mut().unwrap().remove("fix");
@@ -64,14 +66,17 @@ impl Fix {
             diagnostic["msgs"].as_array_mut().unwrap().push(json!(
                 "This may require related slice aliases to be made immutable together. Use thor vet --apply for the verified batch."));
         } else {
-            let hash = snapshots.entry(self.file).or_insert_with(|| {
-                crate::profile::count("vet.source_snapshots",1);
-                source.raw.as_bytes().iter().fold(14695981039346656037u64, |h,b|
-                    (h ^ u64::from(*b)).wrapping_mul(1099511628211))
-            });
-            diagnostic["fix"] = json!({"pos":position(source,self.span),"text":self.replacement,"snapshot":format!("{hash:016x}")});
+            diagnostic["fix"] = self.edit(source, snapshots);
         }
         diagnostic
+    }
+    fn edit(&self, source: &Source, snapshots: &mut HashMap<usize, u64>) -> Value {
+        let hash = snapshots.entry(self.file).or_insert_with(|| {
+            crate::profile::count("vet.source_snapshots",1);
+            source.raw.as_bytes().iter().fold(14695981039346656037u64, |h,b|
+                (h ^ u64::from(*b)).wrapping_mul(1099511628211))
+        });
+        json!({"pos":position(source,self.span),"text":self.replacement,"snapshot":format!("{hash:016x}")})
     }
 }
 // Writes and addresses through a pointer/dynamic-array target do not change
@@ -458,6 +463,7 @@ pub fn candidates(project: &Project, checks: &[String]) -> Vec<Fix> {
                 && !node.immutable
                 && !values.is_empty()
                 && !written.contains(&at)
+                && !crate::unused_attributes::marked(source, id)
             {
                 let owner = source.ancestors(id).find(|owner| source.node(*owner).kind == "Procedure");
                 let types = names.iter().map(|name| resolver.type_of(Ref {file,node:*name})).collect::<Vec<_>>();
@@ -1141,6 +1147,21 @@ pub fn run(
     findings.retain(|finding| finding["code"] != "thor/unused-import"
         || !corrected_imports.contains(&(finding["pos"]["file"].as_str().unwrap().into(),
             finding["pos"]["offset"].as_u64().unwrap() as usize)));
+    let mut binding_fixes = HashMap::new();
+    for fix in accepted.iter().filter(|fix| matches!(fix.rule, "iterator" | "unused")) {
+        let path = project.sources[fix.file].path.as_path();
+        let peers = usage.grouped_offsets.get(&(fix.file, fix.highlight.start)).into_iter().flatten();
+        for offset in std::iter::once(&fix.highlight.start).chain(peers) {
+            binding_fixes.insert((path, *offset), fix);
+        }
+    }
+    let binding_fix = |finding: &Value| {
+        if !matches!(finding["code"].as_str(), Some("thor/unused" | "thor/unused-type" | "thor/unused-procedure")) {
+            return None;
+        }
+        let pos = &finding["pos"];
+        binding_fixes.get(&(Path::new(pos["file"].as_str()?), pos["offset"].as_u64()? as usize)).copied()
+    };
     if project.options.command == "vet" && (apply_requested || ask) && !accepted.is_empty() {
         for fix in &accepted {
             let source = &project.sources[fix.file];
@@ -1160,11 +1181,7 @@ pub fn run(
             confirmed = matches!(answer.trim().to_lowercase().as_str(), "y" | "yes");
         }
         if confirmed {
-            let corrected = accepted.iter().filter(|fix| fix.rule == "iterator")
-                .map(|fix| (project.sources[fix.file].path.to_string_lossy().into_owned(), fix.highlight.start))
-                .collect::<BTreeSet<_>>();
-            findings.retain(|finding| finding["code"] != "thor/unused" || !corrected.contains(&(
-                finding["pos"]["file"].as_str().unwrap().into(), finding["pos"]["offset"].as_u64().unwrap() as usize)));
+            findings.retain(|finding| binding_fix(finding).is_none());
             apply(&accepted, &project.sources)?;
             let updated = revisions(&accepted, &project.sources);
             for finding in findings.iter_mut().chain(existing.iter_mut()) {
@@ -1180,18 +1197,13 @@ pub fn run(
     let batch_only = suppressions.symbols.iter().filter(|symbol| borrowed.contains(&symbol.reference))
         .map(|symbol|(symbol.reference.file,project.sources[symbol.reference.file].node(symbol.name_node).span.start))
         .collect::<HashSet<_>>();
-    // Enrich loop warnings in place so binding diagnostics retain source order.
-    let iterator_fixes = accepted.iter().filter(|fix| fix.rule == "iterator")
-        .map(|fix| ((project.sources[fix.file].path.to_string_lossy().into_owned(), fix.highlight.start), fix))
-        .collect::<BTreeMap<(String, usize), _>>();
+    // Share a group edit while retaining each name's own message and range.
     for finding in &mut findings {
-        if finding["code"] == "thor/unused" {
-            if let Some(fix) = iterator_fixes.get(&(finding["pos"]["file"].as_str().unwrap().into(), finding["pos"]["offset"].as_u64().unwrap() as usize)) {
-                *finding = fix.diagnostic(&project.sources,&mut snapshots,false);
-            }
+        if let Some(fix) = binding_fix(finding) {
+            finding["fix"] = fix.edit(&project.sources[fix.file], &mut snapshots);
         }
     }
-    findings.extend(accepted.iter().filter(|fix| fix.rule != "iterator").map(|fix| fix.diagnostic(&project.sources,&mut snapshots,
+    findings.extend(accepted.iter().filter(|fix| !matches!(fix.rule, "iterator" | "unused")).map(|fix| fix.diagnostic(&project.sources,&mut snapshots,
         batch_only.contains(&(fix.file,fix.highlight.start)))));
     Ok(findings)
 }

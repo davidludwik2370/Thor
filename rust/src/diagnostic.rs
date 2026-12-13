@@ -119,23 +119,38 @@ impl From<serde_json::Error> for Error {
 /// notes. Source-map coordinates remain UTF-8 offsets and UTF-16 LSP columns;
 /// the terminal excerpt uses Unicode scalars and four-column tab stops.
 pub fn text(error: &Value, raw: Option<&str>, terse: bool, unix: bool) -> String {
-    let color = std::io::stderr().is_terminal()
-        && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
-        && std::env::var("TERM").as_deref() != Ok("dumb")
-        && std::env::var("CLICOLOR").as_deref() != Ok("0");
-    render(error, raw, terse, unix, color)
+    render(error, raw, terse, unix, terminal_color())
 }
 
-fn style(text: &str, severity: &str, color: bool) -> String {
-    let code = match (color, severity) {
-        (true, "Error") => "31",
-        (true, "Warning") => "33",
-        _ => return text.to_string(),
-    };
-    format!("\x1b[{code}m{text}\x1b[0m")
+pub(crate) fn terminal_color() -> bool {
+    std::io::stderr().is_terminal()
+        && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+        && std::env::var("TERM").as_deref() != Ok("dumb")
+        && std::env::var("CLICOLOR").as_deref() != Ok("0")
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Tone { Red = 31, Green = 32, Yellow = 33 }
+
+pub(crate) fn paint(text: &str, tone: Option<Tone>, enabled: bool) -> String {
+    match tone.filter(|_| enabled) {
+        Some(tone) => format!("\x1b[{}m{text}\x1b[0m", tone as u8),
+        None => text.to_owned(),
+    }
+}
+
+/// Decorate the diagnostic's label, never words in user source or paths.
+pub(crate) fn unverified_message(text: &str, color: bool) -> std::borrow::Cow<'_, str> {
+    match text.strip_prefix("Unverified ").filter(|_| color) {
+        Some(rest) => format!("{} {rest}", paint("Unverified", Some(Tone::Yellow), true)).into(),
+        None => text.into(),
+    }
 }
 
 fn render(error: &Value, raw: Option<&str>, terse: bool, unix: bool, color: bool) -> String {
+    render_finding(error, raw, terse, unix, color, None)
+}
+fn render_finding(error: &Value, raw: Option<&str>, terse: bool, unix: bool, color: bool, inherited: Option<Tone>) -> String {
     let pos = &error["pos"];
     let file = pos["file"].as_str();
     let location = if let Some(file) = file {
@@ -160,7 +175,15 @@ fn render(error: &Value, raw: Option<&str>, terse: bool, unix: bool, color: bool
         .filter_map(Value::as_str)
         .collect::<Vec<_>>()
         .join("\n");
-    let label = style(&format!("{severity}:"), severity, color);
+    let severity_tone = match severity { "Error" => Some(Tone::Red), "Warning" => Some(Tone::Yellow), _ => None };
+    let unverified = crate::unverified::is_unverified(error);
+    let messages = if unverified { unverified_message(&messages, color) } else { messages.as_str().into() };
+    let status_tone = if unverified {
+        Some(Tone::Yellow)
+    } else if error["code"] == "thor/lifetime" && error["certainty"] == "definite" {
+        Some(Tone::Red)
+    } else { inherited };
+    let label = paint(&format!("{severity}:"), severity_tone, color);
     let separator = if file.is_some() && severity != "Note" { "\n" } else { " " };
     let mut output = format!("{location}{separator}{label} {messages}");
     let read = if raw.is_none() {
@@ -189,7 +212,7 @@ fn render(error: &Value, raw: Option<&str>, terse: bool, unix: bool, color: bool
                 "\n    {}\n    {}{}",
                 tabs(line),
                 " ".repeat(tabs(prefix).chars().count()),
-                style(&"^".repeat(tabs(selected).chars().count().max(1)), severity, color)
+                paint(&"^".repeat(tabs(selected).chars().count().max(1)), status_tone.or(severity_tone), color)
             ));
         }
     }
@@ -200,12 +223,13 @@ fn render(error: &Value, raw: Option<&str>, terse: bool, unix: bool, color: bool
             .unwrap_or_else(|| note["msgs"].as_array().cloned().unwrap_or_default());
         let same = file.is_some() && note["pos"]["file"].as_str() == file;
         output.push('\n');
-        output.push_str(&render(
+        output.push_str(&render_finding(
             &json!({"type":"note","pos":note["pos"],"msgs":messages}),
             raw.filter(|_| same),
             terse,
             unix,
             color,
+            status_tone,
         ));
     }
     output

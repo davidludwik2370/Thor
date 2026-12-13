@@ -60,9 +60,19 @@ main::proc(){fmt.println("default-source")}
                         self.assertEqual(result.stdout, '')
                         notices = result.stderr
                         if engine == 'rust':
+                            # The reviewed SDK can now certify main's fmt call.
+                            # An unreviewed SDK can still leave startup open.
+                            explicit = self.invoke(engine, command, ['.'])
+                            self.assertEqual(result.stderr, explicit.stderr)
                             verdict, _, notices = notices.partition('\n')
-                            self.assertTrue(verdict.startswith('Memory safety: undetermined'), verdict)
-                            self.assertIn('--unverified', verdict)
+                            self.assertRegex(verdict, r'^Memory safety: (safe|undetermined) \(')
+                            if verdict.startswith('Memory safety: undetermined'):
+                                self.assertIn('--unverified', verdict)
+                            # Exercise the incomplete-verdict hint on every SDK.
+                            unchecked = self.invoke(engine, command, ['-no-bounds-check'])
+                            first = unchecked.stderr.splitlines()[0]
+                            self.assertTrue(first.startswith('Memory safety: undetermined'), first)
+                            self.assertIn('--unverified', first)
                         self.assertTrue(not notices or notices.startswith('Unverified analysis:'), notices)
                     else:
                         self.assertEqual((result.stdout, result.stderr), ('', ''))

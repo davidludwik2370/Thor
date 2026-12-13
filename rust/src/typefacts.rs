@@ -129,6 +129,49 @@ impl Resolver<'_> {
         false
     }
 
+    /// True only when a copy carries no dynamic reference or callable.
+    /// Each analysis supplies its own cache and work/depth budget.
+    pub(crate) fn inline_storage(
+        &mut self, typ: &Type, cache: &mut HashMap<Type, bool>, depth: usize,
+        visit: &mut impl FnMut(usize) -> bool,
+    ) -> bool {
+        if !visit(depth) {
+            return false;
+        }
+        if let Some(answer) = cache.get(typ) {
+            return *answer;
+        }
+        let answer = match typ.storage_shape() {
+            Type::Scalar { name, .. } => {
+                !matches!(name.as_str(), "rawptr" | "any" | "cstring" | "cstring16")
+            }
+            Type::Enum(_)
+            | Type::Constant(Constant::Integer(_) | Constant::Boolean(_) | Constant::Enum(..)) => {
+                true
+            }
+            Type::Array { elem, .. }
+            | Type::Fixed { elem, .. }
+            | Type::Vector { elem, .. }
+            | Type::Matrix { elem, .. } => self.inline_storage(elem, cache, depth + 1, visit),
+            Type::Struct(owner) | Type::Record(owner, _)
+                if self.sources[owner.file].node(owner.node).op == "raw_union" =>
+            {
+                false
+            }
+            shape @ Type::Union(..) => {
+                let variants = self.union_variants(shape);
+                !variants.is_empty() && variants.iter().all(|v| self.inline_storage(v, cache, depth + 1, visit))
+            }
+            shape @ (Type::Struct(_) | Type::Record(..) | Type::Anonymous(_)) => self
+                .shared_record_fields(shape)
+                .iter()
+                .all(|(_, t)| self.inline_storage(t, cache, depth + 1, visit)),
+            _ => false,
+        };
+        cache.insert(typ.clone(), answer);
+        answer
+    }
+
     pub fn union_variants(&mut self, typ: &Type) -> Vec<Type> {
         let Type::Union(owner, bindings) = typ else { return vec![]; };
         let bindings = bindings.iter().cloned().collect();
@@ -859,6 +902,11 @@ impl Resolver<'_> {
             "Paren" | "HelperType" | "Run" | "OrPanic" | "OrReturn" | "OrBranch" => child("expr")
                 .map(|r| self.specialized_value_result(r, index, bindings, seen))
                 .unwrap_or(Type::Unknown),
+            "Unary" if n.op == "**" => {
+                let Some(operand) = child("expr") else { return Type::Unknown; };
+                let typ = self.specialized_type(operand, bindings);
+                self.expanded_component_type(&typ, index)
+            }
             "OrElse" => child("x")
                 .map(|r| self.specialized_value_result(r, index, bindings, seen))
                 .unwrap_or(Type::Unknown),

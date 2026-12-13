@@ -93,6 +93,23 @@ class ExtensionContracts(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn('cannot return borrowed storage', bad.stderr)
 
+    def test_generic_helper_edit_config_change_and_reversion(self):
+        self.source.write_text('''package main
+import "core:fmt"
+OFFSET :: #config(OFFSET, 1)
+main :: proc() { fmt.println(#run compute(int(7)), #run compute(i32(3))) }
+''')
+        helper = self.app / 'helper.thor'
+        # Keep the path and file size identical, including when revisiting
+        # earlier inputs. Compare each warmed result to an uncached build.
+        for sign, offset in [('+', 2), ('-', 2), ('-', 1), ('+', 1), ('+', 2)]:
+            with self.subTest(sign=sign, offset=offset):
+                helper.write_text('package main\ncompute::proc(x:$T)->T{return x'+sign+'T(OFFSET)}\n')
+                delta = offset if sign == '+' else -offset
+                expected = f'{7+delta} {3+delta}'
+                self.cached_run('required', offset, expected)
+                self.cached_run('required', offset, expected, disabled=True)
+
     def test_cached_run_cannot_override_native_bounds(self):
         self.source.write_text('''package main
 import "core:fmt"
@@ -155,6 +172,28 @@ class OdinCompatibilityContract(unittest.TestCase):
     snapshot = migration.MigrationTests.snapshot
     migrate = migration.MigrationTests.migrate
     compare_builds = migration.MigrationTests.compare_builds
+
+    def test_migrated_generic_callbacks_preserve_order_and_slice_aliases(self):
+        self.write('''package main
+import "core:fmt"
+set :: proc(xs: []$T, fn:proc(x:T)->T) {
+    for &x in xs { x=fn(x) }
+}
+or_panic :: proc(x:int)->int { return 2*x }
+main :: proc() {
+    xs:=[4]int{1,2,3,4}
+    for lo in 0..<4 {
+        for hi in lo..=4 { set(xs[lo:hi],or_panic) }
+    }
+    fmt.println(xs[0],xs[1],xs[2],xs[3])
+}
+''')
+        self.migrate()
+        # Element i belongs to (i+1)*(4-i) of the half-open views.
+        expected = ' '.join(str((i+1) * 2**((i+1)*(4-i))) for i in range(4))+'\n'
+        for flags in ([], ['-disable-assert'], migration.UNCHECKED):
+            with self.subTest(flags=flags):
+                self.compare_builds(flags, expected)
 
     def test_reflected_type_name_after_migration(self):
         self.write(program('reflected-type'))

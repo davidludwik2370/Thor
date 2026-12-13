@@ -304,11 +304,19 @@ impl Lower<'_, '_> {
         {
             return Ok(None);
         }
-        if let Type::Array {
-            length: Some(length),
-            ..
-        } = typ.storage_shape()
-        {
+        let known_length = match typ.storage_shape() {
+            Type::Array { length, .. } => *length,
+            // Odin indexes UTF-8 strings in bytes. Do not apply that rule
+            // to string16, C strings or literals we cannot decode exactly.
+            Type::String { name, .. } if name == "string" => {
+                match self.resolver.constant_value(self.reference(base), &Default::default(), None) {
+                    Some(crate::semantics::Constant::Text(text)) => Some(text.len() as i128),
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        if let Some(length) = known_length.filter(|n| *n >= 0) {
             if index {
                 if let Some(value) = self
                     .resolver
@@ -327,6 +335,30 @@ impl Lower<'_, '_> {
                         ])
                         .expansion(&self.source.path, self.source.node(id).span),
                     ));
+                }
+            } else {
+                // The helper used to normalize signed endpoints hides both
+                // constants from Odin. Check only what the fixed length proves.
+                let mut lower = None;
+                for (i, bound) in bounds.iter().enumerate() {
+                    let Some(bound) = *bound else { continue };
+                    let Some(value) = self.resolver.constant_int(self.reference(bound)) else {
+                        continue;
+                    };
+                    let endpoint = if value < 0 { length + value } else { value };
+                    if !(0..=length).contains(&endpoint) {
+                        let side = if i == 0 { "lower" } else { "upper" };
+                        return Ok(Some(self.error_token(bound, &format!(
+                            "The {side} slice bound {value} is out of bounds for length {length}."
+                        ))));
+                    }
+                    if i == 0 {
+                        lower = Some(endpoint);
+                    } else if let Some(lo) = lower.filter(|lo| *lo > endpoint) {
+                        return Ok(Some(self.error_token(bound, &format!(
+                            "The slice starts at {lo} and ends at {endpoint} after resolving negative bounds. The end must be at least the start."
+                        ))));
+                    }
                 }
             }
         }

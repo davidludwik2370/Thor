@@ -439,9 +439,22 @@ reference type-switch bindings. Conditions, returns, address-taking and explicit
 `_ = value` discards also count. This is a conservative local check:
 it does not trace unused values through other bindings or report overwritten
 initializers when the binding is subsequently used.
-Unused regular variables, parameters, types and procedures have no removal edit:
-initializer effects, allocations and public declarations require review.
-`--apply` and `--ask` preserve their declarations. Unused `for` iterator bindings
+`--apply` and `--ask` add `@(unused)` to unreferenced local variables, preserving
+the initializer and any existing attributes (for example, `@(unused) @static counter: int`).
+The tag makes future references a compile error until you remove it. A grouped
+declaration gets one tag when every named binding qualifies. Write-only locals,
+`using` declarations that introduce field names, locals with potential uses in
+another configuration, and groups with a used sibling keep their warnings for
+review. Unused parameters and value constants also stay manual.
+
+Vet can also tag unused types, procedure aliases, `proc` and `fn` declarations
+inside a procedure, in file-private scope, or in a fully inspected `main` package.
+For example, `Strategy :: enum { high, low }` becomes
+`@(unused) Strategy :: enum { high, low }`. Public library declarations can have
+external callers. Recursive declarations refer to themselves. Vet leaves both
+for review, along with declarations a sibling file could use in another build.
+
+Unused `for` iterator bindings
 have compiler-validated fixes: a first or sole binding becomes `_`, and an unused
 second binding is removed. Both unused bindings become a single `_`.
 
@@ -457,8 +470,8 @@ also keep `_`. The iteration expression and body are preserved. TLS offers the
 same fixes. Union-switch and comprehension bindings remain manual.
 Pure-function advice is independent of usage:
 an eligible unused procedure receives both `thor/unused-procedure` and
-`thor/prefer-fn` warnings. `--apply` converts its `proc` keyword to `fn`, and
-the unused warning remains. An explicit `_ = procedure_name` use suppresses
+`thor/prefer-fn` warnings. `--apply` can convert its `proc` keyword to `fn` and
+add `@(unused)` in the same pass when both edits qualify. An explicit `_ = procedure_name` use suppresses
 the unused warning while retaining applicable pure-function advice.
 `@(unused)` explicitly marks a variable, constant, type, `proc`, or `fn` as
 intentionally unavailable. It suppresses that declaration's unused warning;

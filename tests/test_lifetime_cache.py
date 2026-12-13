@@ -10,6 +10,24 @@ from tests.cache_paths import entries
 from tests.native_paths import directory_alias, remove_directory_alias
 
 
+# Both loops exceed the lifetime pass's four joins. Each allocation is owned
+# by this invocation. The inner result is also consumed as a temporary view.
+CHECKED_LOOPS = '''package main
+branch :: fn(depth: int) -> (out: [dynamic]int) {
+    if depth == 0 { append(&out, 1); return }
+    for i in 0..<depth {
+        for value in branch(depth-1) { append(&out, value+i) }
+    }
+    return
+}
+gather :: fn(n: int) -> (out: [dynamic]int) {
+    for i in 0..<n { append(&out, ..branch(i)[:]) }
+    return
+}
+main :: proc() { xs := gather(4); defer delete(xs) }
+'''
+
+
 class LifetimeCacheTests(unittest.TestCase):
     setUpClass=classmethod(native.RustCompilerTests.setUpClass.__func__)
     setUp=native.RustCompilerTests.setUp
@@ -28,6 +46,53 @@ class LifetimeCacheTests(unittest.TestCase):
 
     def entries(self):
         return entries(self.root/'cache','lifetime-v1')
+
+    def test_checked_loops_reuse_only_completed_fn_proofs(self):
+        self.source.write_text(CHECKED_LOOPS)
+        for flags in ([], ['-disable-assert'], ['--no-cache']):
+            packet, _ = self.vet('--unverified=error', *flags)
+            self.assertEqual(packet['errors'], [], packet)
+            self.assertEqual(packet['memory_safety']['verdict'], 'safe', packet)
+        for command, flags in (('build', native.UNCHECKED), ('vet', ['-no-bounds-check', '--fn-safety=off'])):
+            packet, _ = self.vet('--unverified', *flags, command=command)
+            loops = [d for d in packet['errors'] if d['code'] == 'thor/lifetime-unknown']
+            self.assertEqual([d['pos']['line'] for d in loops], [4, 10], packet)
+        checked, counts = self.vet('--unverified')
+        self.assertEqual(checked['errors'], [], checked)
+        self.assertEqual(counts.get('vet.memory_cache_hits'), 1, counts)
+
+    def test_checked_loop_preserves_unproved_origins_and_proc_findings(self):
+        borrowed = CHECKED_LOOPS.replace('gather :: fn(n: int)', 'gather :: fn(xs: []int)').replace(
+            '0..<n {', '0..<len(xs) {').replace('xs := gather(4)', 'input := make([]int, 4); defer delete(input); xs := gather(input)')
+        self.source.write_text(borrowed)
+        packet, _ = self.vet('--unverified')
+        loops = [d for d in packet['errors'] if 'loop reference graph' in d['msgs'][0]]
+        self.assertEqual([(d['pos']['line'], d['related'][0]['pos']['line']) for d in loops],
+                         [(10, 9)], packet)
+        self.source.write_text(CHECKED_LOOPS.replace(':: fn(', ':: proc('))
+        packet, _ = self.vet('--unverified')
+        self.assertEqual({d['pos']['line'] for d in packet['errors'] if 'loop reference graph' in d['msgs'][0]}, {4, 10}, packet)
+        self.assertIn('thor/leak-unknown', [d['code'] for d in packet['errors']], packet)
+
+    def test_generic_loop_proofs_leave_unrelated_callback_unverified(self):
+        source = CHECKED_LOOPS[:CHECKED_LOOPS.index('main ::')].replace(
+            'gather :: fn(n: int)', 'gather :: fn(n: $T)').replace('..branch(i)', '..branch(int(i))')
+        self.source.write_text(source + '''work :: proc(callback: proc(v: []int)) {
+    v ~:= make([]int, 2)
+    callback(v)
+}
+main :: proc() {
+    { xs := gather(4); delete(xs) }
+    { ys := gather(i32(4)); delete(ys) }
+}
+''')
+        for mode in ('show', 'error'):
+            packet, counts = self.vet('--unverified='+mode)
+            findings = packet['errors']
+            self.assertEqual([(d['code'], d['pos']['line']) for d in findings], [('thor/lifetime-unknown', 15)], packet)
+            if mode == 'error':
+                self.assertEqual(counts.get('vet.memory_cache_hits'), 1, counts)
+                self.assertEqual(packet['error_count'], 1)
 
     def test_warm_results_and_reporting_modes_retain_all_evidence(self):
         self.source.write_text('package main\nwork::proc(callback:proc(v:[]int)){v~:=make([]int,2);callback(v)}\nmain::proc(){v:=make([]int,2);delete(v);_=v[0]}\n')

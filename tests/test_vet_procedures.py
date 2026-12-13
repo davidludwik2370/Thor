@@ -1,4 +1,4 @@
-"""Whole-line import removal and review-only unused procedure diagnostics."""
+"""Whole-line import removal and unused procedure diagnostics and fixes."""
 from tests.test_rust_compiler import compiler_engines
 import json
 import os
@@ -53,7 +53,7 @@ class VetProcedureTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(updated, b'package main\nmain::proc(){}\n')
 
-    def test_unused_procs_fns_generic_and_recursive_procedures_are_warning_only(self):
+    def test_unused_procs_fns_and_generics_are_tagged_while_recursion_stays_manual(self):
         text = '''package main
 unused_proc::proc(){}
 unused_fn::fn()->int{return 1}
@@ -61,10 +61,12 @@ generic::proc(x:$T)->T{return x}
 recursive::proc(n:int)->int{if n==0{return 0};return recursive(n-1)}
 main::proc(){}
 '''
-        errors, updated = self.reports(text,'--apply')
-        self.assertEqual(updated, text.encode())
-        self.assertEqual({error['msgs'][0].split("'")[1] for error in errors},
-                         {'unused_proc','unused_fn','generic','recursive'})
+        errors, updated = self.reports(text,'--apply', engines=('rust',))
+        expected = text
+        for name in ('unused_proc', 'unused_fn', 'generic'):
+            expected = expected.replace(name+'::', '@(unused) '+name+'::')
+        self.assertEqual(updated, expected.encode())
+        self.assertEqual([error['msgs'][0].split("'")[1] for error in errors], ['recursive'])
         self.assertTrue(all(error['type']=='warning' and error['code']=='thor/unused-procedure'
                             and 'fix' not in error for error in errors), errors)
 
@@ -90,10 +92,9 @@ Alias::dispatch
 UnusedAlias::dispatch
 main::proc(){_=Alias(3)}
 '''
-        errors, updated = self.reports(text,'--apply')
-        self.assertEqual([error['code'] for error in errors], ['thor/unused-procedure'])
-        self.assertIn("'UnusedAlias'",errors[0]['msgs'][0])
-        self.assertEqual(updated, text.encode())
+        errors, updated = self.reports(text,'--apply', engines=('rust',))
+        self.assertEqual(errors, [])
+        self.assertEqual(updated, text.replace('UnusedAlias::','@(unused) UnusedAlias::').encode())
 
     def test_local_procedures_shadow_outer_bindings(self):
         text = '''package main
@@ -104,10 +105,10 @@ main::proc(){
     unused_local::fn()->int{return 1}
 }
 '''
-        errors, updated = self.reports(text,'--apply')
-        self.assertEqual({error['msgs'][0].split("'")[1] for error in errors}, {'shadowed','unused_local'})
-        self.assertTrue(all(error['code']=='thor/unused-procedure' for error in errors))
-        self.assertEqual(updated, text.encode())
+        errors, updated = self.reports(text,'--apply', engines=('rust',))
+        self.assertEqual(errors, [])
+        expected = text.replace('shadowed::', '@(unused) shadowed::', 1).replace('unused_local::', '@(unused) unused_local::')
+        self.assertEqual(updated, expected.encode())
 
     def test_entry_lifecycle_export_and_required_procedures_are_not_unused(self):
         text = '''package main
@@ -118,10 +119,9 @@ main::proc(){
 @(private="file") unused::proc(){}
 main::proc(){}
 '''
-        errors, updated = self.reports(text,'--apply')
-        self.assertEqual([error['code'] for error in errors], ['thor/unused-procedure'])
-        self.assertIn("'unused'",errors[0]['msgs'][0])
-        self.assertEqual(updated, text.encode())
+        errors, updated = self.reports(text,'--apply', engines=('rust',))
+        self.assertEqual(errors, [])
+        self.assertEqual(updated, text.replace('@(private=', '@(unused) @(private=').encode())
 
     def test_native_test_procedures_are_automatically_used(self):
         text = '''package main
@@ -148,8 +148,8 @@ main::proc(){}
                 self.write(text)
                 result, errors = self.invoke(engine,option,input='y\n')
                 self.assertEqual('[y/N]' in result.stdout, option=='--ask')
-                self.assertEqual([error['code'] for error in errors],['thor/unused-procedure'])
-                self.assertEqual(self.source.read_text(),text.replace('answer::proc','answer::fn'))
+                self.assertEqual([error['code'] for error in errors],[] if engine=='rust' else ['thor/unused-procedure'])
+                self.assertEqual(self.source.read_text(),text.replace('answer::proc','@(unused) answer::fn' if engine=='rust' else 'answer::fn'))
             self.write(text.replace('main::proc(){}','main::proc(){_=answer()}'))
             _, errors = self.invoke(engine,'--apply')
             self.assertEqual(errors, [])
@@ -164,7 +164,7 @@ main::proc(){}
             self.assertEqual(self.source.read_text(),text.replace('answer::proc','answer::fn'))
 
     def test_procedure_warning_positions_follow_removed_import_lines(self):
-        text = '// 😀\npackage main\nimport "base:builtin"\nunused::proc(){}\nmain::proc(){}\n'
+        text = '// 😀\npackage main\nimport "base:builtin"\nunused::proc(){unused()}\nmain::proc(){}\n'
         errors, updated = self.reports(text,'--apply')
         self.assertEqual([error['code'] for error in errors],['thor/unused-procedure'])
         self.assertEqual(errors[0]['pos']['offset'],updated.index(b'unused'))
@@ -202,22 +202,25 @@ main::proc(){}
         self.assertEqual(errors, [])
         self.assertEqual(updated,text.encode())
 
-    def test_procedure_value_variables_retain_the_existing_unused_binding_rule(self):
+    def test_unused_procedure_value_variables_are_local_bindings(self):
         text = 'package main\nmain::proc(){mutable:=proc(){};immutable:>proc(){}}\n'
-        errors, updated = self.reports(text,'--apply')
-        self.assertEqual([error['code'] for error in errors],['thor/unused']*2)
-        self.assertEqual(updated,text.encode())
+        for engine in compiler_engines():
+            self.write(text)
+            _, errors = self.invoke(engine, '--vet=unused', '--apply')
+            self.assertEqual([error['code'] for error in errors], [] if engine == 'rust' else ['thor/unused']*2)
+            expected = text.replace('{mutable:', '{@(unused) mutable:').replace(';immutable:', ';@(unused) immutable:')
+            self.assertEqual(self.source.read_text(), expected if engine == 'rust' else text)
 
-    def test_unused_procedure_warnings_and_source_survive_checked_and_unchecked_runs(self):
+    def test_unused_procedure_attribute_survives_checked_and_unchecked_runs(self):
         text = 'package main\nimport "core:fmt"\nunused::proc(){fmt.println("never")}\nmain::proc(){fmt.println("ready")}\n'
         for engine in compiler_engines():
             self.write(text)
             self.invoke(engine,'--apply')
-            self.assertEqual(self.source.read_text(),text)
-            for flags in (['-debug'],native.UNCHECKED):
+            self.assertEqual(self.source.read_text(),text.replace('unused::','@(unused) unused::') if engine=='rust' else text)
+            for flags in (['-debug'],['-disable-assert'],native.UNCHECKED):
                 result, errors = self.invoke(engine,'--vet=unused',*flags,command='run')
                 self.assertEqual(result.stdout,'ready\n')
-                self.assertEqual([error['code'] for error in errors],['thor/unused-procedure'])
+                self.assertEqual([error['code'] for error in errors],[] if engine=='rust' else ['thor/unused-procedure'])
                 self.assertNotIn('still allocated',result.stderr)
 
 

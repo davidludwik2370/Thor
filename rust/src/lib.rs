@@ -52,6 +52,7 @@ pub mod vet;
 mod memory_verdict;
 pub mod unverified;
 mod lifetime;
+mod memory_contracts;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

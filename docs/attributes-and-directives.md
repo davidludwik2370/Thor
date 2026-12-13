@@ -112,8 +112,12 @@ The attribute takes no argument. On a grouped declaration it applies to every
 named binding; blank-only declarations and duplicate annotations are rejected.
 It is not a parameter annotation or an unused-import annotation. It does not
 suppress warnings for unrelated parameters or locals inside a tagged procedure,
-and it does not prevent other applicable vet recommendations. `vet --apply`
-preserves the attribute and may still make other safe corrections.
+and other applicable vet recommendations still apply. `thor vet --apply` adds
+the tag to unreferenced local variables, including groups where every named
+binding qualifies. It can also tag unused types and procedures when their scope
+is local, file-private, or a fully inspected application package. References
+within the definition or possible uses in another configuration keep the edit
+manual. Vet adds the tag once and preserves existing attributes.
 
 An initializer still runs normally and allocated resources still need their
 normal cleanup. Automatically invoked/retained declarations, including `main`

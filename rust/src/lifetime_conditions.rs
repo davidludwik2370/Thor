@@ -48,6 +48,7 @@ impl Analysis<'_, '_> {
         fn allocator(a:&Allocator,roots:&mut Vec<Value>){if let Allocator::Region(p)=a{roots.push(Value::reference((**p).clone()));}}
         fn metadata(v:&Value,roots:&mut Vec<Value>){if let Some(a)=&v.allocator{allocator(a,roots);}for item in v.fields.values(){metadata(item,roots);}}
         let mut extra=vec![];for v in &roots{metadata(v,&mut extra);}roots.extend(extra);
+        roots.extend(state.generators().cloned());
         allocator(&state.allocator,&mut roots);allocator(&state.temp_allocator,&mut roots);
         for (id,c) in &state.cells{if c.life&LIVE!=0{if let Storage::Heap(a)=&self.objects[*id].storage{allocator(a,&mut roots);}}}
         for pending in state.cleanups.values().flatten(){

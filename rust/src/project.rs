@@ -135,8 +135,9 @@ pub struct Project {
     pub errors: HashMap<String, String>,
     pub editor_info: Vec<Value>,
     fn_safety_diagnostics: Vec<Value>,
-    fn_safety_proofs: Option<crate::fnsafety::Proofs>,
+    pub(crate) fn_safety_proofs: Option<crate::fnsafety::Proofs>,
     pub evaluated: BTreeMap<crate::semantics::Ref, Value>,
+    pub(crate) vet_constants: BTreeMap<crate::semantics::Ref, Value>,
     pub timings: BTreeMap<&'static str, f64>,
     pub specialized: crate::specialization::Cases,
     pub evaluation_scheduled: bool,
@@ -259,7 +260,7 @@ fn support_file(root: &Path, view: &Path, file: &Path) -> PathBuf {
     file.to_path_buf()
 }
 
-fn package_files(entry: &Path, skip_support_tests: bool, overlays: &BTreeMap<PathBuf, String>) -> Result<Vec<PathBuf>> {
+pub(crate) fn package_files(entry: &Path, skip_support_tests: bool, overlays: &BTreeMap<PathBuf, String>) -> Result<Vec<PathBuf>> {
     if entry.is_file() || overlays.contains_key(entry) {
         return Ok(vec![entry.to_path_buf()]);
     }
@@ -408,6 +409,7 @@ impl Project {
             fn_safety_diagnostics: vec![],
             fn_safety_proofs: None,
             evaluated: BTreeMap::new(),
+            vet_constants: BTreeMap::new(),
             timings: BTreeMap::new(),
             specialized: BTreeMap::new(),
             evaluation_scheduled: false,
@@ -698,6 +700,9 @@ impl Project {
         resolver.callback_instances = callback_instances;
         if callbacks_deferred || !self.evaluated.is_empty() {crate::purecallbacks::validate(&mut resolver,true)?;}
         crate::lower::prime_logical_constants(&mut resolver);
+        if self.options.command == "vet" {
+            self.vet_constants = crate::memory_verdict::numeric_facts(&resolver);
+        }
         resolver.begin_symbol_queries();
         let mut privileges = self.permission_cache.borrow_mut().analyze(
             &mut resolver,
@@ -1432,13 +1437,15 @@ impl Project {
             }
         } else {
             self.run_backend(&mut command, |command| {
-                let output = command.output()?;
-                Ok(evaluationexec::Captured {
-                    status: output.status,
-                    stdout: output.stdout,
-                    stderr: output.stderr,
-                    timed_out: false,
-                    oversized: false,
+                evaluationexec::compile_odin(command, std::time::Duration::ZERO, |command, _| {
+                    let output = command.output()?;
+                    Ok(evaluationexec::Captured {
+                        status: output.status,
+                        stdout: output.stdout,
+                        stderr: output.stderr,
+                        timed_out: false,
+                        oversized: false,
+                    })
                 })
             })?
         };
@@ -1531,14 +1538,27 @@ impl Project {
             if checks.iter().any(|check| check == "unused") {
                 self.discover_vet_type_facts()?;
             }
-            let memory_findings = self.lifetime_findings(&checks)?;
-            // The verdict describes the checked source snapshot. Correction
-            // runs can replace it, and a focused lint selection can omit the
-            // lifetime or leak evidence that goes into the report.
-            if action == "vet" && !source_positions && !invalid_source
-                && ["lifetime", "leak"].into_iter().all(|rule| checks.iter().any(|check| check == rule))
+            // A leak-only request still needs the entry proof. It can both
+            // establish cleanup and discover owners missed by local analysis.
+            // Compute the same evidence once, but keep the selected diagnostics
+            // and exit policy. An edit can invalidate the checked snapshot.
+            let mut memory_findings = if action == "vet" && !source_positions && !invalid_source
+                && checks.iter().any(|rule| rule == "leak")
             {
-                safety = Some(crate::memory_verdict::analyze(self, &memory_findings));
+                let mut findings = self.lifetime_findings(&["lifetime".into(), "leak".into()])?;
+                let report = crate::memory_verdict::analyze(self, &mut findings);
+                if checks.iter().any(|rule| rule == "lifetime") {
+                    safety = Some(report);
+                } else {
+                    findings.retain(|f| matches!(f["code"].as_str(),
+                        Some("thor/leak" | "thor/leak-unknown" | "thor/cleanup-incomplete")));
+                }
+                findings
+            } else {
+                self.lifetime_findings(&checks)?
+            };
+            for finding in &mut memory_findings {
+                if let Some(obj) = finding.as_object_mut() { obj.remove("_proof_sites"); }
             }
             let mut findings = crate::vet::run(
                 self,

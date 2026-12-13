@@ -10,6 +10,26 @@ class DiagnosticHardeningTLSTests(unittest.TestCase):
     position=staticmethod(base.TLSTests.position)
     hover=base.TLSTests.hover
 
+    def test_signed_slice_diagnostic_tracks_the_endpoint_across_edits(self):
+        text = 'package main\r\nmain::proc(){/* 😀 */ a:=[1,2]; _=a[:-3]}\r\n'
+        client, main = self.open(text)
+        errors = client.diagnostic(main.as_uri(), contains='upper slice bound -3')
+        start = self.position(text, '-3', 0)
+        self.assertEqual(errors[0]['range'], {'start': start, 'end': {**start, 'character': start['character']+2}})
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': main.as_uri(), 'version': 2},
+                    'contentChanges': [{'text': text.replace('-3', '-2')}]})
+        client.diagnostic(main.as_uri(), empty=True)
+        nested = text.replace('_=a[:-3]', 'n:=0; part:=switch n{case <1: a[:-1]; case:a[:]}; item:=part[-1]; _=item')
+        client.notifications.clear()
+        client.send('textDocument/didChange', {'textDocument': {'uri': main.as_uri(), 'version': 3},
+                    'contentChanges': [{'text': nested}]})
+        client.diagnostic(main.as_uri(), empty=True)
+        for needle, expected in [('part:=', 'part: []int'), ('part[-1]', 'part: []int'), ('item:=', 'item: int')]:
+            contents = self.hover(client, main, nested, needle)['contents']['value']
+            self.assertIn(expected, contents)
+            self.assertNotIn('__thor_', contents)
+
     def test_native_keyword_ranges_cover_the_word_and_follow_unsaved_changes(self):
         text='// café 😀\r\npackage main\r\nmain::proc(){/* 😀 */for person in [1,2,3]{using person}}\r\n'
         client,main=self.open(text)

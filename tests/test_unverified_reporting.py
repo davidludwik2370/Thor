@@ -10,6 +10,7 @@ import subprocess
 import sys
 import unittest
 from tests import test_rust_compiler as native
+from tests.test_cleanup_budgets import budget_source
 
 UNKNOWN='work::proc(callback:proc(v:[]int)){v~:=make([]int,2);callback(v)}\n'
 
@@ -207,12 +208,12 @@ class UnverifiedReportingTests(unittest.TestCase):
                 self.assertGreater(packet['error_count'],0)
                 self.assertNotIn('unverified',packet)
 
-    def test_one_budget_boundary_can_have_lifetime_and_leak_notices(self):
-        self.write('package main\nread::proc(){p~:=new(int,allocator=context.allocator);_=p^}\nmain::proc(){'+
-            ';'.join('read()'for _ in range(280))+'}\n')
+    def test_one_budget_boundary_can_have_lifetime_and_cleanup_notices(self):
+        self.write(budget_source())
         packet=self.call(json_output=True)
         details=[d for d in packet['errors']if d.get('certainty')=='unverified']
         locations={(d['pos']['file'],d['pos']['offset'])for d in details}
+        self.assertEqual({d['code'] for d in details}, {'thor/lifetime-unknown', 'thor/cleanup-incomplete'})
         self.assertEqual(packet['unverified']['count'],len(details))
         self.assertEqual(packet['unverified']['locations'],len(locations))
         self.assertGreater(len(details),len(locations))

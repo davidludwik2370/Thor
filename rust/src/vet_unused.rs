@@ -121,6 +121,8 @@ pub(super) struct Analysis {
     pub(super) findings: Vec<Value>,
     pub(super) immutable_exemptions: Vec<Ref>,
     pub(super) fixes: Vec<Fix>,
+    // One declaration edit can settle several individually located warnings.
+    pub(super) grouped_offsets: HashMap<(usize, usize), Vec<usize>>,
 }
 
 // Edits use original binding spans, preserving iteration expressions and body
@@ -557,6 +559,7 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
     let mut types = HashSet::new();
     let mut procedures = HashSet::new();
     let mut used = HashSet::new();
+    let mut self_referenced = HashSet::new();
     for (index, symbol) in resolver.symbols.iter().enumerate() {
         let source = &project.sources[symbol.reference.file];
         if !source.thor
@@ -624,6 +627,8 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
     let mut certain_names = HashSet::new();
     let mut import_fixes = vec![];
     let mut comprehension_loops = HashSet::new();
+    let mut written = HashSet::new();
+    let mut inactive_uses: HashMap<(usize, &str), Vec<usize>> = HashMap::new();
     let test_imports=project.frontend.test && project.options.flags.iter().any(|flag|flag=="-all-packages");
     for (file, source) in project.sources.iter().enumerate() {
         if source.excluded || !source.path.starts_with(root) {
@@ -637,6 +642,9 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
             import_fixes.extend(unused_imports(&mut resolver, file, &names));
         }
         let writes = write_only(&resolver, file);
+        if include_unused {
+            written.extend(writes.iter().filter_map(|node| resolver.symbol(Ref { file, node: *node })));
+        }
         let mut pending = vec![(NodeId(0), true)];
         while let Some((id, certain)) = pending.pop() {
             let node = source.node(id);
@@ -659,9 +667,18 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
                         ["x", "y"]
                     };
                     for (index, role) in arms.into_iter().enumerate() {
-                        if selected.is_none_or(|value| value == (index == 0)) {
-                            if let Some(arm) = source.role(id, role) {
+                        if let Some(arm) = source.role(id, role) {
+                            if selected.is_none_or(|value| value == (index == 0)) {
                                 pending.push((arm, certain && selected.is_some()));
+                            } else if include_unused {
+                                // Inactive code can bind differently on another target. Preserve
+                                // any local that an identifier in its scope could refer to.
+                                for child in std::iter::once(arm).chain(source.descendants(arm)) {
+                                    if source.node(child).kind == "Ident" && !names.contains(&child) {
+                                        inactive_uses.entry((file, source.text(child))).or_default()
+                                            .push(source.node(child).span.start);
+                                    }
+                                }
                             }
                         }
                     }
@@ -685,6 +702,7 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
                             && owner.reference.file == file
                             && source.node(owner.reference.node).span.contains(node.span)
                         {
+                            self_referenced.insert(*index);
                             continue; // Self references alone are not a use.
                         }
                         used.insert(*index);
@@ -706,6 +724,23 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
         fixes: import_fixes,
         ..Analysis::default()
     };
+    for offsets in inactive_uses.values_mut() { offsets.sort_unstable(); }
+    // An application declaration is also visible to sibling files. Excluded
+    // test/target files have source text but may have no usable syntax tree.
+    let mut inactive_package_names = HashSet::new();
+    if !types.is_empty() || !procedures.is_empty() {
+        for &(file, name) in inactive_uses.keys() {
+            if project.sources[file].path.parent() == Some(root) {
+                inactive_package_names.insert(name);
+            }
+        }
+        for source in project.sources.iter().filter(|s| s.excluded && s.path.parent() == Some(root)) {
+            inactive_package_names.extend(source.raw.split(|c: char| c != '_' && !c.is_alphanumeric())
+                .filter(|name| !name.is_empty()));
+        }
+    }
+    let mut entire_entry_package = None;
+    let mut unreferenced = HashMap::<Ref, usize>::new();
     for index in candidates.values() {
         let symbol = &resolver.symbols[*index];
         let at = Ref {
@@ -736,6 +771,28 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
         }
         let datatype = types.contains(index);
         let procedure = procedures.contains(index);
+        let declaration = source.node(symbol.reference.node);
+        let mark_definition = (datatype || procedure) && !self_referenced.contains(index)
+            && !(datatype && automatic_procedure(&resolver, *index))
+            && (source.ancestors(symbol.reference.node).any(|id| source.node(id).kind == "Procedure")
+                || resolver.file_private_declaration(symbol.reference)
+                || source.path.parent() == Some(root) && source.names.get(source.node(NodeId(0)).name) == "main"
+                    && !inactive_package_names.contains(symbol.name.as_str())
+                    && *entire_entry_package.get_or_insert_with(|| {
+                        project.options.entry.is_dir()
+                            || crate::project::package_files(root, false, &project.options.overlays)
+                                .is_ok_and(|files| files.len() == 1 && files[0] == project.options.entry)
+                    }));
+        if include_unused && declaration.kind == "Declaration" && (declaration.mutable || declaration.immutable || mark_definition)
+            && !written.contains(index) && declaration.data["using_field"] != true
+            && !inactive_uses.get(&(at.file, symbol.name.as_str())).is_some_and(|offsets| {
+                let scope = source.node(symbol.scope).span;
+                let first = offsets.partition_point(|offset| *offset < scope.start);
+                offsets.get(first).is_some_and(|offset| *offset < scope.end)
+            })
+        {
+            *unreferenced.entry(symbol.reference).or_default() += 1;
+        }
         let message = if datatype {
             format!("Type '{}' declared but not used", symbol.name)
         } else if procedure {
@@ -745,6 +802,23 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
         };
         analysis.findings.push(json!({"type":"warning", "stage":"vet", "code":if datatype {"thor/unused-type"} else if procedure {"thor/unused-procedure"} else {"thor/unused"},
             "pos":position(source, span), "msgs":[message]}));
+    }
+    for (at, count) in unreferenced {
+        let source = &project.sources[at.file];
+        let mut names = source.group(at.node, "names").iter().copied().filter(|id| source.text(*id) != "_");
+        // @(unused) forbids references to every name in the declaration.
+        if names.clone().count() != count { continue; }
+        let first = names.next().unwrap();
+        let highlight = source.node(first).span;
+        let start = source.node(at.node).span.start;
+        let spellings = std::iter::once(first).chain(names.clone()).map(|id| source.text(id)).collect::<Vec<_>>();
+        if count > 1 {
+            analysis.grouped_offsets.insert((at.file, highlight.start), names.map(|id| source.node(id).span.start).collect());
+        }
+        analysis.fixes.push(Fix {
+            file: at.file, span: Span::new(start, start), replacement: "@(unused) ".into(),
+            rule: "unused", names: spellings.join(", "), highlight, manual: None, borrows: Vec::new(),
+        });
     }
     for fix in analysis.fixes.iter().filter(|fix| fix.rule == "import") {
         if fix.manual.is_some() {

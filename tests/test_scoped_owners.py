@@ -14,6 +14,25 @@ class ScopedOwnerTests(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.compare(source,flags=['-thread-count:1',*flags],expected=expected)
 
+    def test_scoped_expansion_tracks_the_selected_field(self):
+        for expr in ('**obj', '(**obj)', 'expand_values(obj)', 'unpack(obj)'):
+            with self.subTest(expr=expr):
+                header = 'package main\nPair::struct{first,second:[]int}\nunpack::expand_values\n'
+                body = ('select_row::proc(source:[]int)->[]int{row ~:= make([]int,3); '
+                        'obj:=Pair{source,row}; first,second:='+expr+'; return ')
+                self.compare(header+body+'second}\nmain::proc(){}', command='check', fail='escape')
+                self.compare(header+body+'first}\nmain::proc(){}', command='check')
+                # Forwarding to a helper cannot drop the later argument.
+                helper = 'take_second::proc(first,second:[]int)->[]int{return second}\n'
+                self.compare(header+helper+'bad::proc(source:[]int)->[]int{row ~:= make([]int,3); '
+                             'obj:=Pair{source,row};return take_second('+expr+')}\nmain::proc(){}',
+                             command='check', fail='escape')
+
+                self.compare(header+helper.replace('return second','return first')+
+                             'good::proc(source:[]int)->[]int{row ~:= make([]int,3); '
+                             'obj:=Pair{source,row};return take_second('+expr+')}\nmain::proc(){}',
+                             command='check')
+
     def test_all_spacing_forms_and_lexical_cleanup(self):
         self.checked('''package main
 import "core:mem"

@@ -195,6 +195,7 @@ impl Analysis<'_, '_> {
                 metadata(v, roots);
             }
         }
+        roots.extend(state.generators().cloned());
         allocator(&state.allocator, &mut roots);
         allocator(&state.temp_allocator, &mut roots);
         for c in state.cells.values() {

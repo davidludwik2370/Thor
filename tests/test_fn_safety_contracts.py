@@ -40,6 +40,114 @@ main::proc(){}''')
         self.rejected('''f::fn()->int{xs:=make([dynamic]int,1);alias:=xs;reserve(&xs,100);delete(alias);0}
 main::proc(){}''')
 
+    def test_recursive_temporary_ranges_and_packed_appends(self):
+        code = '''gather :: fn(n: int) -> (out: [dynamic]int) {
+    branch :: fn(depth: int) -> (out: [dynamic]int) {
+        if depth == 0 { append(&out, 1); return }
+        for i in 0..<depth {
+            for value in branch(depth-1) { append(&out, value+i) }
+        }
+        return
+    }
+    for i in 0..<n { append(&out, ..branch(i)[:]) }
+    return
+}
+check_rows :: proc() {
+    xs := gather(4)
+    defer delete(xs)
+    expected := [?]int{1,1,1,2,1,2,2,3,3,4}
+    if len(xs) != len(expected) { panic("length") }
+    for value, i in xs { if value != expected[i] { panic("element") } }
+}
+main :: proc() {
+    backing := context.allocator
+    tracker: mem.Tracking_Allocator
+    mem.tracking_allocator_init(&tracker, backing, backing)
+    defer mem.tracking_allocator_destroy(&tracker)
+    context.allocator = mem.tracking_allocator(&tracker)
+    check_rows()
+    context.allocator = backing
+    if tracker.total_allocation_count == 0 || len(tracker.allocation_map) != 0 ||
+       len(tracker.bad_free_array) != 0 { panic("temporary cleanup") }
+}'''
+        self.accepted(code, runtime=True, prefix='import "core:mem"')
+        result, findings = self.check(code, command='vet', prefix='import "core:mem"')
+        self.assertEqual(result.returncode, 0, findings)
+
+    def test_repeated_flat_callback_results_used_only_for_copies(self):
+        self.accepted('''pair :: fn(n: int) -> []int {
+    xs := make([]int, 2); xs[0] = n; xs[1] = 10; return xs
+}
+sum :: fn(n: int, next: fn(int)->[]int) -> int {
+    total := 0
+    for i in 0..<n {
+        for v in (next(i))[0:] { total += v }
+    }
+    return total
+}
+TOTAL :: #run sum(3, pair)
+main :: proc(){ if TOTAL != 33 || sum(3, pair) != 33 { panic("callback") } }''', runtime=True)
+
+    def test_fixed_append_copies_a_fresh_flat_result(self):
+        self.accepted('''one::fn(n:int)->[]int{a:=make([]int,1);a[0]=n;return a}
+f::fn(n:int)->int{xs:[dynamic;8]int;for i in 0..<n{append(&xs,..one(i))};return xs[1]}
+main::proc(){if f(3)!=1{panic("fixed spread")}}''', runtime=True)
+
+    def test_shadowed_name_does_not_alias_big_number_accumulator(self):
+        self.accepted('''Box::struct{total:int}
+count::fn(n:int)->Integer{
+    inc::fn(total:int)->int{total+1}
+    b:=Box{n};total:=Integer(0);for i in 0..<inc(total=b.total){total+=1};return total
+}
+main::proc(){v:=count(3);defer delete(v);if v!=4{panic("count")}}''', runtime=True)
+
+    def test_growth_through_helpers_moves_only_the_cleanup_obligation(self):
+        helpers = 'push::proc(dst:^[dynamic]int,src:[]int){append(dst,..src)}'
+        safe = '''f::fn()->int{xs:=make([dynamic]int,1,1);src:=[1]int{7};
+            push(&xs,src[:]);v:=xs[1];delete(xs);return v}
+main::proc(){if f()!=7{panic("helper growth")}}'''
+        self.accepted(safe, prefix=helpers, runtime=True)
+        forwarded = safe.replace('src:=[1]int{7};', '').replace('push(&xs,src[:])', 'forward(&xs)')
+        self.accepted(forwarded, prefix=helpers+'\nforward::proc(dst:^[dynamic]int){src:=[1]int{7};push(dst,src[:])}', runtime=True)
+        self.accepted(safe, prefix=helpers.replace('append(dst,..src)', 'reserve(dst,4);resize(dst,1);append(dst,..src)'), runtime=True)
+        self.rejected(safe.replace('push(&xs,src[:])','push(&xs,xs[:])'), prefix=helpers)
+        self.rejected(safe.replace('push(&xs,src[:]);v:=xs[1]', 'view:=xs[:];push(&xs,src[:]);v:=view[0]'), prefix=helpers)
+        for code, prefix in (
+            (safe.replace('delete(xs);', ''), helpers),
+            (safe, helpers.replace('append(dst,..src)', 'dst^=make([dynamic]int,2);append(dst,..src)')),
+            (safe, helpers.replace('append(dst,..src)', 'local:=dst^;append(&local,..src);dst^=make([dynamic]int,2)')),
+            (safe, helpers.replace('append(dst,..src)', 'if src[0]<0{append(dst,..src)}else{dst^=make([dynamic]int,2)}')),
+        ):
+            with self.subTest(prefix=prefix, code=code):
+                result, findings = self.check(code, prefix=prefix)
+                self.assertEqual(result.returncode, 1, findings)
+                self.assertIn('thor/fn-owner-cleanup', [item.get('code') for item in findings])
+
+    def test_packed_append_tracks_source_and_destination_lifetimes(self):
+        for call in ('append(&xs, ..src)', 'append(array=&xs, args=src)'):
+            with self.subTest(call=call):
+                code = '''f::fn()->int{xs:=make([dynamic]int,1,2);xs[0]=9;src:=xs[:];
+                    CALL;v:=src[0]+xs[1];delete(xs);return v}
+main::proc(){if f()!=18{panic("stable spread")}}'''.replace('CALL', call)
+                self.accepted(code, runtime=True)
+                self.rejected(code.replace('1,2)', '1,1)'))
+        self.rejected('''f::fn()->[dynamic]int{xs:[dynamic]int;src:=make([]int,2);
+            alias:=src[:];delete(src);append(&xs,..alias);return xs}
+main::proc(){}''')
+        self.rejected('''put::proc(p:^[]int)->[]int{a:=make([]int,1);p^=a;return a}
+f::fn(n:int)->int{slot:[]int;sum:=0;for i in 0..<n{for v in put(&slot){delete(slot);sum+=v}};return sum}
+main::proc(){}''')
+
+    def test_spread_preserves_reference_bearing_and_named_owner_obligations(self):
+        for body, message in (
+            ('xs:[dynamic][]int;src:=make([][]int,1);append(&xs,..src);delete(src);delete(xs)', 'element-copy contract'),
+            ('xs:=make([]int,1);for v in xs {_=v}', 'named allocation'),
+        ):
+            with self.subTest(body=body):
+                result, findings = self.check('f::fn()->int{'+body+';return 0}\nmain::proc(){}')
+                self.assertEqual(result.returncode, 1, findings)
+                self.assertIn(message, str(findings))
+
     def test_no_relocation_proofs_and_zeroed_resize(self):
         self.accepted('''f::fn()->int{xs:=make([dynamic]int,1,8);xs[0]=5;view:=xs[:];reserve(&xs,4);append(&xs,7);resize(&xs,4);v:=view[0]+xs[1]+xs[3];delete(xs);return v}
 main::proc(){if f()!=12{panic("reserved growth")}}''',runtime=True)

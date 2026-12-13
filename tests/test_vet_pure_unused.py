@@ -44,18 +44,21 @@ class PureUnusedVetTests(unittest.TestCase):
                     self.assertEqual([error['code'] for error in errors],
                                      ['thor/unused-procedure','thor/prefer-fn'])
                     self.assertTrue(all('find_best_guess_counting' in error['msgs'][0] for error in errors))
-                    self.assertTrue('fix' not in errors[0] and 'fix' in errors[1])
+                    self.assertEqual('fix' in errors[0], engine=='rust')
+                    self.assertIn('fix', errors[1])
                     self.assertEqual(self.source.read_text(),SOURCE)
 
-    def test_apply_converts_the_unused_procedure_and_retains_the_unused_warning(self):
+    def test_apply_converts_and_marks_the_unused_procedure(self):
         for engine in compiler_engines():
             self.write(SOURCE)
             _, errors = self.invoke(engine,'--apply')
             expected = SOURCE.replace('find_best_guess_counting :: proc','find_best_guess_counting :: fn')
-            self.assertEqual(self.source.read_text(),expected)
-            self.assertEqual([error['code'] for error in errors], ['thor/unused-procedure'])
+            applied = expected.replace('find_best_guess_counting ::', '@(unused) find_best_guess_counting ::') if engine=='rust' else expected
+            warnings = [] if engine=='rust' else ['thor/unused-procedure']
+            self.assertEqual(self.source.read_text(),applied)
+            self.assertEqual([error['code'] for error in errors], warnings)
             _, errors = self.invoke(engine)
-            self.assertEqual([error['code'] for error in errors], ['thor/unused-procedure'])
+            self.assertEqual([error['code'] for error in errors], warnings)
             # Exercise the converted named-result procedure at runtime and #run.
             runtime = expected.replace('package main\n','package main\nimport "core:os"\n')
             runtime = runtime.replace('main :: proc() {}','''

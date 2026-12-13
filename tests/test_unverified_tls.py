@@ -2,6 +2,7 @@
 import unittest
 from tests import test_tls as support
 from tests import test_vet_tls as corrections
+from tests.test_lifetime_cache import CHECKED_LOOPS
 
 UNKNOWN='work::proc(callback:proc(v:[]int)){v~:=make([]int,2);callback(v)}\n'
 
@@ -28,6 +29,12 @@ class UnverifiedTLSTests(unittest.TestCase):
         self.change(client,path,text.replace('callback(v)','_=v[0]'))
         client.diagnostic(path.as_uri(),empty=True)
 
+    def test_cleanup_budget_is_separate_in_editor_summary(self):
+        from tests.test_cleanup_budgets import budget_source
+        client,path=self.open(budget_source(),checker_args='--vet=leak --comptime=required')
+        ds=client.diagnostic(path.as_uri(),code='thor/unverified-summary')
+        self.assertIn('Cleanup budget stops: 1. Possible leaks: 0.',ds[0]['message'])
+
     def test_explicit_details_are_information_and_keep_original_ranges(self):
         text='// 😀\npackage main\n'+UNKNOWN+'main::proc(){}\n'
         client,path=self.open(text,checker_args='--vet=lifetime,leak --unverified --comptime=required')
@@ -48,6 +55,16 @@ class UnverifiedTLSTests(unittest.TestCase):
         self.assertIn('Unverified',ds[0]['message'])
         self.change(client,path,text.replace('callback(v)','_=v[0]'))
         client.diagnostic(path.as_uri(),empty=True)
+
+    def test_checked_loop_proofs_filter_only_covered_editor_diagnostics(self):
+        text = CHECKED_LOOPS + UNKNOWN
+        client, path = self.open(text, checker_args='--vet=lifetime,leak --unverified --comptime=required')
+        findings = client.diagnostic(path.as_uri(), code='thor/lifetime-unknown')
+        self.assertEqual(len(findings), 1, findings)
+        self.assertEqual(findings[0]['range']['start'], self.position(text, 'callback(v)', 0))
+        self.assertNotIn('\x1b', findings[0]['message'])
+        self.change(client, path, CHECKED_LOOPS)
+        client.diagnostic(path.as_uri(), empty=True)
 
     def test_definite_issues_and_regular_vet_fixes_remain_visible_beside_summary(self):
         text='package main\n'+UNKNOWN+'main::proc(){v:=make([]int,2);delete(v);_=v[0];number:=7;if number!=7{panic("number")}}\n'

@@ -216,8 +216,9 @@ main::proc(){}
                 self.assertIn("'parameter'",warnings[0]['msgs'][0])
                 self.assertIn("'local'",warnings[1]['msgs'][0])
                 _,warnings=self.invoke(engine,'--apply')
-                self.assertEqual([item['code'] for item in warnings],['thor/unused','thor/unused'])
-                self.assertEqual(self.source.read_text(),text.replace('helper::proc','helper::fn'))
+                self.assertEqual([item['code'] for item in warnings],['thor/unused']*(1 if engine == 'rust' else 2))
+                expected = text.replace('helper::proc','helper::fn')
+                self.assertEqual(self.source.read_text(),expected.replace('local:=','@(unused) local:=') if engine == 'rust' else expected)
 
     def test_initializers_keep_their_effects_in_checked_and_unchecked_builds(self):
         text='''package main

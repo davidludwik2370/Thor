@@ -82,6 +82,16 @@ dynamic array of reference-free values can grow repeatedly when the only
 uses of its header are native appends and returning it. Taking a view makes
 the compiler check whether subsequent growth could invalidate that view.
 
+An unnamed slice or dynamic array returned by a checked `fn` can be consumed
+repeatedly by a value loop (`for x in rows()`) or a spread append
+(`append(&dst, ..rows()[:])`) when its elements contain no references or
+callbacks. The scratch allocator reclaims the temporary storage. A named
+owner still needs cleanup or transfer. For a spread from an existing slice,
+the source must survive any relocation of the destination.
+If a helper grows a named array through a pointer, deleting the updated array
+discharges the original cleanup obligation when every returning path installs
+the replacement backing. Views taken before the call still need a liveness proof.
+
 A package constant loaded with `#load` has static backing. A function can
 read its string or slice, take its length, and copy its contents into an owned
 buffer. Writing through an alias or passing it as a helper's copy destination

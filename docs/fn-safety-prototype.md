@@ -126,7 +126,8 @@ The current flow domain is deliberately limited. Reported gaps include:
   public `fn` schema restrictions still reject recursive reference types.
 * Nullable entry graphs that require cyclic or over-budget nullability expansion,
   and more than sixteen entry contexts for one procedure specialization.
-* Repeated stack/heap generations, spread append, nonstandard container growth,
+* Repeated stack/heap generations with outstanding aliases, dynamic-array
+  spread appends of reference-bearing elements, nonstandard container growth,
   bulk reference-element copies, compound arithmetic on non-numeric
   reference-containing values, complex deferred cleanup and custom allocator
   effects. Potential relocation

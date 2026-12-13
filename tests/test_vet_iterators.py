@@ -1,4 +1,4 @@
-"""Unused for-loop bindings have checked fixes; other unused names stay manual."""
+"""Checked corrections for unused for-loop bindings and nearby declarations."""
 from tests.test_rust_compiler import compiler_engines
 import json
 import stat
@@ -120,7 +120,7 @@ main::proc(){
                     self.assertEqual(after.returncode,status,after.stdout+after.stderr)
                     self.assertIn('index',after.stderr.lower())
 
-    def test_regular_locals_parameters_switches_and_comprehensions_stay_manual(self):
+    def test_iterator_and_local_fixes_preserve_parameters_switches_and_comprehensions(self):
         text='''package main
 import "core:testing"
 callback::proc(t:^testing.T){local:=1;local=2}
@@ -142,9 +142,10 @@ main::proc(){
                 _,errors=self.invoke(engine,'--vet=unused','--apply')
                 self.assertTrue(errors)
                 self.assertTrue(all('fix' not in item for item in errors),errors)
-                self.assertEqual(self.source.read_text(),text)
+                tagged = text.replace('local:=3','@(unused) local:=3').replace('single_run::', '@(unused) single_run::')
+                self.assertEqual(self.source.read_text(),tagged if engine == 'rust' else text)
                 self.assertIn("'t' declared but not used",[item['msgs'][0] for item in errors])
-                self.assertIn("Procedure 'single_run' declared but not used",[item['msgs'][0] for item in errors])
+                self.assertEqual("Procedure 'single_run' declared but not used" in [item['msgs'][0] for item in errors], engine=='python')
 
     def test_shadowing_writes_discards_fstrings_and_deferred_uses(self):
         text='''package main
@@ -230,9 +231,9 @@ main::proc(){
             with self.subTest(engine=engine):
                 self.write(text)
                 _,warnings=self.invoke(engine,'--apply')
-                self.assertEqual(self.source.read_text(),expected)
+                self.assertEqual(self.source.read_text(),expected.replace('unused_local:=','@(unused) unused_local:=') if engine == 'rust' else expected)
                 self.assertEqual([item['msgs'][0] for item in warnings],
-                                 ["'parameter' declared but not used","'unused_local' declared but not used"])
+                                 ["'parameter' declared but not used"] + ([] if engine == 'rust' else ["'unused_local' declared but not used"]))
                 for item,name in zip(warnings,('parameter','unused_local')):
                     self.assertNotIn('fix',item)
                     self.assertEqual(item['pos']['offset'],expected.index(name))

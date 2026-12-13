@@ -431,6 +431,11 @@ impl Check<'_, '_> {
             if exit.control == Control::Stop {
                 continue;
             }
+            if prior_result {
+                summary.grown_inputs.retain(|old, new| exit.state.grown_inputs.get(old) == Some(new));
+            } else {
+                summary.grown_inputs = exit.state.grown_inputs.clone();
+            }
             if promoted && exit.control == Control::Return {
                 // Owned fn results are promoted after user defers. An ordinary
                 // helper can also execute natively, where Odin snapshots the
@@ -606,6 +611,12 @@ impl Check<'_, '_> {
         summary
             .escaped_life
             .retain(|origin, _| escaped.contains(origin));
+        // Only export a replacement that actually reached a caller-visible
+        // header on every normal exit. A local or overwritten copy cannot
+        // discharge the incoming owner's cleanup.
+        summary.grown_inputs.retain(|_, new| summary.definite_writes.iter().any(|location| {
+            summary.writes.get(location).and_then(Value::exact_backing) == Some(new)
+        }));
         if !pure {
             summary.project_local_ownership();
         }
@@ -1405,6 +1416,13 @@ impl Check<'_, '_> {
                     if !stable && !back.stopped {outward.extend(normal(back));}
                 } else if !stable {
                     self.gap(at, "loop ownership state did not converge in four passes");
+                }
+                if let Some((expr, value, _)) = &range {
+                    if self.group(at, "names").first().is_some_and(|name| self.kind(*name) == "Ident") {
+                        if let Some(site) = self.copied_sequence_site(*expr, value, frame) {
+                            for exit in &mut outward { Self::finish_sequence_copy(&mut exit.state, site, value); }
+                        }
+                    }
                 }
                 for exit in &mut outward { exit.state.exact_range = outer_exact; }
                 join_results(outward, &frame.result_names)

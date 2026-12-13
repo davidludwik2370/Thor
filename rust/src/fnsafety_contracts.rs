@@ -102,7 +102,7 @@ impl Check<'_, '_> {
                     continue;
                 }
                 if self.kind(*arg) == "FieldValue" {
-                    if self.argument_name(*arg).is_some_and(|f| self.text(f) == "arg") {
+                    if self.argument_name(*arg).is_some_and(|f| matches!(self.text(f), "arg" | "args")) {
                         indices.push(index);
                         continue;
                     }
@@ -326,6 +326,25 @@ impl Check<'_, '_> {
         }
     }
 
+    // A declaration name, selector member or named argument label is not a
+    // lexical read. For uses, an unresolved identifier stays in the proof.
+    fn may_use_binding(&self, at: Ref, binding: Ref) -> bool {
+        let source = &self.r.sources[at.file];
+        if let Some(parent) = source.node(at.node).parent {
+            match source.node(parent).kind.as_str() {
+                "Declaration" | "Field" if source.group(parent, "names").contains(&at.node) => return false,
+                "Selector" if source.role(parent, "field") == Some(at.node) => return false,
+                "FieldValue" if source.role(parent, "field") == Some(at.node)
+                    && source.node(parent).parent.is_some_and(|p| source.node(p).kind == "Call") => return false,
+                _ => {}
+            }
+        }
+        self.r.symbol(at).is_none_or(|id| {
+            let symbol = &self.r.symbols[id];
+            symbol.reference.file == binding.file && symbol.name_node == binding.node
+        })
+    }
+
     // A zero-initialized local used only for native append and a direct
     // return or cleanup cannot have outstanding views during growth. Its backing can be
     // modeled by one logical owner even when several iterations relocate it.
@@ -344,6 +363,7 @@ impl Check<'_, '_> {
             let Some(body) = source.role(procedure.node,"body") else { return false };
             for node in source.descendants(body) {
                 if node == symbol.node || source.node(node).kind != "Ident" || source.text(node) != source.text(symbol.node) { continue; }
+                if !self.may_use_binding(Ref { node, ..procedure }, symbol) { continue; }
                 let Some(parent) = source.node(node).parent else { return false };
                 if source.ancestors(node).take_while(|p| *p != body).any(|p| source.node(p).kind == "Procedure") { return false; }
                 if source.node(parent).kind == "Call" && source.group(parent,"args") == [node]
@@ -375,6 +395,7 @@ impl Check<'_, '_> {
                 || !source.is_descendant(decl,body) {return Some(false);}
             for node in source.descendants(body) {
                 if node==local.node || source.node(node).kind!="Ident" || source.text(node)!=source.text(local.node) {continue;}
+                if !self.may_use_binding(Ref { node, ..procedure }, local) { continue; }
                 let parent=source.node(node).parent?;
                 if source.ancestors(node).take_while(|n|*n!=body).any(|n|source.node(n).kind=="Procedure") {return Some(false);}
                 match source.node(parent).kind.as_str() {
@@ -390,6 +411,41 @@ impl Check<'_, '_> {
         self.private_accumulators.insert(local,proven);
         proven
     }
+
+    /// A value iteration or scalar spread copies the elements, and cannot
+    /// retain the backing owner of an anonymous, freshly returned sequence.
+    /// Never apply this to a proc result: the proc could also store an alias.
+    pub(super) fn copied_sequence_site(&mut self, mut expr: Ref, value: &Value, frame: &Frame) -> Option<Ref> {
+        if value.refs.is_empty() { return None; }
+        while matches!(self.kind(expr), "Slice" | "Paren") {
+            expr = self.role(expr, "expr")?;
+        }
+        if self.kind(expr) != "Call" || !value.refs.iter().all(|o| match o {
+            Origin::Owned(site, _) | Origin::Opaque(site, _, _) => *site == expr,
+            _ => false,
+        }) { return None; }
+        let typ = self.typ(expr, frame);
+        let (Type::Slice(elem) | Type::Dynamic(elem)) = typ.storage_shape() else { return None };
+        if self.reference_type(elem, 0) || self.contains_callback(elem, 0) { return None; }
+        let callee = self.role(expr, "callee")?;
+        (self.typ(callee, frame).pure_callable()
+            || crate::purity::builtin_call(self.r, expr).as_deref() == Some("make")).then_some(expr)
+    }
+
+    pub(super) fn finish_sequence_copy(state: &mut State, site: Ref, value: &Value) {
+        // Retire proof facts only. Runtime cleanup belongs to the fn's scratch
+        // allocator. Keep dead or named owners visible to later diagnostics.
+        if !value.refs.iter().all(|o| state.life.get(o) == Some(&LIVE) && !state.named_owners.contains_key(o)) {
+            return;
+        }
+        for owner in &value.refs {
+            state.life.remove(owner);
+            state.opaque_types.remove(owner);
+        }
+        state.heap.retain(|cell, _| !value.refs.contains(&cell.owner));
+        state.opaque_calls.remove(&site);
+    }
+
     pub(super) fn grow(
         &mut self,
         state: &mut State,
@@ -398,6 +454,7 @@ impl Check<'_, '_> {
         name: &str,
         args: &[Ref],
         inputs: &[Value],
+        spread: bool,
     ) {
         let Some((arg, pointer)) = args.first().zip(inputs.first()) else {
             return;
@@ -435,6 +492,12 @@ impl Check<'_, '_> {
         }
         let old = self.load_memory(state, &locations, array, at);
         self.valid_head(state, &old, at, frame);
+        if spread && !(args.len() == 2 && matches!(self.typ(args[1], frame).storage_shape(),
+            Type::Slice(source) if source.storage_shape() == elem.storage_shape())
+            && !self.reference_type(elem, 0) && !self.contains_callback(elem, 0)) {
+            self.gap(at, "spread append needs a bounded element-copy contract");
+            return;
+        }
         if name == "append" && !self.reference_type(elem, 0) && !self.contains_callback(elem, 0) {
             let location = locations.first().unwrap();
             if let Origin::Stack(local) = location.owner {
@@ -455,15 +518,9 @@ impl Check<'_, '_> {
             && matches!(elem.storage_shape(),Type::Scalar{name,..} if matches!(name.as_str(),"u8"|"byte"))
             && args.get(1).is_some_and(|arg| self.typ(*arg,frame).storage_shape().is_string());
         let amount = if name == "append" {
-            if self.r.sources[at.file]
-                .node(at.node)
-                .spans
-                .contains_key("ellipsis")
-            {
-                self.gap(at, "spread append needs a bounded element-copy contract");
-                return;
-            }
-            if byte_strings {
+            if spread {
+                inputs[1].length
+            } else if byte_strings {
                 args[1..].iter().try_fold(0usize,|total,arg| {
                     let Constant::Text(text) = self.r.constant_value(*arg,&frame.bindings,None)? else {return None};
                     total.checked_add(text.len())
@@ -508,10 +565,9 @@ impl Check<'_, '_> {
         if name == "append" {
             for (i, item) in inputs.iter().skip(1).enumerate() {
                 self.valid(state, item, at, frame);
-                // The string overload copies bytes. Its source storage must
-                // survive a potentially relocating append, but no string
-                // descriptor becomes an element of the destination.
-                if byte_strings {continue;}
+                // Spread and byte-string overloads copy plain elements. The
+                // source backing must remain live after any relocation.
+                if byte_strings || spread {continue;}
                 let key = length
                     .and_then(|len| len.checked_add(i))
                     .map(|n| format!("[{n}]"))
@@ -546,6 +602,11 @@ impl Check<'_, '_> {
         }
         if !stable {
             new.capacity = required;
+            if matches!(locations.first().unwrap().owner, Origin::Input(..)) {
+                if let Some((before, after)) = old.exact_backing().zip(new.exact_backing()) {
+                    state.record_growth(before, after);
+                }
+            }
         }
         if !stable {
             // A successful growth replaces the backing of the same named

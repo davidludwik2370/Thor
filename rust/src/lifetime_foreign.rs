@@ -13,6 +13,21 @@ impl Analysis<'_, '_> {
         lib: &str,
         name: &str,
     ) -> Option<Vec<Value>> {
+        // Odin's TextFormat borrows rotating static storage. Check only
+        // literal formats with native numeric arguments; custom formatting
+        // and reference-bearing arguments need their own effect analysis.
+        if lib == "vendor:raylib" && name == "TextFormat" && self.raylib_six
+            && !self.custom_foreign_callbacks && !self.custom_formatting
+            && self.role(at, "callee").is_some_and(|c| crate::privileges::reviewed_raylib_text_format(self.r, c)) {
+            if let [format, numbers @ ..] = args {
+                if self.kind(*format) == "Literal" && self.r.sources[format.file].node(format.node).op == "string"
+                    && numbers.iter().all(|arg| self.typ(*arg, f).numeric())
+                    && vs.iter().skip(1).all(|v| !v.has_refs() && !v.unknown) {
+                    let id = self.object(state, 0, at, 0, Storage::Static, Value::default());
+                    return Some(vec![Value::reference(Place::root(id))]);
+                }
+            }
+        }
         if !self.raylib_six
             || lib != "vendor:raylib"
             || !matches!(

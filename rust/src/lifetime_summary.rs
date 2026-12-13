@@ -24,17 +24,33 @@ pub(super) struct Summary {
 }
 #[derive(Default)]
 pub(super) struct Cache {
+    pub(super) text_tables: HashMap<Ref, Option<Vec<String>>>,
+    pub(super) isolated: HashSet<Ref>,
+    pub(super) comparison_labels: HashMap<Ref, bool>,
+    pub(super) closed: HashSet<Ref>,
     pub(super) entries: HashMap<Key, Option<Summary>>,
     pub(super) owners: HashMap<Key, Vec<bool>>,
+    pub(super) checked_inline_results: HashMap<Key, Option<usize>>,
     pub(super) callback_results: HashMap<Type, Option<Arc<super::pure_callbacks::ResultShape>>>,
     pub(super) builders: HashMap<Ref, bool>,
-    nodes: usize,
+    pub(super) nodes: usize,
+    pub(super) induction_shapes: HashMap<Ref, Option<Vec<super::induction::Input>>>,
+    pub(super) inductive: HashSet<Ref>,
+    pub(super) observers: HashSet<Ref>,
+    pub(super) return_only_loops: HashMap<Ref, bool>,
     pub(super) exclusive: HashMap<(Ref, Substitutions), bool>,
     pub(super) fresh_headers: HashMap<(Ref, Substitutions), bool>,
     pub(super) exclusive_nodes: usize,
     pub(super) graph_types: HashMap<Type, bool>,
     pub(super) empty_tasks:HashMap<Ref,bool>,
     pub(super) header_pairs:HashMap<Key,Option<(Ref,Ref)>>,
+}
+impl Cache {
+    pub(super) fn charge_node(&mut self, start: usize) -> bool {
+        if self.nodes >= MAX_NODES || self.nodes - start >= MAX_PROOF {return false;}
+        self.nodes += 1;
+        true
+    }
 }
 pub(super) struct Proof {
     pub(super) summary: Summary,
@@ -573,7 +589,8 @@ impl Analysis<'_, '_> {
             }
             "Procedure" | "ProcedureGroup" => return false,
             "Ident" | "PolyType" => {
-                if self.text(at) == "_" || self.r.native_builtin(at, "nil") {
+                let name = self.text(at);
+                if name == "_" || matches!(name, "nil" | "true" | "false") && self.r.native_builtin(at, name) {
                     return true;
                 }
                 if let Some(index) = self.summary_parameter(at, proof) {
@@ -634,9 +651,21 @@ impl Analysis<'_, '_> {
                     let actual=args[0];if !self.summary_buffer(actual,f,proof,0,true){return false;}
                     if let Some(i)=self.summary_parameter(actual,proof){proof.summary.reads[i]=true;}
                 }
-                let fixed_mutation=builtin.as_deref().is_some_and(|name|matches!(name,"append"|"append_elem"|"pop"|"clear"))
+                let fixed_mutation=builtin.as_deref().is_some_and(|name|matches!(name,"append"|"append_elem"|"pop"|"clear"|"resize"|"ordered_remove"|"unordered_remove"))
                     && args.first().is_some_and(|arg|matches!(base(&self.typ(*arg,f)),Type::Pointer(inner)
                         if matches!(base(inner),Type::Fixed{..}|Type::Array{..})&&self.inline_type(inner,0)));
+                if fixed_mutation && self.kind(args[0])=="Unary" && self.r.sources[at.file].node(args[0].node).op=="&" {
+                    let Some(place)=self.role(args[0],"expr") else {return false;};
+                    if !self.summary_node(place,f,proof,pending,start,depth+1,true){return false;}
+                    self.summary_write_root(place,proof);
+                    return args[1..].iter().all(|a|{
+                        // An untyped literal here takes the already-proved inline element type.
+                        if self.kind(*a)=="Compound" && self.role(*a,"type").is_none() {
+                            return self.group(*a,"elems").into_iter().all(|e|self.summary_node(e,f,proof,pending,start,depth+1,false));
+                        }
+                        self.summary_node(*a,f,proof,pending,start,depth+1,false)
+                    });
+                }
                 if fixed_mutation {
                     if let Some(index)=self.summary_parameter(args[0],proof){proof.summary.reads[index]=true;proof.summary.writes[index]=true;}
                 } else if self.r.denotes_type(callee) {
@@ -818,7 +847,17 @@ impl Analysis<'_, '_> {
                     .into_iter()
                     .all(|n| self.summary_node(n, f, proof, pending, start, depth + 1, false));
             }
-            "Cast" | "AutoCast" | "TypeAssertion" | "OrReturn" | "OrBranch" | "OrElse" | "Run"
+            "TypeAssertion" => {
+                let Some(expr)=self.role(at,"expr") else {return false;};
+                let subject=self.typ(expr,f);
+                return matches!(base(&subject), Type::Union(..)) && self.inline_type(&subject,0)
+                    && self.summary_node(expr,f,proof,pending,start,depth+1,true);
+            }
+            "OrBranch" => {
+                return self.role(at, "expr").is_some_and(|expr| self.kind(expr) == "TypeAssertion"
+                    && self.summary_node(expr, f, proof, pending, start, depth + 1, read));
+            }
+            "Cast" | "AutoCast" | "OrReturn" | "OrElse" | "Run"
             | "Comprehension" | "FString" | "Interpolation" | "OrPanic" => return false,
             "FieldValue" => {
                 return self.role(at, "value").is_some_and(|n| {
@@ -852,6 +891,18 @@ impl Analysis<'_, '_> {
                         });
                     }
                 }
+            }
+            "TypeSwitch" => {
+                let Some(subject)=self.role(at,"expr") else {return false;};
+                let typ=self.typ(subject,f);
+                if !matches!(base(&typ),Type::Union(..)) || !self.inline_type(&typ,0)
+                    || !self.summary_node(subject,f,proof,pending,start,depth+1,true){return false;}
+                // A reference binder aliases the selected payload. Propagate any
+                // write to its enclosing storage, including through helper calls.
+                if self.group(at,"names").iter().any(|n|self.kind(*n)=="Unary") {
+                    self.summary_write_root(subject,proof);
+                }
+                return self.role(at,"body").is_some_and(|body|self.summary_node(body,f,proof,pending,start,depth+1,false));
             }
             "Using" => {
                 return self
@@ -972,17 +1023,22 @@ impl Analysis<'_, '_> {
                     self.summary_node(n, f, proof, pending, start, depth + 1, false)
                 });
             }
+            "SwitchExpr" | "SwitchResults" => {
+                // The parser packs every match, selector and result into args.
+                let args=self.group(at,"args");
+                return !args.is_empty() && args.into_iter().all(|n|
+                    self.summary_node(n,f,proof,pending,start,depth+1,read));
+            }
+            "Other" if matches!(self.r.sources[at.file].node(at.node).op.as_str(),"break"|"continue") => return true,
             "Block"
             | "Case"
             | "For"
             | "Switch"
             | "CompileSwitch"
-            | "TypeSwitch"
             | "ExpressionStatement"
             | "Return"
             | "Paren"
-            | "Runtime"
-            | "SwitchResults" => {}
+            | "Runtime" => {}
             "Binary" | "Compound" => {
                 if kind == "Binary"
                     && matches!(

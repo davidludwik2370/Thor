@@ -117,6 +117,14 @@ struct Value {
     big_empty: bool,
 }
 impl Value {
+    fn exact_backing(&self) -> Option<&Origin> {
+        if self.unknown || self.view || self.refs.len() != 1 || !self.conditional.is_empty() {
+            return None;
+        }
+        self.refs.first().filter(|origin| !matches!(origin,
+            Origin::Input(_, path) | Origin::Opaque(_, _, path) if path.iter().any(|step| step == "[]" || step == "@?")))
+    }
+
     fn join(&mut self, other: &Self) {
         if self.read_versions != other.read_versions {
             self.read_versions = None;
@@ -325,6 +333,9 @@ struct State {
     collections: BTreeMap<Ref, Value>,
     life: BTreeMap<Origin, u8>,
     named_owners: BTreeMap<Origin, Ref>,
+    // Growth can transfer a named header's cleanup obligation even when its
+    // old backing might still be physically live. Keep liveness independent.
+    grown_inputs: BTreeMap<Origin, Origin>,
     // Successful growth through a nullable pointer implies its parent existed.
     allocation_parents: BTreeMap<Origin, Origin>,
     // One witnessed explicit cleanup per owner for source diagnostics.
@@ -339,6 +350,13 @@ struct State {
     opaque_types: BTreeMap<Origin, Type>,
 }
 impl State {
+    fn record_growth(&mut self, old: &Origin, new: &Origin) {
+        for replacement in self.grown_inputs.values_mut() {
+            if replacement == old { *replacement = new.clone(); }
+        }
+        if matches!(old, Origin::Input(..)) { self.grown_inputs.insert(old.clone(), new.clone()); }
+    }
+
     // Keep the lifetime bits for cleanup and ownership transfer independent
     // of read proofs. Repeated releases matter even if the bits do not change.
     fn set_released(&mut self, owner: &Origin, life: u8) -> Option<u8> {
@@ -354,6 +372,7 @@ impl State {
 
     fn join_values(&mut self, other: &Self, selected: &mut [Value], alternatives: &[Value]) {
         self.prior_array = None;
+        self.grown_inputs.retain(|old, new| other.grown_inputs.get(old) == Some(new));
         self.has_array_owners |= other.has_array_owners;
         self.stopped &= other.stopped;
         self.allocation_parents.retain(|child, parent| {
@@ -496,6 +515,7 @@ struct Summary {
     reads: BTreeSet<Origin>,
     writes: BTreeMap<Location, Value>,
     definite_writes: BTreeSet<Location>,
+    grown_inputs: BTreeMap<Origin, Origin>,
     conflicts: BTreeSet<(Origin, Origin)>,
     escaped_life: BTreeMap<Origin, u8>,
     pointer_preconditions: BTreeSet<Origin>,
@@ -582,6 +602,13 @@ struct Check<'a, 'r> {
 pub(crate) struct Proofs {
     pub instances: BTreeMap<Ref, Vec<Substitutions>>,
     pub callback_guards: BTreeMap<usize, HashSet<NodeId>>,
+}
+
+impl Proofs {
+    /// A generic instance can only be consumed with its exact substitutions.
+    pub(crate) fn checked_monomorphic(&self, procedure: Ref) -> bool {
+        self.instances.get(&procedure).is_some_and(|instances| instances.iter().any(|bindings| bindings.is_empty()))
+    }
 }
 
 pub(crate) struct Analysis {

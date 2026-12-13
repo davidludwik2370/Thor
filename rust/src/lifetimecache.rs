@@ -12,13 +12,25 @@ fn key(project: &Project, checks: &[String]) -> Option<String> {
         s.collection_roots,s.support_collection,s.prefix
     ])).collect::<Vec<_>>();
     let evaluated=project.evaluated.iter().map(|(at,value)|json!([at,value])).collect::<Vec<_>>();
+    let constants=project.vet_constants.iter().map(|(at,value)|json!([at,value])).collect::<Vec<_>>();
+    // The lifetime pass may discharge a loop finding with a completed fn
+    // specialization. Summary discovery order is immaterial to its identity.
+    let mut checked = Vec::new();
+    if let Some(proofs) = project.lifetime_fn_proofs() {
+        for (procedure, instances) in &proofs.instances {
+            let mut bindings = instances.iter().map(serde_json::to_string)
+                .collect::<std::result::Result<Vec<_>, _>>().ok()?;
+            bindings.sort_unstable();
+            checked.push((procedure, bindings));
+        }
+    }
     Some(sha256(&serde_json::to_vec(&json!([
         env!("THOR_COMPILER_REVISION"),project.frontend.fingerprint,project.frontend.odin_root,
         project.frontend.test,project.frontend.target,project.frontend.odin_syntax,
         project.options.odin_compatible,project.options.entry,
         project.options.root,project.options.flags,std::env::consts::OS,std::env::consts::ARCH,
         checks.iter().filter(|s|matches!(s.as_str(),"lifetime"|"leak")).collect::<Vec<_>>(),
-        sources,evaluated
+        sources,evaluated,constants,checked
     ])).ok()?))
 }
 
@@ -57,6 +69,9 @@ fn inputs(project: &Project) -> Inputs {
 }
 
 impl Project {
+    pub(crate) fn lifetime_fn_proofs(&self) -> Option<&crate::fnsafety::Proofs> {
+        self.fn_safety_proofs.as_ref().filter(|_| !self.options.flags.iter().any(|f| f == "-no-bounds-check"))
+    }
     pub(super) fn lifetime_findings(&mut self, checks: &[String]) -> Result<Vec<Value>> {
         if !checks.iter().any(|s|matches!(s.as_str(),"lifetime"|"leak")){return Ok(vec![]);}
         let cache=self.frontend.cache_dir.as_ref().filter(|_|!self.options.no_cache)

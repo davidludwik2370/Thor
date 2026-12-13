@@ -24,7 +24,7 @@ impl Worker {
     }
 }
 impl Analysis<'_, '_> {
-    fn finish_worker(&mut self, state: &mut State, place: &Place, at: Ref, destroy: bool) -> bool {
+    pub(super) fn finish_worker(&mut self, state: &mut State, place: &Place, at: Ref, destroy: bool) -> bool {
         let Some(mut worker) = state.workers.get(place).cloned() else {
             return false;
         };

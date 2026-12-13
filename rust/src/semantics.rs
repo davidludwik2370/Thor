@@ -1330,6 +1330,24 @@ impl<'a> Resolver<'a> {
             && self.symbol(reference).is_none()
             && !self.import_shadows_builtin(reference.file, name)
     }
+    /// The two source forms with Odin's expand_values semantics. Calls to a
+    /// user procedure of the same name must go through ordinary call analysis.
+    pub(crate) fn value_expansion_operand(&self, at: Ref) -> Option<Ref> {
+        let s = &self.sources[at.file];
+        let n = s.node(at.node);
+        let node = match n.kind.as_str() {
+            "Unary" if n.op == "**" => s.role(at.node, "expr")?,
+            "Call" => {
+                let [arg] = s.group(at.node, "args") else { return None; };
+                let callee = Ref { node: s.role(at.node, "callee")?, ..at };
+                if !self.native_builtin_alias(callee, "expand_values") { return None; }
+                *arg
+            }
+            _ => return None,
+        };
+        Some(Ref { node, ..at })
+    }
+
     pub(crate) fn native_builtin_alias(&self, mut reference: Ref, name: &str) -> bool {
         let mut seen = HashSet::new();
         while seen.insert(reference) {

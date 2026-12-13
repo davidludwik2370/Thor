@@ -223,10 +223,14 @@ struct Value {
     item: Option<Box<Value>>,
     target: Option<Box<Value>>,
 }
+const MAX_VALUE_NODES: usize = 8192;
+
 impl Value {
     fn bounded(&self) -> bool {
+        self.fits(MAX_VALUE_NODES)
+    }
+    fn fits(&self, mut budget: usize) -> bool {
         let mut pending = vec![(self, 0)];
-        let mut budget = 8192usize;
         while let Some((v, depth)) = pending.pop() {
             if budget == 0 || depth > 64 {
                 return false;
@@ -387,6 +391,12 @@ impl Check<'_, '_> {
                 self.resolver.sources[r.file].node(r.node).span,
                 "Scoped lifetime analysis exceeded its expression depth; simplify this expression.",
             ));
+        }
+        if let Some(operand) = self.resolver.value_expansion_operand(r) {
+            let parts = self.expanded_results(operand, env, depth)?;
+            let mut result = Value::default();
+            for part in parts { result.merge(part); }
+            return Ok(result);
         }
         let role = |this: &Self, name| this.role(r, name);
         let mut value = match self.kind(r).to_string().as_str() {
@@ -571,11 +581,58 @@ impl Check<'_, '_> {
         child.address.extend(v.refs);
         child
     }
+    fn expanded_results(&mut self, operand: Ref, env: &mut Env, depth: usize) -> Result<Vec<Value>> {
+        let mut aggregate = self.value(operand, env, depth + 1)?;
+        if aggregate.owners().is_empty() { return Ok(vec![]); }
+        let typ = self.resolver.type_of(operand);
+        let mut shape = base(&typ);
+        if let Type::Pointer(inner) = shape {
+            aggregate = self.deref(aggregate);
+            shape = base(inner);
+        }
+        match shape {
+            Type::Array { elem, length: Some(n) } if (0..=MAX_VALUE_NODES as i128).contains(n) => {
+                let mut item = aggregate.item.map(|v| *v).unwrap_or_default();
+                if reference(elem) { item.refs.extend(aggregate.refs); }
+                let n = *n as usize;
+                if !item.fits(MAX_VALUE_NODES / n.max(1)) { return Err(self.complexity(operand)); }
+                Ok(vec![item; n])
+            }
+            Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) => {
+                let fields = self.resolver.shared_record_fields(shape);
+                if fields.len() > MAX_VALUE_NODES { return Err(self.complexity(operand)); }
+                Ok(fields.iter().map(|(name, typ)| {
+                    let mut child = aggregate.fields.get(name).cloned().unwrap_or_default();
+                    if reference(typ) { child.refs.extend(&aggregate.refs); }
+                    child
+                }).collect())
+            }
+            _ => Err(self.complexity(operand)),
+        }
+    }
+
     fn call(&mut self, r: Ref, env: &mut Env, depth: usize) -> Result<Vec<Value>> {
         let args = self.group(r, "args");
         let mut values = Vec::new();
+        let mut expanded_args: Option<Vec<Value>> = None;
+        let mut exact = true;
         for arg in &args {
-            values.push(self.value(*arg, env, depth + 1)?);
+            let inner = crate::fallbacks::unparen(self.resolver, *arg);
+            if let Some(operand) = self.resolver.value_expansion_operand(inner) {
+                let parts = self.expanded_results(operand, env, depth + 1)?;
+                exact &= !parts.is_empty();
+                let positional = expanded_args.get_or_insert_with(|| values.clone());
+                let mut merged = Value::default();
+                for part in parts {
+                    merged.merge(part.clone());
+                    positional.push(part);
+                }
+                values.push(merged);
+            } else {
+                let value = self.value(*arg, env, depth + 1)?;
+                if let Some(positional) = &mut expanded_args { positional.push(value.clone()); }
+                values.push(value);
+            }
         }
         let Some(callee) = self.role(r, "callee") else {
             return Ok(vec![]);
@@ -688,25 +745,48 @@ impl Check<'_, '_> {
         if union.owners().is_empty() {
             return Ok(vec![]);
         }
-        let plans = self.resolver.call_plans(r, &Default::default());
-        if plans.len() == 1 {
-            let plan = &plans[0];
+        if let Some(positional) = expanded_args {
+            // A spread may prevent ordinary call planning from mapping syntax
+            // nodes to formals. Zip values only for a directly identified,
+            // fixed positional signature. Otherwise keep every possible owner.
+            let direct = self.resolver.symbol(callee).and_then(|idx| {
+                let sym = &self.resolver.symbols[idx];
+                let proc = Ref { node: sym.value?, ..sym.reference };
+                (sym.constant && !sym.immutable && self.kind(proc) == "Procedure").then_some(proc)
+            });
+            if let Some(proc) = direct.filter(|p| !self.resolver.sources[p.file].shared_native &&
+                !self.active.contains(p) && self.role(*p, "body").is_some())
             {
+                let signature = self.role(proc, "type").unwrap();
+                let s = &self.resolver.sources[proc.file];
+                let ordinary = s.role(signature.node, "params").is_some_and(|params|
+                    s.node(params).children.iter().all(|field| {
+                        let n = s.node(*field);
+                        n.kind == "Field" && n.data["variadic"] != true && n.data["automatic"] != true
+                    }));
+                if exact && ordinary && self.resolver.sources[callee.file].node(callee.node).op != "->"
+                    && args.iter().all(|arg| self.kind(*arg) != "FieldValue") {
+                    let fields = self.resolver.fields(signature, "params");
+                    if fields.len() == positional.len() {
+                        let inputs = fields.into_iter().map(|(name, _)| name).zip(positional).collect();
+                        return self.procedure(proc, inputs);
+                    }
+                }
+            }
+        } else {
+            let plans = self.resolver.call_plans(r, &Default::default());
+            if let [plan] = plans.as_slice() {
                 let proc = plan.procedure;
-                let source = &self.resolver.sources[proc.file];
-                if !source.shared_native
-                    && self.role(proc, "body").is_some()
-                    && !self.active.contains(&proc)
-                {
+                if !self.resolver.sources[proc.file].shared_native
+                    && self.role(proc, "body").is_some() && !self.active.contains(&proc) {
                     let mut inputs = HashMap::new();
                     let signature = self.role(proc, "type").unwrap();
-                    let fields = self.resolver.fields(signature, "params");
-                    for (i, (name, _)) in fields.iter().enumerate() {
+                    for (i, (name, _)) in self.resolver.fields(signature, "params").into_iter().enumerate() {
                         let mut v = Value::default();
                         for arg in plan.arguments.get(i).into_iter().flatten() {
                             v.merge(self.value(*arg, env, depth + 1)?);
                         }
-                        inputs.insert(name.clone(), v);
+                        inputs.insert(name, v);
                     }
                     return self.procedure(proc, inputs);
                 }
@@ -731,6 +811,9 @@ impl Check<'_, '_> {
         }
     }
     fn results(&mut self, r: Ref, count: usize, env: &mut Env) -> Result<Vec<Value>> {
+        if let Some(operand) = self.resolver.value_expansion_operand(r) {
+            return self.expanded_results(operand, env, 0);
+        }
         match self.kind(r) {
             "Paren" | "Runtime" | "OrPanic" | "OrReturn" | "OrBranch" => {
                 if let Some(expr) = self.role(r, "expr") {

@@ -26,8 +26,14 @@ pub(crate) fn field_label(resolver: &mut Resolver<'_>, at: Ref) -> bool {
     let Some(parent) = source.node(at.node).parent else {
         return false;
     };
-    if source.node(at.node).span.start < source.node(parent).span.start
-        || source.node(parent).kind == "Other"
+    // In a map comprehension the synthetic return starts at the value.
+    // Its key is an evaluated operand even when it precedes that span.
+    if source.node(at.node).span.start < source.node(parent).span.start {
+        return !(source.node(parent).kind == "Return"
+            && source.ancestors(parent).find(|&n| source.node(n).kind == "Comprehension")
+                .is_some_and(|n| source.role(n, "key") == Some(at.node)));
+    }
+    if source.node(parent).kind == "Other"
             && matches!(
                 source.text(parent).split_whitespace().next(),
                 Some("break" | "continue")

@@ -1,9 +1,84 @@
-//! A bounded syntactic proof for monotonic owned dynamic-array returns. The
+//! Bounded proofs for exclusive fn results and monotonic dynamic arrays. The
 //! header starts empty, only append can take its address, and every return
 //! exports that same header. This does not bless arbitrary escaping aliases.
 use super::*;
 
 impl Analysis<'_, '_> {
+    /// A checked fn promotes only the selected result out of scratch. If every
+    /// normal exit selects a whole, flat buffer, each call has one caller-side
+    /// allocation site, even when the sources differ across switch arms or
+    /// early returns. Keep the full graph for aggregates and open choices.
+    pub(super) fn buffer_result_site(&mut self, f: &Frame, scratch: Id, exits: &[Exit]) -> Option<Ref> {
+        let mut normal = exits.iter().filter(|e| e.control != Control::Stop);
+        let first = normal.next()?;
+        let [result] = first.values.as_slice() else { return None };
+        if result.refs.is_empty() || (result.refs.len() == 1 && normal.next().is_none()) {
+            return None;
+        }
+        if !self.fn_proofs?.instances.get(&f.procedure)?.contains(&f.bindings) {
+            return None;
+        }
+        let signature = self.role(f.procedure, "type")?;
+        let fields = self.r.fields(signature, "results");
+        let [(_, Some(annotation))] = fields.as_slice() else { return None };
+        let typ = self.r.specialized_type(*annotation, &f.bindings);
+        match base(&typ) {
+            Type::String { name, .. } if name == "string" => {}
+            Type::Slice(elem) | Type::Dynamic(elem) if self.inline_type(elem, 0) => {}
+            _ => return None,
+        }
+        for e in exits.iter().filter(|e| e.control != Control::Stop) {
+            let [v] = e.values.as_slice() else { return None };
+            if v.refs.is_empty() || ((v.unknown || v.refs.len() > 1) && !v.choice)
+                || !v.fields.is_empty() || !v.procedures.is_empty() || v.allocator.is_some()
+                || v.caller_tail || !v.absent_when.is_empty()
+            {
+                return None;
+            }
+            for p in &v.refs {
+                let cell = e.state.cells.get(&p.id)?;
+                if *p != Place::root(p.id) || cell.uncertain || cell.life & LIVE == 0
+                    || cell.life & DEAD != 0 || cell.value != Value::default()
+                    || !matches!(&self.objects[p.id].storage,
+                        Storage::Heap(Allocator::Region(owner)) if **owner == Place::root(scratch))
+                {
+                    return None;
+                }
+            }
+        }
+        Some(self.active.last().map_or(first.at, |&(_, call)| call))
+    }
+
+    pub(super) fn optional_return_owners(&self, exits: &[Exit], fresh: usize, owned: &[bool]) -> Vec<usize> {
+        if exits.len() < 2 { return vec![]; }
+        let normal = || exits.iter().filter(|exit| exit.control != Control::Stop);
+        let Some(first) = normal().next() else { return vec![]; };
+        (0..first.values.len()).filter(|&i| {
+            if owned.get(i) != Some(&true) { return false; }
+            let mut owner = None;
+            let mut nil = false;
+            for exit in normal() {
+                let Some(v) = exit.values.get(i) else { return false; };
+                if v.unknown || !v.fields.is_empty() || !v.procedures.is_empty()
+                    || v.caller_tail || v.allocator.is_some() { return false; }
+                match v.refs.len() {
+                    0 => nil = true,
+                    1 => {
+                        let p = v.refs.first().unwrap();
+                        if p.id < fresh || *p != Place::root(p.id)
+                            || !matches!(self.objects[p.id].storage, Storage::Heap(_))
+                            || owner.is_some_and(|other| other != p.id) { return false; }
+                        owner = Some(p.id);
+                    }
+                    _ => return false,
+                }
+            }
+            nil && owner.is_some_and(|id| normal().all(|exit|
+                !exit.values[i].refs.is_empty()
+                    || exit.state.cells.get(&id).is_none_or(|cell| cell.life == ABSENT)))
+        }).collect()
+    }
+
     pub(super) fn owning_results(&mut self, proc: Ref, bindings: &Substitutions) -> Vec<bool> {
         let key = (proc, bindings.clone());
         if let Some(result) = self.summaries.owners.get(&key) {

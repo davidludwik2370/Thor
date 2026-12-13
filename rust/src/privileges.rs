@@ -2096,8 +2096,29 @@ impl<'a, 'r> Privileges<'a, 'r> {
         let bindings = self.contexts[c].bindings.clone();
         self.specialized_type(r, &bindings)
     }
+    fn expansion_fields(&mut self, value: V) -> Option<Vec<V>> {
+        let typ = self.values[value].typ.clone();
+        match base_type(&typ) {
+            Type::Array { length: Some(n), .. } => {
+                let item = self.item(value);
+                Some(vec![item; usize::try_from(*n).ok()?.min(4096)])
+            }
+            _ => {
+                let fields = self.record_fields(&typ);
+                if fields.is_empty() { return None; }
+                Some(fields.iter().map(|(name, _)| self.member(value, name)).collect())
+            }
+        }
+    }
+
     fn expression_results(&mut self, r: Ref, c: C, count: usize) -> Vec<V> {
         let first = self.eval(r, c);
+        let inner = crate::fallbacks::unparen(self.r, r);
+        if self.kind(inner) == "Unary" && self.op(inner) == "**" {
+            if let Some(fields) = self.expansion_fields(first) {
+                return fields.into_iter().map(|value| self.copied(value)).collect();
+            }
+        }
         let values = self.contexts[c]
             .expressions
             .get(&r)
@@ -3189,6 +3210,17 @@ impl<'a, 'r> Privileges<'a, 'r> {
             return first;
         }
         if let Some((path, name)) = &library {
+            // The Odin binding formats scalar copies into its own static byte
+            // buffer. No slice permission can cross this call in either direction.
+            // Arguments have already been evaluated, including any nested calls.
+            if path == "vendor:raylib" && name == "TextFormat" && self.pure_depth == 0
+                && matches!(args.first(), Some(fmt) if self.kind(*fmt) == "Literal" && self.s(*fmt).node(fmt.node).op == "string")
+                && matches!(base_type(&typ), Type::String {name,..} | Type::Scalar {name,..} if name=="cstring")
+                && values.iter().skip(1).all(|v| self.values[*v].typ.numeric() && self.refs(*v).is_empty())
+                && reviewed_raylib_text_format(self.r, callee)
+            {
+                return self.value(typ);
+            }
             let reviewed = reviewed_library_contract(self.r, callee, path, name);
             if path == "core:fmt" && FMT_READERS.contains(&name.as_str()) && reviewed
             {
@@ -3351,23 +3383,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
                     return result;
                 }
                 "expand_values" if !values.is_empty() => {
-                    let fields = self.record_fields(&self.values[values[0]].typ.clone());
-                    let expanded = if !fields.is_empty() {
-                        fields
-                            .iter()
-                            .map(|(name, _)| self.member(values[0], name))
-                            .collect::<Vec<_>>()
-                    } else if let Type::Array {
-                        length: Some(length),
-                        ..
-                    } = base_type(&self.values[values[0]].typ)
-                    {
-                        let length = *length;
-                        let item = self.item(values[0]);
-                        vec![item; usize::try_from(length).unwrap_or(0).min(4096)]
-                    } else {
-                        vec![]
-                    };
+                    let expanded = self.expansion_fields(values[0]).unwrap_or_default();
                     let results = expanded.into_iter().map(|v| self.copied(v)).collect();
                     return self.record(r, c, results, false);
                 }
@@ -3862,23 +3878,10 @@ impl<'a, 'r> Privileges<'a, 'r> {
             if self.kind(arg) == "FieldValue" {
                 continue;
             }
-            if self.kind(arg) == "Unary" && self.op(arg) == "**" {
-                let fields = self.record_fields(&self.values[v].typ.clone());
-                if !fields.is_empty() {
-                    for (name, _) in fields.iter() {
-                        let child = self.member(v, name);
-                        result.push((arg, child));
-                    }
-                } else if let Type::Array {
-                    length: Some(length),
-                    ..
-                } = base_type(&self.values[v].typ)
-                {
-                    let length = *length;
-                    let child = self.item(v);
-                    for _ in 0..length.min(4096) {
-                        result.push((arg, child));
-                    }
+            let inner = crate::fallbacks::unparen(self.r, arg);
+            if self.kind(inner) == "Unary" && self.op(inner) == "**" {
+                if let Some(fields) = self.expansion_fields(v) {
+                    result.extend(fields.into_iter().map(|field| (arg, field)));
                 } else {
                     result.push((arg, v));
                 }
@@ -4299,6 +4302,29 @@ pub(crate) fn reviewed_library_contract(
         _ => false,
     };
     reviewed && verified_library(resolver, callee, path)
+}
+
+/// The Odin binding owns the rotating output buffers. Match the resolved SDK
+/// procedure (including its signature), so overlays and future wrappers fall
+/// back to inspection. The literal-format shortcut never applies to a callback.
+pub(crate) fn reviewed_raylib_text_format(r: &Resolver<'_>, callee: Ref) -> bool {
+    if r.library_member(callee, "vendor:raylib").as_deref() != Some("TextFormat") {
+        return false;
+    }
+    let Some(symbol) = r.symbol(callee).map(|id| &r.symbols[id]) else { return false };
+    let Some(value) = symbol.value else { return false };
+    let source = &r.sources[symbol.reference.file];
+    if !symbol.constant || source.thor || source.node(value).kind != "Procedure"
+        || !source.group(symbol.reference.node, "attributes").is_empty() { return false; }
+    let procedure = source.text(value);
+    let normalized;
+    let bytes = if procedure.contains('\r') {
+        normalized = procedure.replace("\r\n", "\n");
+        normalized.as_bytes()
+    } else {
+        procedure.as_bytes()
+    };
+    crate::digest::sha256(bytes) == "926e34a7fe4b12a04f64f1111ba43536baa143a2af144af1313116e44462dfe5"
 }
 
 pub(crate) fn verified_library(resolver: &Resolver<'_>, reference: Ref, path: &str) -> bool {

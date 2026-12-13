@@ -1,4 +1,4 @@
-"""Unused imports are removable; unused type declarations stay review-only."""
+"""Compiler-validated edits for unused imports and declarations."""
 from tests.test_rust_compiler import compiler_engines
 import json
 import os
@@ -15,19 +15,19 @@ class VetDeclarationTests(unittest.TestCase):
     write = usage.UnusedVetTests.write
     invoke = usage.UnusedVetTests.invoke
 
-    def reports(self, text, *flags, **kwargs):
+    def reports(self, text, *flags, engines=None, **kwargs):
         reports = []
-        for engine in compiler_engines():
+        for engine in engines or compiler_engines():
             self.write(text)
             with self.subTest(engine=engine):
                 result, errors = self.invoke(engine, '--vet=unused', *flags, **kwargs)
                 reports.append((errors, self.source.read_bytes()))
-        self.assertEqual(len(reports),len(compiler_engines()))
+        self.assertEqual(len(reports),len(engines or compiler_engines()))
         for report in reports[1:]:
             self.assertEqual(report,reports[0])
         return reports[0]
 
-    def test_unused_imports_and_types_have_distinct_codes_and_only_import_fixes(self):
+    def test_unused_imports_and_types_have_distinct_codes_and_fixes(self):
         text = '''package main
 import "base:builtin"
 import unused "core:math"
@@ -35,7 +35,7 @@ Unused::struct{x:int}
 Choice::enum{a,b}
 main::proc(){Local::distinct int}
 '''
-        errors, unchanged = self.reports(text)
+        errors, unchanged = self.reports(text, engines=('rust',))
         self.assertEqual(unchanged, text.encode())
         self.assertEqual(sorted(error['code'] for error in errors),
                          ['thor/unused-import']*2+['thor/unused-type']*3)
@@ -43,12 +43,12 @@ main::proc(){Local::distinct int}
                          {"Type 'Unused' declared but not used", "Type 'Choice' declared but not used", "Type 'Local' declared but not used"})
         for error in errors:
             self.assertEqual(error['type'], 'warning')
-            self.assertEqual('fix' in error, error['code']=='thor/unused-import')
-        remaining, updated = self.reports(text, '--apply')
+            self.assertEqual(error['fix']['text'], '' if error['code']=='thor/unused-import' else '@(unused) ')
+        remaining, updated = self.reports(text, '--apply', engines=('rust',))
         self.assertNotIn(b'import ', updated)
-        self.assertIn(b'Unused::struct', updated)
-        self.assertIn(b'Local::distinct int', updated)
-        self.assertEqual([error['code'] for error in remaining], ['thor/unused-type']*3)
+        self.assertIn(b'@(unused) Unused::struct', updated)
+        self.assertIn(b'@(unused) Local::distinct int', updated)
+        self.assertEqual(remaining, [])
 
     def test_selective_and_wildcard_imports_are_removed_only_when_wholly_unused(self):
         (self.app/'leaf').mkdir()
@@ -142,34 +142,86 @@ Used::struct{next:^Used}
 Alias::Used
 main::proc(){value:Alias;_=value}
 '''
-        errors, updated = self.reports(text, '--apply')
-        self.assertEqual({error['msgs'][0].split("'")[1] for error in errors},
-                         {'Node','Callback','Numbers','Number','Choice','Generic'})
+        errors, updated = self.reports(text, '--apply', engines=('rust',))
+        self.assertEqual([error['msgs'][0].split("'")[1] for error in errors], ['Node'])
         self.assertTrue(all(error['code']=='thor/unused-type' and 'fix' not in error for error in errors))
-        self.assertEqual(updated, text.encode())
+        expected = text
+        for name in ('Callback', 'Numbers', 'Number', 'Choice', 'Generic'):
+            expected = expected.replace(name+'::', '@(unused) '+name+'::')
+        self.assertEqual(updated, expected.encode())
+
+    def test_hilo_type_and_procedure_apply_together_and_stay_clean(self):
+        text = '''package main
+Strategy :: enum { high, low }
+Board :: [4]int
+@(private="file")
+print_board :: proc(board: Board) { _ = board }
+main :: proc() {}
+'''
+        self.write(text)
+        _, warnings = self.invoke('rust')
+        self.assertEqual([row['code'] for row in warnings], ['thor/unused-type', 'thor/unused-procedure'])
+        expected = text.replace('Strategy ::', '@(unused) Strategy ::').replace('@(private', '@(unused) @(private')
+        for flags in (['--apply'], [], ['--apply']):
+            _, warnings = self.invoke('rust', *flags)
+            self.assertEqual(warnings, [])
+            self.assertEqual(self.source.read_text(), expected)
+        for name, use in [('Strategy', '_ = Strategy.high'), ('print_board', 'print_board({})')]:
+            self.write(expected.replace('main :: proc() {}', 'main :: proc() {'+use+'}'))
+            _, errors = self.invoke('rust', command='check', status=1)
+            self.assertEqual(errors[0]['code'], 'thor/unused-reference')
+            self.assertIn(name, errors[0]['msgs'][0])
+
+    def test_sibling_configuration_and_excluded_file_protect_package_declarations(self):
+        text = ('package main\nStrategy::enum{a}\nprint_board::proc(){}\n'
+                'TestOnly::distinct int\nSpare::distinct int\nmain::proc(){work()}\n')
+        (self.app/'sibling.thor').write_text('package main\nwork::proc(){when #config(EXTRA,false){_=Strategy.a;print_board()}}\n')
+        (self.app/'extra.thor').write_text('#+test\npackage main\ncheck_test::proc(){_=TestOnly(1)}\n')
+        errors, updated = self.reports(text,'--apply', engines=('rust',))
+        self.assertEqual(updated, text.replace('Spare::', '@(unused) Spare::').encode())
+        self.assertEqual({row['msgs'][0].split("'")[1] for row in errors}, {'Strategy','print_board','TestOnly'})
+        self.assertTrue(all('fix' not in row for row in errors))
+        self.invoke('rust', '-define:EXTRA=true', command='check')
+
+    def test_partial_package_and_library_api_are_protected(self):
+        text = ('package main\nStrategy::enum{a}\nprint_board::proc(){}\n'
+                '@(private="file") hidden::proc(){}\nmain::proc(){}\n')
+        (self.app/'sibling.thor').write_text('package main\nclient::proc(){_=Strategy.a;print_board()}\n')
+        self.write(text)
+        result = subprocess.run([str(native.RUST),'vet',str(self.source),'--vet=unused','--apply','-json-errors',
+                                 '--output-dir',str(self.output)],cwd=self.root,capture_output=True,text=True,timeout=90)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(self.source.read_text(),text.replace('@(private=', '@(unused) @(private='))
+        (self.app/'sibling.thor').unlink()
+        library = self.app/'library'
+        library.mkdir()
+        library_text = text.replace('package main', 'package library').replace('main::proc(){}','VALUE::1')
+        (library/'library.thor').write_text(library_text)
+        self.write('package main\nimport "library"\nmain::proc(){_=library.VALUE}\n')
+        _, errors = self.invoke('rust','--vet=unused','--apply')
+        self.assertEqual({row['msgs'][0].split("'")[1] for row in errors}, {'Strategy','print_board'})
+        self.assertEqual((library/'library.thor').read_text(),library_text.replace('@(private=', '@(unused) @(private='))
 
     def test_native_type_aliases_are_distinguished_from_native_value_and_proc_aliases(self):
         for imports, alias, value in [('import "core:time" / Duration, Second','Duration','Second'),
                                       ('import "core:time"','time.Duration','time.Second')]:
             text = ('package main\n'+imports+'\nimport "core:fmt"\n'
                     'Unused::'+alias+'\nDelay::'+value+'\nPrint::fmt.println\nmain::proc(){_=Print}\n')
-            errors, updated = self.reports(text,'--apply')
-            self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
-            self.assertIn("'Unused'", errors[0]['msgs'][0])
-            self.assertEqual(updated, text.encode())
+            errors, updated = self.reports(text,'--apply', engines=('rust',))
+            self.assertEqual(errors, [])
+            self.assertEqual(updated, text.replace('Unused::', '@(unused) Unused::').encode())
 
     def test_instantiated_generic_type_aliases_are_unused_types(self):
         text = 'package main\nBox::struct($T:typeid){value:T}\nUnused::Box(int)\nmain::proc(){}\n'
-        errors, updated = self.reports(text,'--apply')
-        self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
-        self.assertIn("'Unused'", errors[0]['msgs'][0])
-        self.assertEqual(updated, text.encode())
+        errors, updated = self.reports(text,'--apply', engines=('rust',))
+        self.assertEqual(errors, [])
+        self.assertEqual(updated, text.replace('Unused::', '@(unused) Unused::').encode())
 
     def test_removal_preserves_comments_crlf_neighbors_and_updates_warning_ranges(self):
         text = ('// 😀\r\npackage main\r\n'
                 'import "base:builtin"; import "core:fmt" // keep comment\r\n'
                 'import _ "core:math" / /* middle */ sin,\r\n cos // tail\r\n'
-                'Unused::struct{x:int}\r\nmain::proc(){fmt.println("ready")}\r\n')
+                'Unused::struct{next:^Unused}\r\nmain::proc(){fmt.println("ready")}\r\n')
         errors, updated = self.reports(text, '--apply')
         self.assertEqual(len(errors), 1, errors)
         self.assertEqual(errors[0]['code'], 'thor/unused-type')
@@ -189,14 +241,14 @@ main::proc(){value:Alias;_=value}
         self.assertIn(b'import "core:fmt"', updated)
         self.assertNotIn(b'import _', updated)
 
-    def test_types_do_not_prompt_and_import_removal_requires_an_affirmative_answer(self):
+    def test_type_tags_and_import_removal_respect_the_ask_answer(self):
         text = 'package main\nUnused::struct{x:int}\nmain::proc(){}\n'
         for engine in compiler_engines():
             self.write(text)
             result, errors = self.invoke(engine, '--vet=unused', '--ask', input='y\n')
-            self.assertNotIn('[y/N]', result.stdout)
-            self.assertEqual(self.source.read_text(), text)
-            self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
+            self.assertEqual('[y/N]' in result.stdout, engine == 'rust')
+            self.assertEqual(self.source.read_text(), text.replace('Unused::','@(unused) Unused::') if engine == 'rust' else text)
+            self.assertEqual([error['code'] for error in errors], [] if engine == 'rust' else ['thor/unused-type'])
             imported = text.replace('Unused::', 'import "base:builtin"\nUnused::')
             for answer in ('n\n','y\n'):
                 self.write(imported)
@@ -228,7 +280,7 @@ main::proc(){value:Alias;_=value}
             self.assertNotIn('import ', updated)
             self.assertNotIn(';', updated)
             self.assertIn('Unused::struct', updated)
-            self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
+            self.assertEqual([error['code'] for error in errors], [] if engine == 'rust' else ['thor/unused-type'])
 
     def test_namespace_aliases_of_one_package_and_comptime_uses_are_distinguished(self):
         text = '''package main
@@ -274,7 +326,7 @@ main::proc(){_=VALUE}
             for flags in (['-debug'], native.UNCHECKED):
                 result, errors = self.invoke(engine,'--vet=unused',*flags,command='run')
                 self.assertEqual(result.stdout, 'initialized\nready\n')
-                self.assertEqual([error['code'] for error in errors], ['thor/unused-type'])
+                self.assertEqual([error['code'] for error in errors], [] if engine=='rust' else ['thor/unused-type'])
 
     def test_unused_namespace_preserves_transitive_native_init_and_fini(self):
         hooks=self.app/'hooks';hooks.mkdir()

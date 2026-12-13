@@ -2,14 +2,20 @@
 //! generic operators after Odin specializes their operand types.
 use super::*;
 
-impl Lower<'_, '_> {
-    pub(super) fn sets_enabled(&self) -> bool {
-        *self.resolver.set_activation.get_or_init(|| {
-            self.resolver.sources.iter().any(|source| {
+impl Resolver<'_> {
+    pub(crate) fn sets_enabled(&self) -> bool {
+        *self.set_activation.get_or_init(|| {
+            self.sources.iter().any(|source| {
                 source.nodes.iter().any(|node| node.kind == "SetType")
                     || source.nodes.first().is_some_and(|node| source.names.get(node.name) == "thor_sets")
             })
         })
+    }
+}
+
+impl Lower<'_, '_> {
+    pub(super) fn sets_enabled(&self) -> bool {
+        self.resolver.sets_enabled()
     }
     pub(super) fn set_trait(&mut self, id: NodeId) -> Result<Code> {
         self.querying += 1;

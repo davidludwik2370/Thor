@@ -97,11 +97,33 @@ filename_excluded :: proc(path: string, target: parser.Build_Target) -> bool {
 Walk_State :: struct {out: ^Output, stack: [dynamic]int, migration: bool, matrix_layouts: map[int]string}
 span :: proc(n: ^ast.Node) -> Span {
     if n == nil { return {-1, -1} }
-    return {n.pos.offset, n.end.offset}
+    start := n.pos.offset
+    // Node ranges and role references must agree. In particular a one-statement
+    // do block starts at its declaration's first attribute.
+    #partial switch d in n.derived {
+    case ^ast.Value_Decl: start = attributed_start(start, d.attributes[:])
+    case ^ast.Import_Decl: start = attributed_start(start, d.attributes[:])
+    case ^ast.Foreign_Import_Decl: start = attributed_start(start, d.attributes[:])
+    case ^ast.Foreign_Block_Decl: start = attributed_start(start, d.attributes[:])
+    case ^ast.Block_Stmt:
+        if len(d.stmts) > 0 {
+            if first, ok := d.stmts[0].derived.(^ast.Value_Decl); ok {
+                start = attributed_start(start, first.attributes[:])
+            }
+        }
+    }
+    return {start, n.end.offset}
 }
 spans :: proc(xs: []^ast.Expr) -> []Span {
     result := make([]Span, len(xs))
     for x, i in xs { result[i] = span(x) }
+    return result
+}
+// The parser appends stacked attributes while unwinding the declaration,
+// so the first element need not be the first attribute in source order.
+attributed_start :: proc(start: int, attributes: []^ast.Attribute) -> int {
+    result := start
+    for attribute in attributes { result = min(result, attribute.pos.offset) }
     return result
 }
 visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
@@ -110,7 +132,8 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         pop(&state.stack)
         return v
     }
-    info := Info{kind="Other", start=node.pos.offset, end=node.end.offset, parent=-1,
+    extent := span(node)
+    info := Info{kind="Other", start=extent[0], end=extent[1], parent=-1,
                  roles=make(map[string]Span), lists=make(map[string][]Span)}
     if .Bounds_Check in node.state_flags { info.bounds_check = 1 }
     if .No_Bounds_Check in node.state_flags { info.bounds_check = -1 }
@@ -184,7 +207,6 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         attributes:=make([]Span,len(n.attributes))
         for attribute,i in n.attributes {attributes[i]=span(attribute)}
         info.lists["attributes"]=attributes
-        if len(n.attributes)>0 {info.start=n.attributes[0].pos.offset}
         info.using_field = n.is_using
         info.roles["type"] = span(n.type); info.lists["names"] = spans(n.names)
         info.lists["values"] = spans(n.values)
@@ -205,7 +227,6 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         else if n.calling_convention!=nil {info.calling_convention="foreign"}
     case ^ast.Foreign_Block_Decl:
         info.kind="ForeignBlock";info.calling_convention="c"
-        if len(n.attributes)>0 {info.start=n.attributes[0].pos.offset}
         info.lists["attributes"] = make([]Span, len(n.attributes))
         for attribute, i in n.attributes { info.lists["attributes"][i] = span(attribute) }
         for attribute in n.attributes {for elem in attribute.elems {
@@ -262,16 +283,8 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         info.kind = "Block"
         info.roles["label"] = span(n.label)
         if n.label!=nil {info.start=n.label.pos.offset}
-        // A `do` block starts at its statement's token in Odin's AST. Value
-        // declaration attributes precede that token and belong to the block.
-        if len(n.stmts)>0 {
-            if declaration,ok:=n.stmts[0].derived.(^ast.Value_Decl);ok && len(declaration.attributes)>0 {
-                info.start=min(info.start,declaration.attributes[0].pos.offset)
-            }
-        }
     case ^ast.Import_Decl:
         info.kind = "Import"; info.name = n.name.text; info.op = n.relpath.text
-        if len(n.attributes)>0 {info.start=n.attributes[0].pos.offset}
         info.lists["attributes"] = make([]Span, len(n.attributes))
         for attribute, i in n.attributes { info.lists["attributes"][i] = span(attribute) }
         info.roles["path"] = {n.relpath.pos.offset, n.relpath.pos.offset+len(n.relpath.text)}
@@ -374,7 +387,6 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
     case ^ast.Attribute: info.kind="Attribute";info.lists["elems"]=spans(n.elems)
     case ^ast.Foreign_Import_Decl:
         info.kind = "ForeignImport"; info.lists["paths"] = spans(n.fullpaths)
-        if len(n.attributes)>0 {info.start=n.attributes[0].pos.offset}
         info.lists["attributes"] = make([]Span, len(n.attributes))
         for attribute, i in n.attributes { info.lists["attributes"][i] = span(attribute) }
     }

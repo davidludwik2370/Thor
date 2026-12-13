@@ -11,6 +11,25 @@ class FnResultOwnershipTests(unittest.TestCase):
     invoke = native.RustCompilerTests.invoke
     compare = native.RustCompilerTests.compare
 
+    def test_generic_unpacked_result_needs_an_independent_owner(self):
+        for expr in ('**record', 'unpack(record)'):
+            with self.subTest(expr=expr):
+                header = ('package main\nimport "core:slice"\n'
+                          'Box::struct($T:typeid){tag:int,row:[]T}\nunpack::expand_values\n'
+                          'pick::fn(src:[]int)->[]int{record:=Box(int){2,src}; tag,row:='+expr+'; _=tag;return ')
+                self.compare(header+'row}\nmain::proc(){}', command='check', fail='borrow')
+                source = header + """slice.clone(row)}
+main::proc(){
+    x:=[2]int{3,4}
+    copy:=pick(x[:])
+    defer delete(copy)
+    x[0]=9
+    if copy[0]!=3 {panic("alias escaped")}
+}
+"""
+                for flags in ((), ('-disable-assert',), native.UNCHECKED):
+                    self.compare(source, flags=flags, expected='')
+
     def test_borrowed_results_require_explicit_ownership(self):
         prefix = '''package main
 import "core:slice"

@@ -35,7 +35,12 @@ class UnusedVetTests(unittest.TestCase):
                 reports.append(errors)
         self.assertEqual(len(reports),len(compiler_engines()))
         for report in reports[1:]:
-            self.assertEqual(report,reports[0])
+            # Both engines diagnose the same bindings. Only the maintained compiler
+            # offers the new declaration annotation.
+            for row in report:
+                if row.get('fix', {}).get('text') == '@(unused) ':
+                    row.pop('fix')
+            self.assertEqual(report, reports[0])
         return reports[0]
 
     def test_local_parameters_constants_groups_and_reference_loop_names(self):
@@ -342,7 +347,7 @@ main::proc(){_=Record{};_=lib.read(1)}
                 for flags in ([], ['--vet=immutable,unused']):
                     _, errors = self.invoke(engine, *flags)
                     self.assertEqual([error['code'] for error in errors], ['thor/unused'])
-                    self.assertNotIn('fix', errors[0])
+                    self.assertEqual(errors[0].get('fix', {}).get('text'), '@(unused) ' if engine == 'rust' else None)
                 _, errors = self.invoke(engine, '--vet', command='check')
                 self.assertEqual([error['code'] for error in errors], ['thor/unused'])
                 _, errors = self.invoke(engine, '--vet=immutable')
@@ -472,7 +477,7 @@ main::proc(){x:=effect();_=x;fmt.println(counter)}
                         self.assertEqual(errors, [])
                         self.assertEqual(result.stdout, '1 1\n' if other_use else '1\n')
 
-    def test_grouped_declarations_wait_for_all_names_to_be_used(self):
+    def test_grouped_declarations_are_tagged_only_if_all_named_bindings_are_unused(self):
         for body, expected in [('a,b:=1,2;_=b', ['a']),
                                ('a,b:int=1,2;_=0', ['a', 'b']),
                                ('_,b:=1,2;_=0', ['b'])]:
@@ -482,10 +487,11 @@ main::proc(){x:=effect();_=x;fmt.println(counter)}
                     with self.subTest(engine=engine, body=body, correction=correction):
                         self.write(text)
                         result, errors = self.invoke(engine, correction, input='y\n')
-                        self.assertEqual(self.source.read_text(), text)
-                        self.assertNotIn('[y/N]', result.stdout)
+                        tagged = engine == 'rust' and '_=b' not in body
+                        self.assertEqual(self.source.read_text(), text.replace(body, '@(unused) '+body) if tagged else text)
+                        self.assertEqual('[y/N]' in result.stdout, tagged and correction == '--ask')
                         self.assertTrue(all(error['code'] == 'thor/unused' for error in errors), errors)
-                        self.assertEqual([error['msgs'][0].split("'")[1] for error in errors], expected)
+                        self.assertEqual([error['msgs'][0].split("'")[1] for error in errors], [] if tagged else expected)
         self.write('package main\nmain::proc(){a,b:=1,2;_=a+b}\n')
         for engine in compiler_engines():
             _, errors = self.invoke(engine)
@@ -505,9 +511,94 @@ main::proc(){x:=effect();_=x;fmt.println(counter)}
                 for checks in ([], ['--vet=immutable']):
                     self.write(text)
                     _, errors = self.invoke(engine, *checks, '--apply')
-                    self.assertEqual(self.source.read_text(), text.replace('live:=', 'live:>'))
+                    changed = text.replace('live:=', 'live:>')
+                    if not checks and engine == 'rust':
+                        changed = changed.replace('dead:=', '@(unused) dead:=')
+                    self.assertEqual(self.source.read_text(), changed)
                     self.assertEqual([error['code'] for error in errors],
-                                     [] if checks else ['thor/unused'])
+                                     [] if checks or engine == 'rust' else ['thor/unused'])
+
+    def test_marking_locals_preserves_existing_attributes_and_is_idempotent(self):
+        text = '''package main
+main :: proc() {
+    @static counter: int
+    @(static, /* keep */ vet_ignore={.immutable})
+    a, b := 1, 2
+    @static
+    @(vet_ignore={.immutable}) value :> 7
+    @(unused, static) already := 8
+    @(vet_ignore={.unused}) exempt := 9
+    scoped ~:= make([]int, 2)
+}
+'''
+        expected = text
+        for start in ('@static counter', '@(static,', '@static\n', 'scoped ~:='):
+            expected = expected.replace(start, '@(unused) '+start)
+        self.write(text)
+        _, findings = self.invoke('rust', '--vet=unused')
+        warnings = {item['msgs'][0].split("'")[1]: item for item in findings}
+        self.assertEqual(set(warnings), {'counter', 'a', 'b', 'value', 'scoped'})
+        self.assertEqual(warnings['a']['fix'], warnings['b']['fix'])
+        for name, item in warnings.items():
+            pos = item['pos']
+            self.assertEqual(text[pos['offset']:pos['end_offset']], name)
+        self.invoke('rust', '--vet=unused', '--ask', input='n\n')
+        self.assertEqual(self.source.read_text(), text)
+        for _ in range(2):
+            _, findings = self.invoke('rust', '--vet=unused', '--apply')
+            self.assertEqual(findings, [])
+            self.assertEqual(self.source.read_text(), expected)
+        self.write(expected.replace('    @(unused) scoped', '    _ = value\n    @(unused) scoped'))
+        _, errors = self.invoke('rust', command='check', status=1)
+        self.assertEqual(errors[0]['code'], 'thor/unused-reference')
+
+    def test_apply_protects_inactive_reads_writes_and_group_siblings(self):
+        text = '''package main
+ENABLED :: #config(ENABLED, false)
+main :: proc() {
+    first, second := 1, 2
+    written := 0
+    when ENABLED { _ = second; written = 1 }
+    { first := 3 }
+}
+'''
+        self.write(text)
+        _, warnings = self.invoke('rust', '--vet=unused', '--apply')
+        self.assertEqual([item['msgs'][0].split("'")[1] for item in warnings], ['first', 'second', 'written'])
+        self.assertEqual(self.source.read_text(), text.replace('{ first := 3 }', '{ @(unused) first := 3 }'))
+        self.invoke('rust', '-define:ENABLED=true', command='check')
+
+    def test_native_vet_accepts_tagged_do_declarations_and_blank_group_members(self):
+        text = '''package main
+main :: proc() {
+    if true do @static counter := 1
+    _, last := 1, 2
+}
+'''
+        self.write(text)
+        _, warnings = self.invoke('rust', '--apply')
+        self.assertEqual(warnings, [])
+        self.assertEqual(self.source.read_text(), text.replace('@static', '@(unused) @static')
+                         .replace('_, last', '@(unused) _, last'))
+        for flags in ([], ['-disable-assert'], native.UNCHECKED):
+            _, warnings = self.invoke('rust', '-vet-unused-variables', *flags, command='run')
+            self.assertEqual(warnings, [])
+        changed = self.source.read_bytes()
+        _, warnings = self.invoke('rust', '--apply')
+        self.assertEqual(warnings, [])
+        self.assertEqual(self.source.read_bytes(), changed)
+
+    def test_marking_an_unused_owner_keeps_the_leak_finding(self):
+        text = 'package main\nmain::proc(){xs:=make([]int, 2)}\n'
+        self.write(text)
+        _, before = self.invoke('rust', '--vet=unused,leak')
+        leak_codes = [d['code'] for d in before if d['code'].startswith('thor/leak')]
+        self.assertTrue(leak_codes)
+        _, applied = self.invoke('rust', '--vet=unused,leak', '--apply')
+        _, rechecked = self.invoke('rust', '--vet=unused,leak')
+        self.assertEqual([d['code'] for d in applied], leak_codes)
+        self.assertEqual([d['pos'] for d in applied], [d['pos'] for d in rechecked])
+        self.assertEqual(self.source.read_text(), text.replace('xs:=', '@(unused) xs:='))
 
     def test_apply_and_ask_preserve_initializer_side_effects_in_checked_and_unchecked_runs(self):
         text='''package main
@@ -521,14 +612,14 @@ main::proc(){unused:=effect();fmt.println(counter)}
                 for checks in ([], ['--vet=unused']):
                     self.write(text)
                     result, errors = self.invoke(engine, *checks, correction, input='y\n')
-                    self.assertEqual(self.source.read_text(), text)
-                    self.assertNotIn('[y/N]', result.stdout)
-                    self.assertEqual([error['code'] for error in errors], ['thor/unused'])
+                    self.assertEqual(self.source.read_text(), text.replace('unused:=','@(unused) unused:=') if engine == 'rust' else text)
+                    self.assertEqual('[y/N]' in result.stdout, engine == 'rust' and correction == '--ask')
+                    self.assertEqual([error['code'] for error in errors], [] if engine == 'rust' else ['thor/unused'])
             for flags in (['-debug'], native.UNCHECKED):
                 with self.subTest(engine=engine, flags=flags):
                     result, errors = self.invoke(engine, '--vet', *flags, command='run')
                     self.assertEqual(result.stdout, '1\n')
-                    self.assertEqual([error['code'] for error in errors], ['thor/unused'])
+                    self.assertEqual([error['code'] for error in errors], [] if engine == 'rust' else ['thor/unused'])
 
     def test_write_only_warnings_preserve_assignment_effects_and_warning_policy(self):
         text='''package main
@@ -573,7 +664,7 @@ main::proc(){
                     updated = self.source.read_text()
                     self.assertIn('helper::fn(', updated)
                     self.assertIn('unused_value:=', updated)
-                    self.assertEqual([error['code'] for error in errors], ['thor/unused']*2)
+                    self.assertEqual([error['code'] for error in errors], ['thor/unused']*(1 if engine == 'rust' else 2))
                     for error in errors:
                         name = error['msgs'][0].split("'")[1]
                         offset = updated.encode().index(name.encode())
