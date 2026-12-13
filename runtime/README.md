@@ -175,3 +175,10 @@ The compiler uses `thor:numeric` for infix `**`. Its contextless `power` procedu
 implements integer exponentiation by squaring and delegates floating-point powers
 to `core:math.pow`. Typed callers supply matching operands. Negative integer
 exponents panic; zero exponents return one. No allocator is used.
+
+## Shared ownership
+
+[`shared`](../docs/ownership-composition.md#single-threaded-shared-ownership)
+provides explicitly released strong references, weak references and checked
+read and write guards for numeric and Boolean values on a single thread.
+Use `retain` for a new strong ticket. An ordinary copy aliases one ticket.

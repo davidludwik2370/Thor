@@ -28,6 +28,7 @@ class Certificates(unittest.TestCase):
     def test_normalized_loans_and_deferred_cleanup(self):
         model.check_ownership(base.RUST.resolve())
         model.check_cleanup(base.RUST.resolve())
+        model.check_composition(base.RUST.resolve())
 
     def test_project_evidence_and_tampering(self):
         raw = guide.example('stable-loop').encode('ascii')

@@ -135,7 +135,11 @@ future_limit :: 100
 <a id="attr-contract"></a>
 #### `@(contract={...})` — Thor
 
-Declares slice ownership for an ordinary package-level procedure with a body.
+Declares slice ownership for a package-level procedure or callback type.
+Each known callback target must satisfy its type's permissions and results.
+Use field paths such as `.consume(p.data)` for nested records. With multiple
+results use `.return_view(part, xs)` or `.return_owned(saved)`, naming the
+result first. See [composing contracts](ownership-composition.md).
 `@(contract={.read(xs), .return_view(xs)})` allows reads through `xs` and
 returns a borrow of the same storage. Give every slice one permission from
 `.read(xs)`, `.write(xs)`, `.exclusive(xs)`, `.consume(xs)`, `.take(xs)` or

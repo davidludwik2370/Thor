@@ -34,6 +34,7 @@ enum Access {
 }
 struct Contract {
     item: NodeId,
+    paths: Vec<(usize, String)>,
     access: HashMap<usize, Access>,
     output: Option<Output>,
     // Both maps are keyed by the source parameter, independent of clause order.
@@ -76,17 +77,22 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
         || s.node(decl).immutable
         || s.node(decl).mutable
         || s.group(decl, "names").len() != 1
-        || s.node(*p).kind != "Procedure"
+        || !matches!(s.node(*p).kind.as_str(), "Procedure" | "ProcedureType")
         || s.node(*p).data["pure"] == true
-        || s.role(*p, "body").is_none()
+        || s.node(*p).kind == "Procedure" && s.role(*p, "body").is_none()
     {
         return Err(error(
             "Expected an ordinary package-level proc with a body.",
         ));
     }
+    let signature = if s.node(*p).kind == "ProcedureType" {
+        *p
+    } else {
+        s.role(*p, "type")
+            .ok_or_else(|| error("Missing procedure type."))?
+    };
     let sig = s
-        .role(*p, "type")
-        .and_then(|t| s.role(t, "params"))
+        .role(signature, "params")
         .ok_or_else(|| error("Expected a parameter list."))?;
     let mut slots = HashMap::new();
     for (index, name) in s
@@ -109,7 +115,72 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             "Use a nonempty set such as @(contract={.read(xs), .return_view(xs)}).",
         ));
     };
+    let arity = s
+        .node(sig)
+        .children
+        .iter()
+        .map(|f| s.group(*f, "names").len())
+        .sum::<usize>();
+    let mut paths = std::collections::BTreeSet::new();
+    let mut fields = HashMap::new();
+    for &clause in s.group(set, "elems") {
+        let call = if s.node(clause).kind == "Binary" {
+            s.role(clause, "left").unwrap_or(clause)
+        } else {
+            clause
+        };
+        for &a in s.group(call, "args") {
+            if s.node(a).kind != "Selector" {
+                continue;
+            }
+            let mut x = a;
+            let mut parts = vec![];
+            while s.node(x).kind == "Selector" {
+                let k = s
+                    .role(x, "field")
+                    .ok_or_else(|| error("Expected a field name."))?;
+                if s.node(k).kind != "Ident" {
+                    return Err(error("Expected a field name."));
+                }
+                parts.push(s.text(k));
+                x = s
+                    .role(x, "expr")
+                    .ok_or_else(|| error("Missing field source."))?;
+            }
+            if s.node(x).kind != "Ident" {
+                return Err(error("Expected a parameter field."));
+            }
+            let root = *slots
+                .get(s.text(x))
+                .ok_or_else(|| error("Unknown parameter in field path."))?;
+            parts.reverse();
+            let key = (root, parts.join("."));
+            paths.insert(key.clone());
+            fields.insert(a, key);
+        }
+    }
+    let paths: Vec<_> = paths.into_iter().collect();
+    let lookup = |a: NodeId| -> Option<usize> {
+        if s.node(a).kind == "Ident" {
+            slots.get(s.text(a)).copied()
+        } else {
+            Some(arity + paths.binary_search(fields.get(&a)?).ok()?)
+        }
+    };
+    let mut results = vec![];
+    if let Some(fs) = s.role(signature, "results") {
+        for &f in s.node(fs).children.iter() {
+            let names = s.group(f, "names");
+            if names.is_empty() {
+                results.push("")
+            } else {
+                results.extend(names.iter().map(|&n| s.text(n)))
+            }
+        }
+    }
+    let mut outputs = vec![Output::Plain; results.len()];
     let mut c = Contract {
+        paths: Vec::new(),
         item,
         access: HashMap::new(),
         output: None,
@@ -200,8 +271,26 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
             continue;
         }
+        let mut result_args = s.group(entry, "args");
+        let mut result_slot = None;
+        if results.len() > 1 && matches!(operation, "return_view" | "return_owned") {
+            let Some((&key, rest)) = result_args.split_first() else {
+                return Err(err(
+                    "Name the result first, e.g. .return_owned(data) or .return_view(part, xs).",
+                ));
+            };
+            let index = results
+                .iter()
+                .position(|&name| name == s.text(key) && name != "_" && s.node(key).kind == "Ident")
+                .ok_or_else(|| err("Unknown result name."))?;
+            if outputs[index] != Output::Plain {
+                return Err(err("Duplicate ownership clause for this result."));
+            }
+            result_slot = Some(index);
+            result_args = rest;
+        }
         let output = if operation == "return_view" {
-            let args = s.group(entry, "args");
+            let args = result_args;
             if !is_call || args.is_empty() || s.node(entry).spans.contains_key("ellipsis") {
                 return Err(err(
                     ".return_view requires one or more slice parameter names.",
@@ -209,15 +298,12 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
             let mut origins = vec![];
             for &arg in args {
-                if s.node(arg).kind != "Ident" {
+                if !matches!(s.node(arg).kind.as_str(), "Ident" | "Selector") {
                     return Err(err("Use a parameter name in .return_view."));
                 }
                 let name = s.text(arg);
-                origins.push(
-                    *slots
-                        .get(name)
-                        .ok_or_else(|| err(&format!("Unknown parameter '{name}'.")))?,
-                );
+                origins
+                    .push(lookup(arg).ok_or_else(|| err(&format!("Unknown parameter '{name}'.")))?);
             }
             origins.sort_unstable();
             if origins.windows(2).any(|pair| pair[0] == pair[1]) {
@@ -225,7 +311,11 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
             Output::From(origins, false)
         } else if operation == "return_owned" {
-            if is_call {
+            if is_call
+                && (result_slot.is_none()
+                    || !result_args.is_empty()
+                    || s.node(entry).spans.contains_key("ellipsis"))
+            {
                 return Err(err("Write .return_owned without parentheses."));
             }
             Output::Owned
@@ -243,7 +333,7 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
                 return Err(err(&format!(".{operation} requires one parameter name.")));
             };
             if !is_call
-                || s.node(*arg).kind != "Ident"
+                || !matches!(s.node(*arg).kind.as_str(), "Ident" | "Selector")
                 || s.node(entry).spans.contains_key("ellipsis")
             {
                 return Err(err(&format!(
@@ -251,7 +341,7 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
                 )));
             }
             let name = s.text(*arg);
-            let Some(&slot) = slots.get(name) else {
+            let Some(slot) = lookup(*arg) else {
                 return Err(err(&format!("Unknown parameter '{name}'.")));
             };
             if let Some(g) = guard {
@@ -262,20 +352,33 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
             continue;
         };
+        if let Some(index) = result_slot {
+            outputs[index] = output;
+            continue;
+        }
         if c.output.replace(output).is_some() {
             return Err(err("Specify only one result."));
         }
     }
-    if let Some(Output::From(origins, _)) = &c.output {
-        if origins.iter().any(|i| {
-            !matches!(
-                c.access.get(i),
-                Some(Access::Read | Access::Write | Access::Exclusive)
-            )
-        }) {
-            return Err(error(
-                "A returned view requires .read, .write or .exclusive on every live source.",
-            ));
+    if outputs.len() > 1 {
+        c.output = Some(Output::Tuple(outputs))
+    }
+    let entries = match &c.output {
+        Some(Output::Tuple(parts)) => parts.as_slice(),
+        _ => c.output.as_slice(),
+    };
+    for output in entries {
+        if let Output::From(origins, _) = output {
+            if origins.iter().any(|i| {
+                !matches!(
+                    c.access.get(i),
+                    Some(Access::Read | Access::Write | Access::Exclusive)
+                )
+            }) {
+                return Err(error(
+                    "A returned view requires .read, .write or .exclusive on every live source.",
+                ));
+            }
         }
     }
     for (&src, &(dst, guard)) in &c.owners {
@@ -290,6 +393,7 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             ));
         }
     }
+    c.paths = paths;
     Ok(c)
 }
 
@@ -310,6 +414,9 @@ pub(super) fn exclusive(s: &Source, decl: NodeId) -> Option<Vec<usize>> {
 impl Contract {
     fn check(&self, s: &Source, summary: &Summary) -> Result<()> {
         let fail = |msg: String| Error::at(s, s.node(self.item).span, format!("contract: {msg}"));
+        if self.paths != summary.paths {
+            return Err(fail("Name every slice field of the record exactly once, e.g. .read(data.items). Check for missing or unknown fields.".into()));
+        }
         for (i, (name, kind, e)) in summary.params.iter().enumerate() {
             if matches!(kind, Kind::Destination(_)) {
                 if !self.owners.values().any(|(parent, _)| *parent == i) {
@@ -331,12 +438,19 @@ impl Contract {
                 return Err(fail(format!("The transfer of '{}' does not match its destination or result guard. Check every return, including failure.",s.text(name.node))));
             }
             let ok = match self.access.get(&i) {
-                None => *kind == Kind::Plain,
+                None => matches!(kind, Kind::Plain | Kind::Record(_) | Kind::Callback(_)),
                 Some(Access::Read) => {
-                    *kind != Kind::Plain && !e.write && !e.consume && !e.drain && !e.exclusive
+                    matches!(kind, Kind::Buffer | Kind::Rows)
+                        && !e.write
+                        && !e.consume
+                        && !e.drain
+                        && !e.exclusive
                 }
                 Some(Access::Write) => {
-                    *kind != Kind::Plain && !e.consume && !e.drain && !e.exclusive
+                    matches!(kind, Kind::Buffer | Kind::Rows)
+                        && !e.consume
+                        && !e.drain
+                        && !e.exclusive
                 }
                 Some(Access::Exclusive) => *kind == Kind::Buffer && !e.consume && !e.drain,
                 Some(Access::Consume) => e.consume && !e.forwarded,
@@ -366,6 +480,7 @@ impl Contract {
         let ok = match (&self.output, &summary.output) {
             (None, Output::Unit | Output::Plain) | (Some(Output::Owned), Output::Owned) => true,
             (Some(Output::From(i, _)), Output::From(j, _)) => i == j,
+            (Some(Output::Tuple(a)), Output::Tuple(b)) => a == b,
             _ => false,
         };
         if !ok {
@@ -460,13 +575,21 @@ impl Proof<'_, '_, '_> {
                     let view = self.view(at(arg), st, d + 1)?;
                     st.read(view)?;
                     if i == origin {
-                        step_origin = st.objects[view.id].param;
+                        step_origin = st
+                            .roots(&view)
+                            .iter()
+                            .all(|&id| st.objects[id].param == Some(origin))
+                            .then_some(origin);
                     }
                 }
-                Kind::Rows | Kind::Destination(_) => return None,
+                _ => return None,
             }
         }
-        if st.objects[base_view.id].param != Some(origin) {
+        if !st
+            .roots(&base_view)
+            .iter()
+            .all(|&id| st.objects[id].param == Some(origin))
+        {
             self.conflicts.insert(
                 p,
                 (
@@ -496,5 +619,108 @@ impl Proof<'_, '_, '_> {
             whole: false,
             ..base_view
         }))
+    }
+}
+
+impl Proof<'_, '_, '_> {
+    fn access_bound(c: &Contract, kind: Kind, index: usize) -> Option<Effect> {
+        let mut e = Effect::default();
+        match (kind, c.access.get(&index)) {
+            (Kind::Plain | Kind::Record(_), None) => (),
+            (Kind::Buffer, Some(access)) => {
+                e.read = true;
+                match access {
+                    Access::Read => (),
+                    Access::Write => e.write = true,
+                    Access::Exclusive => {
+                        e.write = true;
+                        e.exclusive = true
+                    }
+                    Access::Consume => {
+                        e.write = true;
+                        e.consume = true
+                    }
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        }
+        Some(e)
+    }
+
+    // Induct on the height of a finite returning call tree. A recursive
+    // call must satisfy exactly the same entry conditions as an outside
+    // caller. Returning paths still have to discharge the whole contract.
+    pub(super) fn recursion_bound(
+        &self,
+        p: Ref,
+        decl: NodeId,
+        params: &[(Ref, Kind, Effect)],
+        paths: &[(usize, String)],
+        out: Option<Kind>,
+    ) -> Option<Summary> {
+        let c = parse(&self.r.sources[p.file], decl).ok()?;
+        if !c.owners.is_empty() || !c.guards.is_empty() || c.paths != paths || c.output.is_some() {
+            return None;
+        }
+        let mut params = params.to_vec();
+        for (i, (_, kind, e)) in params.iter_mut().enumerate() {
+            *e = Self::access_bound(&c, *kind, i)?;
+        }
+        Some(Summary {
+            params,
+            paths: paths.to_vec(),
+            output: if out.is_none() {
+                Output::Unit
+            } else {
+                Output::Plain
+            },
+            selection: None,
+        })
+    }
+
+    // A callback signature is a requirement, never a proof of an arbitrary
+    // implementation. Application checks a known target against this shape.
+    pub(super) fn callback_signature(&self, p: Ref) -> Option<Summary> {
+        let s = &self.r.sources[p.file];
+        let c = parse(s, s.node(p.node).parent?).ok()?;
+        if !c.paths.is_empty() || !c.owners.is_empty() || !c.guards.is_empty() {
+            return None;
+        }
+        let mut params = vec![];
+        for &f in s.node(s.role(p.node, "params")?).children.iter() {
+            if s.role(f, "default").is_some()
+                || s.node(f).data["variadic"] == true
+                || s.group(f, "names").is_empty()
+            {
+                return None;
+            }
+            let kind = self.kind(Ref {
+                node: s.role(f, "type")?,
+                ..p
+            })?;
+            for &node in s.group(f, "names") {
+                let e = Self::access_bound(&c, kind, params.len())?;
+                params.push((Ref { node, ..p }, kind, e));
+            }
+        }
+        let output = if let Some(node) = s.role(p.node, "results") {
+            let kinds = self.result_kinds(Ref { node, ..p })?;
+            match (kinds.as_slice(), c.output) {
+                ([Kind::Plain], None) => Output::Plain,
+                ([Kind::Buffer], Some(v @ (Output::Owned | Output::From(..)))) => v,
+                _ => return None,
+            }
+        } else if c.output.is_none() {
+            Output::Unit
+        } else {
+            return None;
+        };
+        Some(Summary {
+            params,
+            output,
+            selection: None,
+            paths: vec![],
+        })
     }
 }

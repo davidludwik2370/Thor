@@ -268,6 +268,7 @@ impl Proof<'_, '_, '_> {
                 continue;
             }
             if left == right
+                && !matches!(left, Value::Pack(i) if i>=st.packs.len())
                 && !matches!(left,Value::Buffer(v) if v.id>=st.objects.len() || v.loan.is_some_and(|i|i>=incoming))
             {
                 *value = left;
@@ -348,6 +349,9 @@ impl Proof<'_, '_, '_> {
         if old.len() != renamed.len() {
             return None;
         }
+        // Never rename a live generation under an aggregate snapshot.
+        // The field may still hold an alias of the previous owner.
+        if edge.packs.iter().flat_map(|p| &p.items).any(|(_,v)|matches!(v,Value::Buffer(b) if old.contains(&b.id)||renamed.contains_key(&b.id))){return None}
         for value in edge.names.values_mut() {
             if let Value::Buffer(v) = value {
                 if old.contains(&v.id) {
@@ -452,8 +456,7 @@ impl Proof<'_, '_, '_> {
                     && self.r.native_builtin(at(s.role(hi, "callee")?), "len")
                     && s.group(hi, "args")
                         .first()
-                        .and_then(|arg| self.r.symbol(at(*arg)))
-                        .and_then(|k| st.names.get(&k))
+                        .and_then(|arg| self.binding(at(*arg), st))
                         .is_some_and(
                             |v| matches!(v,Value::Buffer(v) if st.objects[v.id].rows.is_some()),
                         )
@@ -474,7 +477,7 @@ impl Proof<'_, '_, '_> {
                 let v = self.header(at(expr), st, d + 1)?;
                 if st.objects[v.id].rows.is_some() {
                     // The row recognizer evaluates only stable table headers.
-                    if e.kind != "Ident" {
+                    if self.binding(at(expr), st) != Some(Value::Buffer(v)) {
                         return None;
                     }
                     self.rows(x, st, d)?;
@@ -582,7 +585,7 @@ impl Proof<'_, '_, '_> {
                         // histories. Keep only objects visible at the header.
                         if !zero {
                             self.align(x, st, &mut edge)?;
-                            if edge.names.values().any(|val|matches!(val,Value::Buffer(v)
+                            if edge.names.values().any(|val|matches!(val,Value::Pack(i) if *i>=st.packs.len()) || matches!(val,Value::Buffer(v)
                                 if v.id>=st.objects.len() || v.loan.is_some_and(|i|i>=st.loans.len())))
                                 || edge.objects[st.objects.len()..].iter().any(|o|o.released_when.is_some() ||
                                     !(o.effect.consume || o.local_array || o.vacant_slot())) {return None}

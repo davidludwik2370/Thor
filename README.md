@@ -1712,6 +1712,8 @@ Plain `thor vet` reports **safe**, **unsafe** with a source trace from `main`, o
 
 Vet normally infers how procedures use slices. Add `@(contract={.read(xs), .return_view(xs)})` to promise that a procedure borrows `xs` for reading and returns a view into it. **Regular builds check both the procedure and its callers**, including in release mode. A violation or an unprovable explicit contract stops compilation. Use `.return_view(a, b)` when either input can supply a view. Use `.exclusive(xs)` when overlapping access must be ruled out through the last use of the borrow. Use `@(contract={.take(data) if ok, .owns(list, data) if ok})` to transfer a slice into a list on success and keep it on failure. [Ownership clauses and worked examples](docs/vet-capabilities.md#procedure-contracts)
 
+Contracts also cover individual fields, generic scalar slices, named results and known callbacks. For example, `.consume(p.history)` leaves unrelated fields live, and `.return_view(part, xs)` ties the named result `part` to `xs`. The optional `thor:shared` package provides single-threaded reference counting and checked borrowing. [Examples and limits](docs/ownership-composition.md)
+
 See [what vet can verify and how to resolve gaps](docs/vet-capabilities.md), [vet checks and suppression policy](docs/compiler-guide.md#thor-vetting), [immutable advice](docs/immutable-vet.md) and [lifetime/ownership analysis](docs/lifetime-vet.md).
 
 <a id="create-run-and-debug-a-project"></a>

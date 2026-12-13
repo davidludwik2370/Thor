@@ -217,7 +217,8 @@ or rule out a checked bounds trap.
 
 ### Writing a contract
 
-Use `@(contract={...})` on an ordinary package-level `proc` with a body.
+Use `@(contract={...})` on a package-level procedure or callback type.
+A callback type sets requirements checked against every concrete target.
 Give each slice parameter one permission and omit scalar parameters. The
 names in the set refer to formal parameters. For example,
 `@(contract={.read(src), .write(dst)})` allows a helper to copy elements
@@ -393,16 +394,23 @@ means the checker needs a simpler expression of the contract. Removing the
 annotation restores ordinary inference. It removes this build requirement
 and may leave vet unable to prove the project safe.
 
-**Current limits.** Use direct calls with positional or named arguments,
-explicit slices of built-in numbers or booleans, or tables of independently
-owned slices. Procedures may have one unnamed result or one named `bool`
-result. The checker handles simple element access, slices, copies, allocation, scoped and deferred
-cleanup, scalar range and counter loops, nested conditionals, early exits
-and complete row initialization and drain loops. For recursive views, use a base return
-and a direct tail call with read-only inputs. The recursive argument must
-preserve the promised owner. Labeled jumps, loops with changing alias graphs,
-mutable procedure values, global escapes, generic signatures, compound predicates,
-multiple results and storage in arbitrary record fields can prevent a proof.
+**Composing contracts.** Use dotted paths for record fields such as
+`.consume(p.history)`. For multiple results, name each slice result first,
+as in `.return_view(part, xs)` and `.return_owned(saved)`. Declare a callback
+type with the same attribute and pass a known implementation. The
+[composition guide](ownership-composition.md) gives executable examples and
+covers the standard slice interfaces and opt-in `thor:shared` library.
+
+**Current limits.** Use positional or named arguments, flat numeric or
+Boolean slices (including `[]$T` with a supported specialization), tables
+of independently owned rows and explicitly initialized plain records.
+The checker handles scalar loops, nested conditionals, early exits, scoped
+and deferred cleanup, and full table initialization and drain loops.
+Direct recursion with a scalar or void result can use declared permissions.
+For recursive views use a base return and a direct read-only tail call that
+preserves the promised owner. Mutable callback targets, arbitrary generic
+element ownership, mutually recursive effects, global escapes, complex
+predicates or changing alias graphs can still prevent a proof.
 The supported transfer sources are flat slices. Destinations are pointers to
 slice slots or to dynamic or fixed-capacity lists of such slices. The checker
 inspects the surrounding caller too. If its control flow is too complex,

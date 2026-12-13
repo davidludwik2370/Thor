@@ -8,15 +8,15 @@ import "src:common"
 import lexer "thor:tokenizer"
 
 thor_contract_clauses := []struct{name, description:string}{
-    {"read", "`.read(xs)` allows reading elements. Leave the storage live and do not change its elements through this parameter."},
+    {"read", "`.read(xs)` allows reading elements, including through a field such as `.read(p.scores)`. Leave the storage live and do not change its elements through this parameter."},
     {"write", "`.write(xs)` allows reading and modifying elements. Leave the storage live."},
     {"exclusive", "`.exclusive(xs)` borrows a flat slice for reading or writing. No other argument may overlap it. Finish using any exclusive result before accessing its source again."},
     {"consume", "`.consume(xs)` requires a whole owner. Release it on every normal return, or only on the specified result with `if ok` or `if !failed`."},
     {"take", "`.take(data)` transfers the whole input. Release it, return it with .return_owned, or store it with .owns. Add `if ok` or `if !failed` for a conditional transfer."},
     {"owns", "`.owns(list, data)` stores the whole input in a writable slice slot or list. Pair it with `.take(data)` and use the same guard on both. On failure the caller keeps the input."},
     {"drain", "`.drain(rows)` releases each independently owned row exactly once. The caller still owns the outer slice."},
-    {"return_view", "`.return_view(xs)` borrows from one input. Use `.return_view(a, b)` for multiple possible sources. Keep every possible source alive through the last use. Never delete the view."},
-    {"return_owned", "`.return_owned` transfers a fresh allocation or a whole .take input to the caller. The caller must release it or return ownership."},
+    {"return_view", "`.return_view(xs)` borrows from one input. Use `.return_view(a, b)` for multiple possible sources. Keep every possible source alive through the last use. Never delete the view. With multiple results, name the result first, e.g. `.return_view(part, xs)`."},
+    {"return_owned", "`.return_owned` transfers a fresh allocation or a whole .take input to the caller. The caller must release it or return ownership. Use `.return_owned(data)` for a named result among several."},
 }
 
 Thor_Contract_Site :: struct {
@@ -24,7 +24,7 @@ Thor_Contract_Site :: struct {
     word, prefix, argument_of: string,
     cursor: int,
     needs_dot, guard, second: bool,
-    previous: []string,
+    previous, path: []string,
 }
 
 // The scanner sees comments and strings as single tokens. Recover even
@@ -41,6 +41,7 @@ thor_contract_site :: proc(document:^Document, position:common.Position) -> (Tho
     lexer.init(&scanner,string(src),document.fullpath,common.parser_warning_handler)
     lexer.seek(&scanner,first)
     dot,argument,second,guard:bool
+    path:=make([dynamic]string,context.temp_allocator)
     previous:=make([dynamic]string,context.temp_allocator)
     clause,word:string
     start,end:=cursor,cursor
@@ -59,9 +60,9 @@ thor_contract_site :: proc(document:^Document, position:common.Position) -> (Tho
         case .Period: dot=true
         case .Ident:
             if !argument && !guard {clause=tok.text}
-            if argument && clause=="return_view" {append(&previous,tok.text)}
-        case .Open_Paren: argument=true
-        case .Close_Paren: argument=false
+            if argument {append(&path,tok.text)}
+        case .Open_Paren: argument=true;clear(&path)
+        case .Close_Paren: argument=false;clear(&path)
         case .If:
             if clause!="take" && clause!="owns" && clause!="consume" {return {},false}
             guard=true
@@ -70,6 +71,10 @@ thor_contract_site :: proc(document:^Document, position:common.Position) -> (Tho
         case .Comma:
             if argument {
                 if clause!="return_view" && (clause!="owns" || second) {return {},false}
+                if clause=="return_view" && len(path)>0 {
+                    append(&previous,strings.join(path[:],".",context.temp_allocator))
+                }
+                clear(&path)
                 second=true
             } else {
                 dot,clause,second,guard=false,"",false,false
@@ -82,7 +87,7 @@ thor_contract_site :: proc(document:^Document, position:common.Position) -> (Tho
     site:=Thor_Contract_Site{
         range={start=common.get_relative_token_position(start,src,0),end=common.get_relative_token_position(end,src,0)},
         word=word, prefix=string(src[start:cursor]), cursor=cursor,
-        needs_dot=!dot, argument_of=argument || guard ? clause : "", guard=guard, second=second,previous=previous[:],
+        needs_dot=!dot, argument_of=argument || guard ? clause : "", guard=guard, second=second,previous=previous[:],path=path[:],
     }
     return site,true
 }
@@ -103,6 +108,36 @@ thor_contract_destination :: proc(t:^ast.Expr) -> bool {
     return thor_contract_slice(ptr.elem)
 }
 
+thor_contract_type :: proc(expr:^ast.Expr) -> ^ast.Proc_Type {
+    if expr==nil {return nil}
+    if lit,ok:=expr.derived.(^ast.Proc_Lit);ok {return lit.type}
+    typ,_:=expr.derived.(^ast.Proc_Type)
+    return typ
+}
+
+thor_contract_multiple :: proc(sig:^ast.Proc_Type) -> bool {
+    if sig==nil || sig.results==nil {return false}
+    fields:=sig.results.list
+    return len(fields)>1 || len(fields)==1 && fields[0]!=nil && len(fields[0].names)>1
+}
+
+// Resolve local record names one component at a time. Completion must also
+// work on an unfinished selector before the parser can resolve the field.
+thor_contract_members :: proc(doc:^Document,t:^ast.Expr) -> ^ast.Field_List {
+    if t==nil {return nil}
+    name,ok:=t.derived.(^ast.Ident)
+    if !ok {return nil}
+    for decl in doc.ast.decls {
+        v,found:=decl.derived.(^ast.Value_Decl)
+        if !found || len(v.names)!=1 || len(v.values)!=1 || v.values[0]==nil {continue}
+        if v.names[0]==nil {continue}
+        binding,bound:=v.names[0].derived.(^ast.Ident)
+        if !bound || binding.name!=name.name {continue}
+        if record,is_struct:=v.values[0].derived.(^ast.Struct_Type);is_struct {return record.fields}
+    }
+    return nil
+}
+
 get_thor_contract_completion :: proc(document:^Document,position:common.Position)->(CompletionList,bool) {
     site,ok:=thor_contract_site(document,position)
     if !ok {return {},false}
@@ -116,12 +151,32 @@ get_thor_contract_completion :: proc(document:^Document,position:common.Position
                 if a.pos.offset<=site.cursor && site.cursor<=a.end.offset {within=true;break}
             }
             if !within {continue}
-            literal,is_proc:=value.values[0].derived.(^ast.Proc_Lit)
-            if !is_proc || literal.type==nil || literal.type.params==nil {continue}
-            fields:=literal.type.params
+            sig:=thor_contract_type(value.values[0])
+            if sig==nil || sig.params==nil {continue}
+            fields:=sig.params
+            named_result:=thor_contract_multiple(sig) && !site.second && (site.argument_of=="return_view" || site.argument_of=="return_owned")
+            if named_result {fields=sig.results}
+            for part in site.path {
+                next:^ast.Field_List
+                for f in fields.list {
+                    if f==nil {continue}
+                    for n in f.names {
+                        if n==nil {continue}
+                        if id,ok:=n.derived.(^ast.Ident); ok && id.name==part {next=thor_contract_members(document,f.type)}
+                    }
+                }
+                if next==nil {return {},false}
+                fields=next
+            }
             if site.guard {
-                fields=literal.type.results
+                fields=sig.results
                 if fields==nil || len(fields.list)!=1 {continue}
+            }
+            // Distinct records can have a field with the same name as a
+            // parameter or a named result. Only suppress an exact source.
+            parent:=""
+            if len(site.previous)>0 && len(site.path)>0 {
+                parent=strings.join(site.path,".",context.temp_allocator)
             }
             for field in fields.list {
                 if field==nil || field.type==nil {continue}
@@ -130,6 +185,11 @@ get_thor_contract_completion :: proc(document:^Document,position:common.Position
                     result,is_name:=field.type.derived.(^ast.Ident)
                     if !is_name || result.name!="bool" || len(field.names)!=1 {continue}
                     detail="Boolean result controlling the transfer"
+                } else if named_result {
+                    if !thor_contract_slice(field.type) {continue}
+                    detail="Slice result"
+                } else if site.argument_of!="owns" && thor_contract_members(document,field.type)!=nil {
+                    detail="Record with ownership fields"
                 } else if thor_contract_destination(field.type) {
                     if !(site.argument_of=="owns" && !site.second || site.argument_of=="write") {continue}
                     detail="Ownership destination"
@@ -144,9 +204,10 @@ get_thor_contract_completion :: proc(document:^Document,position:common.Position
                     id,is_id:=name.derived.(^ast.Ident)
                     if !is_id {continue}
                     if id.name=="_" || !strings.has_prefix(id.name,site.prefix) {continue}
+                    source:=parent=="" ? id.name : fmt.tprintf("%s.%s",parent,id.name)
                     used:=false
                     for old in site.previous {
-                        if old==id.name {used=true;break}
+                        if old==source {used=true;break}
                     }
                     if used {continue}
                     append(&items,CompletionItem{label=id.name,kind=.Variable,detail=detail,
@@ -196,6 +257,12 @@ Thor_Contract_Binding :: struct {
 
 thor_contract_binding :: proc(expr:^ast.Expr, fields:^ast.Field_List) -> Thor_Contract_Binding {
     if expr==nil || fields==nil {return {}}
+    expr:=expr
+    for {
+        selector,ok:=expr.derived.(^ast.Selector_Expr)
+        if !ok || selector.expr==nil {break}
+        expr=selector.expr
+    }
     actual,ok:=expr.derived.(^ast.Ident)
     if !ok || actual.name=="_" {return {}}
     for field in fields.list {
@@ -212,8 +279,8 @@ thor_contract_binding :: proc(expr:^ast.Expr, fields:^ast.Field_List) -> Thor_Co
 // condition against the results even if a package declaration shares its name.
 thor_contract_bindings :: proc(decl:^ast.Value_Decl, entry:^ast.Expr) -> (bindings:[]Thor_Contract_Binding) {
     if decl==nil || entry==nil || len(decl.values)!=1 || decl.values[0]==nil {return}
-    literal,is_proc:=decl.values[0].derived.(^ast.Proc_Lit)
-    if !is_proc || literal.type==nil {return}
+    sig:=thor_contract_type(decl.values[0])
+    if sig==nil {return}
     result:^ast.Expr
     clause:=entry
     if guard,ok:=entry.derived.(^ast.Binary_Expr); ok && guard.op.kind==.If {
@@ -228,9 +295,15 @@ thor_contract_bindings :: proc(decl:^ast.Value_Decl, entry:^ast.Expr) -> (bindin
     call,is_call:=clause.derived.(^ast.Call_Expr)
     if !is_call {return}
     bindings=make([]Thor_Contract_Binding,len(call.args)+(result!=nil ? 1 : 0),context.temp_allocator)
-    if result!=nil {bindings[len(call.args)]=thor_contract_binding(result,literal.type.results)}
+    if result!=nil {bindings[len(call.args)]=thor_contract_binding(result,sig.results)}
+    first_result:=false
+    if thor_contract_multiple(sig) && call.expr!=nil {
+        if op,ok:=call.expr.derived.(^ast.Implicit_Selector_Expr); ok && op.field!=nil {
+            first_result=op.field.name=="return_owned" || op.field.name=="return_view"
+        }
+    }
     for expr,i in call.args {
-        bindings[i]=thor_contract_binding(expr,literal.type.params)
+        bindings[i]=thor_contract_binding(expr,i==0 && first_result ? sig.results : sig.params)
     }
     return
 }

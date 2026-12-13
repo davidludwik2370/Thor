@@ -37,7 +37,8 @@ def check_models():
             'all_origins', 'joined_view', 'no_stale', 'exclusive_until_last_use',
             'before_registration', 'after_registration', 'unwind_live',
             'no_double_cleanup', 'unique_cleanup', 'branch', 'loop',
-            'rename', 'retire_rename', 'transfer_exact'))),
+            'rename', 'retire_rename', 'transfer_exact', 'partial_move', 'independent_copy',
+            'permission_refinement', 'recursive_rule', 'borrow_step', 'borrow_history', 'stale_ticket'))),
         (('VetVerdict',), ('VetVerdict.safe_exact', 'VetVerdict.unsafe_exact',
                           'VetVerdict.exhausted', 'VetVerdict.discharge_exact')),
         ((*replay.FUNCTIONS, 'ThorLower'),
@@ -150,6 +151,76 @@ main :: proc() {{
     print(f'All {sum(counts.values())} ownership samples agree with Lean. {dict(counts)}')
 
 
+def check_composition(exe):
+    """Run only compiler checks, including cases Lean predicts must fail."""
+    model = MODEL.with_name('VetOwnership.lean')
+    fields = lean('--fields', model=model).splitlines()
+    callbacks = lean('--callbacks', model=model).splitlines()
+    for cases, size in [(fields, 32), (callbacks, 9)]:
+        if len(cases) != size or len(set(cases)) != size:
+            sys.exit(f'Expected {size} distinct composition cases.')
+    counts = Counter()
+    with tempfile.TemporaryDirectory(prefix='thor-compose-') as tmp:
+        source = Path(tmp, 'main.thor')
+
+        def compare(program, row, diagnostic):
+            source.write_text(program, encoding='ascii')
+            run = subprocess.run([exe, 'check', source, '-file', '--output-dir', Path(tmp, 'out')],
+                                 capture_output=True, text=True, timeout=60)
+            expected = row.split()[-1]
+            if ((expected == 'true') != (run.returncode == 0)
+                    or run.returncode and ('contract:' not in run.stderr or diagnostic not in run.stderr)):
+                sys.exit(f'Composition disagreement {row}\n{program}\n{run.stderr}')
+            counts[expected] += 1
+
+        for row in fields:
+            moved, field, alias, replace, clone, _ = row.split()
+            gone, live = 'ab'[int(moved)], 'ba'[int(moved)]
+            read = ('old' if alias == 'true' else 'p') + '.' + 'ab'[int(field)]
+            actions = ['old:=p'] if alias == 'true' and clone == 'false' else []
+            if clone == 'true':
+                actions += [f'independent:=slice.clone(p.{"ab"[int(field)]})']
+                read = 'independent'
+            actions.append('discard_part(p)')
+            if replace == 'true':
+                actions.append(f'p.{gone}=make([]int,3)')
+            actions += [f'_= {read}[0]', f'delete(p.{live})']
+            if replace == 'true':
+                actions.append(f'delete(p.{gone})')
+            if clone == 'true':
+                actions.append('delete(independent)')
+            body = '\n    '.join(actions)
+            imports = 'import "core:slice"' if clone == 'true' else ''
+            compare(f"""package main
+{imports}
+Pair :: struct {{ a, b: []int }}
+@(contract={{.consume(p.{gone}), .read(p.{live})}})
+discard_part :: proc(p: Pair) {{ delete(p.{gone}) }}
+main :: proc() {{
+    p:=Pair{{a=make([]int,2), b=make([]int,2)}}
+    {body}
+}}
+""", row, 'live owner')
+
+        permissions = ['read', 'write', 'exclusive']
+        for row in callbacks:
+            expected, actual, _ = row.split()
+            body = '_=xs[0]' if actual == '0' else 'xs[0]=5'
+            compare(f"""package main
+@(contract={{.{permissions[int(expected)]}(xs)}})
+Visit :: proc(xs: []int)
+@(contract={{.{permissions[int(actual)]}(xs)}})
+visit :: proc(xs: []int) {{ {body} }}
+invoke :: proc(a: []int, f: Visit) {{ f(a) }}
+main :: proc() {{
+    data:=make([]int,1)
+    invoke(data, visit)
+    delete(data)
+}}
+""", row, 'Callback ownership')
+    print(f'All {sum(counts.values())} composition cases agree with Lean. {dict(counts)}')
+
+
 def check_cleanup(exe):
     """Compare both exits of a loop body with the modeled cleanup stack."""
     rows = lean('--cleanup', model=MODEL.with_name('VetOwnership.lean')).splitlines()
@@ -208,6 +279,7 @@ def main():
         check_programs(args.compiler.resolve(strict=True))
         check_ownership(args.compiler.resolve(strict=True))
         check_cleanup(args.compiler.resolve(strict=True))
+        check_composition(args.compiler.resolve(strict=True))
     print('Structured buffer proofs passed.')
 
 

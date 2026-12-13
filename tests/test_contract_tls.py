@@ -198,3 +198,49 @@ example :: proc(xs, ys: []int, count: int) {}
                                                'contentChanges': [{'text': text}]})
         client.diagnostic(uri, empty=True)
         self.assertEqual(path.read_text(), text)
+
+    def test_record_paths_callback_signatures_and_named_results(self):
+        for marker, expected in [
+            ('.read(p.|)', {'inner','other'}),
+            ('.consume(p.inner.|)', {'xs', 'ys'}),
+            ('.return_owned(|)', {'part','fresh'}),
+            ('.return_view(|)', {'part','fresh'}),
+            ('.return_view(part, |)', {'p', 'xs'}),
+            ('.return_view(part, xs, p.inner.|)', {'xs', 'ys'}),
+            ('.return_view(part, p.inner.xs, p.inner.|)', {'ys'}),
+            ('.return_view(part, p.inner.xs, |)', {'p', 'xs'}),
+        ]:
+            text=('package main\nInner :: struct { xs, ys: []int, n:int }\n'
+                  'Pair :: struct { inner: Inner, other: []int }\n'
+                  '@(contract={'+marker+'})\npick :: proc(p:Pair, xs:[]int) -> (part, fresh: []int, n:int) {}\n')
+            with self.subTest(marker=marker):
+                _,_,_,result=self.complete(text,trigger=None)
+                self.assertEqual({i['label'] for i in result['items']},expected,result)
+        cb='package main\n@(contract={.read(|)})\nReader :: proc(a: []int, n:int) -> int\n'
+        _,_,_,result=self.complete(cb,trigger=None)
+        self.assertEqual({i['label'] for i in result['items']},{'a'})
+
+    def test_shared_package_completions(self):
+        text = 'package main\nimport "thor:shared"\nmain :: proc(){ x:=shared.| }\n'
+        _, _, _, result = self.complete(text)
+        names = {item['label'] for item in result['items']}
+        self.assertTrue({'create','try_read','try_write','release','upgrade','downgrade'} <= names, names)
+
+    def test_unsaved_partial_move_callback_and_relocation_errors(self):
+        from tests.test_project_contract_composition import RECORD, CALLBACK, DYNAMIC
+        for text, before, after, message, token in [
+            (RECORD, "_=view[0]", "_=alias.b[0]", "live owner", "alias.b[0]"),
+            (DYNAMIC, "append(&a.data,2)", "append(&a.data,2); _=b[2]", "live owner", "b[2]"),
+            (CALLBACK, "return tail(xs)", "xs[0]=9; return tail(xs)", "Callback ownership", "invoke(a,get)"),
+        ]:
+            with self.subTest(message=message, token=token):
+                client, path = self.open(text, vet=False)
+                uri = path.as_uri()
+                client.diagnostic(uri, empty=True)
+                changed = text.replace(before, after)
+                client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                                      'contentChanges': [{'text': changed}]})
+                errors = client.diagnostic(uri, contains=message)
+                error = next(e for e in errors if message in e['message'])
+                self.assertEqual(error['range']['start'], self.position(changed, token, 0), error)
+                self.assertEqual(path.read_text(), text)

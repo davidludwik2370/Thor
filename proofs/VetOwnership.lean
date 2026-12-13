@@ -13,6 +13,17 @@ def conflict (overlap sameLineage incomingExclusive oldExclusive : Bool) : Bool 
 def admit (live invalid needsOwner whole : Bool) : Bool :=
   live && !invalid && (!needsOwner || whole)
 
+-- A callback may require fewer permissions. Consumption and the result
+-- relation are separate obligations checked alongside this predicate.
+def within (writes allowsWrites exclusive allowsExclusive : Bool) : Bool :=
+  (!writes || allowsWrites) && (!exclusive || allowsExclusive)
+
+theorem permission_refinement (w e w' e' w'' e'' : Bool)
+    (target : within w w' e e') (wrapper : within w' w'' e' e'') :
+    within w w'' e e'' := by
+  simp [within] at *
+  grind
+
 structure View where
   roots : List Nat
   whole : Bool
@@ -212,6 +223,108 @@ theorem transfer_exact {h : Heap} {x : Nat} {v : View} (source : x ∈ v.roots)
   · simp [transfer, eq, no_stale source]
   · simp [transfer, eq]
 
+-- A record maps a nested field path to an allocation generation. Copying a
+-- record copies that function. Updating a field changes only one binding.
+abbrev Fields := List Nat → Nat
+
+def replaceField (fields : Fields) (path : List Nat) (fresh : Nat) : Fields :=
+  fun key => if key = path then fresh else fields key
+
+theorem partial_move (fields : Fields) (path sibling : List Nat) (fresh : Nat)
+    (h : Heap) (distinct : fields sibling ≠ fields path) :
+    replaceField fields path fresh sibling = fields sibling ∧
+    retire h (fields path) (fields sibling) = h (fields sibling) ∧
+    retire h (fields path) (fields path) = false := by
+  have ne : sibling ≠ path := fun eq => distinct (congrArg fields eq)
+  simp [replaceField, retire, ne, distinct]
+
+-- The clone interface has a fresh whole result. Dropping the old storage
+-- leaves the clone live, but can never revive a view of the old storage.
+theorem independent_copy {old fresh : Nat} {v : View} {h : Heap}
+    (different : fresh ≠ old) (allocated : h fresh) (source : old ∈ v.roots) :
+    permitted (retire h old) ⟨[fresh], true, false⟩ true ∧
+    permitted (retire h old) v false = false := by
+  exact ⟨by simp [permitted, admit, retire, different, allocated], no_stale source false⟩
+
+-- A body takes the relation available for its self calls. A finite call
+-- tree uses strictly smaller trees at every such call. No termination
+-- hypothesis, totality claim or unfolding bound is needed.
+abbrev Relation (S : Type) := S → S → Prop
+
+def returnsWithin {S : Type} (body : Relation S → Relation S) : Nat → Relation S
+  | 0 => fun _ _ => False
+  | n+1 => body (returnsWithin body n)
+
+theorem recursive_rule {S : Type} (body : Relation S → Relation S)
+    (spec : Relation S)
+    (check : ∀ callee : Relation S, (∀ s t, callee s t → spec s t) →
+      ∀ s t, body callee s t → spec s t) (height : Nat) :
+    ∀ s t, returnsWithin body height s t → spec s t := by
+  induction height with
+  | zero => exact fun _ _ impossible => False.elim impossible
+  | succ n ih => exact check (returnsWithin body n) ih
+
+-- Abstract one cell and its borrow guards. Stale/failed operations leave
+-- the state unchanged. The library must validate each ticket before closing.
+structure Cell where
+  strong : Nat
+  readers : Nat
+  writing : Bool
+
+def Cell.consistent (c : Cell) := c.writing = true → c.readers = 0
+
+inductive Change : Cell → Cell → Prop
+  | read (s r : Nat) : Change ⟨s+1,r,false⟩ ⟨s+1,r+1,false⟩
+  | write (s : Nat) : Change ⟨s+1,0,false⟩ ⟨s+1,0,true⟩
+  | closeRead (s r : Nat) : Change ⟨s,r+1,false⟩ ⟨s,r,false⟩
+  | closeWrite (s : Nat) : Change ⟨s,0,true⟩ ⟨s,0,false⟩
+  | retain (s r : Nat) (w : Bool) : Change ⟨s+1,r,w⟩ ⟨s+2,r,w⟩
+  | release (s r : Nat) (w : Bool) : Change ⟨s+1,r,w⟩ ⟨s,r,w⟩
+  | same (c : Cell) : Change c c
+
+theorem borrow_step {a b : Cell} (valid : a.consistent) (step : Change a b) :
+    b.consistent ∧ (a.strong = 0 → b.strong = 0) := by
+  cases step <;> simp_all [Cell.consistent]
+
+inductive History (start : Cell) : Cell → Prop
+  | refl : History start start
+  | tail {a b} : History start a → Change a b → History start b
+
+theorem borrow_history {a b : Cell} (valid : a.consistent)
+    (history : History a b) :
+    b.consistent ∧ (a.strong = 0 → b.strong = 0) := by
+  induction history with
+  | refl => exact ⟨valid, id⟩
+  | tail _ step ih =>
+    have next := borrow_step ih.1 step
+    exact ⟨next.1, next.2 ∘ ih.2⟩
+
+def current (ticket stored : Nat) := ticket != 0 && ticket == stored
+
+theorem stale_ticket {ticket last fresh : Nat} (past : ticket ≤ last) (later : last < fresh) :
+    current ticket 0 = false ∧ current ticket fresh = false := by
+  have ne : ticket ≠ fresh := by omega
+  by_cases h : ticket = 0 <;> simp [current, h, ne]
+
+def fieldSamples : IO Unit := do
+  for moved in [0,1] do
+    for field in [0,1] do
+      for aliasCopy in [false,true] do
+        for replace in [false,true] do
+          for clone in [false,true] do
+            let fields : Fields := fun path => path.headD 0
+            let updated := if replace then replaceField fields [moved] 2 else fields
+            let actual := if aliasCopy then fields [field] else updated [field]
+            let alive := retire (fun _ => true) moved
+            let ok := permitted alive ⟨[if clone then 3 else actual],true,false⟩ false
+            IO.println s!"{moved} {field} {aliasCopy} {replace} {clone} {ok}"
+
+def callbackSamples : IO Unit := do
+  for allowed in [0,1,2] do
+    for actual in [0,1,2] do
+      let ok := within (actual != 0) (allowed != 0) (actual == 2) (allowed == 2)
+      IO.println s!"{allowed} {actual} {ok}"
+
 -- Executable comparison cases for the compiler. The result may be borrowed
 -- from either 0 or 1. Interference from 2 is independent. Always check the
 -- view before the conflicting operation if it is never used afterward.
@@ -250,16 +363,18 @@ end VetOwnership
 
 open VetOwnership
 def main (args : List String) : IO Unit := do
+  if args == ["--fields"] then return ← fieldSamples
+  if args == ["--callbacks"] then return ← callbackSamples
   if args == ["--samples"] then return ← samples
   if args == ["--cleanup"] then return ← cleanupSamples
   IO.println "// Generated by lean --run proofs/VetOwnership.lean. Do not edit."
-  for name in ["admit", "conflict"] do
+  for name in ["admit", "conflict", "within"] do
     IO.println s!"pub(super) fn {name}(a: bool, b: bool, c: bool, d: bool) -> bool \{"
     IO.println "    match (a, b, c, d) {"
     for a in [false, true] do
       for b in [false, true] do
         for c in [false, true] do
           for d in [false, true] do
-            let rule := if name == "admit" then admit else conflict
+            let rule := if name == "admit" then admit else if name == "within" then within else conflict
             IO.println s!"        ({a}, {b}, {c}, {d}) => {rule a b c d},"
     IO.println "    }\n}"

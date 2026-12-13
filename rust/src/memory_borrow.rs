@@ -95,17 +95,69 @@ impl Proof<'_, '_, '_> {
             && s.role(t.node, "elem")
                 .is_some_and(|node| values::number(self.r, Ref { node, ..t }))
     }
+    // A stable local binding or field path. Looking it up must never
+    // evaluate the argument twice (notably when choosing a loop rule).
+    pub(super) fn binding(&self, x: Ref, st: &State) -> Option<Value> {
+        let s = &self.r.sources[x.file];
+        let mut arg = x.node;
+        let mut fields = vec![];
+        while s.node(arg).kind == "Selector" {
+            if fields.len() >= values::NESTING_LIMIT {
+                return None;
+            }
+            fields.push(s.text(s.role(arg, "field")?));
+            arg = s.role(arg, "expr")?;
+        }
+        if s.node(arg).kind != "Ident" {
+            return None;
+        }
+        let mut value = *st.names.get(&self.r.symbol(Ref { node: arg, ..x })?)?;
+        for field in fields.into_iter().rev() {
+            value = st.field(value, field)?;
+        }
+        Some(value)
+    }
     pub(super) fn dynamic_target(&self, x: Ref, st: &State) -> Option<View> {
         let s = &self.r.sources[x.file];
         let first = *s.group(x.node, "args").first()?;
         let arg = s.role(first, "expr")?;
-        if s.node(first).kind != "Unary" || s.node(first).op != "&" || s.node(arg).kind != "Ident" {
+        if s.node(first).kind != "Unary" || s.node(first).op != "&" {
             return None;
         }
-        let Value::Buffer(v) = *st.names.get(&self.r.symbol(Ref { node: arg, ..x })?)? else {
-            return None;
-        };
+        let value = self.binding(Ref { node: arg, ..x }, st)?;
+        let Value::Buffer(v) = value else { return None };
         (v.whole && st.objects[v.id].dynamic).then_some(v)
+    }
+    pub(super) fn relocate(
+        &mut self,
+        x: Ref,
+        callee: Ref,
+        v: View,
+        st: &mut State,
+        d: usize,
+    ) -> Option<Value> {
+        let s = &self.r.sources[x.file];
+        if !self.standalone(x) {
+            return None;
+        }
+        match s.group(x.node, "args") {
+            [_] if self.r.native_builtin(callee, "clear") => (),
+            [_, size] if !self.r.native_builtin(callee, "clear") => {
+                if !(0..=1_000_000).contains(
+                    &self
+                        .shapes
+                        .untyped_integer(Ref { node: *size, ..x }, d + 1)?,
+                ) {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+        // A smaller length can also invalidate a logical range. Do
+        // not rely on whether this particular allocation moved.
+        st.access(v, true, false)?;
+        self.cover_allocation(x);
+        Some(Value::Unit)
     }
     pub(super) fn grow(&mut self, x: Ref, v: View, st: &mut State, d: usize) -> Option<Value> {
         let s = &self.r.sources[x.file];

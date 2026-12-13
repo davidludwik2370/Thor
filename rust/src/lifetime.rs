@@ -5931,7 +5931,15 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                         // obligations, even though they share a source location.
                         let callback = finding.origin.is_none() && finding.message == UNKNOWN_PMAP_CLEANUP;
                         if callback { sites.insert(proc); }
-                        calls.is_some() || shallow_removal || number || graph || callback
+                        // Request evidence for this exact callback result. Only a
+                        // completed proof of its implementation and every actual
+                        // target can establish a borrow or a reclaimed owner.
+                        let typed_callback = finding.origin.is_none() && finding.message == UNKNOWN_RESULT_CLEANUP
+                            && a.r.sources[at.file].role(at.node,"callee")
+                                .and_then(|node|a.r.symbol(Ref{node,..at}))
+                                .is_some_and(|id|a.r.symbols[id].parameter);
+                        if typed_callback { sites.insert(proc); }
+                        calls.is_some() || shallow_removal || number || graph || callback || typed_callback
                     } else { true };
                     // Wide budget notices are not claims about just this operation.
                     // Cap auxiliary evidence independently of the proof budget.

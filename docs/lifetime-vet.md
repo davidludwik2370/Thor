@@ -835,6 +835,11 @@ the project verdict. See [procedure contracts](vet-capabilities.md#procedure-con
 for the nine clauses, including exclusive access, multiple view sources and
 conditional transfers. The ownership checker uses loop invariants to cover
 repeatable transfers and checks each early exit after deferred cleanup.
+It can also track field aliases, distinguish borrowed and owned results,
+and check known callback targets. [Composing ownership contracts](ownership-composition.md)
+covers recursive proofs, standard library operations and shared tickets.
+A callback cleanup finding needs evidence for the actual result and a
+completed proof of the calling code before vet can discharge it.
 
 ## Cached procedure proofs
 

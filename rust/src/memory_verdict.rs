@@ -704,6 +704,9 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                                 let items = source.group(attr, "elems");
                                 !private_type || items.is_empty() || items.iter().any(|&id| {
                                     if source.thor && source.text(id) == "unused" { return false; }
+                                    // A checked callback type declares no executable initializer.
+                                    if source.thor && matches!(values, [v] if source.node(*v).kind == "ProcedureType")
+                                        && claim::elements(source, attr).contains(&id) { return false; }
                                     source.text(source.role(id, "field").unwrap_or(id)) != "private"
                                         || source.role(id, "value").is_some_and(|v|
                                             !matches!(source.text(v), "\"package\"" | "\"file\""))

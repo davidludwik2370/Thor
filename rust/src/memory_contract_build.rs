@@ -81,6 +81,15 @@ fn usage(s: &Source, at: Ref) -> Use {
     while let Some(p) = s.node(x).parent {
         match s.node(p).kind.as_str() {
             "Paren" => x = p,
+            "FieldValue" if s.role(p, "value") == Some(x) => x = p,
+            "Field" if s.role(p, "type") == Some(x) => {
+                if let Some(proc) = s.ancestors(p).find(|a| s.node(*a).kind == "Procedure") {
+                    if let Some(decl) = s.node(proc).parent {
+                        return Use::Call(here(decl), at);
+                    }
+                }
+                break;
+            }
             "Declaration"
                 if !s.node(p).mutable
                     && !s.node(p).immutable
@@ -89,7 +98,7 @@ fn usage(s: &Source, at: Ref) -> Use {
             {
                 return Use::Alias(here(p))
             }
-            "Call" if s.role(p, "callee") == Some(x) => {
+            "Call" => {
                 if let Some(proc) = s.ancestors(p).find(|a| s.node(*a).kind == "Procedure") {
                     if let Some(d) = s.node(proc).parent.filter(|d| {
                         s.node(*d).kind == "Declaration"
@@ -120,7 +129,9 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
         if s.excluded || s.shared_native || s.node(decl.node).kind != "Declaration" {
             continue;
         }
-        if s.node(value).kind == "Procedure" && s.group(decl.node, "names").len() == 1 {
+        if matches!(s.node(value).kind.as_str(), "Procedure" | "ProcedureType")
+            && s.group(decl.node, "names").len() == 1
+        {
             procedures.insert(
                 decl,
                 Ref {
@@ -225,7 +236,10 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
                     let summary = proof.required(p, site)?;
                     // Stop at a wrapper that closes all storage internally.
                     if summary.params.iter().any(|(_, k, _)| *k != Kind::Plain)
-                        || matches!(summary.output, Output::Owned | Output::From(..))
+                        || matches!(
+                            summary.output,
+                            Output::Owned | Output::From(..) | Output::Tuple(..)
+                        )
                     {
                         queue.push_back(caller);
                     }

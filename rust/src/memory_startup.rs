@@ -37,6 +37,7 @@ pub(super) fn output(r: &Resolver<'_>, callee: Ref) -> Option<bool> {
 pub(super) struct Startup {
     sdk: Option<Ref>,
     basic: bool,
+    shared: bool,
     testing: bool,
     endian: bool,
     app: bool,
@@ -56,12 +57,13 @@ impl Startup {
     }
 
     pub(super) fn imported(&mut self, r: &Resolver<'_>, at: Ref, import: &str) -> bool {
-        if matches!(import, "thor:basic" | "thor:format" | "thor:parallel" | "thor:app" | "thor:big" | "thor:pure" | "thor:sets" | "thor:intrinsics") {
+        if matches!(import, "thor:basic" | "thor:format" | "thor:parallel" | "thor:app" | "thor:big" | "thor:pure" | "thor:sets" | "thor:shared" | "thor:intrinsics") {
             let s = &r.sources[at.file];
             if s.collection_roots.get("thor").and_then(|p| r.canonical_path(p)) != r.canonical_path(r.runtime_root()) {
                 return false;
             }
             self.basic = true;
+            self.shared |= import == "thor:shared";
         } else if import == "vendor:raylib" && r.standard_library(at, import) {
             self.raylib = true;
         } else if !matches!(
@@ -209,6 +211,9 @@ impl Startup {
         }
         if self.raylib {
             verify_raylib(sdk)?;
+        }
+        if self.shared {
+            verify_package(runtime, "shared", "a633adb543594849ef07bad395ab99293720a07fc02f29f4e0a0a7b7affa52de")?;
         }
         if self.basic {
             verify_tree(runtime, &profiles()["thor"])?;

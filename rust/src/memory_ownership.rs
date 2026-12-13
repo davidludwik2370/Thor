@@ -3,8 +3,13 @@
 //! summary. An unsupported operation leaves the original verdict in charge.
 use super::*;
 use std::rc::Rc;
+#[path = "memory_aggregate.rs"]
+mod aggregate;
 #[path = "memory_borrow.rs"]
 mod borrow;
+#[path = "memory_interfaces.rs"]
+mod interfaces;
+use aggregate::Pack;
 #[path = "memory_claim.rs"]
 pub(crate) mod claim;
 #[path = "memory_ownership_flow.rs"]
@@ -19,6 +24,9 @@ use transfer::{Destination, Fill, Guard, Place};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
+    Record(Ref),
+    Callback(Ref),
+    Tuple(Ref),
     Plain,
     Buffer,
     Rows,
@@ -41,6 +49,9 @@ struct View {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Value {
+    Ticket(View, interfaces::Ticket),
+    Pack(usize),
+    Callback(Ref),
     Unit,
     Plain,
     Buffer(View),
@@ -52,6 +63,7 @@ enum Value {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Output {
+    Tuple(Vec<Output>),
     Unit,
     Plain,
     From(Vec<usize>, bool),
@@ -73,6 +85,7 @@ struct Effect {
 }
 
 struct Summary {
+    paths: Vec<(usize, String)>,
     params: Vec<(Ref, Kind, Effect)>,
     output: Output,
     selection: Option<borrow::Selection>,
@@ -94,6 +107,10 @@ struct Object {
 
 #[derive(Default, Clone)]
 struct State {
+    // A direct self-edge can use the declared upper bound. No other
+    // procedure sees this assumption, even while its body is checked.
+    induction: Option<(Ref, Rc<Summary>)>,
+    packs: Vec<Rc<Pack>>,
     names: HashMap<usize, Value>,
     named_result: Option<usize>,
     named_value: Option<Value>,
@@ -284,8 +301,18 @@ impl Proof<'_, '_, '_> {
             {
                 return Some(Kind::Rows);
             }
-            if values::number(self.r, elem) {
+            if values::number(self.r, elem) || self.transfers && self.generic_buffer(t) {
                 return Some(Kind::Buffer);
+            }
+        }
+        if self.transfers && matches!(n.kind.as_str(), "Ident" | "Selector") {
+            let def = self.type_definition(t)?;
+            let src = &self.r.sources[def.file];
+            if src.node(def.node).kind == "StructType" {
+                return Some(Kind::Record(def));
+            }
+            if claim::marked(src, src.node(def.node).parent?) {
+                return Some(Kind::Callback(def));
             }
         }
         None
@@ -299,6 +326,11 @@ impl Proof<'_, '_, '_> {
         self.summaries.insert(p, None);
         let s = &self.r.sources[p.file];
         let at = |node| Ref { node, ..p };
+        if s.node(p.node).kind == "ProcedureType" {
+            let summary = Rc::new(self.callback_signature(p)?);
+            self.summaries.insert(p, Some(summary.clone()));
+            return Some(summary);
+        }
         let sig = s.role(p.node, "type")?;
         let body = s.role(p.node, "body")?;
         if !s.thor
@@ -327,6 +359,12 @@ impl Proof<'_, '_, '_> {
             for &name in s.group(f, "names") {
                 self.step(at(name), d + 1)?;
                 let arg = match kind {
+                    Kind::Record(_) => Value::Unit,
+                    Kind::Callback(t) => {
+                        self.summary(t, d + 1)?;
+                        Value::Callback(t)
+                    }
+                    Kind::Tuple(_) => return None,
                     Kind::Plain => Value::Flag(Guard::name(self.r.symbol(at(name))?)),
                     Kind::Rows => {
                         let v = state.new_object(Some(params.len()));
@@ -344,30 +382,56 @@ impl Proof<'_, '_, '_> {
                 params.push((at(name), kind, Effect::default()));
             }
         }
+        let mut paths = vec![];
+        for i in 0..params.len() {
+            let (name, kind, _) = params[i];
+            if let Kind::Record(ty) = kind {
+                let v =
+                    self.formal_record(ty, &mut state, i, "", &mut params, &mut paths, d + 1)?;
+                state.names.insert(self.r.symbol(name)?, v);
+            }
+        }
         let mut boolean = false;
         let mut named = None;
         let out = if let Some(fields) = s.role(sig, "results") {
-            let [field] = s.node(fields).children.as_ref() else {
-                return None;
-            };
-            let ty = at(s.role(*field, "type")?);
-            boolean = self.transfers && self.r.native_builtin(ty, "bool");
-            if s.role(*field, "default").is_some() || !s.group(*field, "attributes").is_empty() {
-                return None;
-            }
-            match s.group(*field, "names") {
-                [] => (),
-                [n] if s.text(*n) == "_" => (),
-                [n] if boolean => {
-                    named = Some(self.r.symbol(at(*n))?);
+            if s.node(fields).children.len() > 1
+                || s.node(fields)
+                    .children
+                    .first()
+                    .is_some_and(|&f| s.group(f, "names").len() > 1)
+            {
+                Some(Kind::Tuple(at(fields)))
+            } else {
+                let [field] = s.node(fields).children.as_ref() else {
+                    return None;
+                };
+                let ty = at(s.role(*field, "type")?);
+                boolean = self.transfers && self.r.native_builtin(ty, "bool");
+                if s.role(*field, "default").is_some() || !s.group(*field, "attributes").is_empty()
+                {
+                    return None;
                 }
-                _ => return None,
+                match s.group(*field, "names") {
+                    [] => (),
+                    [n] if s.text(*n) == "_" => (),
+                    [n] if boolean => {
+                        named = Some(self.r.symbol(at(*n))?);
+                    }
+                    _ => return None,
+                }
+                Some(self.kind(ty)?)
             }
-            Some(self.kind(ty)?)
         } else {
             None
         };
         state.named_result = named;
+        if self.transfers && matches!(out, None | Some(Kind::Plain)) {
+            if let Some(decl) = s.node(p.node).parent.filter(|&n| claim::marked(s, n)) {
+                state.induction = self
+                    .recursion_bound(p, decl, &params, &paths, out)
+                    .map(|bound| (p, Rc::new(bound)));
+            }
+        }
         let mut exits = Vec::new();
         if out == Some(Kind::Buffer)
             && claim::marked(s, s.node(p.node).parent?)
@@ -410,6 +474,7 @@ impl Proof<'_, '_, '_> {
             None
         };
         let summary = Rc::new(Summary {
+            paths,
             params,
             output,
             selection,
@@ -418,19 +483,40 @@ impl Proof<'_, '_, '_> {
         Some(summary)
     }
 
-    fn project_exit(
+    fn project_value(
         &mut self,
         p: Ref,
         body: Ref,
-        mut state: State,
+        state: &mut State,
         returned: Value,
         out: Option<Kind>,
-        boolean: bool,
-        params: &mut [(Ref, Kind, Effect)],
+        transferred: &mut HashSet<usize>,
     ) -> Option<Output> {
         let s = &self.r.sources[p.file];
-        let mut transferred = None;
+
         let output = match (returned, out) {
+            (Value::Pack(idx), Some(Kind::Tuple(fields))) => {
+                let group = state.packs.get(idx)?.clone();
+                if group.ty.is_some() {
+                    return None;
+                }
+                let kinds = self.result_kinds(fields)?;
+                if kinds.len() != group.items.len() {
+                    return None;
+                }
+                let mut outputs = vec![];
+                for ((_, v), kind) in group.items.iter().zip(kinds) {
+                    outputs.push(self.project_value(
+                        p,
+                        body,
+                        state,
+                        *v,
+                        Some(kind),
+                        transferred,
+                    )?);
+                }
+                Output::Tuple(outputs)
+            }
             (v, Some(Kind::Plain)) if v.scalar() => Output::Plain,
             (Value::Unit, None) => Output::Unit,
             (Value::Buffer(v), Some(Kind::Buffer)) => {
@@ -473,7 +559,11 @@ impl Proof<'_, '_, '_> {
                             if state.objects[v.id].dynamic {
                                 return None;
                             }
-                            transferred = Some(v.id);
+                            if !transferred.insert(v.id) {
+                                self.gap =
+                                    Some((body, "Two results cannot transfer the same owner."));
+                                return None;
+                            }
                             Output::Owned
                         }
                         _ => return None,
@@ -482,6 +572,22 @@ impl Proof<'_, '_, '_> {
             }
             _ => return None,
         };
+
+        Some(output)
+    }
+
+    fn project_exit(
+        &mut self,
+        p: Ref,
+        body: Ref,
+        mut state: State,
+        returned: Value,
+        out: Option<Kind>,
+        boolean: bool,
+        params: &mut [(Ref, Kind, Effect)],
+    ) -> Option<Output> {
+        let mut transferred = HashSet::new();
+        let output = self.project_value(p, body, &mut state, returned, out, &mut transferred)?;
         for (id, object) in state.objects.iter().enumerate() {
             if let Some(i) = object.param {
                 let mut effect = object.effect;
@@ -503,11 +609,21 @@ impl Proof<'_, '_, '_> {
                 return None;
             } else if object.vacant_slot() {
                 continue;
-            } else if !object.effect.consume && !object.local_array && Some(id) != transferred {
+            } else if !object.effect.consume && !object.local_array && !transferred.contains(&id) {
                 if let Some(origin) = object.obligation {
                     self.gap = Some((
                         origin,
-                        if object.place.is_some() {
+                        if matches!(
+                            self.r.sources[origin.file].node(origin.node).kind.as_str(),
+                            "Call"
+                        ) && self.r.sources[origin.file]
+                            .role(origin.node, "callee")
+                            .is_some_and(|node| {
+                                self.shared_member(Ref { node, ..origin }).is_some()
+                            })
+                        {
+                            "A shared ticket needs shared.release on every exit, including failed acquisitions. A deferred release also works."
+                        } else if object.place.is_some() {
                             "A transfer destination still owns storage. Release the populated slot or drain the rows and release the dynamic list."
                         } else {
                             "A returned owner needs cleanup or transfer. Use a scoped binding, delete it, or return the owner."
@@ -522,6 +638,16 @@ impl Proof<'_, '_, '_> {
         Some(output)
     }
 
+    fn call_summary(&mut self, p: Ref, st: &State, d: usize) -> Option<Rc<Summary>> {
+        if let Some((target, summary)) = &st.induction {
+            if *target == p {
+                self.step(p, d)?;
+                return Some(summary.clone());
+            }
+        }
+        self.summary(p, d)
+    }
+
     fn apply(
         &mut self,
         at: Ref,
@@ -530,7 +656,21 @@ impl Proof<'_, '_, '_> {
         st: &mut State,
         d: usize,
     ) -> Option<Value> {
-        let summary = self.summary(p, d)?;
+        let summary = self.call_summary(p, st, d)?;
+        let mut expanded;
+        let actuals = if !summary.paths.is_empty() {
+            expanded = actuals.to_vec();
+            for (index, path) in &summary.paths {
+                let mut v = *actuals.get(*index)?;
+                for key in path.split('.') {
+                    v = st.field(v, key)?;
+                }
+                expanded.push(v);
+            }
+            expanded.as_slice()
+        } else {
+            actuals
+        };
         if actuals.len() != summary.params.len() {
             return None;
         }
@@ -541,6 +681,15 @@ impl Proof<'_, '_, '_> {
         for (&(_, kind, effect), &arg) in summary.params.iter().zip(actuals) {
             self.step(at, d)?;
             match (kind, arg) {
+                (Kind::Record(ty), Value::Pack(i)) if st.packs.get(i)?.ty == Some(ty) => (),
+                (Kind::Callback(t), Value::Callback(candidate)) => {
+                    let real = self.summary(candidate, d + 1)?;
+                    let expected = self.summary(t, d + 1)?;
+                    if !Self::compatible_callback(&expected, &real) {
+                        self.gap=Some((at,"Callback ownership does not match its type. Check the input permissions, releases and returned storage."));
+                        return None;
+                    }
+                }
                 (Kind::Plain, v) if v.scalar() => (),
                 (Kind::Destination(dest), Value::Pointer(id)) => {
                     let obj = st.objects.get(id)?;
@@ -618,7 +767,26 @@ impl Proof<'_, '_, '_> {
                 _ => return None,
             }
         }
-        Some(match &summary.output {
+        self.materialize(at, st, &summary, actuals, conditional, &summary.output)
+    }
+    fn materialize(
+        &mut self,
+        at: Ref,
+        st: &mut State,
+        summary: &Summary,
+        actuals: &[Value],
+        conditional: bool,
+        output: &Output,
+    ) -> Option<Value> {
+        Some(match output {
+            Output::Tuple(outputs) => {
+                let mut items = vec![];
+                for result in outputs {
+                    let v = self.materialize(at, st, summary, actuals, false, result)?;
+                    items.push((String::new(), v));
+                }
+                st.pack(None, items)
+            }
             Output::Unit => Value::Unit,
             Output::Plain if conditional => Value::Flag(Guard::site(at, true)),
             Output::Plain => Value::Plain,
@@ -768,9 +936,14 @@ impl Proof<'_, '_, '_> {
                     return self.append_move(call, st, d + 1, true);
                 }
                 if s.node(call.node).kind != "Call"
-                    || !self
+                    || !(self
                         .r
                         .native_builtin(at(s.role(call.node, "callee")?), "make")
+                        || self
+                            .r
+                            .library_member(at(s.role(call.node, "callee")?), "core:slice")
+                            .as_deref()
+                            == Some("clone"))
                 {
                     return None;
                 }
@@ -805,6 +978,14 @@ impl Proof<'_, '_, '_> {
                 } else {
                     Value::Plain
                 }
+            }
+            "Selector" if self.transfers => self.selected(x, st, d)?,
+            "Compound"
+                if self.transfers
+                    && child("type")
+                        .is_some_and(|t| matches!(self.kind(t), Some(Kind::Record(_)))) =>
+            {
+                self.literal_record(x, self.type_definition(child("type")?)?, st, d + 1)?
             }
             "Compound" if self.mode != ContractMode::Vet => {
                 let v = self.local_array(child("type")?, st, d)?;
@@ -841,6 +1022,13 @@ impl Proof<'_, '_, '_> {
                     } else {
                         self.append_move(x, st, d + 1, false)?
                     }
+                } else if self.transfers
+                    && ["reserve", "resize", "clear"]
+                        .iter()
+                        .any(|name| self.r.native_builtin(callee, name))
+                {
+                    let v = self.dynamic_target(x, st)?;
+                    self.relocate(x, callee, v, st, d + 1)?
                 } else if self.r.native_builtin(callee, "make") {
                     if self.transfers
                         && !args.is_empty()
@@ -904,7 +1092,7 @@ impl Proof<'_, '_, '_> {
                     let [arg] = args else { return None };
                     self.header(at(*arg), st, d + 1)?;
                     Value::Plain
-                } else if self.mode != ContractMode::Vet && self.r.native_builtin(callee, "copy") {
+                } else if self.r.native_builtin(callee, "copy") {
                     let [dst, src] = args else {
                         return None;
                     };
@@ -934,6 +1122,10 @@ impl Proof<'_, '_, '_> {
                         return None;
                     }
                     Value::Unit
+                } else if let Some(name) = self.shared_member(callee) {
+                    self.shared_call(x, &name, st, d + 1)?
+                } else if let Some(op) = self.interface(callee) {
+                    self.apply_interface(x, op, st, d + 1)?
                 } else if self.mode == ContractMode::Caller
                     && startup::output(self.r, callee).is_some()
                 {
@@ -967,12 +1159,27 @@ impl Proof<'_, '_, '_> {
                     }
                     Value::Unit
                 } else {
-                    let p = *self
-                        .procedures
-                        .get(&self.shapes.procedure(callee, d + 1)?)?;
-                    let actuals = if args.iter().any(|i| s.node(*i).kind == "FieldValue") {
-                        let summary = self.summary(p, d + 1)?;
-                        let mut slots = vec![None; summary.params.len()];
+                    let p = if let Some(Value::Callback(t)) =
+                        self.r.symbol(callee).and_then(|id| st.names.get(&id))
+                    {
+                        if s.node(callee.node).kind != "Ident" {
+                            return None;
+                        }
+                        *t
+                    } else {
+                        *self
+                            .procedures
+                            .get(&self.shapes.procedure(callee, d + 1)?)?
+                    };
+                    let summary = self.call_summary(p, st, d + 1)?;
+                    let arity = summary.params.len() - summary.paths.len();
+                    let actuals = if args.iter().any(|i| s.node(*i).kind == "FieldValue")
+                        || summary
+                            .params
+                            .iter()
+                            .any(|(_, k, _)| matches!(k, Kind::Callback(_)))
+                    {
+                        let mut slots = vec![None; arity];
                         for (i, &arg) in args.iter().enumerate() {
                             let (index, expr) = if s.node(arg).kind == "FieldValue" {
                                 let name = s.text(s.role(arg, "field")?);
@@ -983,7 +1190,29 @@ impl Proof<'_, '_, '_> {
                             } else {
                                 (i, arg)
                             };
-                            let value = self.expr(at(expr), st, d + 1)?;
+                            let value = if matches!(summary.params.get(index)?.1, Kind::Callback(_))
+                            {
+                                if let Some(Value::Callback(t)) =
+                                    self.r.symbol(at(expr)).and_then(|id| st.names.get(&id))
+                                {
+                                    Value::Callback(*t)
+                                } else {
+                                    if !matches!(s.node(expr).kind.as_str(), "Ident" | "Selector") {
+                                        return None;
+                                    }
+                                    let Some(target) = self
+                                        .shapes
+                                        .procedure(at(expr), d + 1)
+                                        .and_then(|decl| self.procedures.get(&decl))
+                                    else {
+                                        self.gap=Some((at(expr),"Pass a checked callback parameter or a known procedure. A nil or mutable callback cannot establish ownership."));
+                                        return None;
+                                    };
+                                    Value::Callback(*target)
+                                }
+                            } else {
+                                self.expr(at(expr), st, d + 1)?
+                            };
                             if slots.get_mut(index)?.replace(value).is_some() {
                                 return None;
                             }
@@ -994,7 +1223,16 @@ impl Proof<'_, '_, '_> {
                             .map(|&arg| self.expr(at(arg), st, d + 1))
                             .collect::<Option<Vec<_>>>()?
                     };
-                    self.apply(x, p, &actuals, st, d + 1)?
+                    let v = self.apply(x, p, &actuals, st, d + 1)?;
+                    if self.r.sources[p.file].node(p.node).kind == "ProcedureType" {
+                        // Callback effects are conditional on every target being checked.
+                        // These marks are only used after the whole proof closes.
+                        self.coverage.pending_callbacks.remove(&x);
+                        if matches!(summary.output, Output::From(..)) {
+                            self.cover_allocation(x);
+                        }
+                    }
+                    v
                 }
             }
             _ => return None,
@@ -1055,6 +1293,43 @@ impl Proof<'_, '_, '_> {
                     self.exit(at(i), st, edge, exits, d)?;
                     normal = false;
                 }
+                "Declaration"
+                    if self.transfers
+                        && s.group(i, "names").len() > 1
+                        && s.group(i, "values")
+                            .first()
+                            .and_then(|&v| s.role(v, "callee"))
+                            .is_some_and(|f| !self.r.native_builtin(at(f), "append")) =>
+                {
+                    let [call] = s.group(i, "values") else {
+                        return None;
+                    };
+                    if !plain_local_attributes(s, i)
+                        || !crate::scoped::names(s, i).is_empty()
+                        || s.role(i, "type").is_some()
+                    {
+                        return None;
+                    }
+                    let Value::Pack(idx) = self.expr(at(*call), st, d + 1)? else {
+                        return None;
+                    };
+                    let group = st.packs[idx].clone();
+                    if group.ty.is_some() || group.items.len() != s.group(i, "names").len() {
+                        return None;
+                    }
+                    for (&name, &(_, v)) in s.group(i, "names").iter().zip(&group.items) {
+                        if s.text(name) == "_" {
+                            if matches!(v,Value::Buffer(v) if v.whole) {
+                                self.gap=Some((at(name),"An owned result cannot be discarded. Bind and release or transfer it."));
+                                return None;
+                            }
+                            continue;
+                        }
+                        let key = self.r.symbol(at(name))?;
+                        locals.push(key);
+                        st.names.insert(key, v);
+                    }
+                }
                 "Declaration" => {
                     let name = match s.group(i, "names") {
                         [name] => name,
@@ -1088,6 +1363,7 @@ impl Proof<'_, '_, '_> {
                             let v = self.expr(at(*rhs), st, d + 1)?;
                             if let Some(t) = ty {
                                 let k = match v {
+                                    Value::Pack(idx) => Kind::Record(st.packs[idx].ty?),
                                     scalar if scalar.scalar() => Kind::Plain,
                                     Value::Buffer(v) if st.objects[v.id].rows.is_none() => {
                                         Kind::Buffer
@@ -1120,6 +1396,15 @@ impl Proof<'_, '_, '_> {
                         }
                         _ => return None,
                     };
+                    if matches!(val,Value::Pack(id) if st.packs[id].dynamic)
+                        && !s
+                            .group(i, "values")
+                            .first()
+                            .is_some_and(|&rhs| s.node(rhs).kind == "Compound")
+                    {
+                        self.gap=Some((at(i),"Do not copy a record containing a dynamic array. Borrow its slice instead."));
+                        return None;
+                    }
                     if let Value::Buffer(v) = val {
                         if (st.objects[v.id].dynamic && v.whole
                             || st.objects[v.id]
@@ -1187,10 +1472,16 @@ impl Proof<'_, '_, '_> {
                     {
                         return None;
                     }
-                    let Value::Buffer(v) = st.names.get(&self.r.symbol(at(*arg))?).copied()? else {
-                        return None;
+                    let (v, ticket) = match *st.names.get(&self.r.symbol(at(*arg))?)? {
+                        Value::Buffer(v) => (v, false),
+                        Value::Ticket(v, _)
+                            if self.shared_member(callee).as_deref() == Some("release") =>
+                        {
+                            (v, true)
+                        }
+                        _ => return None,
                     };
-                    let effect = if self.r.native_builtin(callee, "delete") {
+                    let effect = if ticket || self.r.native_builtin(callee, "delete") {
                         Effect {
                             consume: true,
                             ..Effect::default()
@@ -1199,7 +1490,7 @@ impl Proof<'_, '_, '_> {
                         let p = *self
                             .procedures
                             .get(&self.shapes.procedure(callee, d + 1)?)?;
-                        let summary = self.summary(p, d + 1)?;
+                        let summary = self.call_summary(p, st, d + 1)?;
                         let [(_, kind, effect)] = summary.params.as_slice() else {
                             return None;
                         };
@@ -1238,6 +1529,8 @@ impl Proof<'_, '_, '_> {
                         && value.scalar()
                     {
                         st.named_value = Some(value);
+                    } else if self.transfers && n.op == "=" && s.node(*lhs).kind == "Selector" {
+                        self.set_field(at(*lhs), st, value, d + 1)?;
                     } else if s.node(*lhs).kind == "Ident" && s.text(*lhs) != "_" {
                         self.rebind(at(*lhs), &n.op, value, st)?;
                     } else if s.text(*lhs) != "_" {
@@ -1270,6 +1563,13 @@ impl Proof<'_, '_, '_> {
                         [] if st.named_result.is_some() => st.named_value?,
                         [] => Value::Unit,
                         [v] => self.expr(at(*v), st, d + 1)?,
+                        args if self.transfers => {
+                            let mut items = vec![];
+                            for &v in args {
+                                items.push((String::new(), self.expr(at(v), st, d + 1)?));
+                            }
+                            st.pack(None, items)
+                        }
                         _ => return None,
                     };
                     self.exit(at(i), st, Edge::Return(result), exits, d)?;
@@ -1290,7 +1590,7 @@ impl Proof<'_, '_, '_> {
         {
             let active = deferred.partition_point(|(start, ..)| *start <= first_exit + offset);
             for &(_, site, key, effect) in deferred[..active].iter().rev() {
-                let Value::Buffer(v) = *path.names.get(&key)? else {
+                let (Value::Buffer(v) | Value::Ticket(v, _)) = *path.names.get(&key)? else {
                     return None;
                 };
                 self.step(site, d)?;
