@@ -201,7 +201,8 @@ mixed :: proc(left, right: []int) { _ = right[0]; release(left) }
         self.verify(program('a:=new_data(); release(a)', 'unrelated :: proc(p:^int) {p^=1}'))
         self.verify(program('a:=new_data(); release(a)', 'caller :: proc(a:[]int) { release(a); _=a[0] }'),
                     'live owner')
-        self.verify(program('').replace('return n', 'for x in xs { if x==0 {break} }; return n'),
+        self.verify(program('').replace('return n', 'for x in xs { if x==0 {break} }; return n'))
+        self.verify(program('').replace('return n', 'for x in xs { if x==0 {delete(xs); break} }; return n'),
                     'Cannot verify the body')
 
     def test_guarded_view_and_wrong_arm(self):

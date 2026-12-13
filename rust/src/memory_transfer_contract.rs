@@ -31,7 +31,7 @@ impl Guard {
             positive,
         }
     }
-    fn opposite(self) -> Self {
+    pub(super) fn opposite(self) -> Self {
         Self {
             positive: !self.positive,
             ..self
@@ -222,6 +222,9 @@ impl Proof<'_, '_, '_> {
         dest: Option<usize>,
         guard: Option<Guard>,
     ) -> Option<()> {
+        if st.objects.get(v.id)?.dynamic && v.whole {
+            return None;
+        }
         let obj = st.objects.get(v.id)?;
         if !v.whole
             || obj.rows.is_some()
@@ -304,6 +307,10 @@ impl Proof<'_, '_, '_> {
         let v = self.view(at(*row), st, d + 1)?;
         let guard = (!panic_on_error).then(|| Guard::site(x, true));
         self.move_value(x, st, v, Some(id), guard)?;
+        // Any allocation at append belongs to this list. The independent
+        // verifier requires both row drainage and list cleanup at its owner.
+        self.coverage.checked(x);
+        self.cover_allocation(x);
         if panic_on_error {
             Some(Value::Plain)
         } else {
@@ -326,25 +333,12 @@ impl Proof<'_, '_, '_> {
         if !val.scalar() {
             return None;
         }
-        let (name, positive) = if s.node(cond).kind == "Unary" && s.node(cond).op == "!" {
-            (s.role(cond, "expr")?, false)
-        } else {
-            (cond, true)
-        };
         let guard = if let Value::Flag(g) = val {
             Some(g)
-        } else if s.node(name).kind == "Ident" {
-            self.r
-                .symbol(at(name))
-                .filter(|id| st.names.get(id) == Some(&Value::Plain))
-                .map(|id| Guard {
-                    positive,
-                    ..Guard::name(id)
-                })
         } else {
             None
         };
-        for _ in 0..st.names.len() + st.objects.len() {
+        for _ in 0..st.names.len() + st.objects.len() + st.loans.len() {
             self.step(x, d)?;
         }
         let mut yes = st.clone();
@@ -358,48 +352,6 @@ impl Proof<'_, '_, '_> {
         Some((guard, yes, no))
     }
 
-    pub(super) fn terminal_arm(&self, x: Ref) -> bool {
-        let s = &self.r.sources[x.file];
-        s.role(x.node, "body").is_some_and(|b| {
-            s.node(b)
-                .children
-                .iter()
-                .rev()
-                .find(|i| !comment_group(s, **i))
-                .is_some_and(|i| s.node(*i).kind == "Return")
-        })
-    }
-
-    pub(super) fn transfer_exits(
-        &mut self,
-        x: Ref,
-        tail: &[NodeId],
-        st: &mut State,
-        d: usize,
-    ) -> Option<Value> {
-        let s = &self.r.sources[x.file];
-        let at = |node| Ref { node, ..x };
-        let (guard, mut yes, mut no) = self.fork(x, st, d)?;
-        let a = self.block(at(s.role(x.node, "body")?), &mut yes, d + 1, true)?;
-        let b = if let Some(other) = s.role(x.node, "else") {
-            if tail.iter().any(|i| !comment_group(s, *i)) {
-                return None;
-            }
-            self.block(at(other), &mut no, d + 1, true)?
-        } else {
-            self.statements(x, tail, &mut no, d + 1, true)?
-        };
-        if a == Value::Unit && b == Value::Unit {
-            self.join(x, st, yes, no, guard, None)?;
-            return Some(Value::Unit);
-        }
-        if !a.scalar() || !b.scalar() {
-            return None;
-        }
-        self.join(x, st, yes, no, guard, Some((a, b)))?;
-        Some(Value::Flag(Guard::site(x, true)))
-    }
-
     pub(super) fn join(
         &mut self,
         x: Ref,
@@ -407,7 +359,6 @@ impl Proof<'_, '_, '_> {
         yes: State,
         no: State,
         guard: Option<Guard>,
-        returns: Option<(Value, Value)>,
     ) -> Option<()> {
         let n = st.objects.len();
         if yes.objects[n..].iter().chain(&no.objects[n..]).any(|o| {
@@ -436,6 +387,7 @@ impl Proof<'_, '_, '_> {
             dst.rows = a.rows;
             dst.obligation = a.obligation.or(b.obligation);
             dst.effect.drain = a.effect.drain;
+            dst.effect.exclusive = a.effect.exclusive || b.effect.exclusive;
             dst.effect.read = a.effect.read || b.effect.read;
             dst.effect.write = a.effect.write || b.effect.write;
             if let (Some(pa), Some(pb)) = (a.place, b.place) {
@@ -473,67 +425,20 @@ impl Proof<'_, '_, '_> {
                 return None;
             }
             dst.effect.owner = a.effect.owner.or(b.effect.owner);
-            if let Some((ra, rb)) = returns {
-                let Some((always, when)) = join_exits(x, &a, ra, &b, rb) else {
-                    self.gap=Some((x,"The same returned flag can leave different ownership states. Check the result on every exit."));
-                    return None;
-                };
-                dst.effect.consume = always;
-                dst.released_when = when;
-            } else {
-                if a.released_when != b.released_when {
-                    return None;
-                }
-                dst.effect.consume = a.effect.consume && b.effect.consume;
-                dst.released_when = if a.effect.consume == b.effect.consume {
-                    a.released_when
-                } else {
-                    if a.released_when.is_some() {
-                        return None;
-                    }
-                    let g = guard?;
-                    Some(if a.effect.consume { g } else { g.opposite() })
-                };
-            }
-        }
-        Some(())
-    }
-}
-
-// Project each normal exit onto the two possible values of the result.
-// A value with two incompatible ownership states cannot be a contract.
-fn join_exits(
-    x: Ref,
-    a: &Object,
-    ra: Value,
-    b: &Object,
-    rb: Value,
-) -> Option<(bool, Option<Guard>)> {
-    let mut outcomes = [None; 2];
-    for (o, value) in [(a, ra), (b, rb)] {
-        for (i, slot) in outcomes.iter_mut().enumerate() {
-            let on = i == 1;
-            if matches!(value,Value::Truth(t) if t!=on) {
-                continue;
-            }
-            let taken = if let Some(g) = o.released_when {
-                let Value::Flag(test) = value else {
-                    return None;
-                };
-                if g.key != test.key {
-                    return None;
-                }
-                (g == test) == on
-            } else {
-                o.effect.consume
-            };
-            if slot.replace(taken).is_some_and(|old| old != taken) {
+            if a.released_when != b.released_when {
                 return None;
             }
+            dst.effect.consume = a.effect.consume && b.effect.consume;
+            dst.released_when = if a.effect.consume == b.effect.consume {
+                a.released_when
+            } else {
+                if a.released_when.is_some() {
+                    return None;
+                }
+                let g = guard?;
+                Some(if a.effect.consume { g } else { g.opposite() })
+            };
         }
-    }
-    match outcomes {
-        [Some(a), Some(b)] if a != b => Some((false, Some(Guard::site(x, b)))),
-        [a, b] => Some((a.or(b)?, None)),
+        Some(())
     }
 }

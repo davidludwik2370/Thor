@@ -832,7 +832,9 @@ The compiler checks the body and the calling code before vet runs. A contract
 error stops the build and cannot be suppressed with `vet_ignore`. A successful
 check establishes only the specified ownership obligations. Run `thor vet` for
 the project verdict. See [procedure contracts](vet-capabilities.md#procedure-contracts)
-for all eight clauses and examples of recursive borrows and conditional transfers.
+for the nine clauses, including exclusive access, multiple view sources and
+conditional transfers. The ownership checker uses loop invariants to cover
+repeatable transfers and checks each early exit after deferred cleanup.
 
 ## Cached procedure proofs
 

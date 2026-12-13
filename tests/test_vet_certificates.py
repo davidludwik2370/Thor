@@ -9,6 +9,7 @@ import unittest
 from tests import test_rust_compiler as base
 from tests import test_vet_capabilities as guide
 from tools import check_vet_source as proof
+from tools import check_vet_proof as model
 
 
 class Certificates(unittest.TestCase):
@@ -21,7 +22,12 @@ class Certificates(unittest.TestCase):
         run = subprocess.run([sys.executable, str(base.ROOT/'tools/check_vet_proof.py')],
                              capture_output=True, text=True, timeout=240)
         self.assertEqual(run.returncode, 0, run.stdout+run.stderr)
-        self.assertIn('Both generated Rust tables match', run.stdout)
+        self.assertIn('All three generated Rust tables match', run.stdout)
+
+    @unittest.skipUnless(shutil.which('lean'), 'requires Lean for ownership comparisons')
+    def test_normalized_loans_and_deferred_cleanup(self):
+        model.check_ownership(base.RUST.resolve())
+        model.check_cleanup(base.RUST.resolve())
 
     def test_project_evidence_and_tampering(self):
         raw = guide.example('stable-loop').encode('ascii')

@@ -3,7 +3,7 @@ import unittest
 
 from tests import test_vet_ignore_sets_tls as rules
 
-CLAUSES = {'read', 'write', 'consume', 'take', 'owns', 'drain', 'return_view', 'return_owned'}
+CLAUSES = {'read', 'write', 'exclusive', 'consume', 'take', 'owns', 'drain', 'return_view', 'return_owned'}
 SAMPLE = """package main
 @(contract={.read(xs), .return_view(xs)})
 suffix :: proc(xs: []int) -> []int { return xs[1:] }
@@ -137,3 +137,64 @@ example :: proc(xs, ys: []int, count: int) {}
                                               'contentChanges': [{'text': SAMPLE}]})
         client.diagnostic(uri, empty=True)
         self.assertEqual(path.read_text(), SAMPLE)
+
+    def test_exclusive_and_multiple_source_completion(self):
+        for marker, expected in [
+            ('.exclusive(|)', {'a', 'b', 'c'}),
+            ('.return_view(a, |)', {'b', 'c'}),
+            ('.return_view(a, /* comment */ b, |)', {'c'}),
+            ('.return_view(a, b, |c), .exclusive(a)', {'c'}),
+            ('.return_view(a, b, c), .|', CLAUSES),
+        ]:
+            with self.subTest(marker=marker):
+                src = ('package main\n@(contract={' + marker + '})\n'
+                       'pick :: proc(a,b,c: []int, n:int, rows:[][]int) {}\n')
+                _, _, _, result = self.complete(src, trigger=None)
+                self.assertEqual({item['label'] for item in result['items']}, expected, result)
+
+    def test_exclusive_hover_and_cross_arm_diagnostic_while_typing(self):
+        from tests.test_project_ownership_flow import CHOOSE, EDIT, INIT, DONE, program
+        text = program(CHOOSE + EDIT, INIT+'v:=choose(a,b,len(a)>0); _=v[0]; increment(b); '+DONE)
+        client, path = self.open(text, vet=False)
+        uri = path.as_uri()
+        client.diagnostic(uri, empty=True)
+        for name, word in [('exclusive', 'overlap'), ('return_view', 'last use')]:
+            hover = self.hover(client, path, text, name)
+            self.assertIn(word, hover['contents']['value'])
+        for version, (before, after, match) in enumerate([
+            ('_=v[0]; increment(b)', 'increment(b); _=v[0]', 'exclusive'),
+            ('_=v[0]; increment(b)', 'delete(a); _=v[0]', 'invalidated all aliases'),
+        ], 2):
+            changed = text.replace(before, after)
+            client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': version},
+                                                   'contentChanges': [{'text': changed}]})
+            errors = client.diagnostic(uri, contains=match)
+            found = next(e for e in errors if match in e['message'])
+            self.assertEqual(found['range']['start'], self.position(changed, 'v[0]', 0), found)
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 4},
+                                               'contentChanges': [{'text': text}]})
+        client.diagnostic(uri, empty=True)
+
+    def test_next_iteration_diagnostic_points_to_stale_view(self):
+        from tests.test_project_ownership_flow import CHOOSE, program
+        text = program(CHOOSE, """
+    a := make([dynamic]int, 4)
+    part := choose(a[:], a[:], true)
+    for i in 0..<2 { _ = part[i] }
+    append(&a, 1)
+    delete(a)
+""")
+        client, path = self.open(text, vet=False)
+        uri = path.as_uri()
+        client.diagnostic(uri, empty=True)
+        changed = text.replace('part[i] }\n    append(&a, 1)', 'part[i]; append(&a, 1) }')
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                               'contentChanges': [{'text': changed}]})
+        errors = client.diagnostic(uri, contains='growth')
+        found = next(e for e in errors if 'growth' in e['message'])
+        self.assertEqual(found['range']['start'], self.position(changed, 'part[i]', 0))
+        self.assertEqual(found['range']['end'], self.position(changed, 'part[i]', len('part')))
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 3},
+                                               'contentChanges': [{'text': text}]})
+        client.diagnostic(uri, empty=True)
+        self.assertEqual(path.read_text(), text)

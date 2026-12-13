@@ -138,9 +138,12 @@ future_limit :: 100
 Declares slice ownership for an ordinary package-level procedure with a body.
 `@(contract={.read(xs), .return_view(xs)})` allows reads through `xs` and
 returns a borrow of the same storage. Give every slice one permission from
-`.read(xs)`, `.write(xs)`, `.consume(xs)`, `.take(xs)` or `.drain(rows)`. For a
-slice result also specify `.return_view(xs)` or `.return_owned`. Omit scalar
-parameters.
+`.read(xs)`, `.write(xs)`, `.exclusive(xs)`, `.consume(xs)`, `.take(xs)` or
+`.drain(rows)`. Omit scalar parameters. For a slice result specify
+`.return_owned` or name every possible source in one clause, such as
+`.return_view(xs)` or `.return_view(a, b)`. Other arguments cannot overlap
+an exclusive input. Use a returned exclusive borrow before accessing its
+source again. Ordinary `.write` parameters can still overlap.
 
 `@(contract={.take(data) if ok, .owns(list, data) if ok})` transfers an entire
 slice to a writable slot or list when the procedure returns true. On failure

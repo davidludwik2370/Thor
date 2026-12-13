@@ -27,6 +27,7 @@ pub(crate) fn marked(s: &Source, decl: NodeId) -> bool {
 enum Access {
     Read,
     Write,
+    Exclusive,
     Consume,
     Take,
     Drain,
@@ -199,18 +200,45 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
             continue;
         }
-        let output = if operation == "return_owned" {
+        let output = if operation == "return_view" {
+            let args = s.group(entry, "args");
+            if !is_call || args.is_empty() || s.node(entry).spans.contains_key("ellipsis") {
+                return Err(err(
+                    ".return_view requires one or more slice parameter names.",
+                ));
+            }
+            let mut origins = vec![];
+            for &arg in args {
+                if s.node(arg).kind != "Ident" {
+                    return Err(err("Use a parameter name in .return_view."));
+                }
+                let name = s.text(arg);
+                origins.push(
+                    *slots
+                        .get(name)
+                        .ok_or_else(|| err(&format!("Unknown parameter '{name}'.")))?,
+                );
+            }
+            origins.sort_unstable();
+            if origins.windows(2).any(|pair| pair[0] == pair[1]) {
+                return Err(err("Duplicate source in .return_view."));
+            }
+            Output::From(origins, false)
+        } else if operation == "return_owned" {
             if is_call {
                 return Err(err("Write .return_owned without parentheses."));
             }
             Output::Owned
         } else {
-            if !matches!(
-                operation,
-                "read" | "write" | "consume" | "take" | "drain" | "return_view"
-            ) {
-                return Err(err(&format!("Unknown operation '.{operation}'. Expected .read, .write, .consume, .take, .owns, .drain, .return_view or .return_owned.")));
-            }
+            let access = match operation {
+                "read"=>Access::Read,
+                "write"=>Access::Write,
+                "exclusive"=>Access::Exclusive,
+                "consume"=>Access::Consume,
+                "take"=>Access::Take,
+                "drain"=>Access::Drain,
+                _=>return Err(err(&format!("Unknown operation '.{operation}'. Expected .read, .write, .exclusive, .consume, .take, .owns, .drain, .return_view or .return_owned."))),
+            };
             let [arg] = s.group(entry, "args") else {
                 return Err(err(&format!(".{operation} requires one parameter name.")));
             };
@@ -226,33 +254,27 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             let Some(&slot) = slots.get(name) else {
                 return Err(err(&format!("Unknown parameter '{name}'.")));
             };
-            let access = match operation {
-                "read" => Some(Access::Read),
-                "write" => Some(Access::Write),
-                "consume" => Some(Access::Consume),
-                "take" => Some(Access::Take),
-                "drain" => Some(Access::Drain),
-                _ => None,
-            };
-            if let Some(access) = access {
-                if let Some(g) = guard {
-                    c.guards.insert(slot, g);
-                }
-                if c.access.insert(slot, access).is_some() {
-                    return Err(err(&format!("Duplicate permission for '{name}'.")));
-                }
-                continue;
+            if let Some(g) = guard {
+                c.guards.insert(slot, g);
             }
-            Output::From(slot, false)
+            if c.access.insert(slot, access).is_some() {
+                return Err(err(&format!("Duplicate permission for '{name}'.")));
+            }
+            continue;
         };
         if c.output.replace(output).is_some() {
             return Err(err("Specify only one result."));
         }
     }
-    if let Some(Output::From(i, _)) = c.output {
-        if !matches!(c.access.get(&i), Some(Access::Read | Access::Write)) {
+    if let Some(Output::From(origins, _)) = &c.output {
+        if origins.iter().any(|i| {
+            !matches!(
+                c.access.get(i),
+                Some(Access::Read | Access::Write | Access::Exclusive)
+            )
+        }) {
             return Err(error(
-                "A returned view requires .read or .write on its live source.",
+                "A returned view requires .read, .write or .exclusive on every live source.",
             ));
         }
     }
@@ -269,6 +291,20 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
         }
     }
     Ok(c)
+}
+
+pub(super) fn exclusive(s: &Source, decl: NodeId) -> Option<Vec<usize>> {
+    if !marked(s, decl) {
+        return Some(vec![]);
+    }
+    Some(
+        parse(s, decl)
+            .ok()?
+            .access
+            .into_iter()
+            .filter_map(|(i, access)| (access == Access::Exclusive).then_some(i))
+            .collect(),
+    )
 }
 
 impl Contract {
@@ -296,8 +332,13 @@ impl Contract {
             }
             let ok = match self.access.get(&i) {
                 None => *kind == Kind::Plain,
-                Some(Access::Read) => *kind != Kind::Plain && !e.write && !e.consume && !e.drain,
-                Some(Access::Write) => *kind != Kind::Plain && !e.consume && !e.drain,
+                Some(Access::Read) => {
+                    *kind != Kind::Plain && !e.write && !e.consume && !e.drain && !e.exclusive
+                }
+                Some(Access::Write) => {
+                    *kind != Kind::Plain && !e.consume && !e.drain && !e.exclusive
+                }
+                Some(Access::Exclusive) => *kind == Kind::Buffer && !e.consume && !e.drain,
                 Some(Access::Consume) => e.consume && !e.forwarded,
                 Some(Access::Take) => e.consume && *kind == Kind::Buffer,
                 Some(Access::Drain) => e.drain && !e.consume,
@@ -310,6 +351,8 @@ impl Contract {
                     "released"
                 } else if e.drain {
                     "drained"
+                } else if e.exclusive {
+                    "used exclusively. Use .exclusive for a live flat slice"
                 } else if e.write {
                     "written"
                 } else if *kind == Kind::Plain {
@@ -320,12 +363,15 @@ impl Contract {
                 return Err(fail(format!("Parameter '{}' is {actual}. Declare the matching permission for each slice and omit scalar parameters.",s.text(name.node))));
             }
         }
-        let ok = match (self.output, summary.output) {
+        let ok = match (&self.output, &summary.output) {
             (None, Output::Unit | Output::Plain) | (Some(Output::Owned), Output::Owned) => true,
             (Some(Output::From(i, _)), Output::From(j, _)) => i == j,
             _ => false,
         };
         if !ok {
+            if matches!(summary.output,Output::From(ref origins,_) if origins.len()>1) {
+                return Err(fail("Both returns must be covered by .return_view. Name every possible source exactly once, e.g. .return_view(a, b).".into()));
+            }
             return Err(fail("Result ownership differs from the body. Use .return_owned for fresh storage or .return_view(name) for a borrowed slice.".into()));
         }
         Ok(())
@@ -351,7 +397,10 @@ impl Proof<'_, '_, '_> {
         let s = &self.r.sources[p.file];
         let at = |node| Ref { node, ..p };
         let contract = parse(s, s.node(p.node).parent?).ok()?;
-        let Some(Output::From(origin, _)) = contract.output else {
+        let Some(Output::From(origins, _)) = contract.output else {
+            return None;
+        };
+        let &[origin] = origins.as_slice() else {
             return None;
         };
         if contract.access.values().any(|a| *a != Access::Read) {
@@ -390,36 +439,6 @@ impl Proof<'_, '_, '_> {
         self.plain(at(s.role(guard, "cond")?), st, d + 1)?;
         let base_view = self.view(at(*leaf), st, d + 1)?;
         st.read(base_view)?;
-        if s.node(*call).kind != "Call" {
-            // A non-recursive guarded view has two ordinary exits. Only
-            // reads may be joined by taking the union of both effects.
-            let other = self.view(at(*call), st, d + 1)?;
-            st.read(other)?;
-            if st.objects.len() != n
-                || st
-                    .objects
-                    .iter()
-                    .any(|o| o.effect.write || o.effect.drain || o.effect.consume)
-            {
-                return None;
-            }
-            for (site, v) in [(*leaf, base_view), (*call, other)] {
-                if st.objects[v.id].param != Some(origin) {
-                    self.conflicts.insert(
-                        p,
-                        (
-                            site,
-                            "Both returns must refer to the parameter named by .return_view.",
-                        ),
-                    );
-                    return None;
-                }
-            }
-            return Some(Value::Buffer(View {
-                whole: false,
-                ..base_view
-            }));
-        }
         if s.node(*call).spans.contains_key("ellipsis") {
             return None;
         }

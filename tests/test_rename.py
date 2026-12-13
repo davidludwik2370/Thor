@@ -471,6 +471,27 @@ main::proc(){/* 😀 */mode:Other=.Red
             result = client.request('textDocument/prepareRename', {'textDocument': {'uri': main.as_uri()}, 'position': self.pos(text, needle, offset)})
             self.assertIsNone(result, needle)
 
+    def test_third_return_view_argument_rename(self):
+        text = """package main
+@(contract={.read(xs), .read(ys), .exclusive(zs), .return_view(xs, ys, zs)})
+pick :: proc(xs, ys, zs: []int, n:int) -> []int {
+    if n == 0 { return xs }
+    if n == 1 { return ys }
+    return zs
+}
+main :: proc() {}
+"""
+        files = {'main.thor': text}
+        client, root, main = self.project(files)
+        target = 'zs)})'
+        found = client.request('textDocument/definition', {
+            'textDocument': {'uri': main.as_uri()}, 'position': self.pos(text, target, 0)})
+        self.assertEqual(found['range']['start'], self.pos(text, 'zs:', 0))
+        edit = self.rename(client, main, text, target, 'third')
+        actual = self.apply(root, files, edit)
+        self.assertEqual(actual['main.thor'], text.replace('zs', 'third'))
+        self.assert_builds(root, actual)
+
 
 if __name__ == '__main__':
     unittest.main()

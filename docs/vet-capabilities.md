@@ -229,11 +229,12 @@ The compiler rejects the old spelling with a migration diagnostic.
 | --- | --- |
 | `.read(xs)` | May read through this input. No writes, drain or release through it. |
 | `.write(xs)` | May read or change elements. Keep the storage live. |
+| `.exclusive(xs)` | May read or change a flat slice. Keep it live and require exclusive access at the call. |
 | `.consume(xs)` | Release the whole allocation once. Release owned rows before releasing their table. |
 | `.take(xs)` | Take a whole input. Release it, forward it as an owned result or store it in the specified destination. |
 | `.owns(dst, xs)` | Store that input in the caller’s empty slot or append it to the caller’s list. Requires a matching `.take(xs)`. |
 | `.drain(rows)` | Release every independently owned row once. The caller still owns the outer slice. |
-| `.return_view(xs)` | Return a borrow of the named `.read` or `.write` input. Even a full-length result is a borrow. |
+| `.return_view(xs, ...)` | Borrow from one or more live `.read`, `.write` or `.exclusive` inputs. |
 | `.return_owned` | Return a fresh whole allocation or a whole `.take` input. The caller must clean it up or transfer ownership. |
 
 A slice result requires exactly one result clause. For example,
@@ -243,8 +244,96 @@ procedure, or return ownership. Keep the source of a view alive through its
 last use. Deleting a view, passing a subslice as a whole owner, or scheduling
 a second release with `defer` is an error. Releasing or draining an argument
 requires that no other argument in the same call aliases that allocation.
-Overlapping non-consuming arguments are allowed. These permissions describe
-access through a parameter and do not imply exclusive access for writes.
+Ordinary `.read` and `.write` arguments can overlap. Neither `.write` nor
+`#mut` implies exclusivity.
+
+### Views and exclusive access
+
+Name every possible source of a view once, in any order. Here the selection
+depends on the caller. The checker keeps both allocations live through the
+last use of `part`.
+
+<!-- contract: view-sources -->
+```thor
+package main
+
+@(contract={.read(a), .read(b), .return_view(a, b)})
+choose :: proc(a, b: []int, left: bool) -> []int {
+    if left { return a }
+    return b
+}
+
+@(contract={.exclusive(xs)})
+increment :: proc(xs: []int) { xs[0] += 1 }
+
+main :: proc() {
+    a ~:= make([]int, 2)
+    b ~:= make([]int, 3)
+    part := choose(a, b, len(a) > len(b))
+    _ = part[0]
+    increment(b)
+}
+```
+
+Moving the read of `part[0]` below `increment(b)` creates a conflict.
+The checker follows copies and subslices of `part`. If the simple selector
+above receives a known Boolean such as `true`, only the selected argument
+supplies the result. For more complex selectors it keeps the union of
+possible sources. The permission on each source describes access inside
+the procedure. A returned view borrows its storage, even if the procedure
+returned an entire slice header.
+
+Use `.exclusive(xs)` for a flat slice requiring exclusive access. Other
+arguments to that call may not refer to the same allocation, even through
+a different parameter name. The checker treats different ranges of one
+allocation as potentially overlapping. Finish using earlier views before
+the call. If the procedure returns a view of the exclusive input, use that
+result and its derived views before going back to the owner. A caller may
+access the owner immediately after the last use of the borrow. Similarly,
+read a view of a dynamic array before appending to the array and obtain a
+new view afterward. An append can relocate the storage.
+
+### Loops, returns and cleanup
+
+The checker compares the ownership state at loop entry with every path
+that starts another iteration. It checks zero iterations where possible,
+applies the post statement on `continue`, and runs deferred cleanup for
+each scope left by `break`, `continue` or `return`. A deferred cleanup
+uses the binding at scope exit. Keep a separate name for the previous owner
+if you replace a binding before releasing it.
+
+<!-- contract: loop-ownership -->
+```thor
+package main
+
+@(contract={.read(xs)})
+scan :: proc(xs: []int) -> int {
+    total := 0
+    for x in xs {
+        temp ~:= make([]int, 1)
+        if x < 0 { return -1 }
+        if x == 0 { continue }
+        if x > 100 { break }
+        temp[0] = x
+        total += temp[0]
+    }
+    return total
+}
+
+main :: proc() {
+    data ~:= make([]int, 100000)
+    _ = scan(data)
+}
+```
+
+An iteration may replace a local owner if the previous generation was
+released or transferred and no stale binding is carried into the next pass.
+For conditional transfers, finish handling success and failure before
+continuing. A list can gain owned rows on each pass if every exit drains
+them before list cleanup. A changed list or borrow state may require checking
+the body again. This depends on changes to the ownership state, independent
+of the trip count. If the proof fails, keep scratch owners local to the loop,
+move cleanup before an early exit, or split the operation into helpers.
 
 ### Transferring ownership
 
@@ -308,10 +397,11 @@ and may leave vet unable to prove the project safe.
 explicit slices of built-in numbers or booleans, or tables of independently
 owned slices. Procedures may have one unnamed result or one named `bool`
 result. The checker handles simple element access, slices, copies, allocation, scoped and deferred
-cleanup, and certain complete row loops. For recursive views, use a base return
+cleanup, scalar range and counter loops, nested conditionals, early exits
+and complete row initialization and drain loops. For recursive views, use a base return
 and a direct tail call with read-only inputs. The recursive argument must
-preserve the promised owner. General loops, mutable procedure values, global
-escapes, arbitrary rebinding, generic signatures, compound predicates,
+preserve the promised owner. Labeled jumps, loops with changing alias graphs,
+mutable procedure values, global escapes, generic signatures, compound predicates,
 multiple results and storage in arbitrary record fields can prevent a proof.
 The supported transfer sources are flat slices. Destinations are pointers to
 slice slots or to dynamic or fixed-capacity lists of such slices. The checker
@@ -322,6 +412,8 @@ interface.
 The attribute is erased before Odin compilation. It changes neither runtime
 behavior nor `fn` ownership rules. The contract checks slice ownership.
 Bounds, thread behavior and whole-program safety still need separate checks.
+See [the ownership model](validation/vet-ownership.md) for the formal guarantees
+and how to reproduce the comparison with the compiler.
 
 ### Other inferred patterns
 

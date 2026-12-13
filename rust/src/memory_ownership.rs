@@ -3,10 +3,18 @@
 //! summary. An unsupported operation leaves the original verdict in charge.
 use super::*;
 use std::rc::Rc;
+#[path = "memory_borrow.rs"]
+mod borrow;
 #[path = "memory_claim.rs"]
 pub(crate) mod claim;
+#[path = "memory_ownership_flow.rs"]
+mod flow;
 #[path = "memory_transfer_contract.rs"]
 mod transfer;
+use borrow::Loan;
+#[path = "memory_ownership_rules.rs"]
+mod rules;
+use flow::{Edge, Exit};
 use transfer::{Destination, Fill, Guard, Place};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +36,7 @@ enum Rows {
 struct View {
     id: usize,
     whole: bool,
+    loan: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,11 +50,11 @@ enum Value {
     Count(Ref),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum Output {
     Unit,
     Plain,
-    From(usize, bool),
+    From(Vec<usize>, bool),
     Owned,
 }
 
@@ -53,6 +62,7 @@ enum Output {
 struct Effect {
     read: bool,
     write: bool,
+    exclusive: bool,
     consume: bool,
     drain: bool,
     // At a call boundary: consumption on this boolean outcome only,
@@ -65,6 +75,7 @@ struct Effect {
 struct Summary {
     params: Vec<(Ref, Kind, Effect)>,
     output: Output,
+    selection: Option<borrow::Selection>,
 }
 
 #[derive(Clone)]
@@ -72,6 +83,7 @@ struct Object {
     param: Option<usize>,
     obligation: Option<Ref>,
     local_array: bool,
+    dynamic: bool,
     rows: Option<Rows>,
     // A conditional release is never authority to access the object.
     // Only the opposite arm of the identical, unchanged scalar can use it.
@@ -86,6 +98,7 @@ struct State {
     named_result: Option<usize>,
     named_value: Option<Value>,
     objects: Vec<Object>,
+    loans: Vec<Loan>,
 }
 
 impl State {
@@ -95,19 +108,35 @@ impl State {
             param,
             obligation: None,
             local_array: false,
+            dynamic: false,
             rows: None,
             released_when: None,
             place: None,
             effect: Effect::default(),
         });
-        View { id, whole: true }
+        View {
+            id,
+            whole: true,
+            loan: None,
+        }
     }
 
     fn touch(&mut self, v: View, effect: Effect) -> Option<()> {
-        let object = self.objects.get_mut(v.id)?;
-        if object.released_when.is_some() || object.effect.consume || effect.consume && !v.whole {
-            return None;
+        self.access(v, effect.exclusive, effect.consume)?;
+        if let Some(index) = v.loan {
+            if effect.drain {
+                return None;
+            }
+            for &root in self.loans[index].roots.iter() {
+                let o = &mut self.objects[root];
+                o.effect.read |= effect.read;
+                o.effect.write |= effect.write;
+                o.effect.exclusive |= effect.exclusive;
+            }
+            return Some(());
         }
+        let object = self.objects.get_mut(v.id)?;
+        object.effect.exclusive |= effect.exclusive;
         if let Some(place) = object.place {
             if place.kind == Destination::Slot && place.fill != Fill::Full {
                 return None;
@@ -212,6 +241,14 @@ pub(super) fn verify<'a, 's>(
 }
 
 impl Proof<'_, '_, '_> {
+    // Tentative until the entire proof from main closes, including
+    // every owner retained in a destination and every normal exit.
+    fn cover_allocation(&mut self, x: Ref) {
+        if let Some(mark) = self.coverage.reclaimed.get_mut(&x) {
+            *mark = Some(true);
+        }
+    }
+
     fn step(&mut self, at: Ref, d: usize) -> Option<()> {
         self.site = Some(at);
         self.shapes.step(at, d).then_some(())
@@ -290,7 +327,7 @@ impl Proof<'_, '_, '_> {
             for &name in s.group(f, "names") {
                 self.step(at(name), d + 1)?;
                 let arg = match kind {
-                    Kind::Plain => Value::Plain,
+                    Kind::Plain => Value::Flag(Guard::name(self.r.symbol(at(name))?)),
                     Kind::Rows => {
                         let v = state.new_object(Some(params.len()));
                         state.objects[v.id].rows = Some(Rows::Full);
@@ -331,26 +368,67 @@ impl Proof<'_, '_, '_> {
             None
         };
         state.named_result = named;
-        let returned = if out == Some(Kind::Buffer)
-            && s.node(body)
-                .children
-                .iter()
-                .find(|n| !comment_group(s, **n))
-                .is_some_and(|n| {
-                    s.node(*n).kind == "If"
-                        && s.role(*n, "body").is_some_and(|b| {
-                            s.node(b)
-                                .children
-                                .iter()
-                                .any(|i| s.node(*i).kind == "Return")
-                        })
-                })
+        let mut exits = Vec::new();
+        if out == Some(Kind::Buffer)
             && claim::marked(s, s.node(p.node).parent?)
+            && self.recursive_tail(p, at(body), d)?
         {
-            self.inductive_view(p, at(body), &params, &mut state, d + 1)?
+            let v = self.inductive_view(p, at(body), &params, &mut state, d + 1)?;
+            exits.push(Exit {
+                at: at(body),
+                edge: Edge::Return(v),
+                state,
+            });
+        } else if self.flow(at(body), &mut state, d + 1, &mut exits)? {
+            exits.push(Exit {
+                at: at(body),
+                edge: Edge::Return(Value::Unit),
+                state,
+            });
+        }
+        let first_exit = exits.first()?.at;
+        let mut combined = None;
+        for exit in exits {
+            let Edge::Return(result) = exit.edge else {
+                return None;
+            };
+            let mut path = params.clone();
+            let output =
+                self.project_exit(p, at(body), exit.state, result, out, boolean, &mut path)?;
+            self.merge_exit(&mut combined, first_exit, path, output, result)?;
+        }
+        let (mut params, output, _) = combined?;
+        if let Some(decl) = s.node(p.node).parent {
+            for i in claim::exclusive(s, decl)? {
+                params.get_mut(i)?.2.exclusive = true;
+            }
+        }
+        self.coverage.checked(p);
+        let selection = if matches!(&output,Output::From(indices,_) if indices.len()>1) {
+            self.selection(at(body), &params)
         } else {
-            self.block(at(body), &mut state, d + 1, true)?
+            None
         };
+        let summary = Rc::new(Summary {
+            params,
+            output,
+            selection,
+        });
+        self.summaries.insert(p, Some(summary.clone()));
+        Some(summary)
+    }
+
+    fn project_exit(
+        &mut self,
+        p: Ref,
+        body: Ref,
+        mut state: State,
+        returned: Value,
+        out: Option<Kind>,
+        boolean: bool,
+        params: &mut [(Ref, Kind, Effect)],
+    ) -> Option<Output> {
+        let s = &self.r.sources[p.file];
         let mut transferred = None;
         let output = match (returned, out) {
             (v, Some(Kind::Plain)) if v.scalar() => Output::Plain,
@@ -358,7 +436,7 @@ impl Proof<'_, '_, '_> {
             (Value::Buffer(v), Some(Kind::Buffer)) => {
                 if state.touch(v, Effect::default()).is_none() {
                     self.gap = Some((
-                        at(body),
+                        body,
                         "The returned view refers to storage released before this procedure exits.",
                     ));
                     return None;
@@ -366,25 +444,40 @@ impl Proof<'_, '_, '_> {
                 if state.objects[v.id].rows.is_some() {
                     return None;
                 }
-                match state.objects[v.id].param {
-                    Some(i) if self.transfers && v.whole && claim::takes_result(s, p.node, i) => {
-                        state.objects[v.id].effect.consume = true;
-                        state.objects[v.id].effect.forwarded = true;
-                        Output::Owned
+                if let Some(index) = v.loan {
+                    let mut roots = state.loans[index]
+                        .roots
+                        .iter()
+                        .map(|&id| state.objects[id].param)
+                        .collect::<Option<Vec<_>>>()?;
+                    roots.sort_unstable();
+                    Output::From(roots, false)
+                } else {
+                    match state.objects[v.id].param {
+                        Some(i)
+                            if self.transfers && v.whole && claim::takes_result(s, p.node, i) =>
+                        {
+                            state.objects[v.id].effect.consume = true;
+                            state.objects[v.id].effect.forwarded = true;
+                            Output::Owned
+                        }
+                        Some(i) => Output::From(
+                            vec![i],
+                            v.whole
+                                && !s
+                                    .node(p.node)
+                                    .parent
+                                    .is_some_and(|decl| claim::marked(s, decl)),
+                        ),
+                        None if v.whole => {
+                            if state.objects[v.id].dynamic {
+                                return None;
+                            }
+                            transferred = Some(v.id);
+                            Output::Owned
+                        }
+                        _ => return None,
                     }
-                    Some(i) => Output::From(
-                        i,
-                        v.whole
-                            && !s
-                                .node(p.node)
-                                .parent
-                                .is_some_and(|decl| claim::marked(s, decl)),
-                    ),
-                    None if v.whole => {
-                        transferred = Some(v.id);
-                        Output::Owned
-                    }
-                    _ => return None,
                 }
             }
             _ => return None,
@@ -394,11 +487,11 @@ impl Proof<'_, '_, '_> {
                 let mut effect = object.effect;
                 if let Some(g) = object.released_when {
                     let Value::Flag(result) = returned else {
-                        self.gap=Some((at(body),"The ownership transfer depends on a condition that is not proved by the returned flag."));
+                        self.gap=Some((body,"The ownership transfer depends on a condition that is not proved by the returned flag."));
                         return None;
                     };
                     if !boolean || result.key != g.key {
-                        self.gap=Some((at(body),"The returned flag must identify exactly when ownership was transferred."));
+                        self.gap=Some((body,"The returned flag must identify exactly when ownership was transferred."));
                         return None;
                     }
                     effect.consume = true;
@@ -406,7 +499,7 @@ impl Proof<'_, '_, '_> {
                 }
                 params[i].2 = effect
             } else if object.released_when.is_some() {
-                self.gap=Some((object.obligation.unwrap_or(at(body)),"Ownership is conditional here. Test the returned flag and release or transfer the input on the path that keeps it."));
+                self.gap=Some((object.obligation.unwrap_or(body),"Ownership is conditional here. Test the returned flag and release or transfer the input on the path that keeps it."));
                 return None;
             } else if object.vacant_slot() {
                 continue;
@@ -426,10 +519,7 @@ impl Proof<'_, '_, '_> {
                 return None;
             }
         }
-        self.coverage.checked(p);
-        let summary = Rc::new(Summary { params, output });
-        self.summaries.insert(p, Some(summary.clone()));
-        Some(summary)
+        Some(output)
     }
 
     fn apply(
@@ -467,6 +557,9 @@ impl Proof<'_, '_, '_> {
                     }
                 }
                 (Kind::Buffer | Kind::Rows, Value::Buffer(v)) => {
+                    if v.whole && st.objects.get(v.id)?.dynamic {
+                        return None;
+                    }
                     let rows = st.objects.get(v.id)?.rows;
                     if rows != (kind == Kind::Rows).then_some(Rows::Full) {
                         self.gap=Some((at,"This call requires a live collection of independently owned rows. Check initialization and earlier drains."));
@@ -489,12 +582,12 @@ impl Proof<'_, '_, '_> {
                         }
                         return None;
                     }
-                    if seen
-                        .insert(v.id, exclusive)
-                        .is_some_and(|old| old || exclusive)
-                    {
-                        self.gap = Some((at, "A released argument may alias another argument. Pass distinct owners or keep cleanup in the caller."));
-                        return None;
+                    let unique = exclusive || effect.exclusive;
+                    for &id in st.roots(&v) {
+                        if seen.insert(id, unique).is_some_and(|old| old || unique) {
+                            self.gap=Some((at,"An exclusive or released argument may alias another argument. Pass distinct owners or use a non-exclusive helper."));
+                            return None;
+                        }
                     }
                     if effect.when.is_some() || effect.owner.is_some() || effect.forwarded {
                         let dest = match effect.owner {
@@ -525,7 +618,7 @@ impl Proof<'_, '_, '_> {
                 _ => return None,
             }
         }
-        Some(match summary.output {
+        Some(match &summary.output {
             Output::Unit => Value::Unit,
             Output::Plain if conditional => Value::Flag(Guard::site(at, true)),
             Output::Plain => Value::Plain,
@@ -534,14 +627,28 @@ impl Proof<'_, '_, '_> {
                 st.objects[v.id].obligation = Some(at);
                 Value::Buffer(v)
             }
-            Output::From(i, whole) => {
-                let Value::Buffer(v) = actuals[i] else {
-                    return None;
-                };
-                Value::Buffer(View {
-                    id: v.id,
-                    whole: whole && v.whole,
-                })
+            Output::From(indices, whole) => {
+                let chosen = summary.selection.and_then(|test| match actuals[test.flag] {
+                    Value::Truth(b) => Some(test.on[usize::from(b)]),
+                    _ => None,
+                });
+                let mut sources = Vec::new();
+                let mut exclusive = false;
+                for &i in indices {
+                    if chosen.is_some_and(|only| only != i) {
+                        continue;
+                    }
+                    let Value::Buffer(v) = actuals[i] else {
+                        return None;
+                    };
+                    sources.push(v);
+                    exclusive |= summary.params[i].2.exclusive;
+                }
+                if *whole && !exclusive && sources.len() == 1 {
+                    Value::Buffer(sources[0])
+                } else {
+                    Value::Buffer(st.borrow(&sources, exclusive)?)
+                }
             }
         })
     }
@@ -625,12 +732,12 @@ impl Proof<'_, '_, '_> {
                         self.gap=Some((x,"The destination is not known to contain an owner. Check the transfer result first."));
                         return None;
                     }
+                    if st.access(view, false, false).is_none() {
+                        self.gap=Some((x,"This view needs a live owner for every possible source. A release, growth or overlapping exclusive access invalidated the borrow. Finish using the view before that operation."));
+                        return None;
+                    }
                 }
-                if self.transfers && v == Value::Plain {
-                    Value::Flag(Guard::name(key))
-                } else {
-                    v
-                }
+                v
             }
             "Unary" if self.transfers && n.op == "&" => {
                 let arg = child("expr")?;
@@ -714,7 +821,7 @@ impl Proof<'_, '_, '_> {
                     }
                 }
                 st.read(v)?;
-                Value::Buffer(View { whole: false, ..v })
+                Value::Buffer(st.borrow(&[v], false)?)
             }
             "Index" => {
                 let v = self.view(child("expr")?, st, d + 1)?;
@@ -729,7 +836,11 @@ impl Proof<'_, '_, '_> {
                 let callee = child("callee")?;
                 let args = s.group(x.node, "args");
                 if self.transfers && self.r.native_builtin(callee, "append") {
-                    self.append_move(x, st, d + 1, false)?
+                    if let Some(id) = self.dynamic_target(x, st) {
+                        self.grow(x, id, st, d + 1)?
+                    } else {
+                        self.append_move(x, st, d + 1, false)?
+                    }
                 } else if self.r.native_builtin(callee, "make") {
                     if self.transfers
                         && !args.is_empty()
@@ -747,7 +858,26 @@ impl Proof<'_, '_, '_> {
                                 return None;
                             }
                         }
+                        self.coverage.checked(x);
+                        self.cover_allocation(x);
                         return Some(st.new_place(Destination::List));
+                    }
+                    if !args.is_empty() && self.dynamic_type(at(args[0])) {
+                        if args.len() > 3 {
+                            return None;
+                        }
+                        for &size in &args[1..] {
+                            if !(0..=1_000_000)
+                                .contains(&self.shapes.untyped_integer(at(size), d + 1)?)
+                            {
+                                return None;
+                            }
+                        }
+                        let v = st.new_object(None);
+                        st.objects[v.id].dynamic = true;
+                        self.coverage.checked(x);
+                        self.cover_allocation(x);
+                        return Some(Value::Buffer(v));
                     }
                     let [ty, len] = args else { return None };
                     if self.mode != ContractMode::Vet
@@ -874,42 +1004,31 @@ impl Proof<'_, '_, '_> {
         if matches!(n.kind.as_str(), "Call" | "OrPanic")
             && matches!(result,Value::Buffer(v) if v.whole && st.objects[v.id].param.is_none())
         {
-            if let Some(mark) = self.coverage.reclaimed.get_mut(&x) {
-                *mark = Some(true);
-            }
+            self.cover_allocation(x);
         }
         self.coverage.checked(x);
         Some(result)
     }
 
-    // A defer always belongs to this lexical block. A terminal conditional
-    // projects both return paths onto the same result before outer cleanup.
-    fn block(&mut self, b: Ref, st: &mut State, d: usize, outer: bool) -> Option<Value> {
+    // Execute each syntactic block once. Only normal fallthrough reaches
+    // the next statement. All other edges unwind this scope before leaving.
+    fn flow(&mut self, b: Ref, st: &mut State, d: usize, exits: &mut Vec<Exit>) -> Option<bool> {
         self.step(b, d)?;
         let s = &self.r.sources[b.file];
         if s.node(b.node).kind != "Block" || s.role(b.node, "label").is_some() {
             return None;
         }
-        self.statements(b, &s.node(b.node).children, st, d, outer)
-    }
-    fn statements(
-        &mut self,
-        b: Ref,
-        list: &[NodeId],
-        st: &mut State,
-        d: usize,
-        outer: bool,
-    ) -> Option<Value> {
-        let s = &self.r.sources[b.file];
-        let at = |node| Ref { node, ..b };
         let mut deferred = vec![];
-        let mut result = Value::Unit;
-        let mut returned = false;
-        for (index, &i) in list.iter().enumerate() {
+        let first_exit = exits.len();
+        let first_object = st.objects.len();
+        let mut normal = true;
+        let mut locals = vec![];
+        let at = |node| Ref { node, ..b };
+        for &i in s.node(b.node).children.iter() {
             if comment_group(s, i) {
                 continue;
             }
-            if returned {
+            if !normal {
                 return None;
             }
             self.step(at(i), d + 1)?;
@@ -918,18 +1037,23 @@ impl Proof<'_, '_, '_> {
                 "When" if self.mode != ContractMode::Vet => {
                     let selected = self.r.condition(at(s.role(i, "cond")?))?;
                     if let Some(arm) = s.role(i, if selected { "body" } else { "else" }) {
-                        self.block(at(arm), st, d + 1, false)?;
+                        normal = self.flow(at(arm), st, d + 1, exits)?;
                     }
                 }
-                "Range" => self.rows(at(i), st, d + 1)?,
-                "If" if self.transfers && outer && self.terminal_arm(at(i)) => {
-                    result = self.transfer_exits(at(i), &list[index + 1..], st, d + 1)?;
-                    self.coverage.checked(at(i));
-                    break;
-                }
-                "If" => self.branch(at(i), st, d + 1)?,
-                "Block" => {
-                    self.block(at(i), st, d + 1, false)?;
+                "For" | "Range" => normal = self.loop_flow(at(i), st, d + 1, exits)?,
+                "If" => normal = self.if_flow(at(i), st, d + 1, exits)?,
+                "Block" => normal = self.flow(at(i), st, d + 1, exits)?,
+                "Other"
+                    if matches!(n.op.as_str(), "break" | "continue")
+                        && s.role(i, "label").is_none() =>
+                {
+                    let edge = if n.op == "break" {
+                        Edge::Break
+                    } else {
+                        Edge::Continue
+                    };
+                    self.exit(at(i), st, edge, exits, d)?;
+                    normal = false;
                 }
                 "Declaration" => {
                     let name = match s.group(i, "names") {
@@ -979,7 +1103,11 @@ impl Proof<'_, '_, '_> {
                         }
                         [] if n.mutable && (self.transfers || self.mode != ContractMode::Vet) => {
                             let ty = ty?;
-                            if let Some(dest) =
+                            if self.dynamic_type(ty) {
+                                let v = st.new_object(None);
+                                st.objects[v.id].dynamic = true;
+                                Value::Buffer(v)
+                            } else if let Some(dest) =
                                 self.transfers.then(|| self.destination(ty)).flatten()
                             {
                                 st.new_place(dest)
@@ -993,9 +1121,10 @@ impl Proof<'_, '_, '_> {
                         _ => return None,
                     };
                     if let Value::Buffer(v) = val {
-                        if st.objects[v.id]
-                            .place
-                            .is_some_and(|p| p.kind != Destination::Slot)
+                        if (st.objects[v.id].dynamic && v.whole
+                            || st.objects[v.id]
+                                .place
+                                .is_some_and(|p| p.kind != Destination::Slot))
                             && s.group(i, "values").first().is_some_and(|rhs| {
                                 !matches!(s.node(*rhs).kind.as_str(), "Call" | "OrPanic")
                             })
@@ -1008,17 +1137,29 @@ impl Proof<'_, '_, '_> {
                         }
                     }
                     if !crate::scoped::names(s, i).is_empty() {
-                        let Value::Buffer(v) = val else { return None };
+                        if !matches!(val, Value::Buffer(_)) {
+                            return None;
+                        }
                         deferred.push((
+                            exits.len(),
                             at(*name),
-                            v,
+                            self.r.symbol(at(*name))?,
                             Effect {
                                 consume: true,
                                 ..Effect::default()
                             },
                         ));
                     }
-                    st.names.insert(self.r.symbol(at(*name))?, val);
+                    let key = self.r.symbol(at(*name))?;
+                    locals.push(key);
+                    st.names.insert(
+                        key,
+                        if val == Value::Plain {
+                            Value::Flag(Guard::name(key))
+                        } else {
+                            val
+                        },
+                    );
                 }
                 "ExpressionStatement" => {
                     let call = at(s.role(i, "expr")?);
@@ -1046,7 +1187,9 @@ impl Proof<'_, '_, '_> {
                     {
                         return None;
                     }
-                    let v = self.header(at(*arg), st, d + 1)?;
+                    let Value::Buffer(v) = st.names.get(&self.r.symbol(at(*arg))?).copied()? else {
+                        return None;
+                    };
                     let effect = if self.r.native_builtin(callee, "delete") {
                         Effect {
                             consume: true,
@@ -1069,7 +1212,7 @@ impl Proof<'_, '_, '_> {
                         }
                         *effect
                     };
-                    deferred.push((at(call), v, effect));
+                    deferred.push((exits.len(), at(call), self.r.symbol(at(*arg))?, effect));
                 }
                 "Assignment" => {
                     let ([lhs], [rhs]) = (s.group(i, "lhs"), s.group(i, "rhs")) else {
@@ -1089,13 +1232,14 @@ impl Proof<'_, '_, '_> {
                         };
                         self.move_value(at(i), st, v, Some(id), None)?;
                     } else if n.op == "="
-                        && outer
                         && st.named_result.is_some()
                         && s.node(*lhs).kind == "Ident"
                         && st.named_result == self.r.symbol(at(*lhs))
                         && value.scalar()
                     {
                         st.named_value = Some(value);
+                    } else if s.node(*lhs).kind == "Ident" && s.text(*lhs) != "_" {
+                        self.rebind(at(*lhs), &n.op, value, st)?;
                     } else if s.text(*lhs) != "_" {
                         if !value.scalar()
                             || s.node(*lhs).kind != "Index"
@@ -1121,26 +1265,52 @@ impl Proof<'_, '_, '_> {
                         }
                     }
                 }
-                "Return" if outer => {
-                    result = match s.group(i, "values") {
+                "Return" => {
+                    let result = match s.group(i, "values") {
                         [] if st.named_result.is_some() => st.named_value?,
                         [] => Value::Unit,
                         [v] => self.expr(at(*v), st, d + 1)?,
                         _ => return None,
                     };
-                    returned = true;
+                    self.exit(at(i), st, Edge::Return(result), exits, d)?;
+                    normal = false;
                 }
                 _ => return None,
             }
             self.coverage.checked(at(i));
         }
-        for (site, v, effect) in deferred.into_iter().rev() {
-            if st.touch(v, effect).is_none() {
-                self.gap=Some((site,"A deferred or scoped release requires a live whole owner at scope exit. Check for a previous transfer, release or borrowed view."));
-                return None;
+        // A path that left the block before a defer was registered must
+        // neither gain its cleanup nor be charged with a double release.
+        // Fallthrough comes after all recorded exits.
+        for (offset, path) in exits[first_exit..]
+            .iter_mut()
+            .map(|e| &mut e.state)
+            .chain(normal.then_some(st))
+            .enumerate()
+        {
+            let active = deferred.partition_point(|(start, ..)| *start <= first_exit + offset);
+            for &(_, site, key, effect) in deferred[..active].iter().rev() {
+                let Value::Buffer(v) = *path.names.get(&key)? else {
+                    return None;
+                };
+                self.step(site, d)?;
+                if path.touch(v, effect).is_none() {
+                    self.gap=Some((site,"A deferred or scoped release requires a live whole owner at scope exit. Check for a previous transfer, release or borrowed view."));
+                    return None;
+                }
+                self.coverage.checked(site);
+            }
+            for key in &locals {
+                path.names.remove(key);
+            }
+            // Stack-backed headers cannot outlive their lexical block.
+            for obj in &mut path.objects[first_object..] {
+                if obj.local_array {
+                    obj.effect.consume = true;
+                }
             }
         }
-        Some(result)
+        Some(normal)
     }
 }
 
@@ -1228,44 +1398,6 @@ impl Proof<'_, '_, '_> {
             self.coverage.checked(at(set));
         } else {
             let v = self.header(at(expr), st, d + 1)?;
-            if self.mode != ContractMode::Vet
-                && st.objects[v.id].rows.is_none()
-                && (1..=2).contains(&names.len())
-            {
-                // One scalar iteration may accumulate plain values only. Its
-                // body cannot reach an owner or mutate a conditional guard.
-                st.read(v)?;
-                for &name in names {
-                    if s.text(name) != "_" {
-                        iteration
-                            .names
-                            .insert(self.r.symbol(at(name))?, Value::Plain);
-                    }
-                }
-                for &i in s
-                    .node(body)
-                    .children
-                    .iter()
-                    .filter(|i| !comment_group(s, **i))
-                {
-                    self.step(at(i), d + 1)?;
-                    let ([lhs], [rhs]) = (s.group(i, "lhs"), s.group(i, "rhs")) else {
-                        return None;
-                    };
-                    if s.node(i).kind != "Assignment"
-                        || !matches!(s.node(i).op.as_str(), "+=" | "-=" | "*=")
-                        || s.node(*lhs).kind != "Ident"
-                        || st.names.get(&self.r.symbol(at(*lhs))?) != Some(&Value::Plain)
-                    {
-                        return None;
-                    }
-                    self.plain(at(*rhs), &mut iteration, d + 1)?;
-                    if !iteration.objects.is_empty() {
-                        return None;
-                    }
-                }
-                return Some(());
-            }
             if st.objects[v.id].rows != Some(Rows::Full) || !(1..=2).contains(&names.len()) {
                 return None;
             }
@@ -1278,7 +1410,10 @@ impl Proof<'_, '_, '_> {
                     .names
                     .insert(self.r.symbol(at(idx))?, Value::Plain);
             }
-            self.block(at(body), &mut iteration, d + 1, false)?;
+            let mut exits = vec![];
+            if !self.flow(at(body), &mut iteration, d + 1, &mut exits)? || !exits.is_empty() {
+                return None;
+            }
             if iteration.objects[row.id].released_when.is_some()
                 || iteration.objects[1..].iter().any(|o| !o.effect.consume)
             {
@@ -1296,23 +1431,5 @@ impl Proof<'_, '_, '_> {
             )?;
         }
         Some(())
-    }
-}
-
-// No cartesian product of paths. Each object can carry one unresolved
-// condition. Two unrelated guards may coexist on independent owners.
-impl Proof<'_, '_, '_> {
-    fn branch(&mut self, x: Ref, st: &mut State, d: usize) -> Option<()> {
-        let s = &self.r.sources[x.file];
-        let at = |node| Ref { node, ..x };
-        if s.role(x.node, "init").is_some() || s.role(x.node, "label").is_some() {
-            return None;
-        }
-        let (guard, mut yes, mut no) = self.fork(x, st, d)?;
-        self.block(at(s.role(x.node, "body")?), &mut yes, d + 1, false)?;
-        if let Some(other) = s.role(x.node, "else") {
-            self.block(at(other), &mut no, d + 1, false)?;
-        }
-        self.join(x, st, yes, no, guard, None)
     }
 }

@@ -257,7 +257,7 @@ main :: proc() {
     def test_unsupported_explicit_contract_is_a_build_error(self):
         program = """package main
 @(contract={.read(xs)})
-unsupported :: proc(xs: []int) { for x in xs { _ = x } }
+unsupported :: proc(xs: []int) { for x in xs { _ = &x } }
 main :: proc() {}
 """
         self.reject(program, 'Cannot verify the body', 3)

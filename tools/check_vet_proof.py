@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 if __package__:
     from . import check_vet_source as replay
@@ -32,6 +33,11 @@ def check_models():
     # A theorem may compile even if it depends on an unproved assumption.
     # Inspect transitive dependencies of the claims used in certificates.
     groups = [
+        (('VetOwnership',), tuple('VetOwnership.' + rule for rule in (
+            'all_origins', 'joined_view', 'no_stale', 'exclusive_until_last_use',
+            'before_registration', 'after_registration', 'unwind_live',
+            'no_double_cleanup', 'unique_cleanup', 'branch', 'loop',
+            'rename', 'retire_rename', 'transfer_exact'))),
         (('VetVerdict',), ('VetVerdict.safe_exact', 'VetVerdict.unsafe_exact',
                           'VetVerdict.exhausted', 'VetVerdict.discharge_exact')),
         ((*replay.FUNCTIONS, 'ThorLower'),
@@ -98,6 +104,86 @@ main :: proc() {{
     print(f'All {sum(counts.values())} safe/non-safe classifications agree with Lean. {dict(counts)}')
 
 
+def check_ownership(exe):
+    """Compare the normalized Lean loan model with ordinary contract checks."""
+    rows = lean('--samples', model=MODEL.with_name('VetOwnership.lean')).splitlines()
+    if len(rows) != 48 or len(set(rows)) != 48:
+        sys.exit('Expected 48 distinct ownership samples.')
+    counts = Counter()
+    with tempfile.TemporaryDirectory(prefix='thor-ownership-') as tmp:
+        source = Path(tmp, 'main.thor')
+        for row in rows:
+            i, old, incoming, later, release, expected = row.split()
+            target = 'abc'[int(i)]
+            permission = 'exclusive' if old == 'true' else 'read'
+            access = 'exclusive' if incoming == 'true' else 'read'
+            read = '_ = v[0]'
+            change = f'visit({target})'
+            cleanup = [f'delete({name})' for name in 'abc']
+            if release == 'true':
+                change += '\n    ' + cleanup.pop(int(i))
+            order = [change, read] if later == 'true' else [read, change]
+            actions = '\n    '.join(order + cleanup)
+            program = f"""package main
+@(contract={{.{permission}(x), .{permission}(y), .return_view(x, y)}})
+pick :: proc(x, y: []int, left: bool) -> []int {{
+    if left {{ return x }}
+    return y
+}}
+@(contract={{.{access}(xs)}})
+visit :: proc(xs: []int) {{ _ = xs[0] }}
+main :: proc() {{
+    a := make([]int, 2)
+    b := make([]int, 2)
+    c := make([]int, 2)
+    v := pick(a, b, len(a) == 2)
+    {actions}
+}}
+"""
+            source.write_text(program, encoding='ascii')
+            run = subprocess.run([exe, 'check', source, '-file', '--output-dir', Path(tmp, 'out')],
+                                 capture_output=True, text=True, timeout=60)
+            if ((expected == 'true') != (run.returncode == 0)
+                    or run.returncode and ('contract:' not in run.stderr or 'v[0]' not in run.stderr)):
+                sys.exit(f'Ownership disagreement {row}\n{program}\n{run.stderr}')
+            counts[expected] += 1
+    print(f'All {sum(counts.values())} ownership samples agree with Lean. {dict(counts)}')
+
+
+def check_cleanup(exe):
+    """Compare both exits of a loop body with the modeled cleanup stack."""
+    rows = lean('--cleanup', model=MODEL.with_name('VetOwnership.lean')).splitlines()
+    if len(rows) != 12 or len(set(rows)) != 12:
+        sys.exit('Expected 12 distinct cleanup schedules.')
+    counts = Counter()
+    with tempfile.TemporaryDirectory(prefix='thor-cleanup-') as tmp:
+        source = Path(tmp, 'main.thor')
+        for row in rows:
+            before, later, manual, expected = row.split()
+            for edge in ('continue', 'break', 'return'):
+                program = f"""package main
+@(contract={{.return_owned}})
+fresh :: proc() -> []int {{ return make([]int, 1) }}
+main :: proc() {{
+    for i in 0..<10 {{
+        a := fresh()
+        alias := a
+        {'defer delete(a)' if before == 'true' else ''}
+        if i == 2 {{ {'delete(alias); ' * int(manual)}{edge} }}
+        {'defer delete(alias)' if later == 'true' else ''}
+    }}
+}}
+"""
+                source.write_text(program, encoding='ascii')
+                run = subprocess.run([exe, 'check', source, '-file', '--output-dir', Path(tmp, 'out')],
+                                     capture_output=True, text=True, timeout=60)
+                if ((expected == 'true') != (run.returncode == 0)
+                        or run.returncode and 'contract:' not in run.stderr):
+                    sys.exit(f'Cleanup disagreement {row} {edge}\n{program}\n{run.stderr}')
+                counts[expected] += 1
+    print(f'All {sum(counts.values())} cleanup samples agree with Lean. {dict(counts)}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
@@ -106,6 +192,7 @@ def main():
     action.add_argument('--compiler', type=Path, help='also compare the specified Thor build with Lean')
     args = parser.parse_args()
     tables = [(TABLE, lean()),
+              (TABLE.with_name('memory_ownership_rules.rs'), lean(model=MODEL.with_name('VetOwnership.lean'))),
               (TABLE.with_name('memory_decision.rs'), lean(model=MODEL.with_name('VetVerdict.lean')))]
     for path, table in tables:
         if not table.startswith('// Generated by lean '):
@@ -116,9 +203,11 @@ def main():
             path.write_bytes(table.encode('utf-8'))
         if path.read_text(encoding='utf-8') != table:
             sys.exit(f'{path.name} differs from the proof. Review the model and rerun with --write.')
-    print('Lean proofs passed. Both generated Rust tables match.')
+    print('Lean proofs passed. All three generated Rust tables match.')
     if args.compiler:
         check_programs(args.compiler.resolve(strict=True))
+        check_ownership(args.compiler.resolve(strict=True))
+        check_cleanup(args.compiler.resolve(strict=True))
     print('Structured buffer proofs passed.')
 
 
