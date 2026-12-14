@@ -60,10 +60,11 @@ pub(crate) fn prepare(error: &mut Value, mode: Mode) {
     error["type"] = json!(if mode == Mode::Error { "error" } else { "info" });
     error["certainty"] = json!("unverified");
     error["reason"] = json!(reason);
-    error["help"] = json!(help);
+    if !error["help"].is_string() { error["help"] = json!(help); }
+    let help = error["help"].as_str().unwrap_or(help).to_owned();
     // Repeated reporting/collection must not duplicate the explanatory line.
     if let Some(messages) = error["msgs"].as_array_mut() {
-        if !messages.iter().any(|message| message.as_str() == Some(help)) {
+        if !messages.iter().any(|message| message.as_str() == Some(help.as_str())) {
             messages.push(json!(help));
         }
     }

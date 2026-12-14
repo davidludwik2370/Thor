@@ -418,6 +418,30 @@
       "no_odin_reason": null
     },
     {
+      "id": "ownership-contracts",
+      "section": "ownership-contracts",
+      "engines": [
+        "thor",
+        "odin"
+      ],
+      "placement": "file",
+      "stdout": "42",
+      "comptime_modes": false,
+      "no_odin_reason": null
+    },
+    {
+      "id": "checked-workers",
+      "section": "checked-workers",
+      "engines": [
+        "thor",
+        "odin"
+      ],
+      "placement": "file",
+      "stdout": "2",
+      "comptime_modes": false,
+      "no_odin_reason": null
+    },
+    {
       "id": "arbitrary-precision-numbers",
       "section": "arbitrary-precision-numbers",
       "engines": [

@@ -1405,6 +1405,75 @@ main::proc(){
         self.assertNotIn('__thor_',json.dumps(frames))
         return stop['threadId'],frames[0]
 
+    def test_conditional_contract_is_erased_and_returns_to_the_callers_source(self):
+        text = """package main
+@(contract={
+    .take(data) if ok,
+    .owns(dst, data) if ok,
+})
+put :: proc(dst: ^[]int, data: []int, accept: bool) -> (ok: bool) {
+    if !accept { return false }
+    dst^ = data
+    return true
+}
+main :: proc() {
+    saved: []int
+    row := make([]int, 2)
+    row[0] = 42
+    ok := put(&saved, row, true)
+    if ok {
+        observed := saved[0]
+        delete(saved)
+        if observed != 42 { panic("transfer") }
+    } else { delete(row) }
+}
+"""
+        directory, source = self.build(text)
+        client = self.launch(directory, source, [3, 8, 18], verified=[False, True, True])
+        for line, expr, expected in [(8, 'data.data[0]', '42'), (18, 'observed', '42')]:
+            thread, frame = self.frame(client)
+            self.assertEqual((frame['source']['path'], frame['line']), (str(source), line))
+            value = client.request('evaluate', {'frameId':frame['id'], 'expression':expr, 'context':'watch'})
+            self.assertEqual(value['result'], expected, value)
+            client.request('continue', {'threadId':thread})
+        client.event('terminated')
+
+    def test_partition_breakpoint_in_borrowed_callback_and_after_join(self):
+        text = """package main
+import w "thor:workers"
+change :: proc(part: []int) {
+    value := part[0] + 1
+    part[0] = value
+}
+main :: proc() {
+    xs := make([]int, 2)
+    xs[0] = 41
+    xs[1] = 41
+    w.partition(xs, 2, change)
+    total := xs[0] + xs[1]
+    delete(xs)
+    if total != 84 { panic("join") }
+}
+"""
+        directory, source = self.build(text)
+        client = self.launch(directory, source, [5, 13])
+        thread, frame = self.frame(client)
+        self.assertEqual((frame['source']['path'], frame['line']), (str(source), 5))
+        value = client.request('evaluate', {'frameId':frame['id'], 'expression':'value', 'context':'watch'})
+        self.assertEqual(value['result'], '42', value)
+        # A second lane can reach the same source line. Continue until
+        # the parent passes the synchronous join.
+        for _ in range(2):
+            client.request('continue', {'threadId':thread})
+            thread, frame = self.frame(client)
+            if frame['line'] != 5:
+                break
+        self.assertEqual((frame['source']['path'], frame['line']), (str(source), 13))
+        total = client.request('evaluate', {'frameId':frame['id'], 'expression':'total', 'context':'watch'})
+        self.assertEqual(total['result'], '84', total)
+        client.request('continue', {'threadId':thread})
+        client.event('terminated')
+
     def test_breakpoint_and_step_over_original_thor_lines(self):
         text='''package main
 main :: proc() {

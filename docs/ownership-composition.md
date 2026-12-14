@@ -303,3 +303,18 @@ changing allocation boundaries may still need a different representation.
 
 The library provides no synchronization or automatic cycle collection. The [proof boundary](validation/vet-ownership.md)
 describes which abstract rules are machine checked.
+
+## Named slice results and workers
+
+Returning through a named slice result uses its value at the return,
+including a bare return. Assign a live view of a declared source or a whole
+fresh owner on every path. Deferred cleanup cannot invalidate that result.
+In generic records, a scalar specialization can contain a slice or a table
+of independently owned rows. A pointer specialization needs separate evidence.
+
+Use [checked workers](../runtime/workers/README.md) for borrowing, moving complete records
+and dividing slices between threads. The checker tracks underlying owners
+through nested jobs and helper calls. Use synchronized cells for shared values,
+snapshots for independent graph copies and atomic counters for integers. Worker callbacks cannot use the single-threaded
+shared pool. Worker contracts follow the operations themselves, so the compiler
+checks ordinary calls even when there are no explicit annotations.

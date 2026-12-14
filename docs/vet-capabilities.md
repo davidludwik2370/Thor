@@ -404,6 +404,14 @@ type with the same attribute and pass a known implementation. The
 [composition guide](ownership-composition.md) gives executable examples and
 covers the standard slice interfaces and opt-in `thor:shared` library.
 
+**Checked concurrency.** The [worker package](../runtime/workers/README.md)
+extends the single-threaded rules with scoped readers and writers, ownership
+handoffs, locked cells and atomic counters. Use checked ranges or runtime partitions for
+independent writers. Join every job, receive queued owners in order and
+release snapshots independently of their guards. The [compatibility pairs](validation/safe-rust-compatibility.md)
+check positive and negative examples in both languages. They sample Rust
+patterns and do not establish equivalence with all safe Rust programs.
+
 **Current limits.** Use positional or named arguments, flat numeric or
 Boolean slices (including `[]$T` with a supported specialization), tables
 of independently owned rows and explicitly initialized plain records.
@@ -466,6 +474,43 @@ can reason about all iterations together. They can stop at different places.
 4. **Rerun vet on the whole entry package.** A smaller program can explain
    a gap. Its verdict covers only that program. Suppressing a notice with
    `vet_ignore` cannot establish a proof.
+
+### Reading a contract diagnostic
+
+Try the [recursive view](#procedure-contracts) without its attribute. Run
+`thor vet --unverified`. The first highlighted operation is the recursive
+call. Its input is a view of the parameter. Vet needs to know whether the
+result still borrows from it. The help uses the names from the declaration.
+
+```text
+If 'suffix' only reads 'xs' and always returns a view of it, put
+@(contract={.read(xs), .return_view(xs)}) above its declaration.
+Keep the owner alive through the last use of the result.
+    return suffix(xs[1:])
+           ^^^^^^^^^^^^^^
+```
+
+Check the base case first. It returns `xs`. The recursive step passes
+`xs[1:]`, which has the same owner. Add the suggested attribute and check
+again. If any path returns new storage, the suggestion no longer describes
+the procedure. A helper with a single consistent result policy, such as
+always returning a view or always returning an owned copy, is easier for
+both the caller and the checker to use.
+
+| What is highlighted | What to check |
+| --- | --- |
+| `.read(xs)` and a write in the body | If mutation is required, use `.write(xs)` and ensure callers can provide writable storage. Otherwise remove the write. |
+| `.return_owned` on a borrowing body | Return a real owner, or use `.return_view(xs)` and keep the source alive. A view may have several possible sources. |
+| A view use and an earlier release or transfer | Finish that use first. If an independent lifetime is required, explicitly copy the data while it is live and arrange cleanup for the copy. |
+| The allocation passed to an insertion helper | Check which result means one row was inserted. Match the two guards in the [transfer example](#transferring-ownership) and trace cleanup on both paths. |
+| A call through a callback parameter | When the callback only reads a slice, use a named type such as `Reader :: proc(v: []int)` with `@(contract={.read(v)})` above it. Use `Reader` for the parameter type. The compiler checks each concrete target. |
+| A release in a partition callback | The job borrows its chunk. Move cleanup of the whole owner to the caller after the partition returns. |
+
+The suggested annotation is a question about intent. Vet offers a concrete
+form only for recognized relationships. It never inserts one with
+`--apply`. A missing suggestion can mean the call target, alias set, access
+order or cleanup is still unclear. An annotation cannot expand the search
+limits, justify an unsupported foreign effect or prove arbitrary code safe.
 
 ### A record borrows a slice
 

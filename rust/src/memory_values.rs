@@ -306,6 +306,17 @@ impl<'a, 's> Shapes<'a, 's> {
         }
     }
 
+    // A subsidiary proof can own its type caches without resetting the
+    // enclosing traversal's work or depth limit.
+    pub(super) fn subproof(&self) -> Self {
+        Self { remaining: self.remaining, exhausted: self.exhausted, ..Self::new(self.r, self.folded) }
+    }
+
+    pub(super) fn charge(&mut self, other: &Shapes<'_, '_>) {
+        self.remaining = self.remaining.min(other.remaining);
+        self.exhausted = self.exhausted.or(other.exhausted);
+    }
+
     pub(super) fn step(&mut self, at: Ref, depth: usize) -> bool {
         if self.remaining == 0 {
             self.exhausted.get_or_insert((

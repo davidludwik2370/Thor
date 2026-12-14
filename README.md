@@ -70,6 +70,8 @@ The index and sections below use the same order. Odin comparisons demonstrate eq
 **Ownership and contracts**
 
 - [Scoped owners](#scoped-owners) — Attach shallow end-of-scope cleanup to a local declaration with `~`.
+- [Ownership contracts](#ownership-contracts) — Describe borrows, ownership transfers, conditional moves and results with `@(contract={...})`. [All nine clauses](#clause-reference).
+- [Checked workers](#checked-workers) — Lend disjoint chunks, transfer owners and join workers.
 - [Arbitrary-precision numbers](#arbitrary-precision-numbers) — Use predefined `Integer` and exact `Rational` values, literals and operators.
 - [Allocation-free contracts](#allocation-free-contracts) — Check `@(no_alloc)` procedures or an entire `#+vet no_alloc` file.
 - [Unused declaration contracts](#unused-declaration-contracts) — Mark declarations intentionally unused and reject later references to them.
@@ -1159,6 +1161,157 @@ Prefer `values ~:=` and immutable `values ~:>`. The `values~ :=` / `values~ :>` 
 
 [Supported owners, escapes and allocator rules](docs/scoped-owners.md).
 
+### Ownership contracts
+
+Start with an ordinary `proc`. Vet usually infers its effect on storage. Add
+`@(contract={...})` when a caller needs a relationship vet cannot infer, or
+when you want the compiler to enforce an API. **Regular builds check the
+body and its callers, even in release mode.** If either side cannot be
+verified, compilation fails. A contract adds no copy, cleanup or runtime check.
+
+Here the recursive call needs to know where its own result comes from.
+`.read(xs)` lets the procedure inspect the input. `.return_view(xs)` says
+the result still refers to that storage. Only `values` owns the allocation.
+
+**Thor**
+
+<!-- readme-example: ownership-contracts:thor -->
+```odin
+@(contract={.read(xs), .return_view(xs)})
+suffix :: proc(xs: []int) -> []int {
+    if len(xs) < 2 { return xs }
+    return suffix(xs[1:])
+}
+
+main :: proc() {
+    values ~:= make([]int, 3)
+    values[2] = 42
+    last :> suffix(values)
+    fmt.println(last[0])
+    // 42
+}
+```
+
+**Odin**
+
+<!-- readme-example: ownership-contracts:odin -->
+```odin
+suffix :: proc(xs: []int) -> []int {
+    if len(xs) < 2 { return xs }
+    return suffix(xs[1:])
+}
+
+main :: proc() {
+    values := make([]int, 3)
+    defer delete(values)
+    values[2] = 42
+    last := suffix(values)
+    fmt.println(last[0])
+}
+```
+
+The Odin version has the same runtime behavior. The programmer maintains the lifetime relationship.
+
+#### Clause reference
+
+Put the attribute above a package-level procedure or a named callback type.
+For a callback, every possible target must satisfy its type’s contract.
+Use parameter names from the declaration. Give each slice input one
+permission, describe each slice result, and omit scalar inputs and results.
+The obligations apply on every normal return, including early exits.
+
+| Clause | What it allows or requires |
+| --- | --- |
+| `.read(xs)` | Read elements through this input. Leave the storage live and unchanged through this parameter. |
+| `.write(xs)` | Read or modify elements. Leave the storage live. Ordinary read and write arguments may overlap. |
+| `.exclusive(xs)` | Borrow a flat slice for reading or writing. Finish earlier borrows first. No other argument may share its allocation, even through a different range. If a view comes back, finish using it before accessing the owner again. |
+| `.consume(xs)` | Release the whole owner exactly once. For a table of owned rows, release the rows before the table. The caller gives up all aliases. |
+| `.take(data)` | Accept a whole slice owner. Release it, pass it on as an owned result or move it into the specified destination. The caller’s old aliases become invalid. |
+| `.owns(dst, data)` | Pair with `.take(data)`. Put the owner in the caller’s empty slice slot (`^[]T`) or append it to a dynamic list of rows, including a fixed-capacity list. The destination is writable by default. |
+| `.drain(rows)` | Release each independently owned row exactly once. The caller still owns the outer slice and must release or transfer it. |
+| `.return_view(xs, ...)` | Borrow from the listed live inputs. Use `.return_view(a, b)` if either can supply the result. Keep every possible source live and stable through the last use. Never delete the view. |
+| `.return_owned` | Return a fresh whole allocation or a whole `.take` input. The caller must release or transfer the result. |
+
+**Conditional transfer.** Only `.take`, `.consume` and `.owns` accept
+`if ok` or `if !failed`. The guard names the procedure’s single Boolean
+result, such as `-> (ok: bool)`. Use the same guard on both halves of a move.
+With `@(contract={.take(data) if ok, .owns(list, data) if ok})`, success
+moves the row into the list. On failure the caller still owns it. Test the
+result and clean up that path. An unconditional `defer delete(data)` would
+release an inserted row too.
+
+**Fields and multiple results.** Use the full path for each slice field,
+including in generic records, as in `.read(p.inner.scores)`. For several
+results, put the result name first, as in `.return_view(part, xs)` and
+`.return_owned(saved)`. A single named record result can mix
+`.return_owned(r.saved.data)` with `.return_view(r.tail, xs)`.
+
+**Related syntax.** [`#ro` and `#mut`](#read-only-and-writable-slice-parameters)
+control access through a parameter. Neither transfers ownership or promises
+exclusive access. [`~:=` and `~:>`](#scoped-owners) schedule shallow cleanup.
+A whole owner can be transferred only if no competing cleanup or alias
+violates the contract. Even a full-length view is still a view.
+
+[Worked contracts and failure paths](docs/vet-capabilities.md#procedure-contracts)
+· [Records, callbacks and shared ownership](docs/ownership-composition.md)
+
+### Checked workers
+
+`thor:workers` has built-in ownership rules. No new annotation is needed.
+`partition` lends disjoint nonempty chunks to a callback, then waits for all
+of them. The callback may change its elements. The caller owns the buffer
+and releases it after the join.
+
+**Thor**
+
+<!-- readme-example: checked-workers:thor -->
+```odin
+import w "thor:workers"
+
+bump :: proc(part: []int) {
+    for i in 0..<len(part) { part[i] += 1 }
+}
+
+count :: proc() -> int {
+    xs := make([]int, 2)
+    w.partition(xs, 2, bump)
+    total :> xs[0] + xs[1]
+    delete(xs)
+    return total
+}
+
+main :: proc() {
+    fmt.println(count())
+    // 2
+}
+```
+
+**Odin**
+
+<!-- readme-example: checked-workers:odin -->
+```odin
+main :: proc() {
+    xs := make([]int, 2)
+    for i in 0..<len(xs) { xs[i] += 1 }
+    total := xs[0] + xs[1]
+    delete(xs)
+    fmt.println(total)
+}
+```
+
+The Odin loop computes the same result serially. `count` finishes all worker
+and cleanup obligations before returning a scalar. Keeping formatting in
+`main` lets the compiler check the worker code independently of I/O.
+
+For explicit jobs,
+`read` lends shared access and `write` lends exclusive access until `wait`.
+`spawn` moves the owner and `join` returns it. Resume work through the
+returned owner. Old aliases stay invalid. For shared data, `thor:shared`
+supports single-threaded handles. Workers use synchronized cells, locked
+snapshots, queues or atomic counters.
+
+[Worker API, disjoint writes, synchronization and cleanup](runtime/workers/README.md)
+
 ### Arbitrary-precision numbers
 
 Use predefined `Integer` and exact `Rational` values, literals and operators.
@@ -1710,9 +1863,12 @@ Definite findings are shown normally. Unverified analysis is summarized by defau
 
 Plain `thor vet` reports **safe**, **unsafe** with a source trace from `main`, or **undetermined** for the checked executable. The proof covers ordinary single-threaded code and supported groups of joined workers. Use `--unverified` to see what prevented a proof. An unsafe verdict exits 3. An undetermined verdict is informational. CI that requires a proof can run `thor vet -json-errors` and require `memory_safety.verdict == "safe"` as well as exit 0. Leak findings remain separate. [Verdicts, supported operations and exit codes](docs/lifetime-vet.md#checked-project-verdict)
 
-Vet normally infers how procedures use slices. Add `@(contract={.read(xs), .return_view(xs)})` to promise that a procedure borrows `xs` for reading and returns a view into it. **Regular builds check both the procedure and its callers**, including in release mode. A violation or an unprovable explicit contract stops compilation. Use `.return_view(a, b)` when either input can supply a view. Use `.exclusive(xs)` when overlapping access must be ruled out through the last use of the borrow. Use `@(contract={.take(data) if ok, .owns(list, data) if ok})` to transfer a slice into a list on success and keep it on failure. [Ownership clauses and worked examples](docs/vet-capabilities.md#procedure-contracts)
+### From an undetermined verdict to a checked contract
 
-Contracts also cover generic records, named results and checked callbacks. A single result can mix `.return_owned(r.saved.data)` and `.return_view(r.tail, xs)`. The caller releases the saved data and keeps `xs` live through the last use of the tail. The optional `thor:shared` package provides single-threaded reference counting, checked borrowing and independent snapshots. [Examples and limits](docs/ownership-composition.md)
+1. Run `thor vet --unverified` with the same flags. Start at the underlined operation and follow the call chain. If the verdict is `unsafe`, follow the trace back to the release or invalidation and fix the order of operations first.
+2. Identify the owner. Does the helper read, mutate, release, move or return a view? Vet can suggest a declaration and clauses for recognized patterns. For example, remove the attribute from [`suffix`](#ownership-contracts) to see why the recursive call needs `.return_view(xs)`. Review the suggestion against every return path. `--apply` leaves that decision to you.
+3. Run `thor check`. A write through `.read(xs)` needs either a code change or `.write(xs)` if mutation was intended. A use after release needs the owner kept alive through the last use. An annotation cannot repair a broken lifetime.
+4. Rerun vet on the whole project. If a limit remains, isolate the operation in a smaller helper with explicit inputs and results. Keep checking cleanup separately. [Local suppressions](#local-vet-suppressions) hide advice and never count as proof.
 
 For single-file slice programs, [ownership certificates](docs/validation/vet-ownership.md#checking-one-program) can additionally check access, ownership transfer and cleanup with Lean. Ordinary builds need no Lean installation.
 
@@ -1729,6 +1885,8 @@ code --profile Thor /path/to/project
 ```
 
 TLS provides completion, hover with type sizes and target-dependence labels, signature help, definitions, references/rename, semantic highlighting and compiler-backed diagnostics for unsaved text. For a named result that refers to freed storage, the diagnostic highlights the return and links to the cleanup and allocation when their locations are known. Thor colors are optional and apply to Thor tokens. Standard OLS handles `.odin` files.
+
+Set `"tls.unverified": "show"` to see individual lint explanations in the editor. Type `.` inside `@(contract={...})` for the clauses, then complete parameter names, result fields and guards. Hover for the rules. TLS checks unsaved edits. Use `thor vet` for the whole-project verdict. In the debugger, set breakpoints on executable statements inside the procedure, worker or caller. The contract itself has no executable line.
 
 Run/debug shortcuts are **Cmd+R / Cmd+Shift+R** on macOS and **Ctrl+R / Ctrl+Shift+R** elsewhere. Debugging maps breakpoints and stepping to original `.thor` lines. Trust your own project when VS Code asks, and reload the window after extension/server updates. Debugger capabilities retain the documented native platform limitations.
 

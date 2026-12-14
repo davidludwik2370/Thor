@@ -69,8 +69,11 @@ pub(crate) fn replay_call(s: &Source, decl: NodeId) -> Option<&'static str> {
         return Some("call");
     }
     let c = parse(s, decl).ok()?;
-    if c.access.len() != 1 || c.access.get(&0) != Some(&Access::Read)
-        || !c.guards.is_empty() || !c.owners.is_empty() || !c.result_fields.is_empty()
+    if c.access.len() != 1
+        || c.access.get(&0) != Some(&Access::Read)
+        || !c.guards.is_empty()
+        || !c.owners.is_empty()
+        || !c.result_fields.is_empty()
     {
         return None;
     }
@@ -217,7 +220,9 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
         guards: HashMap::new(),
         owners: HashMap::new(),
     };
+    let mut ownership_sites = Vec::new();
     for &entry in s.group(set, "elems") {
+        let clause = entry;
         let err = |msg: &str| Error::at(s, s.node(entry).span, format!("contract: {msg}"));
         let (entry, guard) = if s.node(entry).kind == "Binary" && s.node(entry).op == "if" {
             let cond = s
@@ -296,6 +301,7 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             if dst == src {
                 return Err(err("The destination cannot own itself."));
             }
+            ownership_sites.push((clause, *source, src, dst, guard));
             if c.owners.insert(src, (dst, guard)).is_some() {
                 return Err(err("Only one destination may own a given input."));
             }
@@ -421,11 +427,15 @@ fn parse(s: &Source, decl: NodeId) -> Result<Contract> {
             }
         }
     }
-    for (&src, &(dst, guard)) in &c.owners {
+    // Diagnose the first mismatch in source order, including its guard.
+    for (site, source, src, dst, guard) in ownership_sites {
+        let error = |msg: &str| Error::at(s, s.node(site).span, format!("contract: {msg}"));
         if c.access.get(&src) != Some(&Access::Take) || c.guards.get(&src).copied() != guard {
-            return Err(error(
-                "Pair .owns(destination, data) with .take(data) using the same result guard.",
-            ));
+            let when = match guard {
+                None => String::new(),
+                Some(yes) => format!(" if {}{}", if yes { "" } else { "!" }, results[0]),
+            };
+            return Err(error(&format!("Pair .owns(destination, data) with .take(data) using the same result guard. For this input use .take({}){when}.", s.text(source))));
         }
         if !matches!(c.access.get(&dst), None | Some(Access::Write)) {
             return Err(error(
@@ -451,11 +461,71 @@ pub(super) fn exclusive(s: &Source, decl: NodeId) -> Option<Vec<usize>> {
     )
 }
 
+// Retain the original declaration as context without making an entire
+// attribute the error range. The same locations feed the terminal and TLS.
+fn related(error: &mut Error, s: &Source, node: NodeId, message: &str) {
+    let span = s.node(node).span;
+    let (line, column) = s.position(span.start);
+    let (end_line, end_column) = s.position(span.end);
+    error.diagnostics[0]["related"] = json!([{"message":message, "pos":{
+        "file":s.path, "offset":span.start, "end_offset":span.end,
+        "line":line, "column":column, "end_line":end_line, "end_column":end_column
+    }}]);
+}
+
 impl Contract {
-    fn check(&self, s: &Source, summary: &Summary) -> Result<()> {
+    // Resolve printed names only on failure. Record projections follow the
+    // original parameters in the same order as the summary's field list.
+    fn name(s: &Source, summary: &Summary, i: usize) -> String {
+        let arity = summary.params.len() - summary.paths.len();
+        if i < arity {
+            s.text(summary.params[i].0.node).to_owned()
+        } else {
+            let (root, field) = &summary.paths[i - arity];
+            format!("{}.{field}", s.text(summary.params[*root].0.node))
+        }
+    }
+
+    fn clause(&self, s: &Source, name: Option<&str>) -> Option<NodeId> {
+        let set = s.role(self.item, "value")?;
+        s.group(set, "elems").iter().copied().find(|&node| {
+            let call = s.role(node, "left").unwrap_or(node);
+            let op = s.role(call, "callee").unwrap_or(call);
+            match name {
+                None => matches!(s.text(op), ".return_view" | ".return_owned"),
+                Some(path) => !matches!(s.text(op), ".return_view" | ".return_owned" | ".owns")
+                    && s.group(call, "args").first().is_some_and(|&arg| s.text(arg) == path),
+            }
+        })
+    }
+
+    // Only look for supporting evidence after an effect mismatch. If the
+    // actual writer is indirect, fall back to the parameter declaration.
+    fn direct_write(r: &Resolver<'_>, p: Ref, name: Ref) -> Option<NodeId> {
+        let s = &r.sources[p.file];
+        let body = s.role(p.node, "body")?;
+        s.descendants(body).take(values::WORK_LIMIT).find(|&n| {
+            if s.node(n).kind != "Assignment" { return false; }
+            s.group(n, "lhs").iter().any(|&lhs| {
+                s.node(lhs).kind == "Index" && s.role(lhs, "expr").is_some_and(|x| {
+                    s.node(x).kind == "Ident" && r.symbol(Ref {node:x,..p}).is_some_and(|id| {
+                        let sym = &r.symbols[id];
+                        sym.name_node == name.node && sym.reference.file == name.file
+                    })
+                })
+            })
+        })
+    }
+
+    fn check(&self, r: &Resolver<'_>, p: Ref, summary: &Summary) -> Result<()> {
+        let s = &r.sources[p.file];
         let fail = |msg: String| Error::at(s, s.node(self.item).span, format!("contract: {msg}"));
         if self.paths != summary.paths {
-            return Err(fail("Name every slice field of the record exactly once, e.g. .read(data.items). Check for missing or unknown fields.".into()));
+            let hint = "Name every slice field of the record exactly once, e.g. .read(data.items).";
+            if let Some((root, field)) = summary.paths.iter().find(|path| self.paths.binary_search(path).is_err()) {
+                return Err(fail(format!("{hint} Missing permission for '{}.{field}'.", s.text(summary.params[*root].0.node))));
+            }
+            return Err(fail(format!("{hint} Check for unknown fields.")));
         }
         for (i, (name, kind, e)) in summary.params.iter().enumerate() {
             if matches!(kind, Kind::Destination(_)) {
@@ -498,23 +568,35 @@ impl Contract {
                 Some(Access::Drain) => e.drain && !e.consume,
             };
             if !ok {
-                if e.forwarded && self.access.get(&i) == Some(&Access::Consume) {
-                    return Err(fail(format!("Parameter '{}' can be forwarded. Use .take for a transfer or release it to prove .consume.",s.text(name.node))));
-                }
-                let actual = if e.consume {
-                    "released"
+                let path = Self::name(s, summary, i);
+                let (actual, hint) = if e.forwarded {
+                    ("forwarded", format!("Use .take({path}) for a transfer, or release it inside the procedure."))
+                } else if e.consume {
+                    ("released", format!("Use .consume({path}) if this procedure should release it. The caller must then give up the whole owner."))
                 } else if e.drain {
-                    "drained"
+                    ("drained", format!("Use .drain({path}) if the caller should keep the outer slice."))
                 } else if e.exclusive {
-                    "used exclusively. Use .exclusive for a live flat slice"
+                    ("used exclusively", format!("Use .exclusive({path}) and pass a distinct owner."))
                 } else if e.write {
-                    "written"
+                    ("written", format!("Use .write({path}) if mutation is intended, or remove the write."))
                 } else if *kind == Kind::Plain {
-                    "a scalar"
+                    ("a scalar", "Omit scalar parameters from the contract.".to_owned())
+                } else if matches!(kind, Kind::Record(_)) {
+                    ("a record", "Give a permission for each slice field, using its full path.".to_owned())
+                } else if !matches!(kind, Kind::Buffer | Kind::Rows) {
+                    ("not a slice", "Use permissions only on slice parameters and their fields.".to_owned())
                 } else {
-                    "borrowed"
+                    ("borrowed", format!("Use .read({path}) for a read-only borrow, or implement the promised transfer on every normal return."))
                 };
-                return Err(fail(format!("Parameter '{}' is {actual}. Declare the matching permission for each slice and omit scalar parameters.",s.text(name.node))));
+                let location = self.clause(s, Some(&path)).unwrap_or(name.node);
+                let mut err = Error::at(s, s.node(location).span, format!("contract: Parameter '{path}' is {actual}. {hint}"));
+                if let Some(write) = (*kind == Kind::Buffer && e.write && !e.consume)
+                    .then(|| Self::direct_write(r, p, *name)).flatten() {
+                    related(&mut err, s, write, "This assignment writes through the parameter.");
+                } else if location != name.node {
+                    related(&mut err, s, name.node, "This parameter supplies the storage.");
+                }
+                return Err(err);
             }
         }
         if matches!(summary.output, Output::Record(..)) || !self.result_fields.is_empty() {
@@ -556,10 +638,23 @@ impl Contract {
             _ => false,
         };
         if !ok {
-            if matches!(summary.output,Output::From(ref origins,_) if origins.len()>1) {
-                return Err(fail("Both returns must be covered by .return_view. Name every possible source exactly once, e.g. .return_view(a, b).".into()));
-            }
-            return Err(fail("Result ownership differs from the body. Use .return_owned for fresh storage or .return_view(name) for a borrowed slice.".into()));
+            let hint = match &summary.output {
+                Output::From(indices, _) => {
+                    let names = indices.iter().map(|&i| Self::name(s, summary, i)).collect::<Vec<_>>().join(", ");
+                    let reason = if indices.len() > 2 {
+                        "Cover every possible source of the view."
+                    } else if indices.len() == 2 {
+                        "Both returns must be covered by .return_view."
+                    } else { "The result borrows its input." };
+                    format!("{reason} Use .return_view({names}) and keep every source alive through the last use.")
+                }
+                Output::Owned => "Use .return_owned. The caller receives a whole owner and must release or transfer it.".into(),
+                Output::Tuple(_) => "Name each slice result first in .return_owned(result) or .return_view(result, source). Omit scalar results.".into(),
+                _ => "Remove the result clause for a scalar or empty result.".into(),
+            };
+            let location = if matches!(&summary.output, Output::Tuple(_)) { self.item }
+                else { self.clause(s, None).unwrap_or(self.item) };
+            return Err(Error::at(s, s.node(location).span, format!("contract: Result ownership differs from the body. {hint}")));
         }
         Ok(())
     }
@@ -760,13 +855,13 @@ impl Proof<'_, '_, '_> {
     // implementation. Application checks a known target against this shape.
     fn callback_record(&mut self, ty: Ref, prefix: &str, c: &Contract, d: usize) -> Option<Output> {
         let mut fields = vec![];
-        for (k, t) in self.field_types(ty, d)? {
+        for (k, t, specialized) in self.field_types(ty, d)? {
             let path = if prefix.is_empty() {
                 k.clone()
             } else {
                 format!("{prefix}.{k}")
             };
-            let out = match self.kind(t)? {
+            let out = match specialized.or_else(|| self.kind(t))? {
                 Kind::Plain => Output::Plain,
                 Kind::Record(child) => self.callback_record(child, &path, c, d + 1)?,
                 Kind::Buffer => c.result_fields.get(&path)?.clone(),

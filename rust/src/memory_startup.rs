@@ -38,6 +38,8 @@ pub(super) struct Startup {
     sdk: Option<Ref>,
     basic: bool,
     pub(super) shared: bool,
+    workers: bool,
+    worker_copy: bool,
     testing: bool,
     endian: bool,
     app: bool,
@@ -57,13 +59,15 @@ impl Startup {
     }
 
     pub(super) fn imported(&mut self, r: &Resolver<'_>, at: Ref, import: &str) -> bool {
-        if matches!(import, "thor:basic" | "thor:format" | "thor:parallel" | "thor:app" | "thor:big" | "thor:pure" | "thor:sets" | "thor:shared" | "thor:intrinsics") {
+        if matches!(import, "thor:basic" | "thor:format" | "thor:parallel" | "thor:app" | "thor:big" | "thor:pure" | "thor:sets" | "thor:shared" | "thor:workers" | "thor:worker_copy" | "thor:intrinsics") {
             let s = &r.sources[at.file];
             if s.collection_roots.get("thor").and_then(|p| r.canonical_path(p)) != r.canonical_path(r.runtime_root()) {
                 return false;
             }
             self.basic = true;
             self.shared |= import == "thor:shared";
+            self.workers |= matches!(import, "thor:workers" | "thor:worker_copy");
+            self.worker_copy |= import == "thor:worker_copy";
         } else if import == "vendor:raylib" && r.standard_library(at, import) {
             self.raylib = true;
         } else if !matches!(
@@ -211,6 +215,16 @@ impl Startup {
         }
         if self.raylib {
             verify_raylib(sdk)?;
+        }
+        if self.worker_copy {
+            verify_package(runtime, "worker_copy", "a2766ac2d50ecc177eb83341765247e50d2f296a8b5968b9aee7aa57eeed6b38")?;
+        }
+        if self.worker_copy || self.shared {
+            verify_package(runtime, "typeinfo", "3d886a8172dd1f21952b7babaea6d1cd9a78a6d3ffcfa62e566a6e373643c68f")?;
+            verify_package(runtime, "graph", "9c826688ad498d1ce90378fed48338d09cdca88e2f5f64f886ddfd0f151f0476")?;
+        }
+        if self.workers {
+            verify_package(runtime, "workers", "5f6acf33f847969b50531e4e18cc3329a38a39c70dc02ddc740721ea594f17c6")?;
         }
         if self.shared {
             verify_package(runtime, "shared", "be542f5bf5bf37a4d0d2ff8316ac7bcae0db2d8548f547f0522d693b661dcee9")?;

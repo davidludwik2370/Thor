@@ -81,25 +81,24 @@ mod raylib;
 mod ray_resources;
 use raylib::Window;
 
-pub(super) fn main(
-    r: &Resolver<'_>,
+#[inline]
+fn checker<'a, 's>(
+    r: &'a Resolver<'s>,
     proc: Ref,
-    procedures: &HashMap<Ref, Ref>,
-    folded: &values::Folded,
-    proofs: Option<&crate::fnsafety::Proofs>,
-    startup: &mut startup::Startup,
-    extra: &mut Option<Event>,
+    procedures: &'a HashMap<Ref, Ref>,
+    shapes: values::Shapes<'a, 's>,
+    proofs: Option<&'a crate::fnsafety::Proofs>,
+    startup: &startup::Startup,
     detailed: bool,
-    coverage: &mut Coverage,
-    fresh_coverage: impl FnOnce() -> Coverage,
-) -> bool {
-    let mut check = Check {
+    coverage: &'a mut Coverage,
+) -> Check<'a, 's> {
+    Check {
         cleanup: coverage.audit_cleanup.then(cleanup::Audit::default),
         r,
         coverage,
         procedures,
         proofs,
-        shapes: values::Shapes::new(r, folded),
+        shapes,
         zero_records: HashMap::new(),
         read_plans: HashMap::new(),
         record_fields: HashMap::new(),
@@ -143,7 +142,44 @@ pub(super) fn main(
         has_sets: r.sets_enabled(),
         has_nested_arrays: false,
         views: return_views::Views::default(),
-    };
+    }
+}
+
+// Use the same bounded private-storage proof during ordinary compilation.
+// Hand the remaining structural budget back to the general contract checker.
+pub(super) fn closed_partition(
+    r: &Resolver<'_>,
+    proc: Ref,
+    procedures: &HashMap<Ref, Ref>,
+    shapes: &mut values::Shapes<'_, '_>,
+    failure: &mut Option<(Ref, &'static str)>,
+) -> bool {
+    let mut coverage = Coverage::default();
+    let mut check = checker(
+        r, proc, procedures, shapes.subproof(), None, &startup::Startup::default(),
+        false, &mut coverage,
+    );
+    let ok = check.closed_partition(proc, 0);
+    shapes.charge(&check.shapes);
+    if !ok && shapes.exhausted.is_none() {
+        *failure = check.private.callback_failure;
+    }
+    ok
+}
+
+pub(super) fn main(
+    r: &Resolver<'_>,
+    proc: Ref,
+    procedures: &HashMap<Ref, Ref>,
+    folded: &values::Folded,
+    proofs: Option<&crate::fnsafety::Proofs>,
+    startup: &mut startup::Startup,
+    extra: &mut Option<Event>,
+    detailed: bool,
+    coverage: &mut Coverage,
+    fresh_coverage: impl FnOnce() -> Coverage,
+) -> bool {
+    let mut check = checker(r, proc, procedures, values::Shapes::new(r, folded), proofs, startup, detailed, coverage);
     let s = &r.sources[proc.file];
     // Check exactly the conventional parameterless, resultless entry point.
     let Some(typ) = s.role(proc.node, "type") else {
@@ -159,7 +195,9 @@ pub(super) fn main(
         .role(proc.node, "body")
         .is_some_and(|n| {
             let body = Ref { node:n, ..proc };
-            (s.text(n).contains("deepclone") && check.clone_graph(body)) || check.stmt(body, 0)
+            (s.text(n).contains("deepclone") && check.clone_graph(body))
+                || (s.thor && s.text(n).contains("partition") && check.closed_partition(proc, 0))
+                || check.stmt(body, 0)
         });
 
     // Try parameter-relative ownership with the *remaining* structural
@@ -1654,7 +1692,7 @@ impl Check<'_, '_> {
                             self.gap = None;
                             self.shapes.exhausted = None;
                         } else {
-                            self.note(next,"The statement requires a storage or control-flow contract outside the bounded proof.");
+                            self.note(next,"The statement requires a storage or control-flow contract outside the bounded proof. Split the operation into a helper with explicit inputs and cleanup on every returning path.");
                         }
                         ok
                     }) && jobs.is_empty(),

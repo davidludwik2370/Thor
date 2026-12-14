@@ -124,7 +124,7 @@ example :: proc(xs, ys: []int, count: int) {}
         client.diagnostic(uri, empty=True)
         for version, (old, new, match, token) in enumerate([
             ('_ = view[0]', 'delete(data); _ = view[0]', 'live owner', 'view[0]'),
-            ('return xs', 'xs[0] = 1; return xs', 'written', 'contract='),
+            ('return xs', 'xs[0] = 1; return xs', 'written', '.read(xs)'),
             ('.read(xs)', '.read(typo)', 'Unknown parameter', '.read(typo)'),
         ], 2):
             changed = SAMPLE.replace(old, new)
@@ -133,6 +133,14 @@ example :: proc(xs, ys: []int, count: int) {}
             errors = client.diagnostic(uri, contains=match)
             error = next(e for e in errors if match in e['message'])
             self.assertEqual(error['range']['start'], self.position(changed, token, 0), error)
+            if match in ('written', 'live owner'):
+                previous = 'xs[0] = 1' if match == 'written' else 'delete(data)'
+                note = error['relatedInformation'][0]['location']
+                self.assertEqual(note['range']['start'], self.position(changed, previous, 0))
+                self.assertEqual(note['range']['end'], self.position(changed, previous, len(previous)))
+                if match == 'written':
+                    self.assertIn('.write(xs)', error['message'])
+                    self.assertEqual(error['range']['end'], self.position(changed, token, len(token)))
         client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 5},
                                               'contentChanges': [{'text': SAMPLE}]})
         client.diagnostic(uri, empty=True)
@@ -247,6 +255,37 @@ example :: proc(xs, ys: []int, count: int) {}
         names = {item['label'] for item in result['items']}
         self.assertTrue({'create','try_read','try_write','release','upgrade','downgrade','create_copy','replace_copy','free_snapshot','snapshot','copy_slice','child','create_child'} <= names, names)
 
+    def test_worker_api_and_unsaved_alias_diagnostic(self):
+        from tests.test_safe_rust_compatibility import PARALLEL
+        text = 'package main\nimport w "thor:workers"\nmain :: proc(){ x:=w.| }\n'
+        _, _, _, result = self.complete(text)
+        names = {item['label'] for item in result['items']}
+        self.assertTrue({'spawn', 'join', 'read', 'write', 'split_write', 'wait',
+                         'cell', 'start_cell', 'retain', 'downgrade', 'upgrade', 'read_lock',
+                         'lock', 'unlock', 'channel', 'listen', 'send', 'counter', 'start_counter',
+                         'store', 'load', 'add', 'Shared', 'Read_Guard', 'Write_Guard',
+                         'partition', 'write_range', 'message', 'queue', 'submit', 'receive', 'close',
+                         'cancel', 'compare_exchange', 'exchange', 'fetch_add', 'fetch_sub',
+                         'fetch_and', 'fetch_or', 'fetch_xor'} <= names, names)
+        _, _, _, copies = self.complete(text.replace("thor:workers","thor:worker_copy"))
+        self.assertTrue({'cell_copy', 'snapshot', 'replace_copy', 'free_snapshot'}
+                        <= {item['label'] for item in copies['items']}, copies)
+        for name, message, token in [('exclusive worker', 'exclusive access', 'a[0]; w.wait'),
+                                     ('shared readers','before writing','a[0]=1'),
+                                     ('independent intervals','overlap live work','w.write_range(a,1'),
+                                     ('locked snapshot','before calling free_snapshot','p.data[0]') ]:
+            pair = next(p for p in PARALLEL if p.name == name)
+            client, path = self.open(pair.thor, vet=False)
+            uri = path.as_uri()
+            client.diagnostic(uri, empty=True)
+            changed = pair.invalid('thor')
+            client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                                   'contentChanges': [{'text': changed}]})
+            errors = client.diagnostic(uri, contains=message)
+            error = next(e for e in errors if message in e['message'])
+            self.assertEqual(error['range']['start'], self.position(changed, token, 0), error)
+            self.assertEqual(path.read_text(), pair.thor)
+
     def test_unsaved_partial_move_callback_and_relocation_errors(self):
         from tests.test_project_contract_composition import RECORD, CALLBACK, DYNAMIC
         from tests.test_project_ownership_advanced import BUNDLE, GENERIC, CURSOR, ROUTE
@@ -274,3 +313,29 @@ example :: proc(xs, ys: []int, count: int) {}
                 error = next(e for e in errors if message in e['message'])
                 self.assertEqual(error['range']['start'], self.position(changed, token, 0), error)
                 self.assertEqual(path.read_text(), text)
+
+    def test_worker_callback_points_to_operation_and_borrow(self):
+        from tests.test_worker_interactions import INLINE
+        client, path = self.open(INLINE, vet=False)
+        uri = path.as_uri()
+        client.diagnostic(uri, empty=True)
+        api = self.hover(client, path, INLINE, 'partition')
+        self.assertIn('workers.partition :: proc', api['contents']['value'])
+        self.assertIn('borrows end before return', api['contents']['value'])
+        worker = self.hover(client, path, INLINE, 'fill')
+        self.assertIn('#mut part: []Row', worker['contents']['value'])
+        definition = client.request('textDocument/definition', {
+            'textDocument': {'uri': uri}, 'position': self.position(INLINE, 'partition')})
+        self.assertTrue(definition['uri'].endswith('/workers/jobs.odin'), definition)
+        changed = INLINE.replace('for &row in part', '/* 😀 */ delete(part); for &row in part')
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                              'contentChanges': [{'text': changed}]})
+        errors = client.diagnostic(uri, contains='borrows')
+        error = next(e for e in errors if 'borrows' in e['message'])
+        self.assertEqual(error['range']['start'], self.position(changed, 'delete(part)', 0))
+        self.assertEqual(error['range']['end'], self.position(changed, 'delete(part)', 12))
+        note = error['relatedInformation'][0]
+        self.assertEqual(note['location']['range']['start'], self.position(changed, 'w.partition', 0))
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 3},
+                                              'contentChanges': [{'text': INLINE}]})
+        client.diagnostic(uri, empty=True)

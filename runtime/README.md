@@ -10,6 +10,13 @@ generic status check allocates nothing; failure reporting passes original source
 coordinates and expression text to Odin's panic machinery. No explicit import
 is required to use the operator. See [the language reference](../README.md#optional-results-with-or_panic).
 
+## Checked concurrency
+
+[Checked workers](workers/README.md) provide scoped and partitioned borrows,
+record ownership transfers, bounded queues, guarded snapshots and atomic counters. Use this package
+from Thor so the compiler checks the caller and callback obligations.
+Add `thor:worker_copy` only for independent deep copies under a guard.
+
 ## Collection construction
 
 `comprehension/` supplies checked internal construction primitives for collection

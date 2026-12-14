@@ -55,6 +55,18 @@ impl State {
     // A single owner represents a generation, independent of the names
     // through which the program accesses it. A subview keeps its lineage.
     pub(super) fn access(&mut self, v: View, exclusive: bool, consume: bool) -> Option<()> {
+        self.access_span(v, exclusive, consume, None)
+    }
+    pub(super) fn access_span(
+        &mut self,
+        v: View,
+        exclusive: bool,
+        consume: bool,
+        span: Option<(i128, i128)>,
+    ) -> Option<()> {
+        if !self.permits_worker_span(v, exclusive || consume, span) {
+            return None;
+        }
         let live = self.roots(&v).iter().all(|&id| {
             let obj = &self.objects[id];
             rules::available(

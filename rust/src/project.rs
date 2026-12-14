@@ -136,6 +136,7 @@ pub struct Project {
     pub editor_info: Vec<Value>,
     fn_safety_diagnostics: Vec<Value>,
     pub(crate) fn_safety_proofs: Option<crate::fnsafety::Proofs>,
+    contract_sites: Option<Box<crate::memory_verdict::ContractSites>>,
     pub evaluated: BTreeMap<crate::semantics::Ref, Value>,
     pub(crate) vet_constants: BTreeMap<crate::semantics::Ref, Value>,
     pub timings: BTreeMap<&'static str, f64>,
@@ -408,6 +409,7 @@ impl Project {
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
             fn_safety_proofs: None,
+            contract_sites: None,
             evaluated: BTreeMap::new(),
             vet_constants: BTreeMap::new(),
             timings: BTreeMap::new(),
@@ -670,11 +672,15 @@ impl Project {
             resolver.set_evaluations(self.evaluated.clone());
             if let Some(plan) = &self.evaluation { crate::specialization::Specializations::apply_bindings(&plan.bindings, &mut resolver); }
             resolver.callback_instances = callback_instances.clone();
-            if crate::memory_verdict::claim::present(&self.sources) {
-                crate::memory_verdict::claim::validate(&mut resolver)?;
-            }
+            let contract_sites = if crate::memory_verdict::claim::present(&self.sources) {
+                let collect = self.options.command != "vet"
+                    && self.options.vet.as_ref().is_some_and(|checks| checks.iter().any(|s| matches!(s.as_str(), "lifetime" | "leak")))
+                    && !self.options.flags.iter().any(|f| f == "-no-bounds-check");
+                crate::memory_verdict::claim::validate(&mut resolver, collect)?
+            } else { None };
             let analysis = crate::fnsafety::analyze(&mut resolver, self.options.fn_safety, self.evaluation.as_ref());
             self.retain_resolver(resolver);
+            self.contract_sites = contract_sites;
             match analysis {
                 Ok(analysis)=>{
                     self.fn_safety_diagnostics=analysis.diagnostics;
@@ -1560,6 +1566,11 @@ impl Project {
             } else {
                 self.lifetime_findings(&checks)?
             };
+            // Filter after reading the lint cache so the proof itself never
+            // crosses a revision, overlay or build configuration.
+            if !invalid_source && action != "vet" {
+                if let Some(sites) = &self.contract_sites { sites.refine(self, &mut memory_findings); }
+            }
             for finding in &mut memory_findings {
                 if let Some(obj) = finding.as_object_mut() { obj.remove("_proof_sites"); }
             }
@@ -2033,7 +2044,7 @@ impl Project {
                 let raw=error["pos"]["file"].as_str().filter(|_|!corrected).and_then(|file|self.sources.iter().find(|source|source.path==Path::new(file))).map(|source|source.raw.as_str());
                 eprintln!("{}",crate::diagnostic::text(&error,raw,self.options.flags.iter().any(|flag|flag=="-terse-errors"),self.options.flags.iter().any(|flag|flag=="-error-pos-style:unix")));
             }
-            if let Some(report) = safety { eprint!("{}", report.text(self.options.unverified)); }
+            if let Some(report) = safety { eprint!("{}", report.text(self)); }
             let notice = summary.text(self.options.unverified, &self.options.command);
             if !notice.is_empty() { eprintln!("{notice}"); }
         }

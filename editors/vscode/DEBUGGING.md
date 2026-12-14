@@ -146,6 +146,21 @@ requests are disabled. Native
 panic output outside the memory tracker and debugging directly with the `lldb` CLI still show native Odin
 locations. Use the `thor-lldb` configuration for Thor source mapping.
 
+## Ownership transfers and worker callbacks
+
+`@(contract={...})` has no executable instructions. Put the breakpoint on
+the store or return that transfers ownership, then on the branch where the
+caller handles the result. In a debug build, inspect a live slice through
+`data.len` and `data.data[0]` for a slice named `data`. A debugger may
+still display a copied header after a move. Only the current owner may use
+the transferred storage.
+
+For [checked workers](../../runtime/workers/README.md), break inside the
+callback and after `wait`, `join` or `partition` in the parent. Multiple
+chunks can stop on the same line, and their order can change. Continue
+until the parent reaches the statement after synchronization to inspect
+the completed output. With `join`, inspect the returned owner.
+
 ## Validation
 
 ```sh

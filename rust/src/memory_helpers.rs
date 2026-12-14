@@ -586,6 +586,13 @@ impl Check<'_, '_> {
                 result_kind = Results::Values { count, named };
             }
         }
+        // Only try the private, join-before-return rule after checking
+        // actual arguments. A textual hit just selects the proof attempt.
+        if requested.is_none() && s.thor && s.text(body).contains("partition")
+            && self.closed_partition(target, depth + 1)
+        {
+            return true;
+        }
         let entry = self.flags.facts;
         let key = Key {
             call: Call {

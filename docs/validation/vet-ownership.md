@@ -79,9 +79,10 @@ and one slice result. They can use `[]$T` for the input and `[]T` for
 the result. The supported annotations are
 `@(contract={.read(xs), .return_view(xs)})` and
 `@(contract={.read(xs), .return_owned})`, with the appropriate argument
-name. Use an explicit return expression in annotated helpers. The current
-compiler declines a named slice result assigned before a bare return
-under these contracts. For a fresh owner, allocate it explicitly and
+name. Use an explicit return expression for this offline certificate.
+Regular builds and vet also track an assigned named slice result through
+a bare return, including the effects of deferred cleanup.
+For a fresh owner, allocate it explicitly and
 arrange for the caller to release it.
 
 This mode intentionally keeps checking beyond a potential bounds trap,
@@ -226,3 +227,37 @@ and invoke destruction correctly. The generated guards and runtime tests
 reduce this boundary. The allocator, slot implementation, concrete
 graph copier and emitter are still trusted. The abstract model does not
 verify the entire Rust analyzer or every project receiving a safe verdict.
+
+## Worker protocols
+
+[Work with checked workers](../../runtime/workers/README.md) to opt into
+the concurrency rules. [VetWorkers.lean](../../proofs/VetWorkers.lean)
+checks the following claims about the ownership model.
+
+| Model | Checked property | Assumed facts at the boundary |
+| --- | --- | --- |
+| Job lists | Compatible submissions and joins preserve pairwise access permissions. Joining one reader leaves the others effective. Projecting a list of field paths agrees with checking the active jobs for each allocation identity. | The source checker identifies the jobs, every alias and each real join. |
+| Record leaves | Every transferred root is live and owned. Separate subsets of an exclusive payload cannot share a root. Read-only loans may repeat roots. | Field enumeration is complete and uses the right generic specialization. |
+| Shared cells | Guards pin live cells. Readers exclude a writer and expired strong references cannot revive. Replacing a payload preserves the separation of independent copies. | Locks and reference counts follow the modeled transitions. Deep clones use fresh generations. |
+| Scoped parallelism | Nonoverlapping half-open ranges have no shared index. Every in-range index belongs to exactly one quotient and remainder partition. In a trace of writes confined to those partitions, the final value at an index depends only on its own lane’s ordered writes. | Bounds are checked and nested jobs finish before a borrow ends. |
+| Messages | Delivery needs a send. Cancellation excludes delivery. Every reachable FIFO state respects capacity and unique pending tokens. For arbitrary producer completion orders, a drained queue returns each submitted generation once, in submission order. Close requires an empty queue. | Each producer receives an independent payload, the parent controls the ring and each receive joins the correct worker. |
+| Atomics | Fetch returns the old value. Compare-exchange changes the state only on a match. Sequential fetch-add steps accumulate modulo the word size. | The platform linearizes operations in a sequentially consistent order. |
+
+Lean generates [six decision functions](../../rust/src/memory_worker_rules.rs)
+for access, callback effects, delivery, cancellation, queue transitions and
+interval separation. The compiler uses the generated tables directly.
+Run
+`python3 tools/check_vet_proof.py` to check the theorems, dependencies
+and generated tables. With `--compiler rust/target/release/thor-rust` the
+same check replays 132 worker cases in real source. These cover 24 record
+submissions, 16 intervals, 60 projections with pending or completed jobs,
+16 direct or nested callback effects and 16 parent accesses after partial
+or complete joins.
+Rejected submissions must diagnose the actual call, so a later cleanup
+error cannot make a failed check look successful.
+
+The proof assumes accurate origin sets, callback
+effects, join edges and synchronized operations. The native implementation,
+extraction of these facts from source, thread scheduling and the host
+memory model remain outside the proof. The single-file certificate mode
+does not issue worker certificates.

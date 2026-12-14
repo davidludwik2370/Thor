@@ -280,6 +280,25 @@ checkout, or from `tls.compiler.path`; `odin_command` selects the backend. TLS
 stores generated sources, source maps, and overlay files in its temporary checker
 directory. Source files are never saved by checking.
 
+### Ownership contracts and workers
+
+Type `.` inside `@(contract={...})` for the [nine clauses](../README.md#clause-reference).
+Completion uses the argument position for source parameters, writable
+destinations, nested fields, named results and Boolean guards. Hover over a
+clause for its effect on the caller. Worker packages use ordinary namespace
+completion, including `thor:workers` and `thor:worker_copy`.
+
+Contract errors appear during checking even when vet diagnostics are off.
+For example, changing a reader to write through its parameter highlights
+the permission and can link directly to the assignment. A stale view can
+link to the earlier release. The compiler uses the unsaved document for
+both locations.
+
+With lifetime and leak checks enabled, set `"tls.unverified": "show"` in VS
+Code for individual explanations and suggestions. The default is a count.
+The editor checks packages without requiring a main procedure. Rerun
+`thor vet --unverified` on the executable to see its verdict and trace.
+
 ### Rename Symbol
 
 TLS advertises rename with `prepareRename` support. Thor rename resolves the

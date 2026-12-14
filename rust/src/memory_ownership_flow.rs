@@ -176,12 +176,7 @@ impl Proof<'_, '_, '_> {
         Some(())
     }
 
-    pub(super) fn short_circuit(
-        &mut self,
-        x: Ref,
-        st: &mut State,
-        d: usize,
-    ) -> Option<Value> {
+    pub(super) fn short_circuit(&mut self, x: Ref, st: &mut State, d: usize) -> Option<Value> {
         let s = &self.r.sources[x.file];
         let at = |node| Ref { node, ..x };
         let left = at(s.role(x.node, "left")?);
@@ -189,7 +184,11 @@ impl Proof<'_, '_, '_> {
         let (guard, mut yes, mut no) = self.fork(x, left, st, d)?;
         // Only that edge runs the right operand. Retain possible loan
         // invalidations, but never count optional cleanup as unconditional.
-        let taken = if s.node(x.node).op == "&&" { &mut yes } else { &mut no };
+        let taken = if s.node(x.node).op == "&&" {
+            &mut yes
+        } else {
+            &mut no
+        };
         self.plain(right, taken, d + 1)?;
         self.merge_names(x, st, &yes, &no, guard, st.loans.len())?;
         self.join(x, st, yes, no, guard)?;
@@ -236,15 +235,35 @@ impl Proof<'_, '_, '_> {
                     if !st.objects[slot.id].vacant_slot() || st.objects[slot.id].rows.is_some() {
                         continue;
                     }
+                    // An inner join may have already mapped the fresh
+                    // owner to the vacant slot. Only retire the placeholder
+                    // on an edge that still needs renaming. Never resurrect
+                    // a conditional, released or borrowed result.
                     let fresh = |state: &State| {
-                        matches!(state.names.get(k),Some(Value::Buffer(v)) if v.whole && v.id>=st.objects.len()
-                        && !state.objects[v.id].effect.consume && state.objects[v.id].place.is_none()
-                        && state.objects[slot.id].vacant_slot())
+                        let Some(Value::Buffer(view)) = state.names.get(k) else {
+                            return false;
+                        };
+                        let owner = &state.objects[view.id];
+                        view.whole
+                            && view.loan.is_none()
+                            && !owner.effect.consume
+                            && owner.released_when.is_none()
+                            && owner.place.is_none()
+                            && owner.param.is_none()
+                            && !owner.local_array
+                            && !owner.dynamic
+                            && owner.rows.is_none()
+                            && (view.id == slot.id
+                                || (view.id >= st.objects.len()
+                                    && state.objects[slot.id].vacant_slot()))
                     };
                     if fresh(&yes) && fresh(&no) {
                         st.objects[slot.id].place = None;
-                        yes.objects[slot.id].effect.consume = true;
-                        no.objects[slot.id].effect.consume = true;
+                        for branch in [&mut yes, &mut no] {
+                            if branch.objects[slot.id].vacant_slot() {
+                                branch.objects[slot.id].effect.consume = true;
+                            }
+                        }
                     }
                 }
                 self.align(x, st, &mut yes)?;
@@ -713,6 +732,8 @@ impl Proof<'_, '_, '_> {
                 || a.released_when != b.released_when
                 || a.effect.owner != b.effect.owner
                 || a.effect.forwarded != b.effect.forwarded
+                || a.listening != b.listening
+                || a.pending_results != b.pending_results
                 || a.rows != b.rows
                 || a.effect.drain != b.effect.drain
             {
@@ -734,6 +755,7 @@ impl Proof<'_, '_, '_> {
             let before = a.effect;
             a.effect.exclusive |= b.effect.exclusive;
             a.effect.read |= b.effect.read;
+            a.effect.scoped_read |= b.effect.scoped_read;
             a.effect.write |= b.effect.write;
             retry |= a.param.is_some() && a.effect != before
                 || a.obligation.is_none() && b.obligation.is_some();

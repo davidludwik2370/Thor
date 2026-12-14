@@ -44,6 +44,9 @@ class UnverifiedTLSTests(unittest.TestCase):
         self.assertEqual(ds[0]['range']['start'],self.position(text,'callback(v)',0))
         self.assertEqual(ds[0]['range']['end'],self.position(text,'callback(v)',len('callback(v)')))
         self.assertIn('callee',ds[0]['message'])
+        self.assertIn('@(contract={.read(v)})', ds[0]['message'])
+        self.assertEqual(ds[0]['relatedInformation'][-1]['location']['range']['start'],
+                         self.position(text, 'callback:proc', 0))
         self.assertFalse(any(d.get('code')=='thor/unverified-summary'for d in ds))
         self.assertEqual(self.actions(client,path,text,'callback(v)'),[])
 
@@ -92,5 +95,29 @@ class UnverifiedTLSTests(unittest.TestCase):
         self.change(client,path,bad)
         ds=client.diagnostic(path.as_uri(),code='thor/lifetime')
         self.assertTrue(any(d['severity']==2 for d in ds if d.get('code')=='thor/lifetime'),ds)
+
+    def test_contract_guidance_resolves_and_reappears_on_unsaved_changes(self):
+        from tests.test_contract_guidance import inferred
+        from tests.test_vet_capabilities import example
+        for name, code, binding, hint in [
+            ('recursive-view', 'thor/lifetime-unknown', 'suffix', '.return_view(xs)'),
+            ('conditional-transfer', 'thor/leak-unknown', 'push', '.owns(list, data) if ok'),
+        ]:
+            with self.subTest(name=name):
+                source = '// 😀\n' + inferred(name)
+                client, path = self.open(source, checker_args='--vet=lifetime,leak --unverified --comptime=required')
+                uri = path.as_uri()
+                first = client.diagnostic(uri, code=code)
+                issue = next(e for e in first if e.get('code') == code and hint in e['message'])
+                link = issue['relatedInformation'][-1]['location']
+                self.assertEqual(link['range']['start'], self.position(source, binding+' ::', 0))
+                self.assertEqual(link['range']['end'], self.position(source, binding+' ::', len(binding)))
+                self.change(client, path, example(name))
+                client.diagnostic(uri, empty=True)
+                self.change(client, path, source, 3)
+                again = client.diagnostic(uri, code=code)
+                self.assertTrue(any(hint in e['message'] for e in again), again)
+                self.assertEqual(path.read_text(), source)
+
 
 if __name__=='__main__':unittest.main()

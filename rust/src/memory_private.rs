@@ -19,19 +19,32 @@ use Access::*;
 pub(super) struct Summaries {
     // Recursion cannot establish its own postcondition.
     checked: HashMap<Ref, Option<Signature>>,
+    // Diagnostics only. The outer contract proof can stop on an inline
+    // result type before it even reaches a failed partition callback.
+    failure: Option<(Ref, &'static str)>,
+    pub(super) callback_failure: Option<(Ref, &'static str)>,
 }
 #[derive(Clone)]
 struct Signature {
     params: Vec<Access>,
     needed: usize,
     result: Access,
+    closed_partition: bool,
 }
 #[derive(Default)]
 struct Frame {
     bindings: HashMap<Ref, Access>,
     result_view: Option<Ref>,
+    partitions: Vec<Ref>,
 }
 impl Check<'_, '_> {
+    // The caller contributes no storage capability. Each action gets only
+    // the runtime's disjoint subview and finishes before the owner resumes.
+    pub(super) fn closed_partition(&mut self, target: Ref, depth: usize) -> bool {
+        self.isolated_signature(target, depth).is_some_and(|sig| {
+            sig.closed_partition
+        })
+    }
     pub(super) fn isolated_call(&mut self, target: Ref, inputs: &[Access], depth: usize) -> bool {
         self.isolated_signature(target, depth)
             .is_some_and(|sig| sig.params == inputs && sig.result == Void)
@@ -68,6 +81,7 @@ impl Check<'_, '_> {
             params: Vec::new(),
             needed: 0,
             result: Void,
+            closed_partition: false,
         };
         for role in ["params", "results"] {
             let Some(list) = s.role(typ, role) else {
@@ -152,6 +166,14 @@ impl Check<'_, '_> {
             }
         }
         self.private_node(body, &mut frame, depth + 1)?;
+        // Only a completed, value-in/value-out proof is independent of
+        // every caller. A borrowed input still needs each call edge checked.
+        sig.closed_partition = !frame.partitions.is_empty()
+            && sig.params.iter().all(|&p| p == Value)
+            && matches!(sig.result, Void | Value);
+        if sig.closed_partition {
+            self.coverage.closed_partitions.extend(frame.partitions);
+        }
         self.private.checked.insert(target, Some(sig.clone()));
         self.coverage.checked(target);
         Some(sig)
@@ -162,7 +184,9 @@ impl Check<'_, '_> {
         }
         let result = self.private_inner(at, f, depth);
         if result.is_none() {
-            self.note(at,"Cannot prove that this worker operation uses only private values or nonescaping borrows of its assigned storage.");
+            let reason = "Cannot prove that this worker operation uses only private values or nonescaping borrows of its assigned storage. Pass state through the assigned slice and finish using it before returning.";
+            self.private.failure.get_or_insert((at, reason));
+            self.note(at, reason);
         }
         result
     }
@@ -274,6 +298,11 @@ impl Check<'_, '_> {
                 let args = list("args");
                 let name = s.text(callee.node);
                 let builtin = |key| self.r.native_builtin(callee, key);
+                if builtin("delete") {
+                    self.private.failure.get_or_insert((at,
+                        "A partition worker borrows its slice. It cannot delete the storage. Keep cleanup in the owner after partition returns."));
+                    return None;
+                }
                 if builtin("assert") {
                     let [cond, messages @ ..] = args else {
                         return None;
@@ -283,6 +312,23 @@ impl Check<'_, '_> {
                         .iter()
                         .all(|&m| s.node(m).kind == "Literal" && s.node(m).op == "string")
                         .then_some(Void);
+                }
+                if s.thor && args.len() == 3 && s.node(callee.node).kind == "Selector"
+                    && name.ends_with("partition")
+                    && crate::evaluation::library_member(self.r, callee, "thor:workers").as_deref() == Some("partition")
+                {
+                    require(self, f, args[0], View)?;
+                    require(self, f, args[1], Value)?;
+                    let action = self.private_target(r(args[2]))?;
+                    if !self.isolated_call(action, &[View], depth + 1) {
+                        self.private.callback_failure = self.private.failure.or(Some((r(args[2]),
+                            "Use a partition callback accepting one borrowed slice and returning no result. Keep the slice local to the callback.")));
+                        return None;
+                    }
+                    f.partitions.push(at);
+                    self.uses_runtime = true;
+                    self.coverage.checked(at);
+                    return Some(Void);
                 }
                 if s.node(callee.node).kind == "Selector"
                     && args.len() == 2

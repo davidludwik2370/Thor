@@ -13,6 +13,8 @@ use crate::{
 use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+#[path = "lifetime_guidance.rs"]
+mod guidance;
 #[path = "lifetime_induction.rs"]
 mod induction;
 #[path = "lifetime_testing.rs"]
@@ -5944,7 +5946,9 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                         let shared_copy = finding.origin.is_none() && finding.message == UNKNOWN_RESULT_CLEANUP
                             && a.r.sources[at.file].role(at.node, "callee").is_some_and(|node|
                                 matches!(crate::evaluation::library_member(a.r, Ref{node,..at}, "thor:shared").as_deref(),
-                                    Some("snapshot" | "copy_slice")));
+                                    Some("snapshot" | "copy_slice")) ||
+                                matches!(crate::evaluation::library_member(a.r, Ref{node,..at}, "thor:workers").as_deref(), Some("join" | "receive")) ||
+                                crate::evaluation::library_member(a.r, Ref{node,..at}, "thor:worker_copy").as_deref()==Some("snapshot"));
                         calls.is_some() || shallow_removal || number || graph || callback || typed_callback || shared_copy
                     } else { true };
                     // Wide budget notices are not claims about just this operation.
@@ -5982,7 +5986,16 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
             } else {
                 format!("{} {}: {}.",if finding.definite{"Definite"}else{"Unverified"},finding.rule,finding.message)
             };
+            let hint = if !finding.definite && matches!(finding.rule, "leak" | "lifetime") {
+                guidance::explain(a.r, finding.at, finding.rule == "leak")
+            } else { None };
+            if let Some((target,_)) = &hint {
+                related.push(json!({"pos":pos(a.r,*target),"message":"This declaration determines the ownership requirement. Thor checks explicit contracts against the body and callers."}));
+            }
             findings.push(json!({"type":"warning","stage":"vet","code":format!("thor/{}",rule.replace('_',"-")),"certainty":if finding.definite{"definite"}else{"unverified"},"pos":pos(a.r,finding.at),"msgs":[message],"related":related}));
+            if let Some((_, help)) = hint {
+                findings.last_mut().unwrap()["help"] = json!(help);
+            }
         }
     }
     for (_, (index, roots)) in stops {

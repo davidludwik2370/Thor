@@ -37,6 +37,7 @@ pub(crate) struct Report {
     flags: Vec<String>,
     trace: Vec<Event>,
     undetermined: Vec<Event>,
+    repeated_lints: HashSet<usize>,
     seen_reasons: HashSet<(String, Option<String>, Option<u64>)>,
     leaks: Json,
     cleanup_budget_stops: usize,
@@ -121,6 +122,27 @@ impl ProofContext {
 }
 
 impl Event {
+    fn marker(&self, raw: &str, tone: Option<crate::diagnostic::Tone>, color: bool) -> Option<String> {
+        use crate::diagnostic::{paint, tabs};
+        let start = self.pos["offset"].as_u64()? as usize;
+        let end = self.pos["end_offset"].as_u64()? as usize;
+        // Bound both scans, including for generated one-line files.
+        let left = start.saturating_sub(241);
+        let right = raw.len().min(start.saturating_add(241));
+        let begin = raw.as_bytes().get(left..start)?.iter()
+            .rposition(|b| *b == b'\n').map_or(left, |i| left + i + 1);
+        let stop = raw.as_bytes().get(start..right)?.iter()
+            .position(|b| matches!(*b, b'\r' | b'\n')).map_or(right, |i| start + i);
+        if stop - begin > 240 { return None; }
+        let prefix = raw.get(begin..start)?;
+        let rest = raw.get(start..stop)?;
+        let selected = raw.get(start..end.min(stop))?;
+        let indent = tabs(prefix).chars().count();
+        let width = tabs(&format!("{prefix}{selected}")).chars().count().saturating_sub(indent).max(1);
+        Some(format!("    {}\n    {}{}\n", tabs(&format!("{prefix}{rest}")), " ".repeat(indent),
+                     paint(&"^".repeat(width), tone, color)))
+    }
+
     fn limit(r: &Resolver<'_>, at: Ref, kind: Limit, calls: &[Ref], detailed: bool) -> Self {
         let (maximum, message) = kind.details();
         let mut event = Self::at(r, at, message)
@@ -195,7 +217,10 @@ impl Report {
         }
         packet
     }
-    pub(crate) fn text(&self, mode: Mode) -> String {
+    pub(crate) fn text(&self, project: &Project) -> String {
+        let mode = project.options.unverified;
+        let terse = self.flags.iter().any(|f| f == "-terse-errors");
+        let unix = self.flags.iter().any(|f| f == "-error-pos-style:unix");
         use crate::diagnostic::{paint, terminal_color, unverified_message, Tone};
         let color = terminal_color();
         let tone = match self.verdict {
@@ -209,24 +234,46 @@ impl Report {
             s.push_str(&format!(". {n} {noun}. Use --unverified for details."));
         }
         s.push('\n');
+        // Render the exact buffer used for analysis (including overlays).
+        // Avoid a filesystem read or a scan from the beginning for each event.
+        let files: HashMap<_,_> = if terse || self.trace.is_empty() && self.visible_reasons(mode).is_empty() {
+            HashMap::new()
+        } else {
+            project.sources.iter().map(|s| (s.path.as_path(), s.raw.as_str())).collect()
+        };
         for (label, tone, events) in [
             ("Trace", None, self.trace.as_slice()),
             ("Undetermined", Some(Tone::Yellow), self.visible_reasons(mode)),
         ] {
             if events.is_empty() { continue; }
             let label = paint(label, tone, color);
-            for e in events {
+            for (index, e) in events.iter().enumerate() {
+                // Detailed lint notices were just rendered, with their help
+                // and notes. Keep their full records in JSON and the counts.
+                if tone.is_some() && self.repeated_lints.contains(&index) { continue; }
                 let message = unverified_message(&e.message, color);
+                let mut shown = false;
                 if let Some(file) = e.pos["file"].as_str() {
-                    s.push_str(&format!(
-                        "  {label}: {file}({}:{}): {message}\n",
-                        e.pos["line"], e.pos["column"]
-                    ));
+                    let (line, column) = (&e.pos["line"], &e.pos["column"]);
+                    if unix {
+                        s.push_str(&format!("  {label}: {file}:{line}:{column}: {message}\n"));
+                    } else {
+                        s.push_str(&format!("  {label}: {file}({line}:{column}): {message}\n"));
+                    }
+                    if let Some(raw) = files.get(std::path::Path::new(file)) {
+                        let ink = tone.or(Some(Tone::Red));
+                        if let Some(mark) = e.marker(raw, ink, color) {
+                            s.push_str(&mark);
+                            shown = true;
+                        }
+                    }
                 } else {
                     s.push_str(&format!("  {label}: {message}\n"));
                 }
                 if let Some(context) = &e.context {
-                    s.push_str(&format!("    {}\n", context.operation));
+                    if !shown && !terse {
+                        s.push_str(&format!("    {}\n", context.operation));
+                    }
                     if !context.call_chain.is_empty() {
                         s.push_str(&format!("    Call chain: {}\n", context.call_chain.join(" → ")));
                     }
@@ -381,10 +428,12 @@ fn plain_local_attributes(s: &crate::ast::Source, id: NodeId) -> bool {
 // need bookkeeping. Never grant coverage by walking an enclosing syntax span.
 #[derive(Default)]
 struct Coverage {
+    local: Option<Box<ContractSites>>,
     audit_cleanup: bool,
     cleanup_complete: bool,
     pending: HashSet<Ref>,
     pending_callbacks: HashSet<Ref>,
+    closed_partitions: HashSet<Ref>,
     // None until a normal execution has actually allocated at this site.
     // One unreclaimed instance permanently prevents discharge.
     reclaimed: HashMap<Ref, Option<bool>>,
@@ -395,9 +444,40 @@ struct Coverage {
 impl Coverage {
     #[inline]
     fn checked(&mut self, at: Ref) {
+        if let Some(local) = &mut self.local { local.checked.insert(at); }
         if !self.pending.is_empty() { self.pending.remove(&at); }
     }
 }
+// Local lint evidence for check/build (including TLS, which checks libraries
+// without an entry point). Never used to award a project verdict. Publish it
+// only after validation of all bodies and their callers succeeds. A caller
+// can leave unrelated owners to its caller's allocator, unlike a closed proof
+// from main. In that case keep all cleanup diagnostics.
+#[derive(Default)]
+pub(crate) struct ContractSites {
+    checked: HashSet<Ref>,
+    allocated: HashSet<Ref>,
+    incomplete_cleanup: bool,
+}
+
+impl ContractSites {
+    pub(crate) fn refine(&self, project: &Project, findings: &mut Vec<Json>) {
+        if self.checked.is_empty() || findings.is_empty() { return; }
+        let r = project.resolver();
+        let mut covered = proof_obligations(&r, findings).into_iter().filter(|o| {
+            !o.budget && o.callback.is_none()
+                && o.sites.iter().all(|s| self.checked.contains(s))
+                && o.allocation.is_none_or(|s| !self.incomplete_cleanup && self.allocated.contains(&s))
+        }).map(|o| o.index).peekable();
+        let mut i = 0;
+        findings.retain(|_| {
+            let hide = covered.next_if_eq(&i).is_some();
+            i += 1;
+            !hide
+        });
+    }
+}
+
 struct Obligation {
     budget: bool,
     index: usize,
@@ -550,6 +630,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         trace: vec![],
         undetermined: vec![],
         seen_reasons: HashSet::new(),
+        repeated_lints: HashSet::new(),
         certificate: None,
         cleanup_budget_stops: count("thor/cleanup-incomplete"),
         leaks: json!({"definite":count("thor/leak"),"unverified":count("thor/leak-unknown")}),
@@ -774,8 +855,10 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
     }
     let obligations = proof_obligations(&r, findings);
     let fresh_coverage = || Coverage {
+        local: None,
         audit_cleanup:obligations.iter().any(|o|o.budget),
         cleanup_complete:false,
+        closed_partitions: HashSet::new(),
         pending_callbacks: obligations.iter().filter_map(|o| o.callback).collect(),
         map_leaks: Default::default(),
         unreleased_numbers: Default::default(),
@@ -893,13 +976,18 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         // arm. Only replace its coverage with a complete independent proof
         // that checks both arms. Do not combine partial proofs or retry a
         // spent structural budget. This cannot change the safety verdict.
-        if complete && closed_start && !scalar_checked && !coverage.pending.is_empty()
+        if complete && closed_start && !scalar_checked
+            && (!coverage.pending.is_empty() || !coverage.pending_callbacks.is_empty()
+                || coverage.reclaimed.values().any(Option::is_none))
             && claim::present(r.sources)
         {
             let mut all_arms = fresh_coverage();
             let mut shapes = values::Shapes::new(&r, &folded);
             if ownership::verify(&r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None, startup.shared)
                 && all_arms.pending.is_subset(&coverage.pending)
+                && all_arms.pending_callbacks.is_subset(&coverage.pending_callbacks)
+                && coverage.reclaimed.iter().all(|(site, old)| *old != Some(true)
+                    || all_arms.reclaimed.get(site) == Some(&Some(true)))
             {
                 coverage = all_arms;
             }
@@ -918,7 +1006,11 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
     if report.verdict == "safe" && !obligations.is_empty() {
         let mut covered = obligations.iter().filter(|o| decision::discharge(
             report.verdict == "safe",
-            o.sites.iter().all(|s| !coverage.pending.contains(s)),
+            o.sites.iter().all(|s| !coverage.pending.contains(s))
+                // Only this exact lifetime operation can be independent of
+                // the caller. Never infer cleanup or coverage of its caller.
+                || (!o.budget && o.allocation.is_none() && o.callback.is_none()
+                    && o.sites.first().is_some_and(|s| coverage.closed_partitions.contains(s))),
             !o.budget || coverage.cleanup_complete,
             o.callback.is_none_or(|site| !coverage.pending_callbacks.contains(&site)),
             o.allocation.is_none_or(|site| coverage.reclaimed.get(&site) == Some(&Some(true))),
@@ -970,6 +1062,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
             .filter(|f| matches!(f["code"].as_str(), Some("thor/lifetime" | "thor/lifetime-unknown")))
         {
             if let Some(msg) = f["msgs"][0].as_str() {
+                let index = report.undetermined.len();
                 report.gap(Event {
                     pos: f["pos"].clone(),
                     context: None,
@@ -979,6 +1072,9 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                         msg.to_owned()
                     },
                 });
+                if index < report.undetermined.len() && crate::unverified::is_unverified(f) {
+                    report.repeated_lints.insert(index);
+                }
             }
         }
     }

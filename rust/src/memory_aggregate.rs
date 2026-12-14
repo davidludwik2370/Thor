@@ -71,6 +71,58 @@ impl Proof<'_, '_, '_> {
         (self.r.sources[base.file].node(base.node).kind == "StructType").then_some(base)
     }
 
+    // Slice elements may be copied without creating an untracked alias
+    // only if *all* fields are inline values. Bound both depth and fanout,
+    // including for cyclic declarations and aliases in unfinished programs.
+    pub(super) fn inline_element(&self, t: Ref, d: usize, left: &mut usize) -> Option<()> {
+        if d > values::NESTING_LIMIT {
+            return None;
+        }
+        *left = left.checked_sub(1)?;
+        if values::number(self.r, t) {
+            return Some(());
+        }
+        let s = &self.r.sources[t.file];
+        if s.node(t.node).kind == "ArrayType"
+            && s.node(t.node).op.is_empty()
+            && s.role(t.node, "len").is_some()
+        {
+            return self.inline_element(
+                Ref {
+                    node: s.role(t.node, "elem")?,
+                    ..t
+                },
+                d + 1,
+                left,
+            );
+        }
+        let record = self.type_definition(t)?;
+        let s = &self.r.sources[record.file];
+        if s.node(record.node).kind != "StructType"
+            || s.role(record.node, "params").is_some()
+            || s.text(record.node).contains('#')
+        {
+            return None;
+        }
+        for &field in &s.node(s.role(record.node, "fields")?).children {
+            if s.node(field).kind != "Field"
+                || s.role(field, "default").is_some()
+                || !s.group(field, "attributes").is_empty()
+            {
+                return None;
+            }
+            self.inline_element(
+                Ref {
+                    node: s.role(field, "type")?,
+                    ..record
+                },
+                d + 1,
+                left,
+            )?;
+        }
+        Some(())
+    }
+
     pub(super) fn same_record(&self, a: Ref, b: Ref) -> bool {
         if a == b {
             return true;
@@ -109,7 +161,11 @@ impl Proof<'_, '_, '_> {
         true
     }
 
-    pub(super) fn field_types(&mut self, application: Ref, d: usize) -> Option<Vec<(String, Ref)>> {
+    pub(super) fn field_types(
+        &mut self,
+        application: Ref,
+        d: usize,
+    ) -> Option<Vec<(String, Ref, Option<Kind>)>> {
         self.step(application, d)?;
         let ty = self.record_base(application)?;
         let s = &self.r.sources[ty.file];
@@ -159,13 +215,35 @@ impl Proof<'_, '_, '_> {
                 if s.text(n) == "_" {
                     return None;
                 }
-                fields.push((s.text(n).to_string(), {
-                    let node = s.role(field, "type")?;
-                    bindings
-                        .get(s.text(node))
-                        .copied()
-                        .unwrap_or(Ref { node, ..ty })
-                }));
+                let node = s.role(field, "type")?;
+                let field_ty = bindings
+                    .get(s.text(node))
+                    .copied()
+                    .unwrap_or(Ref { node, ..ty });
+                // Substitute only the leaf of a real slice (or table) type.
+                // A type parameter bound to a pointer or record cannot use
+                // the scalar rules, even if a previous specialization could.
+                let mut override_kind = None;
+                if !bindings.is_empty() && field_ty.file == ty.file && field_ty.node == node {
+                    let mut leaf = node;
+                    for kind in [Kind::Buffer, Kind::Rows] {
+                        if s.node(leaf).kind != "ArrayType"
+                            || !s.node(leaf).op.is_empty()
+                            || s.role(leaf, "len").is_some()
+                        {
+                            break;
+                        }
+                        leaf = s.role(leaf, "elem")?;
+                        if let Some(arg) = bindings.get(s.text(leaf)) {
+                            if !values::number(self.r, *arg) {
+                                return None;
+                            }
+                            override_kind = Some(kind);
+                            break;
+                        }
+                    }
+                }
+                fields.push((s.text(n).to_string(), field_ty, override_kind));
             }
         }
         Some(fields)
@@ -184,13 +262,13 @@ impl Proof<'_, '_, '_> {
         let mut fields = self.field_types(ty, d)?;
         fields.sort_by(|a, b| a.0.cmp(&b.0));
         let mut items = vec![];
-        for (key, t) in fields {
+        for (key, t, specialized) in fields {
             let path = if prefix.is_empty() {
                 key.clone()
             } else {
                 format!("{prefix}.{key}")
             };
-            let kind = self.kind(t)?;
+            let kind = specialized.or_else(|| self.kind(t))?;
             let value = match kind {
                 Kind::Plain => Value::Plain,
                 Kind::Buffer | Kind::Rows => {
@@ -229,12 +307,12 @@ impl Proof<'_, '_, '_> {
             return None;
         }
         for (i, &e) in elems.iter().enumerate() {
-            let (key, t, rhs) = if s.node(e).kind == "FieldValue" {
+            let (key, t, specialized, rhs) = if s.node(e).kind == "FieldValue" {
                 let name = s.text(s.role(e, "field")?);
-                let field = fields.iter().find(|(k, _)| k == name)?;
-                (field.0.clone(), field.1, s.role(e, "value")?)
+                let field = fields.iter().find(|(k, _, _)| k == name)?;
+                (field.0.clone(), field.1, field.2, s.role(e, "value")?)
             } else {
-                (fields[i].0.clone(), fields[i].1, e)
+                (fields[i].0.clone(), fields[i].1, fields[i].2, e)
             };
             if !used.insert(key.clone()) {
                 return None;
@@ -266,7 +344,7 @@ impl Proof<'_, '_, '_> {
             {
                 return None;
             }
-            match (self.kind(t)?, value) {
+            match (specialized.or_else(|| self.kind(t))?, value) {
                 (Kind::Plain, v) if v.scalar() => (),
                 (Kind::Record(t), Value::Pack(i)) if self.same_record(st.packs[i].ty?, t) => (),
                 (Kind::Buffer | Kind::Rows, Value::Buffer(v))
@@ -295,13 +373,22 @@ impl Proof<'_, '_, '_> {
         )?;
         let base = if let Value::Snapshot(v, i) = base {
             if st.read(v).is_none() {
-                self.gap=Some((x,"A field of this snapshot is no longer live. Use it before shared.free_snapshot."));
+                self.gap=Some((x,"A field of this snapshot is no longer live. Read the field before calling free_snapshot."));
                 return None;
             }
             Value::Pack(i)
         } else {
             base
         };
+        if matches!(base, Value::Plain) {
+            let mut node = s.role(x.node, "expr")?;
+            while s.node(node).kind == "Selector" {
+                node = s.role(node, "expr")?;
+            }
+            if s.node(node).kind == "Index" {
+                return Some(Value::Plain);
+            }
+        }
         let v = st.field(base, s.text(s.role(x.node, "field")?))?;
         if let Value::Buffer(b) = v {
             if st.access(b, false, false).is_none() {
@@ -326,6 +413,35 @@ impl Proof<'_, '_, '_> {
             self.step(Ref { node, ..x }, d + path.len())?;
             path.push(s.text(s.role(node, "field")?));
             node = s.role(node, "expr")?;
+        }
+        if s.node(node).kind == "Index" && value.scalar() {
+            let v = self.view(
+                Ref {
+                    node: s.role(node, "expr")?,
+                    ..x
+                },
+                st,
+                d + 1,
+            )?;
+            self.plain(
+                Ref {
+                    node: s.role(node, "index")?,
+                    ..x
+                },
+                st,
+                d + 1,
+            )?;
+            if st.objects[v.id].rows.is_some() {
+                return None;
+            }
+            return st.touch(
+                v,
+                Effect {
+                    write: true,
+                    read: true,
+                    ..Effect::default()
+                },
+            );
         }
         if s.node(node).kind != "Ident" {
             return None;

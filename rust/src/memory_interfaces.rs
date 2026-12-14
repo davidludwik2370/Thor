@@ -91,6 +91,16 @@ impl Proof<'_, '_, '_> {
 // The registered runtime checks generations, kind, and borrow conflicts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Ticket {
+    ScopedJob,
+    MovedJob,
+    Cell,
+    WeakCell,
+    Reader,
+    Writer,
+    Counter,
+    Channel,
+    Listening(usize),
+    Queue(usize),
     Strong,
     Weak,
     Read,
@@ -127,7 +137,12 @@ impl Proof<'_, '_, '_> {
             .filter(|resolved| resolved == name)
     }
 
-    fn copy_source(&mut self, x: Ref, st: &mut State, d: usize) -> Option<Option<usize>> {
+    pub(super) fn copy_source(
+        &mut self,
+        x: Ref,
+        st: &mut State,
+        d: usize,
+    ) -> Option<Option<usize>> {
         let s = &self.r.sources[x.file];
         if s.node(x.node).kind != "Unary" || s.node(x.node).op != "&" {
             return None;
@@ -153,7 +168,7 @@ impl Proof<'_, '_, '_> {
     // On input check every header, including hidden stale aliases. On output
     // all fields borrow a single fresh graph lifetime. Do not reproduce the
     // source's loans, branch flags or independent cleanup permissions.
-    fn payload_fields(
+    pub(super) fn payload_fields(
         &mut self,
         x: Ref,
         i: usize,

@@ -277,6 +277,7 @@ impl Proof<'_, '_, '_> {
         obj.effect.forwarded |= forwarded;
         obj.effect.consume = guard.is_none();
         obj.released_when = guard;
+        obj.release_site = Some(at);
         if obj.param.is_none() {
             obj.obligation = Some(at);
         }
@@ -376,6 +377,11 @@ impl Proof<'_, '_, '_> {
                     }
                 }
             }
+            if a.listening != b.listening || a.pending_results != b.pending_results {
+                return None;
+            }
+            dst.listening = a.listening;
+            dst.pending_results = a.pending_results;
             if a.rows != b.rows || a.effect.drain != b.effect.drain {
                 return None;
             }
@@ -384,6 +390,7 @@ impl Proof<'_, '_, '_> {
             dst.effect.drain = a.effect.drain;
             dst.effect.exclusive = a.effect.exclusive || b.effect.exclusive;
             dst.effect.read = a.effect.read || b.effect.read;
+            dst.effect.scoped_read = a.effect.scoped_read || b.effect.scoped_read;
             dst.effect.write = a.effect.write || b.effect.write;
             if let (Some(pa), Some(pb)) = (a.place, b.place) {
                 let kind = pa.kind;

@@ -234,7 +234,7 @@ fn render_finding(error: &Value, raw: Option<&str>, terse: bool, unix: bool, col
     }
     output
 }
-fn tabs(text: &str) -> String {
+pub(crate) fn tabs(text: &str) -> String {
     let mut out = String::new();
     let mut column = 0;
     for ch in text.chars() {

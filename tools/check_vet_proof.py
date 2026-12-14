@@ -1,6 +1,7 @@
 """Recheck the Lean model, its compiled-in table and optional source fixtures."""
 import argparse
 from collections import Counter
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -19,7 +20,7 @@ TABLE = ROOT / 'rust/src/memory_access.rs'
 
 
 def lean(*options, model=MODEL):
-    if model.stem in ('VetOwnership', 'VetTickets', 'VetVerdict'):
+    if model.stem in ('VetOwnership', 'VetTickets', 'VetVerdict', 'VetWorkers'):
         # Importable alongside VetAccess, which already defines a main.
         dependencies = ('VetOwnership',) if model.stem == 'VetTickets' else ()
         with replay.kernel((*dependencies, model.stem)) as (run, script):
@@ -39,7 +40,7 @@ def check_models():
     # A theorem may compile even if it depends on an unproved assumption.
     # Inspect transitive dependencies of the claims used in certificates.
     groups = [
-        ((*replay.OWNERSHIP, 'VetTickets', 'VetChecks'), tuple('VetOwnership.' + rule for rule in (
+        ((*replay.OWNERSHIP, 'VetTickets', 'VetChecks', 'VetWorkers'), tuple('VetOwnership.' + rule for rule in (
             'accessible_generation', 'callback_effect', 'all_origins', 'joined_view', 'no_stale', 'exclusive_until_last_use',
             'before_registration', 'after_registration', 'unwind_live',
             'no_double_cleanup', 'unique_cleanup', 'branch', 'loop',
@@ -54,6 +55,36 @@ def check_models():
             'VetFlow.return_bypasses', 'VetFlow.defer_order', 'VetFlow.repeat_safe',
             'VetFlow.no_fault', 'VetFlow.clean_exit', 'VetFlow.frame_exact',
             'VetFlow.caller_preserved', 'VetFlow.callee_obligations', 'VetFlow.target_coverage',
+            'VetWorkers.recursive_send',
+            'VetWorkers.recursive_sync',
+            'VetWorkers.unique_fields',
+            'VetWorkers.copy_separation',
+            'VetWorkers.snapshot_release_once',
+            'VetWorkers.active_guard_pins',
+            'VetWorkers.partition_end',
+            'VetWorkers.partition_step',
+            'VetWorkers.partition_disjoint',
+            'VetWorkers.unique_lane', 'VetWorkers.partition_covers',
+            'VetWorkers.local_view', 'VetWorkers.partition_order_independent',
+            'VetWorkers.subrange_exclusive',
+            'VetWorkers.scoped_restoration',
+            'VetWorkers.enqueue_room',
+            'VetWorkers.enqueue_distinct',
+            'VetWorkers.dequeue_once',
+            'VetWorkers.no_empty_receive',
+            'VetWorkers.close_empty',
+            'VetWorkers.cancel_excludes_delivery',
+            'VetWorkers.fetch_order',
+            'VetWorkers.atomic_conditional',
+            'VetWorkers.range_table',
+            'VetWorkers.queue_invariant',
+            'VetWorkers.replay_authority', 'VetWorkers.allows_iff', 'VetWorkers.projection_exact',
+            'VetWorkers.schedule_safe', 'VetWorkers.completed_fifo',
+            'VetWorkers.exclude', 'VetWorkers.no_transfer', 'VetWorkers.ready',
+            'VetWorkers.start_safe', 'VetWorkers.close_safe', 'VetWorkers.split_disjoint',
+            'VetWorkers.all_readers', 'VetWorkers.other_survives', 'VetWorkers.retire',
+            'VetWorkers.join_once', 'VetWorkers.no_early_join', 'VetWorkers.preserves',
+            'VetWorkers.no_revival', 'VetWorkers.final_release', 'VetWorkers.accumulated',
             'VetTickets.initial_valid', 'VetTickets.corresponds', 'VetTickets.account',
             'VetTickets.no_resurrection', 'VetTickets.copied_ticket_closes_once',
             'VetTickets.owner_present', 'VetTickets.library_guards', 'VetTickets.destroy_exact',
@@ -300,6 +331,159 @@ main :: proc() {{
     print(f'All {sum(counts.values())} cleanup samples agree with Lean. {dict(counts)}')
 
 
+def worker_projection(args):
+    """Probe facts via actual competing operations, without compiler instrumentation."""
+    op, root, active_write, joined = args
+    active = 'write' if active_write == 'true' else 'read'
+    finishing = 'w.wait(peer)'
+    submit = f'job:=w.{op}(input,inspect)'
+    finish = 'w.wait(job)'
+    prepare = ''
+    if op == 'send':
+        prepare = 'ch:=w.message(Pair); job:=w.listen(ch,inspect)'
+        submit, finish = 'w.send(ch,input)', 'out:=w.join(job)'
+    elif op == 'submit':
+        prepare = 'q:=w.queue(Pair,1)'
+        submit, finish = 'w.submit(q,input,inspect)', 'out:=w.receive(q);w.close(q)'
+    elif op == 'spawn':
+        finish = 'out:=w.join(job)'
+    release = ('delete(a);delete(b)' if op in ('read','write')
+               else 'delete(out.left.data);delete(out.right)')
+    return f"""package main
+import w "thor:workers"
+Item :: struct($T:typeid) {{data:[]T}}
+Pair :: struct {{left:Item(int),right:[]int}}
+inspect :: proc(p:Pair) {{_=p.left.data[0]}}
+peek :: proc(xs:[]int) {{_=xs[0]}}
+main :: proc() {{
+    a:=make([]int,1); b:=make([]int,1); c:=make([]int,1)
+    p:=Pair{{right=b,left=Item(int){{data=a}}}}
+    input:=p
+    source:={'abc'[int(root)]}[:]
+    peer:=w.{active}(source,peek)
+    {finishing if joined == 'true' else ''}
+    {prepare}
+    {submit}
+    {finish}
+    {finishing if joined == 'false' else ''}
+    {release};delete(c)
+}}
+""", submit
+
+
+def worker_action(args):
+    share, mutates, nested, right = (arg == 'true' for arg in args)
+    mode = 'read' if share else 'write'
+    effect = 'xs[0]+=1' if mutates else '_=xs[0]'
+    field = 'right' if right else 'left'
+    job = 'write' if mutates else 'read'
+    body = f'j:=w.{job}(p.{field},helper);defer w.wait(j)' if nested else f'helper(p.{field})'
+    return f"""package main
+import w "thor:workers"
+Pair :: struct {{ left,right: []int }}
+helper :: proc(xs:[]int) {{{effect}}}
+action :: proc(p:Pair) {{{body}}}
+main :: proc() {{
+    p:=Pair{{make([]int,1),make([]int,1)}}
+    worker:=w.{mode}(p,action)
+    w.wait(worker)
+    delete(p.left);delete(p.right)
+}}
+""", 'worker:=w.'
+
+
+def worker_parent(args):
+    same, first, last, write = (arg == 'true' for arg in args)
+    use = 'alias[0]+=1' if write else '_=alias[0]'
+    return f"""package main
+import w "thor:workers"
+peek :: proc(xs:[]int) {{_=xs[0]}}
+main :: proc() {{
+    a:=make([]int,1);b:=make([]int,1)
+    alias:=a[:]
+    one:=w.read(a,peek)
+    two:=w.read({'alias' if same else 'b'},peek)
+    ticket:=one
+    {'w.wait(ticket)' if first else ''}
+    {'w.wait(two)' if last else ''}
+    {use}
+    {'' if last else 'w.wait(two)'}
+    {'' if first else 'w.wait(ticket)'}
+    delete(a);delete(b)
+}}
+""", use
+
+
+def check_workers(exe):
+    """Compare Lean's flattened payloads and intervals with full source checks."""
+    rows = lean('--workers', model=MODEL.with_name('VetWorkers.lean')).splitlines()
+    sizes = Counter(row.split()[0] for row in rows)
+    if len(rows) != len(set(rows)) or sizes != dict(read=8, write=8, spawn=8, range=16,
+                                                   project=60, action=16, parent=16):
+        sys.exit(f'Unexpected worker proof inventory: {sizes}')
+    counts = Counter()
+    with tempfile.TemporaryDirectory(prefix='thor-worker-proof-') as tmp:
+        source = Path(tmp, 'main.thor')
+        for row in rows:
+            operation, *args, expected = row.split()
+            marker = 'second:=w.' if operation == 'range' else 'job:=w.'
+            if operation == 'project':
+                program, marker = worker_projection(args)
+            elif operation == 'action':
+                program, marker = worker_action(args)
+            elif operation == 'parent':
+                program, marker = worker_parent(args)
+            elif operation == 'range':
+                a, b = map(int, args)
+                program = f"""package main
+import w "thor:workers"
+edit :: proc(xs:[]int) {{xs[0]+=1}}
+main :: proc() {{
+    a:=make([]int,5)
+    alias:=a
+    first:=w.write_range(a,{a},{a+2},edit)
+    second:=w.write_range(alias,{b},{b+2},edit)
+    w.wait(second)
+    w.wait(first)
+    delete(a)
+}}
+"""
+            else:
+                same, view, stale = (arg == 'true' for arg in args)
+                cleanup = ('out:=w.join(job);delete(out.left.data);delete(out.right)'
+                           if operation == 'spawn' else
+                           'w.wait(job);delete(a);delete(b)')
+                program = f"""package main
+import w "thor:workers"
+Item :: struct($T:typeid) {{data:[]T}}
+Pair :: struct {{left:Item(int),right:[]int}}
+inspect :: proc(p:Pair) {{_=p.right[0]}}
+main :: proc() {{
+    a:=make([]int,1)
+    b:=make([]int,1)
+    p:=Pair{{Item(int){{{'a[:]' if view else 'a'}}},{'a' if same else 'b'}}}
+    {'delete(a)' if stale else ''}
+    job:=w.{operation}(p,inspect)
+    {cleanup}
+}}
+"""
+            source.write_text(program, encoding='ascii')
+            run = subprocess.run([exe, 'check', source, '-file', '-json-errors',
+                                  '--output-dir', Path(tmp, 'out')],
+                                 capture_output=True, text=True, timeout=60)
+            if (expected == 'true') != (run.returncode == 0):
+                sys.exit(f'Worker disagreement {row}\n{program}\n{run.stderr}')
+            if run.returncode:
+                # A later cleanup error cannot stand in for rejecting the
+                # submission. Require the first diagnostic at the actual call.
+                line = program[:program.index(marker)].count('\n') + 1
+                error = json.loads(run.stderr)['errors'][0]
+                if error['pos']['line'] != line or 'contract:' not in error['msgs'][0]:
+                    sys.exit(f'Wrong worker rejection {row}\n{program}\n{error}')
+            counts[expected] += 1
+    print(f'All {sum(counts.values())} worker cases agree with Lean. {dict(counts)}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
@@ -310,6 +494,7 @@ def main():
     tables = [(TABLE, lean()),
               (TABLE.with_name('memory_ownership_rules.rs'), lean(model=MODEL.with_name('VetOwnership.lean'))),
               (TABLE.with_name('memory_decision.rs'), lean(model=MODEL.with_name('VetVerdict.lean'))),
+              (TABLE.with_name('memory_worker_rules.rs'), lean(model=MODEL.with_name('VetWorkers.lean'))),
               (ROOT/'runtime/shared/permissions.odin', lean(model=MODEL.with_name('VetTickets.lean')))]
     for path, table in tables:
         if not table.startswith(('// Generated by lean ', '// Generated by tools/check_vet_proof.py ')):
@@ -320,12 +505,13 @@ def main():
             path.write_bytes(table.encode('utf-8'))
         if path.read_text(encoding='utf-8') != table:
             sys.exit(f'{path.name} differs from the proof. Review the model and rerun with --write.')
-    print('Lean proofs passed. All three generated Rust tables match. Generated Odin guards match.')
+    print('Lean proofs passed. All four generated Rust tables match. Generated Odin guards match.')
     if args.compiler:
         check_programs(args.compiler.resolve(strict=True))
         check_ownership(args.compiler.resolve(strict=True))
         check_cleanup(args.compiler.resolve(strict=True))
         check_composition(args.compiler.resolve(strict=True))
+        check_workers(args.compiler.resolve(strict=True))
     print('Structured buffer proofs passed.')
 
 

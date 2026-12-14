@@ -22,7 +22,7 @@ class Certificates(unittest.TestCase):
         run = subprocess.run([sys.executable, str(base.ROOT/'tools/check_vet_proof.py')],
                              capture_output=True, text=True, timeout=240)
         self.assertEqual(run.returncode, 0, run.stdout+run.stderr)
-        self.assertIn('All three generated Rust tables match', run.stdout)
+        self.assertIn('All four generated Rust tables match', run.stdout)
         self.assertIn('Generated Odin guards match', run.stdout)
 
     @unittest.skipUnless(shutil.which('lean'), 'requires Lean for ownership comparisons')
@@ -30,6 +30,10 @@ class Certificates(unittest.TestCase):
         model.check_ownership(base.RUST.resolve())
         model.check_cleanup(base.RUST.resolve())
         model.check_composition(base.RUST.resolve())
+
+    @unittest.skipUnless(shutil.which('lean'), 'requires Lean for worker comparisons')
+    def test_worker_projections_and_pending_jobs(self):
+        model.check_workers(base.RUST.resolve())
 
     def test_project_evidence_and_tampering(self):
         raw = guide.example('stable-loop').encode('ascii')

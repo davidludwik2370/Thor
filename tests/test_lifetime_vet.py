@@ -187,7 +187,14 @@ class LifetimeVetTests(unittest.TestCase):
     def test_suppression_is_local_and_does_not_invent_a_callee_contract(self):
         findings=self.vet('work::proc(callback:proc(v:[]int)){@(vet_ignore="lifetime_unknown") first~:=make([]int,2);second~:=make([]int,2);callback(first);callback(second)}\nmain::proc(){}')
         self.assertEqual([f['code'] for f in findings],['thor/lifetime-unknown'])
-        self.assertEqual(len(findings[0]['related']),1)
+        source=self.source.read_bytes()
+        def highlighted(item):
+            pos=item['pos']
+            return source[pos['offset']:pos['end_offset']]
+        finding=findings[0]
+        self.assertEqual(highlighted(finding),b'callback(second)')
+        self.assertEqual([highlighted(note) for note in finding['related']],[b'second',b'callback'])
+        self.assertIn('@(contract={.read(v)})',finding['help'])
 
     def test_invalid_suppressions_still_compile_errors(self):
         for name in ['lifetime','leak','lifetime_unknown,','typo']:

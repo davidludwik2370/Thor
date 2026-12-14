@@ -7,6 +7,8 @@ use std::rc::Rc;
 mod aggregate;
 #[path = "memory_borrow.rs"]
 mod borrow;
+#[path = "memory_concurrent.rs"]
+mod concurrent;
 #[path = "memory_interfaces.rs"]
 mod interfaces;
 use aggregate::Pack;
@@ -24,6 +26,7 @@ use transfer::{Destination, Fill, Guard, Place};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
+    Synchronized(interfaces::Ticket),
     Record(Ref),
     Callback(Ref),
     Tuple(Ref),
@@ -74,6 +77,9 @@ enum Output {
 
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 struct Effect {
+    // The helper lends this argument to a thread. A separate formal
+    // cannot secretly write to the same storage while that loan is live.
+    scoped_read: bool,
     read: bool,
     write: bool,
     exclusive: bool,
@@ -98,8 +104,14 @@ struct Object {
     // The source pack is used solely as a type layout for independent
     // snapshots. It need not remain live after create_copy returns.
     payload: Option<usize>,
+    graph_cell: bool,
+    listening: bool,
+    pending_results: usize,
     param: Option<usize>,
     obligation: Option<Ref>,
+    // A source link for diagnostics only. Authority is decided by the
+    // current ownership state even if this operation was conditional.
+    release_site: Option<Ref>,
     local_array: bool,
     dynamic: bool,
     rows: Option<Rows>,
@@ -118,6 +130,7 @@ struct State {
     named_value: Option<Value>,
     objects: Vec<Object>,
     loans: Vec<Loan>,
+    jobs: Vec<concurrent::Borrow>,
 }
 
 impl State {
@@ -126,7 +139,11 @@ impl State {
         self.objects.push(Object {
             param,
             obligation: None,
+            release_site: None,
             payload: None,
+            graph_cell: false,
+            listening: false,
+            pending_results: 0,
             local_array: false,
             dynamic: false,
             rows: None,
@@ -142,6 +159,9 @@ impl State {
     }
 
     fn touch(&mut self, v: View, effect: Effect) -> Option<()> {
+        if effect.write && !self.permits_worker_access(v, true) {
+            return None;
+        }
         self.access(v, effect.exclusive, effect.consume)?;
         if let Some(index) = v.loan {
             if effect.drain {
@@ -150,6 +170,7 @@ impl State {
             for &root in self.loans[index].roots.iter() {
                 let o = &mut self.objects[root];
                 o.effect.read |= effect.read;
+                o.effect.scoped_read |= effect.scoped_read;
                 o.effect.write |= effect.write;
                 o.effect.exclusive |= effect.exclusive;
             }
@@ -176,9 +197,20 @@ impl State {
             return None;
         }
         object.effect.read |= effect.read;
+        object.effect.scoped_read |= effect.scoped_read;
         object.effect.write |= effect.write;
         object.effect.consume |= effect.consume;
         Some(())
+    }
+
+    fn prior_release(&self, at: Ref, v: View) -> Option<(Ref, Ref)> {
+        self.roots(&v).iter().find_map(|&root| {
+            let owner = self.objects.get(root)?;
+            if !owner.effect.consume && owner.released_when.is_none() {
+                return None;
+            }
+            Some((at, owner.release_site?))
+        })
     }
 
     fn read(&mut self, v: View) -> Option<()> {
@@ -207,6 +239,7 @@ enum ContractMode {
     Vet,
     Body,
     Caller,
+    Worker,
 }
 
 struct Proof<'b, 'a, 's> {
@@ -222,6 +255,7 @@ struct Proof<'b, 'a, 's> {
     // its own audit. Preserve the exact failed edge for the declaration.
     conflicts: HashMap<Ref, (NodeId, &'static str)>,
     gap: Option<(Ref, &'static str)>,
+    cause: Option<(Ref, Ref)>,
     mode: ContractMode,
     transfers: bool,
     site: Option<Ref>,
@@ -245,6 +279,7 @@ pub(super) fn verify<'a, 's>(
         coverage,
         conflicts: HashMap::new(),
         gap: None,
+        cause: None,
         mode: ContractMode::Vet,
         // Use the same parameter-relative proof, still under vet's stricter
         // expression rules and startup checks. Re-prove every called body.
@@ -269,6 +304,7 @@ impl Proof<'_, '_, '_> {
     // Tentative until the entire proof from main closes, including
     // every owner retained in a destination and every normal exit.
     fn cover_allocation(&mut self, x: Ref) {
+        if let Some(local) = &mut self.coverage.local { local.allocated.insert(x); }
         if let Some(mark) = self.coverage.reclaimed.get_mut(&x) {
             *mark = Some(true);
         }
@@ -309,11 +345,19 @@ impl Proof<'_, '_, '_> {
             {
                 return Some(Kind::Rows);
             }
-            if values::number(self.r, elem) || self.transfers && self.generic_buffer(t) {
+            let mut remaining = values::WORK_LIMIT;
+            if values::number(self.r, elem)
+                || self.transfers
+                    && (self.generic_buffer(t)
+                        || self.inline_element(elem, 0, &mut remaining).is_some())
+            {
                 return Some(Kind::Buffer);
             }
         }
         if self.transfers && matches!(n.kind.as_str(), "Ident" | "Selector" | "Call") {
+            if let Some(kind) = concurrent::handle_type(self.r, t) {
+                return Some(Kind::Synchronized(kind));
+            }
             let def = self.type_definition(t)?;
             let src = &self.r.sources[def.file];
             if matches!(src.node(def.node).kind.as_str(), "StructType" | "Call") {
@@ -373,6 +417,11 @@ impl Proof<'_, '_, '_> {
             for &name in s.group(f, "names") {
                 self.step(at(name), d + 1)?;
                 let arg = match kind {
+                    Kind::Synchronized(k) => {
+                        let v = state.new_object(Some(params.len()));
+                        self.describe_handle(at(s.role(f, "type")?), v, &mut state, d + 1)?;
+                        Value::Ticket(View { whole: false, ..v }, k)
+                    }
                     Kind::Record(_) => Value::Unit,
                     Kind::Callback(t) => {
                         self.summary(t, d + 1)?;
@@ -429,6 +478,16 @@ impl Proof<'_, '_, '_> {
                     [] => (),
                     [n] if s.text(*n) == "_" => (),
                     [_] if matches!(self.kind(ty), Some(Kind::Record(_))) => (),
+                    [n] if self.transfers && self.kind(ty) == Some(Kind::Buffer) => {
+                        let key = self.r.symbol(at(*n))?;
+                        named = Some(key);
+                        // An unassigned result is a vacant slot, never a live
+                        // owner. The same join rule as for a local slice can
+                        // then align two independent fresh initializations.
+                        let slot = state.new_object(None);
+                        state.objects[slot.id].place = Some(Place::empty(Destination::Slot));
+                        state.names.insert(key, Value::Buffer(slot));
+                    }
                     [n] if boolean => {
                         named = Some(self.r.symbol(at(*n))?);
                     }
@@ -649,23 +708,29 @@ impl Proof<'_, '_, '_> {
                 continue;
             } else if !object.effect.consume && !object.local_array && !transferred.contains(&id) {
                 if let Some(origin) = object.obligation {
+                    let callee = self.r.sources[origin.file].role(origin.node, "callee")
+                        .map(|node| Ref { node, ..origin });
+                    let shared = callee.and_then(|at| self.shared_member(at));
+                    let worker = callee.and_then(|at| concurrent::member(self.r, at));
                     self.gap = Some((
                         origin,
-                        match self.r.sources[origin.file].role(origin.node,"callee")
-                            .and_then(|node| self.shared_member(Ref{node,..origin})).as_deref(){
-                        Some("snapshot")=>"A snapshot needs shared.free_snapshot on every exit. Never free individual fields.",
-                        Some("copy_slice")=>"A slice copy is an independent owner. Release it with delete or transfer it.",
-                        Some(_)=>
-                            "A shared ticket needs shared.release on every exit, including failed acquisitions. A deferred release also works."
-                        ,
-                        _ if object.place.is_some()=>
-                            "A transfer destination still owns storage. Release the populated slot or drain the rows and release the dynamic list."
-                        ,
-                        _=>
-                            "A returned owner needs cleanup or transfer. Use a scoped binding, delete it, or return the owner."
+                        match (shared.as_deref(), worker.as_deref()) {
+                            (Some("snapshot"), _) | (_, Some("snapshot")) =>
+                                "Call free_snapshot once on every normal exit. Never free individual fields.",
+                            (Some("copy_slice"), _) =>
+                                "A slice copy is an independent owner. Release it with delete or transfer it.",
+                            (Some(_), _) =>
+                                "A shared ticket needs shared.release on every exit, including failed acquisitions. A deferred release also works.",
+                            (_, Some(_)) =>
+                                "Complete each worker and release each acquired handle or returned allocation on every normal exit.",
+                            _ if object.place.is_some() =>
+                                "A transfer destination still owns storage. Release the populated slot or drain the rows and release the dynamic list.",
+                            _ =>
+                                "A returned owner needs cleanup or transfer. Use a scoped binding, delete it, or return the owner.",
                         },
                     ));
                 } else if self.mode == ContractMode::Caller {
+                    if let Some(local) = &mut self.coverage.local { local.incomplete_cleanup = true; }
                     continue;
                 }
                 return None;
@@ -743,6 +808,12 @@ impl Proof<'_, '_, '_> {
                         return None;
                     }
                 }
+                (Kind::Synchronized(k), Value::Ticket(v, actual)) if k == actual => {
+                    if effect.consume || effect.write || effect.exclusive {
+                        return None;
+                    }
+                    st.read(v)?;
+                }
                 (Kind::Buffer | Kind::Rows, Value::Buffer(v)) => {
                     if v.whole && st.objects.get(v.id)?.dynamic {
                         return None;
@@ -769,7 +840,9 @@ impl Proof<'_, '_, '_> {
                         }
                         return None;
                     }
-                    let unique = exclusive || effect.exclusive;
+                    let unique = exclusive
+                        || effect.exclusive
+                        || effect.scoped_read && summary.params.iter().any(|(_, _, e)| e.write);
                     for &id in st.roots(&v) {
                         if seen.insert(id, unique).is_some_and(|old| old || unique) {
                             self.gap=Some((at,"An exclusive or released argument may alias another argument. Pass distinct owners or use a non-exclusive helper."));
@@ -798,8 +871,11 @@ impl Proof<'_, '_, '_> {
                         obj.effect.write |= effect.write;
                         obj.effect.read |= effect.read;
                     } else if st.touch(v, effect).is_none() {
+                        self.cause = st.prior_release(at, v);
                         self.gap = Some((at, "The helper needs live storage, and a release needs the whole owner. Check earlier cleanup and the source of this view."));
                         return None;
+                    } else if effect.consume {
+                        st.objects[v.id].release_site = Some(at);
                     }
                 }
                 _ => return None,
@@ -933,10 +1009,12 @@ impl Proof<'_, '_, '_> {
                 if let Value::Buffer(view) = v {
                     let obj = st.objects.get(view.id)?;
                     if self.transfers && obj.released_when.is_some() {
+                        self.cause = st.prior_release(x, view);
                         self.gap = Some((x, "This use requires a live owner. Check the transfer result before using an input or alias after a possible release or transfer."));
                         return None;
                     }
                     if self.transfers && obj.effect.consume {
+                        self.cause = st.prior_release(x, view);
                         self.gap = Some((x, "This use requires a live owner. A previous release or transfer invalidated all aliases of this storage."));
                         return None;
                     }
@@ -947,7 +1025,12 @@ impl Proof<'_, '_, '_> {
                         self.gap=Some((x,"The destination is not known to contain an owner. Check the transfer result first."));
                         return None;
                     }
+                    if !st.permits_worker_access(view, false) {
+                        self.gap = Some((x, "A worker has exclusive access to this storage. Wait for it before using any alias."));
+                        return None;
+                    }
                     if st.access(view, false, false).is_none() {
+                        self.cause = st.prior_release(x, view);
                         self.gap=Some((x,"This view needs a live owner for every possible source. A release, growth or overlapping exclusive access invalidated the borrow. Finish using the view before that operation."));
                         return None;
                     }
@@ -1007,9 +1090,7 @@ impl Proof<'_, '_, '_> {
                     Value::Plain
                 }
             }
-            "Binary" if matches!(n.op.as_str(), "&&" | "||") => {
-                self.short_circuit(x, st, d)?
-            }
+            "Binary" if matches!(n.op.as_str(), "&&" | "||") => self.short_circuit(x, st, d)?,
             "Binary"
                 if matches!(
                     n.op.as_str(),
@@ -1037,7 +1118,11 @@ impl Proof<'_, '_, '_> {
             {
                 self.literal_record(x, self.type_definition(child("type")?)?, st, d + 1)?
             }
-            "Compound" if self.mode != ContractMode::Vet => {
+            "Compound"
+                if self.mode != ContractMode::Vet
+                    || self.transfers
+                        && child("type").is_some_and(|t| s.role(t.node, "len").is_some()) =>
+            {
                 let v = self.local_array(child("type")?, st, d)?;
                 for &e in s.group(x.node, "elems") {
                     self.plain(at(e), st, d + 1)?;
@@ -1058,6 +1143,7 @@ impl Proof<'_, '_, '_> {
                 let v = self.view(child("expr")?, st, d + 1)?;
                 self.plain(child("index")?, st, d + 1)?;
                 if st.read(v).is_none() {
+                    self.cause = st.prior_release(x, v);
                     self.gap=Some((x,"This read needs a live owner. A preceding release can invalidate the buffer and all views returned by helpers."));
                     return None;
                 }
@@ -1118,6 +1204,7 @@ impl Proof<'_, '_, '_> {
                         return Some(Value::Buffer(v));
                     }
                     let [ty, len] = args else { return None };
+                    let storage = self.kind(at(*ty))?;
                     if self.mode != ContractMode::Vet
                         && s.node(*len).kind == "Call"
                         && self.r.native_builtin(at(s.role(*len, "callee")?), "len")
@@ -1127,12 +1214,15 @@ impl Proof<'_, '_, '_> {
                         self.plain(at(*len), st, d + 1)?;
                     } else {
                         let size = self.shapes.untyped_integer(at(*len), d + 1)?;
-                        if !(1..=1_000_000).contains(&size) {
+                        // Empty flat slices have no elements to alias. They still
+                        // carry the same cleanup contract as nonempty slices.
+                        let min = if storage == Kind::Buffer { 0 } else { 1 };
+                        if !(min..=1_000_000).contains(&size) {
                             return None;
                         }
                     }
                     let v = st.new_object(None);
-                    match self.kind(at(*ty))? {
+                    match storage {
                         Kind::Buffer => (),
                         Kind::Rows => st.objects[v.id].rows = Some(Rows::Empty),
                         _ => return None,
@@ -1167,15 +1257,53 @@ impl Proof<'_, '_, '_> {
                     if !self.standalone(x) {
                         return None;
                     }
+                    if !st.permits_worker_access(v, true) {
+                        self.gap = Some((
+                            x,
+                            "Wait for all workers borrowing this allocation before releasing it.",
+                        ));
+                        return None;
+                    }
                     if st.release(v).is_none() {
+                        self.cause = st.prior_release(x, v);
                         self.gap=Some((x,"This release needs a live whole owner. Check for a borrowed view, outstanding rows or an earlier release."));
                         return None;
                     }
+                    st.objects[v.id].release_site = Some(x);
                     Value::Unit
+                } else if let Some(name) = concurrent::member(self.r, callee) {
+                    self.worker_call(x, &name, st, d + 1)?
                 } else if let Some(name) = self.shared_member(callee) {
+                    if self.mode == ContractMode::Worker {
+                        self.gap=Some((x,"A worker cannot access the single-threaded shared pool. Use a synchronized cell."));
+                        return None;
+                    }
                     self.shared_call(x, &name, st, d + 1)?
                 } else if let Some(op) = self.interface(callee) {
                     self.apply_interface(x, op, st, d + 1)?
+                } else if self.transfers
+                    && matches!(self.mode, ContractMode::Vet | ContractMode::Body)
+                    && self.standalone(x)
+                    && startup::output(self.r, callee) == Some(true)
+                {
+                    // Formatting a scalar cannot retain a slice. Prove its
+                    // computation first. Do not assume an order for siblings
+                    // with calls or other access effects, or a worker-safe
+                    // formatter. Vet also verifies the imported SDK identity.
+                    if args.len() > 1 && args.iter().any(|&id| {
+                        !matches!(s.node(id).kind.as_str(), "Ident" | "Literal")
+                    }) {
+                        self.gap = Some((x, "Compute each output value in a separate statement before printing it so the order of accesses is explicit."));
+                        return None;
+                    }
+                    for &arg in args {
+                        if s.node(arg).kind == "Literal" && s.node(arg).op == "string" { continue; }
+                        if !self.expr(at(arg), st, d + 1)?.scalar() {
+                            self.gap = Some((at(arg), "This formatter needs a scalar argument in the ownership proof. Print an element or format the result outside the checked helper."));
+                            return None;
+                        }
+                    }
+                    Value::Unit
                 } else if self.mode == ContractMode::Caller
                     && startup::output(self.r, callee).is_some()
                 {
@@ -1451,7 +1579,7 @@ impl Proof<'_, '_, '_> {
                                 self.transfers.then(|| self.destination(ty)).flatten()
                             {
                                 st.new_place(dest)
-                            } else if self.mode == ContractMode::Vet {
+                            } else if self.mode == ContractMode::Vet && !self.transfers {
                                 return None;
                             } else {
                                 s.role(ty.node, "len")?;
@@ -1536,10 +1664,23 @@ impl Proof<'_, '_, '_> {
                     {
                         return None;
                     }
+                    if st.named_result.is_some() && self.r.symbol(at(*arg)) == st.named_result {
+                        self.gap = Some((at(*arg), "Do not defer cleanup through a named result. Its final value belongs to the caller."));
+                        return None;
+                    }
                     let (v, ticket) = match self.binding(at(*arg), st)? {
                         Value::Buffer(v) => (v, false),
                         Value::Snapshot(v, _)
-                            if self.shared_member(callee).as_deref() == Some("free_snapshot") =>
+                            if self.shared_member(callee).as_deref() == Some("free_snapshot")
+                                || concurrent::member(self.r, callee).as_deref()
+                                    == Some("free_snapshot") =>
+                        {
+                            (v, true)
+                        }
+                        Value::Ticket(v, kind)
+                            if v.whole
+                                && concurrent::member(self.r, callee)
+                                    .is_some_and(|name| concurrent::closes(kind, &name)) =>
                         {
                             (v, true)
                         }
@@ -1607,10 +1748,24 @@ impl Proof<'_, '_, '_> {
                         && st.named_result.is_some()
                         && s.node(*lhs).kind == "Ident"
                         && st.named_result == self.r.symbol(at(*lhs))
-                        && value.scalar()
                     {
-                        st.named_value = Some(value);
-                    } else if self.transfers && n.op == "=" && s.node(*lhs).kind == "Selector" {
+                        let key = st.named_result?;
+                        if let Some(slot) = st.names.get_mut(&key) {
+                            let Value::Buffer(v) = value else { return None };
+                            if st.objects[v.id].dynamic || st.objects[v.id].rows.is_some() {
+                                return None;
+                            }
+                            *slot = value;
+                        } else if value.scalar() {
+                            st.named_value = Some(value);
+                        } else {
+                            return None;
+                        }
+                    } else if self.transfers
+                        && (n.op == "="
+                            || value.scalar() && matches!(n.op.as_str(), "+=" | "-=" | "*="))
+                        && s.node(*lhs).kind == "Selector"
+                    {
                         self.set_field(at(*lhs), st, value, d + 1)?;
                     } else if s.node(*lhs).kind == "Ident" && s.text(*lhs) != "_" {
                         self.rebind(at(*lhs), &n.op, value, st)?;
@@ -1623,6 +1778,10 @@ impl Proof<'_, '_, '_> {
                         }
                         let v = self.view(at(s.role(*lhs, "expr")?), st, d + 1)?;
                         self.plain(at(s.role(*lhs, "index")?), st, d + 1)?;
+                        if !st.permits_worker_access(v, true) {
+                            self.gap=Some((at(*lhs),"Wait for all workers borrowing this allocation before writing through any alias."));
+                            return None;
+                        }
                         if st
                             .touch(
                                 v,
@@ -1637,11 +1796,16 @@ impl Proof<'_, '_, '_> {
                             self.gap=Some((at(*lhs),"This write needs live storage. A preceding release can invalidate every alias of the buffer."));
                             return None;
                         }
+                        self.coverage.checked(at(*lhs));
                     }
                 }
                 "Return" => {
                     let result = match s.group(i, "values") {
-                        [] if st.named_result.is_some() => st.named_value?,
+                        [] if st.named_result.is_some() => st
+                            .names
+                            .get(&st.named_result?)
+                            .copied()
+                            .or(st.named_value)?,
                         [] => Value::Unit,
                         [v] => self.expr(at(*v), st, d + 1)?,
                         args if self.transfers => {
@@ -1687,6 +1851,13 @@ impl Proof<'_, '_, '_> {
                 path.names.remove(key);
             }
             // Stack-backed headers cannot outlive their lexical block.
+            if path
+                .jobs
+                .iter()
+                .any(|j| j.outlives_array(path, first_object))
+            {
+                return None;
+            }
             for obj in &mut path.objects[first_object..] {
                 if obj.local_array {
                     obj.effect.consume = true;

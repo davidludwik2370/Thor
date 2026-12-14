@@ -102,6 +102,7 @@ impl Project {
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
             fn_safety_proofs: None,
+            contract_sites: None,
             vet_constants: Default::default(),
             evaluated: results.clone(),
             evaluation_skips: skips.clone(),

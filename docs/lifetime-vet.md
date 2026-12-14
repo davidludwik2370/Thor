@@ -14,6 +14,23 @@ Ordinary builds do not run this analysis. These checks add
 no runtime instructions, allocation tracking, destructors, or ownership changes.
 `--apply` does not add deletes, change ownership, or insert acknowledgements.
 
+## Using contract diagnostics
+
+Run `thor vet --unverified` to see source excerpts, calls and explanations.
+On a recognized recursive borrow, conditional insertion or callback, read
+the proposed contract and follow its note to the declaration. The compiler
+checks the clause against the implementation and checks the obligations at
+calls. For worked examples, see [reading a contract diagnostic](vet-capabilities.md#reading-a-contract-diagnostic).
+
+`thor check --vet=lifetime,leak` and builds with the same checks can reuse a
+successful contract check for a local notice. Every contributing operation
+must be covered. A possible leak additionally needs evidence for its exact
+allocation. A check that allowed an unrelated owner to escape cleanup
+cannot remove a leak notice. Definite findings, unrelated operations,
+callback-specific proof obligations and budget stops keep their own checks.
+This evidence comes from the current sources, even on a lint cache hit.
+The local check cannot award a project verdict.
+
 ## Checked project verdict
 
 Start with [what vet can verify](vet-capabilities.md) for the tested minimum,
@@ -1129,6 +1146,13 @@ survives. The default per-thread temporary allocator is runtime-managed and does
 not create an individual-delete obligation. Custom formatter hooks remain a
 review boundary. Deferred allocator contexts and lexical/callee restoration
 also include the temporary allocator.
+
+[Checked workers](../runtime/workers/README.md) use explicit wait and
+join operations. A borrower reserves the original allocation through all
+aliases. A move retires the old aliases and creates an independent cleanup
+obligation at join or receive. For a record, this applies to every owner.
+Snapshots also need independent cleanup. Only a completed proof at the
+specific result site can discharge the corresponding cleanup finding.
 
 In addition to pools, reviewed `thread.create`, `start`, `create_and_start*`,
 `run*`, `join`, `join_multiple` and `destroy` retain borrowed payloads until

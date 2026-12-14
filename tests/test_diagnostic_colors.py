@@ -148,12 +148,25 @@ class DiagnosticColorTests(unittest.TestCase):
                     self.assertIn('\x1b[33mUnverified\x1b[0m analysis', color)
                     if verdict == 'undetermined':
                         self.assertIn('\x1b[33mUndetermined\x1b[0m:', color)
-                        self.assertEqual(color.count('\x1b[33mUnverified\x1b[0m lifetime'), 2)
+                        # The source notice carries both the explanation and
+                        # notes. Do not repeat it in the verdict's reasons.
+                        self.assertEqual(color.count('\x1b[33mUnverified\x1b[0m lifetime'), 1)
+                        self.assertIn('@(contract={.read(v)})', color)
                 _, opted_out = self.invoke('rust', flags, command='vet', terminal=True, environment={'NO_COLOR':'1'})
                 self.assertEqual(opted_out, plain)
                 _, machine = self.invoke('rust', [*flags, '-json-errors'], command='vet', terminal=True)
                 self.assertNotIn('\x1b', machine)
-                self.assertEqual(json.loads(machine)['memory_safety']['verdict'], verdict)
+                packet = json.loads(machine)
+                self.assertEqual(packet['memory_safety']['verdict'], verdict)
+                if finding == 33 and verdict == 'undetermined':
+                    notices = [e for e in packet['errors'] if e.get('code') == 'thor/lifetime-unknown']
+                    self.assertEqual(len(notices), 1)
+                    # Machine clients still see the exact same operation in
+                    # the verdict, where it is counted as a separate reason.
+                    reasons = packet['memory_safety']['undetermined']
+                    self.assertEqual(len(reasons), packet['memory_safety']['undetermined_count'])
+                    matches = [e for e in reasons if e['message'] == notices[0]['msgs'][0]]
+                    self.assertEqual([e['pos'] for e in matches], [notices[0]['pos']])
 
     def test_vet_correction_underlines_use_the_edited_source(self):
         source = ('package main\nhelper::proc(unused_parameter:int)->int{return 1}\n'

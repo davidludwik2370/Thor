@@ -14,17 +14,18 @@ fn candidates(s: &Source) -> bool {
 }
 
 pub(crate) fn present(sources: &[Source]) -> bool {
-    sources.iter().filter(|s| candidates(s)).any(|s| {
-        s.nodes.iter().enumerate().any(|(i, n)| {
-            n.kind == "Attribute"
-                && s.group(NodeId(i), "elems")
-                    .iter()
-                    .any(|item| matches!(attribute_key(s, *item), "contract" | "vet_contract"))
+    sources.iter().any(concurrent::imports)
+        || sources.iter().filter(|s| candidates(s)).any(|s| {
+            s.nodes.iter().enumerate().any(|(i, n)| {
+                n.kind == "Attribute"
+                    && s.group(NodeId(i), "elems")
+                        .iter()
+                        .any(|item| matches!(attribute_key(s, *item), "contract" | "vet_contract"))
+            })
         })
-    })
 }
 
-pub(crate) fn validate(r: &mut Resolver<'_>) -> Result<()> {
+pub(crate) fn validate(r: &mut Resolver<'_>, collect: bool) -> Result<Option<Box<ContractSites>>> {
     let _phase = crate::profile::span("analysis.contracts");
     let mut specs = vec![];
     for (file, s) in r.sources.iter().enumerate().filter(|(_, s)| candidates(s)) {
@@ -59,11 +60,11 @@ pub(crate) fn validate(r: &mut Resolver<'_>) -> Result<()> {
             }
         }
     }
-    if specs.is_empty() {
-        return Ok(());
+    if specs.is_empty() && !r.sources.iter().any(concurrent::imports) {
+        return Ok(None);
     }
     let prev = r.begin_symbol_queries();
-    let result = check(r, specs);
+    let result = check(r, specs, collect);
     r.end_symbol_queries(prev);
     result
 }
@@ -134,7 +135,7 @@ fn usage(s: &Source, at: Ref) -> Use {
     Use::Escape(at)
 }
 
-fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
+fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>, collect: bool) -> Result<Option<Box<ContractSites>>> {
     let mut procedures = HashMap::new();
     let mut names = HashSet::new();
     for symbol in r.symbols.iter() {
@@ -185,7 +186,7 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
         }
     }
     let folded = values::Folded::default();
-    let mut coverage = Coverage::default();
+    let mut coverage = Coverage { local: collect.then(Box::default), ..Coverage::default() };
     let mut shapes = values::Shapes::new(r, &folded);
     let mut proof = Proof {
         r,
@@ -196,6 +197,7 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
         coverage: &mut coverage,
         conflicts: HashMap::new(),
         gap: None,
+        cause: None,
         mode: ContractMode::Body,
         // Check every explicit contract with the same rules as vet. Whether
         // an unrelated declaration uses .take must not change which results,
@@ -222,9 +224,52 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
                 ..decl
             },
         )?;
-        c.check(s, &summary)?;
+        c.check(r, p, &summary)?;
         queue.push_back(decl);
         checked.insert(decl);
+    }
+    // The worker API has implicit contracts. Prove every direct caller,
+    // even when this package contains no user-authored attributes.
+    for (decl, site) in concurrent::callers(r)? {
+        if !checked.insert(decl) {
+            continue;
+        }
+        let Some(&p) = procedures.get(&decl) else {
+            return Err(Error::at(
+                &r.sources[site.file],
+                r.sources[site.file].node(site.node).span,
+                "contract: Use a package-level procedure for worker operations.",
+            ));
+        };
+        *proof.shapes = values::Shapes::new(r, &folded);
+        let mut callback_failure = None;
+        if concurrent::member(r, site).as_deref() == Some("partition")
+            && scalar::closed_partition(r, p, &procedures, proof.shapes, &mut callback_failure)
+        {
+            continue;
+        }
+        // A failed specialized attempt must never reject a valid general
+        // proof. Only use its location if the general proof has no reason.
+        let summary = proof.required(p, site).map_err(|fallback| {
+            if proof.gap.is_some() || proof.shapes.exhausted.is_some() || proof.conflicts.contains_key(&p) {
+                return fallback;
+            }
+            let Some((bad, reason)) = callback_failure else { return fallback };
+            let src = &r.sources[bad.file];
+            let mut error = Error::at(src, src.node(bad.node).span, format!("contract: {reason}"));
+            let caller = &r.sources[site.file];
+            let call = caller.node(site.node).parent
+                .filter(|&n| caller.role(n, "callee") == Some(site.node)).unwrap_or(site.node);
+            if site.file != bad.file || !caller.node(call).span.contains(src.node(bad.node).span) {
+                related(&mut error, caller, call, "The partition borrows its storage for this call.");
+            }
+            error
+        })?;
+        if summary.params.iter().any(|(_, k, _)| *k != Kind::Plain)
+            || !matches!(summary.output, Output::Plain | Output::Unit)
+        {
+            queue.push_back(decl);
+        }
     }
     proof.mode = ContractMode::Caller;
     while let Some(decl) = queue.pop_front() {
@@ -269,12 +314,16 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>) -> Result<()> {
             }
         }
     }
-    Ok(())
+    if proof.summaries.values().any(Option::is_none) {
+        return Ok(None);
+    }
+    Ok(coverage.local)
 }
 
 impl Proof<'_, '_, '_> {
     fn required(&mut self, p: Ref, anchor: Ref) -> Result<Rc<Summary>> {
         self.gap = None;
+        self.cause = None;
         self.site = None;
         if let Some(summary) = self.summary(p, 0) {
             return Ok(summary);
@@ -300,10 +349,15 @@ impl Proof<'_, '_, '_> {
             (self.site.unwrap_or(anchor),"This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership.")
         };
         let src = &self.r.sources[site.file];
-        Err(Error::at(
+        let mut error = Error::at(
             src,
             src.node(site.node).span,
             format!("contract: Cannot verify the {role} '{name}'. {reason}"),
-        ))
+        );
+        if let Some((_, prior)) = self.cause.filter(|(use_site, prior)| *use_site == site && *prior != site) {
+            related(&mut error, &self.r.sources[prior.file], prior.node,
+                "This operation can release or transfer the underlying storage. Finish using all views first.");
+        }
+        Err(error)
     }
 }

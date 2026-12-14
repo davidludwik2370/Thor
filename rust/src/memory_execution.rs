@@ -321,7 +321,7 @@ impl<'a, 's> Execution<'a, 's> {
         if self.calls.contains(&proc) && !args.iter().any(|a| matches!(a, Value::Pointer(_))) {
             return Err(self.gap(
                 site,
-                "Recursive calls need a summary covering every invocation's inputs, releases and results.",
+                "Recursive calls need a summary covering every invocation's inputs, releases and results. For slice helpers, declare permissions on the proc with @(contract={...}). A borrowed result needs .return_view(source).",
             ));
         }
         self.calls.push(proc);
