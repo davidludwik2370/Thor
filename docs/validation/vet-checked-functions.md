@@ -62,13 +62,37 @@ python3 tools/check_vet_source.py /path/to/main.thor --fn apply --type T=int \
 
 The first command follows the direct call, infers `T=int` and checks `second`. The second proves a conditional statement about `apply`. It holds for every valid integer slice if `cb` is either `first[int]` or `second`. **The caller must meet that condition.** Listing two alternatives checks both, even if only one is used in `main`. The call to `first(a)` gives Thor an actual checked integer specialization. An unrelated byte specialization would not suffice. To replay the second proof, replace `--certificate` with `--verify` and keep the same bindings.
 
+For a non-generic entry, the tool can derive the targets. Save the
+following separate file as `direct.thor` and run
+`python3 tools/check_vet_source.py direct.thor --fn apply --infer-callbacks`.
+
+```thor
+package main
+Reader :: fn([]int) -> int
+first :: fn(a: []int) -> int { a[0] }
+other :: fn(a: []int) -> int { a[1] }
+apply :: fn(cb: Reader, a: []int) -> int { cb(a) }
+main :: proc() {
+    x := []int{2, 3}
+    _ = apply(first, x)
+    _ = apply(other, x)
+}
+```
+
+Here the inferred choices are `first` and `other`. Each use of
+`apply` must be a direct call with simple positional arguments and
+named callback targets. Lean independently reads those call sites and
+checks the full target set. An escaped entry, an indirect argument or
+an unknown target prevents inference. This closes the set for those
+sites only. A different caller must still respect the target set.
+
 The tool copies the source bytes into an isolated directory. It matches the SHA-256 of the file and checks every reachable function's name, byte span and concrete type bindings against Rust's checked instances. The [source adapter](../../tools/fn_certificate.py) follows immutable aliases and both arms of each branch up to the first return. It records scopes and registration points so Lean can schedule cleanup. Repeated calls reuse a proof only with the same specialization and callback choices. Each call returning storage still gives the caller a distinct owner. The command with `--verify` regenerates the proof and compares the saved file as text. It never executes the supplied certificate.
 
 The proof starts at the selected function. Other code in the file can have a different project verdict. A failed admission can mean unsupported syntax, imprecision, a budget stop or an actual error. It supplies no witness of its own.
 
 ## The guaranteed subset
 
-The source reader expects one ASCII file of ordinary procedure declarations, function declarations and pure callback type aliases with a `main`, without imports, annotations, comments or directives. Each certified `fn` takes positional `int`, `u8`, `[]int`, `[]u8` or first-order pure callback arguments and returns one scalar or one slice. A type parameter such as `$T` in a scalar or slice input can be specialized to `int` or `u8`. The reader admits the following forms when Thor has checked the function.
+The source reader expects one ASCII file of ordinary procedure declarations, function declarations and pure callback type aliases with a `main`, without imports, annotations, comments or directives. Each certified `fn` takes positional `int`, `u8`, `[]int`, `[]u8`, read-only `string` or first-order pure callback arguments and returns one scalar or one slice. A type parameter such as `$T` in a scalar or slice input can be specialized to `int` or `u8`. The reader admits the following forms when Thor has checked the function.
 
 | Form | Logical interpretation |
 | --- | --- |
@@ -79,7 +103,18 @@ The source reader expects one ASCII file of ordinary procedure declarations, fun
 | Direct calls, scalar composition, explicit slice bindings | A callee borrows even a caller-owned argument. Normal return restores the caller's storage and can transfer one new whole owner. Bind an allocating argument to a name before passing it. |
 | Pure callbacks, aliases and forwarding | Each call checks all the listed targets at the same concrete signature. Passing a callback through a helper preserves the entire set. |
 
-The reader declines recursion, opaque or nil targets, callbacks taking callbacks, header rebinding, shadowing, named results, loops and nested owners. It limits input to 1,024 syntax nodes, 1,024 statement visits across paths and specializations, 32 paths and small decimal literals. Lean charges each distinct graph entry once for its normalized body and the target links at each call. Certification allows 4,096 units. These are offline admission limits. The production vet search budgets are unchanged.
+The following additional forms have narrower rules.
+
+| Form | Required shape |
+| --- | --- |
+| Named result | Assign one result once on each returning path, then use a bare return. |
+| Iteration | A single scalar read or copy such as `for i in 0..<len(a) { b[i] = a[i] }`. Each step preserves all owners. |
+| Tail recursion | A leading `if n > 0 { return f(a, n-1) }` with unchanged slice input, followed by the base case. |
+| Strings | A borrowed string supports byte reads. There is no ownership claim about a new string. |
+| Growth | A local dynamic scalar array with literal length and capacity. Each scalar append starts a new generation, even if the address could stay the same. Old views and deferred releases cannot cross that boundary. |
+| Nested slices | Allocate the outer slice and individual rows explicitly. Literal slots are tracked through aliases. Release each row before deleting its containing slice. |
+
+The reader declines general recursion, opaque or nil targets, callbacks taking callbacks, header rebinding, shadowing, loops with changing ownership and arbitrary object graphs. It limits input to 1,024 syntax nodes, 1,024 statement visits across paths and specializations, 32 paths and small decimal literals. Lean charges each distinct graph entry once for its normalized body and the target links at each call. Certification allows 4,096 units. These are offline admission limits. The production vet search budgets are unchanged.
 
 ## Proof boundary
 
@@ -91,14 +126,78 @@ The reader declines recursion, opaque or nil targets, callbacks taking callbacks
 * [VetVerdict](../../proofs/VetVerdict.lean) proves the final decision rule. Startup must be established. A feasible violation takes priority. An incomplete search needs an independent whole-entry proof to certify safety. Rust uses generated decision tables. Path coverage, feasibility, SDK identity and contract evidence are supplied by the analyzer.
 * [ThorLower](../../proofs/ThorLower.lean) proves preservation of ordered events and result selection for a model of short-circuiting, branches, early exits and nested cleanup. [Translation tests](../../tests/test_translation_validation.py) compare native observations with this model for 128 combinations in three build modes.
 
-The theorems start at normalized operations. The parser, path extraction, type and target resolution, connection to generated Odin, backend, runtime and allocator remain trusted. In particular, the checker cannot establish whether a caller supplied a dangling input. Disabling bounds checks removes a premise of the access theorem.
+## From source to the checked graph
+
+Each `--fn` certificate embeds the original file. Keep it private if the
+source is private. The kernel checks the following translations.
+
+* [ThorBindings](../../proofs/ThorBindings.lean) independently reads the bytes
+  at each reachable declaration. It checks body references against the
+  compiler's use and declaration offsets, including local aliases, grouped
+  parameters, generic type names and forwarded callbacks. A nested callback
+  signature introduces no local variables in its caller.
+* [ThorTypes](../../proofs/ThorTypes.lean) checks the supported parameter
+  and result types, generic substitutions, callback aliases and the
+  signatures of target alternatives, including unused parameters. The
+  type key of an instance must fit its declaration and its uses.
+* [ThorRepeat](../../proofs/ThorRepeat.lean) proves that the admitted
+  access steps can repeat any finite number of times while preserving
+  the surrounding cleanup obligations. This does not prove termination.
+* [ThorEffects](../../proofs/ThorEffects.lean) reconstructs operations from
+  those bytes and the specialization keys. It assigns fresh owner numbers,
+  follows views, evaluates arguments in order, preserves branches, stops at
+  returns and schedules cleanup by scope. A call must select a unique
+  matching specialization or a closed set from a callback parameter.
+  A missing or ambiguous match is inconclusive. The `replay` theorem
+  links each reconstructed body to its access and ownership precondition
+  for every modeled caller.
+
+For example, exchanging the specializations of `first(a)` and `first(b)`
+when one slice holds `int` and the other holds `u8` leaves the same
+abstract ownership pattern. The byte-based check still distinguishes them.
+
+### Checking the emitted code
+
+Save this example as `leaf.thor` and run
+`python3 tools/check_vet_source.py leaf.thor --fn f --check-odin`.
+The supported leaf form takes one integer slice and returns a whole owner.
+
+```thor
+package main
+f :: fn(a:[]int)->[]int {
+    t ~:= make([]int,2)
+    t[0] = a[0]
+    x := make([]int,1)
+    x[0] = t[0]
+    return x
+}
+main :: proc() {
+    a := []int{1}
+    x := f(a)
+    delete(x)
+}
+```
+
+The tool runs Thor's transpiler. The [adapter](../../tools/odin_certificate.py) requires the
+expected scratch setup, destruction, allocator capture and promotion of
+the selected result. Lean rereads the normalized body and compares the
+ordered ownership effects and result with the source. Other signatures,
+different wrapper layouts and some formatting can prevent replay. The
+[procedure mode](vet-ownership.md#checking-the-emitted-code) covers
+a separate set of callers.
+
+The proof assumes valid inputs, checked bounds and well-typed Thor.
+General type inference, callers beyond the checked sites, normalization
+of compiler-generated boilerplate, runtime primitives, the allocator
+and the native backend remain trusted. The comparison covers memory
+effects. It does not prove that returned scalar values are correct.
 
 ## Recheck
 
 ```sh
 python3 tools/build_compiler.py
 python3 tools/check_vet_proof.py --compiler rust/target/release/thor-rust
-python3 tools/test_compiler.py --match 'tests\.test_(fn_certificates|fn_composition|translation_validation|vet_certificates|vet_source_proof)\.'
+python3 tools/test_compiler.py --match 'tests\.test_(fn_certificates|fn_composition|fn_source_proof|translation_validation|vet_certificates|vet_source_proof)\.'
 ```
 
 The proof command checks the Lean modules, inspects the dependencies of the main theorems, checks the generated Rust tables and compares vet with the ordinary buffer plans. The tests exercise positive and negative source controls and kernel replay when Lean is installed.

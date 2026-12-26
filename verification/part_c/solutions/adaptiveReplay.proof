@@ -1,0 +1,5 @@
+induction xs with
+| finish => rfl
+| use events q k ih =>
+  rw [replayReads,coldReads,fromStore,ThorShipStore.fresh]
+  exact ih _

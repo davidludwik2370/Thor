@@ -295,8 +295,8 @@ if type_of(a)!=Numbers||type_of(b)!=Growing||type_of(c)!=[]u8||c[2]!=3 {panic("n
 ''','Numbers::distinct []int\nGrowing::distinct [dynamic]int\n'))
 
     def test_native_parser_mode_and_original_expression_roles(self):
-        from thorlang.compiler import Source,ThorError
-        from thorlang.driver import frontend_binary
+        from tests.oracles.frontend import Source,ThorError
+        from tests.oracles.frontend import frontend_binary
         frontend,_=frontend_binary('odin')
         text=self.program('items:=[x+1 for x in 0..<3 if x>0];defer delete(items)')
         parsed=Source(base.ROOT/'comp-parser.thor',frontend,raw=text.encode(),cache=False)

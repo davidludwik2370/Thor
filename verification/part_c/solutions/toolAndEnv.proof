@@ -1,0 +1,2 @@
+have done := ThorShipReads.usable first second
+exact ⟨(ThorShipCall.tool done).1,done⟩

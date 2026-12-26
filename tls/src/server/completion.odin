@@ -2011,6 +2011,16 @@ get_identifier_completion :: proc(
 							if position_in_node(name, position_context.position) {
 								return false
 							}
+							// Before the colon the parser recovers a bare field name
+							// as a type with a zero-width implicit name. Use the
+							// identifier's full span, including multibyte characters.
+							if name != nil && name.pos.offset == name.end.offset &&
+							   position_in_node(field.type, position_context.position) &&
+							   name.pos.offset == field.type.pos.offset {
+								if _, bare := field.type.derived.(^ast.Ident); bare {
+									return false
+								}
+							}
 						}
 					}
 				}

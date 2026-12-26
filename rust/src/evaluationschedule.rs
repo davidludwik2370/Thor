@@ -20,6 +20,34 @@ mod batch;
 #[path = "evaluationspecialize.rs"]
 mod specialize;
 
+// A default is the fallback regardless of its position in the source.
+// Preserve the original indices for helper requests and their cache keys.
+fn ordered_cases(cases: &Value) -> impl Iterator<Item = (usize, &Value)> {
+    let indexed = cases.as_array().into_iter().flatten().enumerate();
+    let fallback = |case: &Value| case["matches"].as_array().is_some_and(Vec::is_empty);
+    indexed.clone().filter(move |(_, case)| !fallback(case))
+        .chain(indexed.filter(move |(_, case)| fallback(case)))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum CaseDemand {
+    // Ordinary calls and compile-time switches require a decided prefix.
+    Strict,
+    // Explicit requests survive an unresolved runtime prefix.
+    Required,
+    Conditional,
+    // Only the truth is known. The selector must still run at runtime.
+    RuntimeBool(bool),
+}
+
+enum CaseDecision {
+    Unknown,
+    // Demand for a request in the condition list itself.
+    Operand(bool),
+    // A request in a result arm depends on the entire case.
+    Selected(bool),
+}
+
 pub struct Scheduler<'p> {
     project: &'p Project,
     resolver: Resolver<'p>,
@@ -767,6 +795,14 @@ impl<'p> Scheduler<'p> {
                 if self.automatic(node) {
                     self.evaluate(node)?;
                     if self.project.options.comptime.aggressive() && self.ordinary_key(node).is_some() {return Ok(self.value(node).is_some());}
+                } else if self.explicit_arguments == 0 && self.has_runtime
+                    && !self.project.options.comptime.overrides_runtime()
+                    && targets.iter().any(|plan| self.runtime_barrier(plan.procedure, &plan.bindings))
+                {
+                    // Known operands do not make the result of a blocked call
+                    // a constant argument of its parent. Explicit requests
+                    // still get the helper's diagnostic at the barrier.
+                    return Ok(false);
                 }
                 return Ok(true);
             }
@@ -873,30 +909,13 @@ impl<'p> Scheduler<'p> {
                         return Ok(false);
                     }
                 }
-                for (index, case) in ast.data["cases"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .enumerate()
-                {
-                    for value in case["matches"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(Span::from_wire)
-                        .filter_map(|span| source.at(span, node.node))
-                    {
-                        if !self.known_seen(
-                            Ref {
-                                file: node.file,
-                                node: value,
-                            },
-                            &mut seen.clone(),
-                        )? {
-                            return Ok(false);
-                        }
-                    }
-                    if self.execute(node, Mode::Case(index))?["value"] == true {
+                for (index, case) in ordered_cases(&ast.data["cases"]) {
+                    let CaseDecision::Selected(selected) =
+                        self.case_decision(node, index, case, seen, None, CaseDemand::Strict)?
+                    else {
+                        return Ok(false);
+                    };
+                    if selected {
                         return Span::from_wire(&case["result"])
                             .and_then(|span| source.at(span, node.node))
                             .map(|value| {
@@ -915,6 +934,73 @@ impl<'p> Scheduler<'p> {
             _ => {}
         }
         Ok(false)
+    }
+    // Test a prefix only. Building a helper for the whole comma list would
+    // extract nested #run dependencies even in an unreachable alternative.
+    fn case_decision(
+        &mut self, node: Ref, index: usize, case: &Value, seen: &BTreeSet<Ref>,
+        request: Option<Span>, demand: CaseDemand,
+    ) -> Result<CaseDecision> {
+        let source = self.source(node);
+        let matches = case["matches"].as_array().map(Vec::as_slice).unwrap_or_default();
+        if matches.is_empty() {
+            return Ok(CaseDecision::Selected(true));
+        }
+        let operand = request.and_then(|span| matches.iter().position(|raw| {
+            Span::from_wire(raw).is_some_and(|m| m.contains(span))
+        }));
+        // Keep ordinary literal lists on the single-helper path.
+        let mut lazy = operand.is_some() || matches.iter().skip(1).any(|raw| {
+            Span::from_wire(raw).and_then(|s| source.at(s, node.node))
+                .is_none_or(|id| !matches!(source.node(id).kind.as_str(), "Literal" | "ImplicitSelector"))
+        });
+        // An undecided earlier match makes this path conditional, not dead.
+        // Keep checking independent labels for explicit requests. A later
+        // certain match still rules out every following alternative.
+        let hit = if operand.is_some() { CaseDecision::Operand(false) } else { CaseDecision::Selected(true) };
+        let mut uncertain = false;
+        for (i, raw) in matches.iter().enumerate() {
+            if operand == Some(i) {
+                return Ok(CaseDecision::Operand(true));
+            }
+            if let Some(id) = Span::from_wire(raw).and_then(|s| source.at(s, node.node)) {
+                let label = Ref { node: id, ..node };
+                // Don't launch optional calls to decide a label which might
+                // be skipped at runtime. Explicit operands remain mandatory.
+                let conditional = uncertain || demand == CaseDemand::Conditional;
+                let speculative = conditional && self.value(label).is_none()
+                    && !matches!(self.kind(label), "Run" | "Literal" | "ImplicitSelector")
+                    && self.resolver.constant_value(label, &Substitutions::new(), None).is_none();
+                if matches!(demand, CaseDemand::RuntimeBool(_)) || speculative
+                    || !self.known_seen(label, &mut seen.clone())?
+                {
+                    if demand == CaseDemand::Strict {
+                        return Ok(CaseDecision::Unknown);
+                    }
+                    lazy = true;
+                    let selector = match (demand, self.role(node, "selector")) {
+                        (CaseDemand::RuntimeBool(v), _) => Some(v),
+                        (_, Some(s)) => self.fixed_truth(s),
+                        (_, None) => Some(true),
+                    };
+                    match selector.zip(self.fixed_truth(label)) {
+                        Some((x, y)) if x == y => return Ok(hit),
+                        Some(_) => {}
+                        None => uncertain = true,
+                    }
+                    continue;
+                }
+            } else if matches!(demand, CaseDemand::RuntimeBool(_)) {
+                return Ok(CaseDecision::Unknown);
+            }
+            if lazy && self.execute(node, Mode::Case(index, Some(i)))?["value"] == true {
+                return Ok(hit);
+            }
+        }
+        if uncertain {
+            return Ok(CaseDecision::Unknown);
+        }
+        Ok(CaseDecision::Selected(!lazy && self.execute(node, Mode::Case(index, None))?["value"] == true))
     }
     pub(super) fn required_evaluations(&mut self, graph: &Closure) -> BTreeSet<Ref> {
         let mut required = graph.nested_runs.clone();
@@ -1074,6 +1160,38 @@ impl<'p> Scheduler<'p> {
         self.guard_busy.remove(&key);
         result
     }
+    // An unknown operand can still leave only one possible branch. This
+    // query only gates explicit requests. Never replace the guard itself:
+    // the runtime operand can have observable effects.
+    fn fixed_truth(&self, node: Ref) -> Option<bool> {
+        let ast = self.source(node).node(node.node);
+        match ast.kind.as_str() {
+            "Paren" => self.fixed_truth(self.role(node, "expr")?),
+            "Unary" if ast.op == "!" => Some(!self.fixed_truth(self.role(node, "expr")?)?),
+            "Binary" if ast.op == "&&" || ast.op == "||" => {
+                let stop = ast.op == "||";
+                match self.fixed_truth(self.role(node, "left")?) {
+                    Some(v) if v == stop => Some(stop),
+                    Some(_) => self.fixed_truth(self.role(node, "right")?),
+                    None => self.fixed_truth(self.role(node, "right")?).filter(|v| *v == stop),
+                }
+            }
+            _ => match self.source(node).text(node.node) {
+                "true" => Some(true),
+                "false" => Some(false),
+                _ => None,
+            },
+        }
+    }
+    fn branch_truth(&mut self, condition: Ref, required: bool) -> Result<Option<bool>> {
+        if self.known(condition)? {
+            self.boolean(condition).map(Some)
+        } else if required {
+            Ok(self.fixed_truth(condition))
+        } else {
+            Ok(None)
+        }
+    }
     pub fn active(&mut self, node: Ref, specialization: bool) -> Result<Option<bool>> {
         let source = self.source(node);
         let span = source.node(node.node).span;
@@ -1104,16 +1222,11 @@ impl<'p> Scheduler<'p> {
                 if inside(Some(condition)) {
                     continue;
                 }
-                if ["If", "Ternary"].contains(&ast.kind.as_str()) && !self.known(condition)? {
-                    if self.kind(node) != "Run" {
-                        return Ok(None);
-                    }
-                    continue;
-                }
-                if !self.known(condition)? {
+                let required = self.kind(node) == "Run" && matches!(ast.kind.as_str(), "If" | "Ternary");
+                let Some(selected) = self.branch_truth(condition, required)? else {
+                    if required { continue; }
                     return Ok(None);
-                }
-                let selected = self.boolean(condition)?;
+                };
                 let yes = self.role(
                     parent,
                     if ["When", "If"].contains(&ast.kind.as_str()) {
@@ -1141,28 +1254,29 @@ impl<'p> Scheduler<'p> {
                     let Some(left) = self.role(parent, "left") else {
                         continue;
                     };
-                    if self.kind(node) != "Run" && !self.known(left)? {
+                    let required = self.kind(node) == "Run";
+                    let Some(selected) = self.branch_truth(left, required)? else {
+                        if required { continue; }
                         return Ok(None);
-                    }
-                    if self.known(left)? {
-                        let selected = self.boolean(left)?;
-                        if ast.op == "&&" && !selected || ast.op == "||" && selected {
-                            return Ok(Some(false));
-                        }
+                    };
+                    if ast.op == "&&" && !selected || ast.op == "||" && selected {
+                        return Ok(Some(false));
                     }
                 }
-            } else if ["For", "Range"].contains(&ast.kind.as_str()) && self.kind(node) != "Run" {
+            } else if ["For", "Range"].contains(&ast.kind.as_str()) {
                 if inside(self.role(parent, "body"))
                     || ast.kind == "For" && inside(self.role(parent, "post"))
                 {
-                    let Some(condition) = self.role(parent, "cond") else {
-                        return Ok(None);
-                    };
-                    if !self.known(condition)? {
-                        return Ok(None);
+                    if let Some(condition) = self.role(parent, "cond") {
+                        if let Some(selected) = self.branch_truth(condition, self.kind(node) == "Run")? {
+                            if !selected {
+                                return Ok(Some(false));
+                            }
+                            continue;
+                        }
                     }
-                    if !self.boolean(condition)? {
-                        return Ok(Some(false));
+                    if self.kind(node) != "Run" {
+                        return Ok(None);
                     }
                 }
             } else if ["CompileSwitch", "CompileSwitchExpr", "SwitchExpr"]
@@ -1172,48 +1286,49 @@ impl<'p> Scheduler<'p> {
                 if inside(selector) {
                     continue;
                 }
+                // As for a runtime if, an undecided arm still needs explicit
+                // requests. Keep walking ancestors to honor nested dead arms.
+                let required = ast.kind == "SwitchExpr" && self.kind(node) == "Run";
+                let mut demand = if required { CaseDemand::Required } else { CaseDemand::Strict };
                 if let Some(selector) = selector {
                     if !self.known(selector)? {
-                        return Ok(None);
+                        if !required { return Ok(None); }
+                        let Some(value) = self.fixed_truth(selector) else { continue; };
+                        demand = CaseDemand::RuntimeBool(value);
                     }
                 }
-                for (index, case) in ast.data["cases"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .enumerate()
-                {
-                    let matches = case["matches"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(Span::from_wire)
-                        .collect::<Vec<_>>();
-                    if matches.iter().any(|matched| matched.contains(span)) {
-                        break;
-                    }
-                    for matched in &matches {
-                        if let Some(value) = source.at(*matched, id) {
-                            if !self.known(Ref {
-                                file: node.file,
-                                node: value,
-                            })? {
-                                return Ok(None);
-                            }
-                        }
-                    }
-                    let selected = self.execute(parent, Mode::Case(index))?["value"] == true;
+                for (index, case) in ordered_cases(&ast.data["cases"]) {
                     let inside = case["start"]
                         .as_u64()
                         .is_some_and(|start| start as usize <= span.start)
                         && case["end"]
                             .as_u64()
                             .is_some_and(|end| span.end <= end as usize);
+                    let selected = match self.case_decision(
+                        parent, index, case, &BTreeSet::new(), Some(span), demand,
+                    )? {
+                        CaseDecision::Unknown if required => {
+                            if inside { break; }
+                            if demand == CaseDemand::Required {
+                                demand = CaseDemand::Conditional;
+                            }
+                            continue;
+                        }
+                        CaseDecision::Unknown => return Ok(None),
+                        CaseDecision::Operand(true) => break,
+                        CaseDecision::Operand(false) => false,
+                        CaseDecision::Selected(value) => value,
+                    };
+                    if inside && selected {
+                        // This ancestor admits the request. An inner switch,
+                        // when, short-circuit operand or loop may still skip it.
+                        break;
+                    }
                     if inside || selected {
-                        if ast.kind != "SwitchExpr" && (!inside || !selected) {
+                        if ast.kind != "SwitchExpr" {
                             self.mark_unchecked(node);
                         }
-                        return Ok(Some(inside && selected));
+                        return Ok(Some(false));
                     }
                 }
             }
@@ -1235,92 +1350,7 @@ impl<'p> Scheduler<'p> {
         self.busy.remove(&key);
         result
     }
-    fn evaluate_inner(&mut self, node: Ref) -> Result<Option<Value>> {
-        match self.active(node, false)? {
-            None => {
-                self.skip(node, false);
-                return Ok(None);
-            }
-            Some(false) => {
-                self.skip(node, true);
-                return Ok(None);
-            }
-            Some(true) => {}
-        }
-        let call = self.call(node);
-        if self.kind(node) == "Comprehension" && self.role(node, "type").is_some() {
-            return Err(self.fail(node,"Use bare [expression for ...] for a compile-time fixed array; typed allocated comprehensions require a runtime binding."));
-        }
-        if self.kind(call) != "Call" && !["Binary", "Comprehension"].contains(&self.kind(call)) {
-            return Err(self.fail(node, "#run requires a direct eligible procedure call."));
-        }
-        if self.kind(call) == "Call" {
-            let callee = self.role(call, "callee").unwrap_or(call);
-            let io = FlowEvaluator {
-                resolver: &mut self.resolver,
-                arena: &mut Arena::default(),
-            }
-            .io_call(call);
-            if io {
-                return Err(self.fail(node, self.io_message(call)));
-            }
-            if self.kind(node) == "Run" {
-                if let Some(value) = self.load_scalar(node) {
-                    self.results.insert(node, value.clone());
-                    self.resolver.remember_evaluation(node, value.clone());
-                    return Ok(Some(value));
-                }
-            }
-            let plans = self.resolver.call_plans(call, &Substitutions::new());
-            let builtin = self.builtin(call);
-            let approved = approved_library(&self.resolver, callee).is_some()
-                || primitive(&mut self.resolver, callee);
-            let direct = self.resolver.symbol(callee).is_none_or(|index| {
-                let symbol = &self.resolver.symbols[index];
-                symbol.constant && !symbol.immutable && !symbol.parameter && !symbol.result
-                    || self.resolver.bound_constants.get(&(symbol.reference,symbol.name.clone()))
-                        .is_some_and(|(_,value)|crate::specialization::callback_value(value).is_some())
-            });
-            let fallback = (direct && plans.is_empty()).then(|| self.resolver.candidates(callee));
-            let inspectable = |target| {
-                self.kind(target) == "Procedure" && self.role(target, "body").is_some()
-            };
-            let targets = direct && if let Some(candidates) = fallback {
-                // Let the helper's checker diagnose argument errors for a
-                // direct overload group whose implementations are available.
-                // Purity verification still runs before the helper can execute.
-                !candidates.is_empty() && candidates.into_iter().all(inspectable)
-            } else {
-                plans.iter().any(|plan| inspectable(plan.procedure))
-            };
-            let constructor=self.role(call,"callee").is_some_and(|callee|self.resolver.denotes_type(callee)&&self.resolver.type_of(callee).big_name().is_some());
-            if !targets && builtin.is_none() && !approved && !constructor {
-                if library_origin(&self.resolver, callee)
-                    .is_some_and(|(path, _)| path == "base:intrinsics")
-                {
-                    return Err(self.fail(node,format!("#run cannot evaluate compiler intrinsic '{}': it is not an eligible pure operation.",self.source(callee).text(callee.node))));
-                }
-                if library_origin(&self.resolver, callee).is_some() {
-                    return Err(self.fail(node,format!("#run cannot verify '{}': no eligible procedure body is available; foreign and unresolved implementations are not eligible.",self.source(callee).text(callee.node))));
-                }
-                return Err(self.fail(node,"#run requires a resolved direct call; indirect and foreign calls are not eligible."));
-            }
-            if self.explicit_allocator(call) {
-                return Err(self.fail(call,"Compile-time calls cannot select an allocator; use the evaluation scratch allocator."));
-            }
-            if self.kind(node) == "Run" {
-                if let [plan] = plans.as_slice() {
-                    let sig = self.source(plan.signature).node(plan.signature.node);
-                    let count = self.resolver.fields(plan.signature, "results").len();
-                    if count != 1
-                        && sig.data["optional_ok"] != true
-                        && sig.data["optional_allocator_error"] != true
-                    {
-                        return Err(self.fail(node,format!("#run requires exactly one supported result value; this procedure returns {count} values.")));
-                    }
-                }
-            }
-        }
+    fn arguments_ready(&mut self, node: Ref, call: Ref) -> Result<bool> {
         if self.kind(node) == "Run" || self.kind(node) == "Comprehension" {
             self.explicit_arguments += 1;
         }
@@ -1354,7 +1384,106 @@ impl<'p> Scheduler<'p> {
         if self.kind(node) == "Run" || self.kind(node) == "Comprehension" {
             self.explicit_arguments -= 1;
         }
-        if !ready? {
+        ready
+    }
+    fn evaluate_inner(&mut self, node: Ref) -> Result<Option<Value>> {
+        match self.active(node, false)? {
+            None => {
+                self.skip(node, false);
+                return Ok(None);
+            }
+            Some(false) => {
+                self.skip(node, true);
+                return Ok(None);
+            }
+            Some(true) => {}
+        }
+        let call = self.call(node);
+        if self.kind(node) == "Comprehension" && self.role(node, "type").is_some() {
+            return Err(self.fail(node,"Use bare [expression for ...] for a compile-time fixed array; typed allocated comprehensions require a runtime binding."));
+        }
+        if self.kind(call) != "Call" && !["Binary", "Comprehension"].contains(&self.kind(call)) {
+            return Err(self.fail(node, "#run requires a direct eligible procedure call."));
+        }
+        if self.kind(call) == "Call" {
+            let callee = self.role(call, "callee").unwrap_or(call);
+            let io = FlowEvaluator {
+                resolver: &mut self.resolver,
+                arena: &mut Arena::default(),
+            }
+            .io_call(call);
+            if io {
+                return Err(self.fail(node, self.io_message(call)));
+            }
+            if self.kind(node) == "Run" {
+                if let Some(value) = self.load_scalar(node) {
+                    // A scalar hit supplies only the outer value. Its type
+                    // witness still contains the argument expressions. Visit
+                    // them under the same explicit demand as a cold request.
+                    if !self.arguments_ready(node, call)? {
+                        return Ok(None);
+                    }
+                    self.results.insert(node, value.clone());
+                    self.resolver.remember_evaluation(node, value.clone());
+                    return Ok(Some(value));
+                }
+            }
+            let plans = self.resolver.call_plans(call, &Substitutions::new());
+            let builtin = self.builtin(call);
+            let approved = approved_library(&self.resolver, callee).is_some()
+                || primitive(&mut self.resolver, callee);
+            let direct = self.resolver.symbol(callee).is_none_or(|index| {
+                let symbol = &self.resolver.symbols[index];
+                symbol.constant && !symbol.immutable && !symbol.parameter && !symbol.result
+                    || self.resolver.bound_constants.get(&(symbol.reference,symbol.name.clone()))
+                        .is_some_and(|(_,value)|crate::specialization::callback_value(value).is_some())
+            });
+            let fallback = (direct && plans.is_empty()).then(|| self.resolver.candidates(callee));
+            let inspectable = |target| {
+                self.kind(target) == "Procedure" && self.role(target, "body").is_some()
+            };
+            let targets = direct && if let Some(candidates) = fallback {
+                // Let the helper's checker diagnose argument errors for a
+                // direct overload group whose implementations are available.
+                // Purity verification still runs before the helper can execute.
+                !candidates.is_empty() && candidates.into_iter().all(inspectable)
+            } else {
+                plans.iter().any(|plan| inspectable(plan.procedure))
+            };
+            let constructor=self.role(call,"callee").is_some_and(|callee|self.resolver.denotes_type(callee)&&self.resolver.type_of(callee).big_name().is_some());
+            if !targets && builtin.is_none() && !approved && !constructor {
+                // A file-local declaration from another source cannot supply
+                // a target. Explain that miss before the generic call error.
+                if let Some(message) = self.resolver.private_call_reason(callee) {
+                    return Err(self.fail(callee, message));
+                }
+                if library_origin(&self.resolver, callee)
+                    .is_some_and(|(path, _)| path == "base:intrinsics")
+                {
+                    return Err(self.fail(node,format!("#run cannot evaluate compiler intrinsic '{}': it is not an eligible pure operation.",self.source(callee).text(callee.node))));
+                }
+                if library_origin(&self.resolver, callee).is_some() {
+                    return Err(self.fail(node,format!("#run cannot verify '{}': no eligible procedure body is available; foreign and unresolved implementations are not eligible.",self.source(callee).text(callee.node))));
+                }
+                return Err(self.fail(node,"#run requires a resolved direct call; indirect and foreign calls are not eligible."));
+            }
+            if self.explicit_allocator(call) {
+                return Err(self.fail(call,"Compile-time calls cannot select an allocator; use the evaluation scratch allocator."));
+            }
+            if self.kind(node) == "Run" {
+                if let [plan] = plans.as_slice() {
+                    let sig = self.source(plan.signature).node(plan.signature.node);
+                    let count = self.resolver.fields(plan.signature, "results").len();
+                    if count != 1
+                        && sig.data["optional_ok"] != true
+                        && sig.data["optional_allocator_error"] != true
+                    {
+                        return Err(self.fail(node,format!("#run requires exactly one supported result value; this procedure returns {count} values.")));
+                    }
+                }
+            }
+        }
+        if !self.arguments_ready(node, call)? {
             return Ok(None);
         }
         if self.kind(call) == "Call" {
@@ -1366,8 +1495,11 @@ impl<'p> Scheduler<'p> {
         } else {
             match self.execute(call, Mode::Value) {
                 Ok(value)=>value,
-                Err(error) if error.evaluation_ineligible && self.project.options.comptime.aggressive()
-                    && self.ordinary_key(call).is_some() && !self.constant_context(node)=>{
+                // Only an optional ordinary call can fall back before helper execution.
+                // A #run in a runtime binding is mandatory even outside a constant context.
+                Err(error) if error.evaluation_ineligible && self.kind(node) == "Call"
+                    && self.project.options.comptime.aggressive()
+                    && !self.constant_context(node) && self.ordinary_key(call).is_some()=>{
                     if let Some(key)=self.ordinary_key(call) {self.policy_calls.insert(key,false);}
                     self.skip(node,false);return Ok(None);
                 }

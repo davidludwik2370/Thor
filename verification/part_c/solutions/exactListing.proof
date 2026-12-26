@@ -1,0 +1,17 @@
+let test := choose (ThorC1ScanBoundary.Physical.config img) img.testing
+have aux (l acc ys : List Entry) (ok : List.filterAuxM test l acc = some ys) :
+    e ∈ ys ↔ e ∈ acc ∨ e ∈ l ∧ test e = some true := by
+  induction l generalizing acc with
+  | nil => cases ok; simp
+  | cons x l ih =>
+    rw [List.filterAuxM] at ok
+    cases k : test x with
+    | none => rw [k] at ok; contradiction
+    | some v =>
+      rw [k] at ok
+      rw [ih _ ok]
+      cases v <;> simp only [Bool.cond_true,Bool.cond_false,List.mem_cons] <;> grind
+unfold enabledFiles List.filterM at loaded
+obtain ⟨ys,h,k⟩ := Option.bind_eq_some_iff.mp loaded
+cases k
+simpa [test] using (show e ∈ ys.reverse ↔ _ from List.mem_reverse.trans (aux _ _ _ h))

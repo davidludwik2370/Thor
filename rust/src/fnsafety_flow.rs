@@ -21,7 +21,9 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
                 (e.at == exit.at && e.state.deferred == exit.state.deferred)));
         let existing = alternatives.next().and_then(|first| {
             if !matches!(exit.control, Control::Next | Control::Return)
-                || !different_released_results(&first.state, &exit.state, names)
+                || !(different_released_results(&first.state, &exit.state, names)
+                    || (exit.control == Control::Next
+                        && different_surviving_owners(&first.state, &exit.state)))
             {
                 Some(first)
             } else {
@@ -41,6 +43,24 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
         }
     }
     result
+}
+
+// A shared cleanup can select the one whole owner that survived its arm.
+// Keep the two states separate instead of using a read proof for deletion.
+// This only decides when to widen. Every cleanup still needs its usual proof.
+fn different_surviving_owners(left: &State, right: &State) -> bool {
+    if left.releases.is_empty() || right.releases.is_empty() {
+        return false;
+    }
+    let survives = |value: &Value, here: &State, other: &State| {
+        value.exact_backing().is_some_and(|owner| matches!(owner, Origin::Owned(..))
+            && here.life.get(owner) == Some(&LIVE) && other.life.get(owner) == Some(&DEAD))
+    };
+    left.env.iter().any(|(key, a)| survives(a, left, right)
+        && right.env.get(key).is_some_and(|b| survives(b, right, left)))
+    || left.heap.iter().any(|(key, a)| matches!(key.owner, Origin::Stack(_))
+        && key.path == ["^"] && survives(a, left, right)
+        && right.heap.get(key).is_some_and(|b| survives(b, right, left)))
 }
 
 fn different_released_results(left: &State, right: &State, names: &[Option<Ref>]) -> bool {
@@ -1385,9 +1405,21 @@ impl Check<'_, '_> {
                             }
                         }
                     }
-                    if count.is_some() {
-                        if let Some(exit) = joined(continuing).into_iter().next() {
+                    if let Some(n) = count {
+                        // The join may retain two states. Preserve both on the
+                        // final exit. Earlier iterations have one loop head,
+                        // which must include every continuing path.
+                        if iteration + 1 == n {
+                            outward.extend(continuing.into_iter().filter(|e| !e.state.stopped));
+                            stable = true;
+                            break;
+                        }
+                        let mut paths = continuing.into_iter();
+                        if let Some(exit) = paths.next() {
                             back = exit.state;
+                            for other in paths {
+                                back.join(&other.state);
+                            }
                             continue;
                         }
                         stable = true;

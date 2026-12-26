@@ -1,0 +1,12 @@
+
+-- Compare with the entire modeled callback computation, including failure.
+theorem scoreSpec {T : Type} (fn : core.ops.function.FnOnce T Unit Bool)
+    (same untyped : Bool) (arg : T) :
+    thor_compiler.semantics.dispatch_policy.scalar fn same untyped arg =
+      if same then ok (some (if untyped then 2#u32 else 5#u32))
+      else if untyped then (do
+        let b ← fn.call_once arg ()
+        if b then ok (some 0#u32) else ok none)
+      else ok none := by
+  cases same <;> cases untyped <;> rfl
+#print axioms scoreSpec

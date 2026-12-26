@@ -71,8 +71,7 @@ class RustNumericEvaluationTests(unittest.TestCase):
     def test_distinct_float_parameter_keeps_native_coercion(self):
         self.compare(self.program('fmt.println(generic(-9007199254740993))',
             'import "core:fmt"\nReal::distinct f64\nwork::proc()->int{return 9}\n'
-            'generic::proc($N:Real)->int{when N == -9007199254740992{return #run work()}else{return 0}}'),output='9\n',
-            reference_failure='Compile-time helper compilation failed')
+            'generic::proc($N:Real)->int{when N == -9007199254740992{return #run work()}else{return 0}}'),output='9\n')
 
     def test_native_float_selection_does_not_check_an_inactive_impure_arm(self):
         self.compare(self.program('fmt.println(#run generic(9007199254740993))',

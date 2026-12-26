@@ -1,0 +1,13 @@
+have inj {α β : Type} (g : α → β) (xs : List α) (a b : α) (nd : (xs.map g).Nodup)
+    (ha : a ∈ xs) (hb : b ∈ xs) (eq : g a = g b) : a = b := by
+  induction xs with
+  | nil => contradiction
+  | cons x xs ih =>
+    rw [List.map_cons,List.nodup_cons] at nd
+    rcases List.mem_cons.mp ha with rfl|ma <;> rcases List.mem_cons.mp hb with rfl|mb
+    · rfl
+    · exact False.elim (nd.1 (List.mem_map.mpr ⟨_,mb,eq.symm⟩))
+    · exact False.elim (nd.1 (List.mem_map.mpr ⟨_,ma,eq⟩))
+    · exact ih nd.2 ma mb
+have mem := (ThorFrontDiscovery.replacement added).2 d active same.symm
+exact inj Entry.key _ _ _ distinct mem added same.symm

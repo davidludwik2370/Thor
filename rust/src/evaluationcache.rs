@@ -126,8 +126,14 @@ pub struct EvaluationCache {
     pub stats: Stats,
     pub prepared_hits: u64,
     pub(crate) toolchain_probe: Option<std::sync::Arc<crate::frontend::ToolchainProbe>>,
-    identities: std::collections::BTreeMap<PathBuf, String>,
+    identities: std::collections::BTreeMap<(PathBuf, PathBuf), String>,
     source_key: Option<key::SourceKey>,
+}
+fn record_checksum(namespace: &str, key: &str, data: &Value) -> String {
+    // ASCII namespace and fixed-width hex key, each followed by a NUL.
+    let mut body = format!("{namespace}\0{key}\0").into_bytes();
+    body.extend(canonical(data));
+    sha256(&body)
 }
 fn key_valid(key: &str) -> bool {
     key.len() == 64
@@ -176,7 +182,7 @@ impl EvaluationCache {
         }
     }
     pub fn clear(&self) {
-        if let Some(root)=self.directory.parent() {crate::diskcache::clear(root,|name|!name.starts_with("syntax-") && name!="parser-v1");}
+        if let Some(root)=self.directory.parent() {crate::diskcache::clear(root,|name|!name.starts_with("syntax-") && !matches!(name,"parser-v1"|"parser-v2"));}
         for directory in std::iter::once(self.directory.clone()).chain(
             ["prepared-v1", "identity-v1", "scalar-v1", "request-v1", "lifetime-v1"]
                 .map(|name| self.directory.parent().unwrap().join(name)),
@@ -206,7 +212,11 @@ impl EvaluationCache {
         let packet = read_cached(self.directory.parent()?,namespace,key,MAX_PACKET)
         .ok()?;
         let data = packet.get("data")?;
-        (packet["checksum"].as_str() == Some(sha256(&canonical(data)).as_str()))
+        // A complete record from a different request is still a miss. The
+        // filename is a lookup hint, never the identity of the dependency set.
+        (packet["namespace"].as_str() == Some(namespace)
+            && packet["key"].as_str() == Some(key)
+            && packet["checksum"].as_str() == Some(record_checksum(namespace, key, data).as_str()))
             .then(|| data.clone())
     }
     pub fn write_record(&self, namespace: &str, key: Option<&str>, data: &Value) {
@@ -216,7 +226,8 @@ impl EvaluationCache {
         if !self.enabled || !namespace_valid(namespace) {
             return;
         }
-        let packet = canonical(&json!({"data":data,"checksum":sha256(&canonical(data))}));
+        let packet = canonical(&json!({"namespace":namespace,"key":key,"data":data,
+            "checksum":record_checksum(namespace,key,data)}));
         let Some(parent) = self.directory.parent() else {
             return;
         };
@@ -300,6 +311,15 @@ impl EvaluationCache {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn record_identity_covers_both_address_fields() {
+        let data = json!({"target":"same"});
+        let a = record_checksum("prepared-v1", &"a".repeat(64), &data);
+        let b = record_checksum("prepared-v1", &"b".repeat(64), &data);
+        let c = record_checksum("request-v1", &"a".repeat(64), &data);
+        assert_ne!(a, b);
+        assert_ne!(a, c);
+    }
     #[test]
     fn canonical_float_notation_matches_reference_boundaries() {
         for (input, expected) in [

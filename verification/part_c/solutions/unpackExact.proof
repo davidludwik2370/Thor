@@ -1,0 +1,15 @@
+induction ns generalizing payload rows with
+| nil =>
+  cases rows <;> cases payload <;> simp [unpack]
+| cons n ns ih =>
+  simp [unpack,guard,Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨le,rs,h,rfl⟩
+    obtain ⟨eq,flat⟩ := (ih _ _).mp h
+    simp [List.take_append_drop,eq,flat,Nat.min_eq_left le]
+  · cases rows with
+    | nil => simp
+    | cons r rs =>
+      simp only [List.map_cons,List.cons.injEq,List.flatten_cons]
+      rintro ⟨⟨rfl,rfl⟩,rfl⟩
+      simp [ih]

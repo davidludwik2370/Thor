@@ -6,7 +6,7 @@ import random
 import subprocess
 import unittest
 
-from thorlang.pureborrow import Access,Permission,OWNED,READONLY
+from tests.oracles.permissions import Access,Permission,OWNED,READONLY
 from tests.native_paths import rust_binary
 from tests import test_rust_compiler as native
 

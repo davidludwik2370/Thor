@@ -4,7 +4,7 @@
 use crate::{
     ast::{NodeId, Source},
     diagnostic::{Error, Result},
-    semantics::{Ref, Resolver, Type},
+    semantics::{Ref, Resolver, Substitutions, Type},
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -34,6 +34,17 @@ pub(crate) fn present(sources: &[Source]) -> bool {
         .iter()
         .any(|s| !s.excluded && s.info["scoped"].as_array().is_some_and(|r| !r.is_empty()))
 }
+/// Include every result, even an unmarked owner or a blank. The extra
+/// slot index is relative to the producing expression, not the declaration.
+pub(crate) fn mixed_slots(
+    values: &[Ref], widths: &[usize],
+) -> Vec<(Ref, usize)> {
+    crate::local_plan::positions(widths).map(|(i, j)| (values[i], j)).collect()
+}
+
+pub(crate) const MIXED_ERROR: &str =
+    "Cannot determine which initializer produces each scoped owner. Split the multi-result call into a separate declaration so cleanup can capture the correct allocator.";
+
 // Follow result positions, not nested arguments or comprehension elements:
 // only the allocation supplying the outer owner controls its shallow cleanup.
 pub(crate) fn initializations(r: &mut Resolver<'_>, at: Ref, index: usize) -> Vec<Ref> {
@@ -322,6 +333,7 @@ struct Check<'a, 'r> {
     resolver: &'r mut Resolver<'a>,
     owners: HashMap<Ref, Ref>, // owning name -> enclosing procedure
     active: HashSet<Ref>,
+    bindings: Substitutions,
 }
 impl Check<'_, '_> {
     fn complexity(&self, at: Ref) -> Error {
@@ -711,6 +723,19 @@ impl Check<'_, '_> {
                 ]);
             }
         }
+        // pure.clone allocates independent storage even through a checked
+        // wrapper. Only discard provenance for a flat slice with the default
+        // allocator. An explicit allocator can carry a separate lifetime.
+        if let [input] = args.as_slice() {
+            if crate::evaluation::library_member(self.resolver, callee, "thor:pure").as_deref()
+                == Some("clone")
+                && crate::privileges::verified_library(self.resolver, callee, "thor:pure")
+                && matches!(base(&self.resolver.specialized_type(*input, &self.bindings)), Type::Slice(elem)
+                    if matches!(base(elem), Type::Scalar { .. } | Type::Enum(_)) && !reference(elem))
+            {
+                return Ok(vec![Value::default()]);
+            }
+        }
         let clone = {
             let mut arena = crate::borrowflow::Arena::default();
             let eval = crate::borroweval::Evaluator {
@@ -769,12 +794,12 @@ impl Check<'_, '_> {
                     let fields = self.resolver.fields(signature, "params");
                     if fields.len() == positional.len() {
                         let inputs = fields.into_iter().map(|(name, _)| name).zip(positional).collect();
-                        return self.procedure(proc, inputs);
+                        return self.procedure(proc, inputs, Default::default());
                     }
                 }
             }
         } else {
-            let plans = self.resolver.call_plans(r, &Default::default());
+            let plans = self.resolver.call_plans(r, &self.bindings);
             if let [plan] = plans.as_slice() {
                 let proc = plan.procedure;
                 if !self.resolver.sources[proc.file].shared_native
@@ -788,7 +813,7 @@ impl Check<'_, '_> {
                         }
                         inputs.insert(name, v);
                     }
-                    return self.procedure(proc, inputs);
+                    return self.procedure(proc, inputs, plan.bindings.clone());
                 }
             }
         }
@@ -858,6 +883,25 @@ impl Check<'_, '_> {
         }
         Ok(vec![self.value(r, env, 0)?])
     }
+    // Evaluate each RHS exactly once, including multi-result calls. A
+    // trailing expression starts after every result of the preceding call.
+    fn group_values(
+        &mut self, expressions: &[Ref], count: usize, env: &mut Env, widths: Option<&[usize]>,
+    ) -> Result<Vec<Value>> {
+        let mut values = Vec::with_capacity(count);
+        for (i, &expr) in expressions.iter().enumerate() {
+            if let Some(width) = widths.map(|w| w[i]).or_else(|| (expressions.len() == 1).then_some(count)) {
+                let mut group = self.results(expr, width, env)?;
+                group.resize(width, Value::default());
+                values.extend(group);
+            } else {
+                values.push(self.value(expr, env, 0)?);
+            }
+        }
+        values.resize(count, Value::default());
+        Ok(values)
+    }
+
     fn bind(&self, r: Ref, v: Value, env: &mut Env) {
         if let Some(symbol) = self.resolver.symbol(r) {
             env.insert(symbol, v);
@@ -990,16 +1034,16 @@ impl Check<'_, '_> {
                 let names = self.group(r, "names");
                 let expressions = self.group(r, "values");
                 let marked = self::names(&self.resolver.sources[r.file], r.node);
-                let mut vals = if expressions.len() == 1 {
-                    self.results(expressions[0], names.len(), env)?
-                } else {
-                    let mut vs = vec![];
-                    for e in &expressions {
-                        vs.push(self.value(*e, env, 0)?);
-                    }
-                    vs
-                };
-                vals.resize(names.len(), Value::default());
+                let mixed = expressions.len() > 1 && expressions.len() < names.len();
+                let widths = if mixed {
+                    self.resolver.mixed_widths(&expressions, names.len(), &self.bindings)
+                } else { None };
+                if mixed && !marked.is_empty() && widths.is_none() {
+                    let s = &self.resolver.sources[r.file];
+                    return Err(Error::at(s, s.node(r.node).span, MIXED_ERROR));
+                }
+                let origins = widths.as_ref().map(|w| mixed_slots(&expressions, w));
+                let vals = self.group_values(&expressions, names.len(), env, widths.as_deref())?;
                 for (i, name) in names.into_iter().enumerate() {
                     let mut v = vals[i].clone();
                     v.address.clear();
@@ -1020,9 +1064,13 @@ impl Check<'_, '_> {
                         ) {
                             return Err(self.error(name,name,"requires a supported owning pointer, slice, string, dynamic array, map, set, Integer, or Rational."));
                         }
-                        if let Some(expr) = expressions.get(i).or_else(|| expressions.first()) {
-                            let result_index = if expressions.len() == 1 { i } else { 0 };
-                            let leaves = initializations(self.resolver, *expr, result_index);
+                        let origin = match &origins {
+                            Some(slots) => slots.get(i).copied(),
+                            None if expressions.len() == 1 => Some((expressions[0], i)),
+                            None => expressions.get(i).map(|&expr| (expr, 0)),
+                        };
+                        if let Some((expr, result_index)) = origin {
+                            let leaves = initializations(self.resolver, expr, result_index);
                             for expr in leaves {
                                 if matches!(
                                     self.kind(expr),
@@ -1071,7 +1119,7 @@ impl Check<'_, '_> {
                                 .copied()
                                 .find(|owner| self.owners.contains_key(owner))
                             {
-                                return Err(self.error(*expr,owner,"is borrowed by this initializer; a second scoped owner would clean it twice."));
+                                return Err(self.error(expr,owner,"is borrowed by this initializer; a second scoped owner would clean it twice."));
                             }
                         }
                         v.refs.insert(name);
@@ -1084,16 +1132,10 @@ impl Check<'_, '_> {
             "Assignment" => {
                 let lhs = self.group(r, "lhs");
                 let rhs = self.group(r, "rhs");
-                let mut vs = if rhs.len() == 1 {
-                    self.results(rhs[0], lhs.len(), env)?
-                } else {
-                    let mut vs = vec![];
-                    for e in rhs {
-                        vs.push(self.value(e, env, 0)?);
-                    }
-                    vs
-                };
-                vs.resize(lhs.len(), Value::default());
+                let widths = if rhs.len() > 1 && rhs.len() < lhs.len() {
+                    self.resolver.mixed_widths(&rhs, lhs.len(), &self.bindings)
+                } else { None };
+                let vs = self.group_values(&rhs, lhs.len(), env, widths.as_deref())?;
                 for (name, v) in lhs.into_iter().zip(vs) {
                     self.store(name, v, env, proc, r)?;
                 }
@@ -1211,10 +1253,18 @@ impl Check<'_, '_> {
         }
         Ok(())
     }
-    fn procedure(&mut self, proc: Ref, mut inputs: HashMap<String, Value>) -> Result<Vec<Value>> {
+    fn procedure(
+        &mut self,
+        proc: Ref,
+        mut inputs: HashMap<String, Value>,
+        bindings: Substitutions,
+    ) -> Result<Vec<Value>> {
         if self.active.len() >= 64 {
             return Err(self.complexity(proc));
         }
+        // The element type in a generic clone belongs to this call. Never
+        // carry its substitutions into a sibling call or an unplanned spread.
+        let caller = std::mem::replace(&mut self.bindings, bindings);
         self.active.insert(proc);
         let mut env = Env::new();
         let signature = self.role(proc, "type").unwrap();
@@ -1242,6 +1292,7 @@ impl Check<'_, '_> {
             self.statement(body, &mut env, proc, &mut result)?;
         }
         self.active.remove(&proc);
+        self.bindings = caller;
         Ok(result)
     }
 }
@@ -1297,9 +1348,10 @@ pub(crate) fn validate(resolver: &mut Resolver<'_>) -> Result<()> {
         resolver,
         owners,
         active: HashSet::new(),
+        bindings: Default::default(),
     };
     for proc in roots {
-        check.procedure(proc, HashMap::new())?;
+        check.procedure(proc, HashMap::new(), Default::default())?;
     }
     Ok(())
 }

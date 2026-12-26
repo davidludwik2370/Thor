@@ -499,9 +499,7 @@ impl Check<'_, '_> {
         for &n in &stmts[next..] {
             if n == at.node {
                 self.coverage.checked(origin);
-                if let Some(credit @ None) = self.coverage.reclaimed.get_mut(&origin) {
-                    *credit = Some(true);
-                }
+                self.coverage.reclaimed.observe(origin, true);
                 break;
             }
             if !self.step(r(n), depth + 1) {

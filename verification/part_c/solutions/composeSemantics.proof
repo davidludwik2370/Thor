@@ -1,0 +1,5 @@
+refine ⟨ThorBoundary.trans left.toRefines right.toRefines, ?_, ?_⟩
+· intro i permit o h
+  exact right.required i (left.accepts i permit) o (left.required i permit o h)
+· intro h ht
+  exact left.host h (right.host h ht)

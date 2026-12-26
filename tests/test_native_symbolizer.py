@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from thorlang.memorymap import encode
+from tests.oracles.memorymap import encode
 from tests.native_paths import rust_binary
 
 

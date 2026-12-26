@@ -22,7 +22,7 @@ _map_values_checked :: proc(jobs:[]$J,calculate:$F,$R:typeid,requested:int,
     allocator,worker_allocator:runtime.Allocator,loc:runtime.Source_Code_Location, $spread:bool,$is_static:bool,$known:$C,
 )->[]R {
     workers:=worker_count(len(jobs),requested,loc)
-    result,err:=make([]R,len(jobs),allocator)
+    result,err:=allocate_rows(R,len(jobs),allocator)
     if err!=nil {panic("pmap: could not allocate the output slice",loc)}
     if workers==0 {return result}
     local:pure.Scratch
@@ -37,7 +37,7 @@ _map_values_checked :: proc(jobs:[]$J,calculate:$F,$R:typeid,requested:int,
             work.result[i]=call_value(work.calculate,work.jobs[i],R,spread,is_static,known)
         }
     }
-    work,work_error:=make([]Work,workers,allocator)
+    work,work_error:=allocate_rows(Work,workers,allocator)
     if work_error!=nil {
         one:=[1]Work{{jobs,result,calculate,0,len(jobs),pure.scratch_child(rawptr(parent))}}
         run_chunks(one[:],run,allocator,worker_allocator)
@@ -93,7 +93,7 @@ _map_actions_checked :: proc(jobs:[]$J,calculate:$F,requested:int,
             call_action(work.calculate,work.jobs[i],spread,is_static,known)
         }
     }
-    work,err:=make([]Work,workers,allocator)
+    work,err:=allocate_rows(Work,workers,allocator)
     if err!=nil {
         one:=[1]Work{{jobs,calculate,0,len(jobs),pure.scratch_child(rawptr(parent))}}
         run_chunks(one[:],run,allocator,worker_allocator)

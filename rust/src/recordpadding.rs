@@ -115,7 +115,7 @@ fn count(
         if using_indices.contains(&index) {
             let deref = format!("{typ}_base");
             let actual = format!("{meta}.type_field_type({typ},\"value\")");
-            code.push_str(&format!("{deref}::struct{{value:({meta}.type_elem_type({actual}) when {actual}!=rawptr && {meta}.type_is_pointer({actual}) else {actual})}}\n"));
+            code.push_str(&format!("{deref}::struct{{value:({meta}.type_elem_type({actual}) when {actual}!={builtin}.rawptr && {meta}.type_is_pointer({actual}) else {actual})}}\n"));
             let base = format!("{meta}.type_field_type({deref},\"value\")");
             code.push_str(&format!("{typ}_using::struct{{value:({actual} when {meta}.type_is_struct({base}) || {meta}.type_is_bit_field({base}) || ({builtin}.len({base})<=4 when {meta}.type_is_array({base}) else false) else struct{{}})}}\n"));
         }

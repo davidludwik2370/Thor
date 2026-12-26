@@ -1,0 +1,11 @@
+induction ops generalizing xs with
+| nil => cases done; rfl
+| cons op ops ih =>
+  cases xs with
+  | nil => cases op <;> contradiction
+  | cons x xs =>
+    cases op with
+    | save => exact ih _ done
+    | advance y => exact ih _ done
+    | rollback => cases xs <;> first | contradiction | exact ih _ done
+    | commit => cases xs <;> first | contradiction | exact ih _ done

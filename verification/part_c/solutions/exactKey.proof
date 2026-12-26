@@ -1,0 +1,3 @@
+obtain ⟨_,look,good⟩ := ThorShipStore.checked.mp hit
+cases stored.symm.trans look
+exact ⟨rfl,rfl,good⟩

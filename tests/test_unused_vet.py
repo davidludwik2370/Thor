@@ -5,7 +5,7 @@ import subprocess
 import unittest
 
 from tests import test_rust_compiler as native
-from tests import test_vet as reference
+from tests import vet_cases as reference
 
 
 class UnusedVetTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class UnusedVetTests(unittest.TestCase):
     write = reference.VetTests.write
 
     def invoke(self, engine, *flags, command='vet', status=0, input=None):
-        compiler = native.PYTHON if engine == 'python' else native.RUST
+        compiler = native.RUST
         result = subprocess.run(
             [str(compiler), command, str(self.app), '--output-dir', str(self.output),
              '-json-errors', *flags], cwd=self.root, capture_output=True,

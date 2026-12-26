@@ -101,9 +101,13 @@ thor_membership_range_follows :: proc(p:^Parser)->bool {
             #partial switch token.kind {
             case .Range_Half,.Range_Full,.Ellipsis:return true
             case .Cmp_And,.Cmp_Or,.Cmp_Eq,.Not_Eq,.Lt,.Gt,.Lt_Eq,.Gt_Eq,
-                 .Question,.If,.When,.Or_Else,.In,.Not_In,.Comma,.Colon,
-                 .Semicolon,.Close_Paren,.Close_Bracket,.Close_Brace,.Open_Brace:
+                 .Question,.If,.When,.Else,.Do,.Or_Else,.In,.Not_In,.Comma,.Colon,
+                 .Semicolon,.Close_Paren,.Close_Bracket,.Close_Brace:
                 return false
+            case .Open_Brace:
+                // In a header the brace starts a block. In a value it can
+                // enclose the fields of a compound lower bound, e.g. Box{2}.x.
+                if p.expr_level<0 {return false}
             }
         }
         #partial switch token.kind {
@@ -117,6 +121,9 @@ thor_membership_range_follows :: proc(p:^Parser)->bool {
 thor_parse_membership_rhs :: proc(p:^Parser,prec:int)->^ast.Expr {
     if thor_membership_range_follows(p) {
         low:=parse_binary_expr(p,false,6,true)
+        // Lookahead is only a hint. Never consume an enclosing delimiter as an interval.
+        kind:=p.curr_tok.kind
+        if kind!=.Range_Half && kind!=.Range_Full && kind!=.Ellipsis {return low}
         interval:=advance_token(p)
         high:=parse_binary_expr(p,false,6,true)
         range:=ast.new(ast.Binary_Expr,low.pos,high.end)
@@ -141,7 +148,7 @@ thor_signature_token :: proc(lexer:^tokenizer.Tokenizer)->tokenizer.Token {
 // be followed by a return type, where clause or body, outside a control header.
 thor_fn_follows :: proc(p:^Parser)->bool {
     if p.expr_level < 0 && !p.allow_type {return false}
-    lexer:=p.tok
+    lexer:=silent_lookahead(p)
     lexer.insert_semicolon=false
     token:=thor_signature_token(&lexer)
     if token.kind==.String {token=thor_signature_token(&lexer)}
@@ -189,7 +196,7 @@ thor_fn_expression_start :: proc(p:^Parser)->bool {
 
 thor_fn_literal_at_tail :: proc(p:^Parser)->bool {
     if !thor_fn_has_results(p) {return false}
-    lexer:=p.tok
+    lexer:=silent_lookahead(p)
     token:=p.curr_tok
     for token.kind==.Semicolon || token.kind==.Comment {token=tokenizer.scan(&lexer)}
     return token.kind==.Close_Brace
@@ -207,16 +214,7 @@ thor_fn_rewind_list :: proc(current:[dynamic]$T,count:int)->[dynamic]T {
 thor_fn_rewind :: proc(p:^Parser,previous:Parser,previous_file:ast.File) {
     restored:=previous
     restored.fn_statement_switches=p.fn_statement_switches
-    restored.optional_semicolons=thor_fn_rewind_list(p.optional_semicolons,len(previous.optional_semicolons))
-    restored.edits=thor_fn_rewind_list(p.edits,len(previous.edits))
-    restored.selections=thor_fn_rewind_list(p.selections,len(previous.selections))
-    restored.immutables=thor_fn_rewind_list(p.immutables,len(previous.immutables))
-    restored.scoped=thor_fn_rewind_list(p.scoped,len(previous.scoped))
-    restored.mut_parameters=thor_fn_rewind_list(p.mut_parameters,len(previous.mut_parameters))
-    restored.ro_parameters=thor_fn_rewind_list(p.ro_parameters,len(previous.ro_parameters))
-    restored.auto_parameters=thor_fn_rewind_list(p.auto_parameters,len(previous.auto_parameters))
-    restored.features=thor_fn_rewind_list(p.features,len(previous.features))
-    restored.declaration_separators=thor_fn_rewind_list(p.declaration_separators,len(previous.declaration_separators))
+    rewind_events(&restored,p)
     file:=previous_file
     file.tags=thor_fn_rewind_list(p.file.tags,len(previous_file.tags))
     file.decls=thor_fn_rewind_list(p.file.decls,len(previous_file.decls))
@@ -346,7 +344,7 @@ thor_parse_fallback_paren :: proc(p:^Parser)->^ast.Expr {
 
 parse_interpolation :: proc(p: ^Parser, token: tokenizer.Token) -> ^ast.Expr {
     lexer: tokenizer.Tokenizer
-    tokenizer.init(&lexer,p.file.src,p.file.fullpath,p.err)
+    tokenizer.init(&lexer,p.file.src,p.file.fullpath,nil) // The outer token already reported lexical errors.
     lexer.thor = true
     tokenizer.seek(&lexer,token.pos.offset)
     _, parts := tokenizer.scan_interpolated(&lexer)
@@ -363,7 +361,7 @@ parse_interpolation :: proc(p: ^Parser, token: tokenizer.Token) -> ^ast.Expr {
             nested.file = p.file
             nested.err, nested.warn = p.err,p.warn
             nested.allow_in_expr = true
-            tokenizer.init(&nested.tok,p.file.src,p.file.fullpath,p.err)
+            tokenizer.init(&nested.tok,p.file.src,p.file.fullpath,nil)
             nested.tok.thor = true
             tokenizer.seek(&nested.tok,span[0])
             advance_token(&nested)
@@ -376,9 +374,8 @@ parse_interpolation :: proc(p: ^Parser, token: tokenizer.Token) -> ^ast.Expr {
                 error(p,nested.curr_tok.pos,"Unexpected token in interpolation width expression" if span_index>0 else "Unexpected token in interpolation field; parenthesize a ternary before a format separator")
             }
             p.error_count += nested.error_count
-            append(&p.edits,..nested.edits[:])
-            append(&p.optional_semicolons,..nested.optional_semicolons[:])
-            append(&p.features,..nested.features[:])
+            p.incomplete_selectors += nested.incomplete_selectors
+            merge_events(p,&nested)
             p.case_comparisons = p.case_comparisons || nested.case_comparisons
             append(&args,expr)
         }
@@ -389,8 +386,14 @@ parse_interpolation :: proc(p: ^Parser, token: tokenizer.Token) -> ^ast.Expr {
     return call
 }
 
-thor_set_type_follows :: proc(p: ^Parser) -> bool {
+silent_lookahead :: proc(p: ^Parser) -> tokenizer.Tokenizer {
     lexer := p.tok
+    lexer.err = nil
+    return lexer
+}
+
+thor_set_type_follows :: proc(p: ^Parser) -> bool {
+    lexer := silent_lookahead(p)
     if tokenizer.scan(&lexer).kind != .Open_Bracket { return false }
     if p.allow_type { return true }
     depth := 1

@@ -29,7 +29,7 @@ main::proc(){fmt.println("default-source")}
 ''')
 
     def invoke(self, engine, command, arguments=(), *, cwd=None, status=0, env=None):
-        compiler = native.PYTHON if engine == 'python' else native.RUST
+        compiler = native.RUST
         result = subprocess.run([str(compiler), command, *map(str, arguments)],
                                 cwd=cwd or self.app, capture_output=True, text=True,
                                 env=env, timeout=90)

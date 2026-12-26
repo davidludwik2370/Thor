@@ -1,0 +1,6 @@
+intro a x scope v
+obtain ⟨y,hit⟩ := base.available a x scope v
+have pf := base.behavior a x y scope v hit
+refine ⟨y,hit,pf,pf.host _ (target.2.1 _ _ pf.valid),?_⟩
+intro i permit o req
+exact target.2.2.2 _ _ _ _ pf.valid (pf.accepts i permit) (pf.required i permit o req)

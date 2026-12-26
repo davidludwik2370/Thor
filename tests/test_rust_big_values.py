@@ -2,9 +2,9 @@
 import json, random, shutil, subprocess, tempfile, unittest
 from fractions import Fraction
 from pathlib import Path
-from types import SimpleNamespace
-from thorlang import bigvalues, values
-from thorlang.bigconstants import BigConstants
+import hashlib
+from tests.oracles import bigvalues, values
+
 
 from tests.native_paths import rust_binary
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,19 +19,37 @@ def reference(request):
         elif operation=='contains':result=bigvalues.contains(request['value'])
         else:
             helpers={}
-            source=SimpleNamespace(prefix='data_',root=0)
-            big=SimpleNamespace(s=source,e=SimpleNamespace(helpers=helpers),module=lambda:'big',mapped=lambda node,code,kind:code)
-            backing=BigConstants(big)
-            if operation=='backing':result=dict(expression=backing.view(request['value'],None))
+            def backing(value, _):
+                """Expected numeric protocol text for static base-2^63 digits."""
+                number = bigvalues.number(value)
+                if value['kind'] == 'big_rational':
+                    if not number:
+                        return 'big.Rational{}'
+                    parts = [backing(bigvalues.packet('big_integer', n), None)
+                             for n in (number.numerator, number.denominator)]
+                    return 'big.compiler_static_rational(' + ','.join(parts) + ')'
+                if not number:
+                    return 'big.Integer{}'
+                count = max(4, (abs(number).bit_length() + 62) // 63)
+                limbs = [(abs(number) >> (63 * i)) % (1 << 63) for i in range(count)]
+                tag = hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:20]
+                name = 'data_big_data_' + tag
+                helpers[name] = (
+                    f'\n@(private="file",rodata)\n{name}:=[{count}]big.compiler_digit{{'
+                    + ','.join(map(str, limbs)) + '}\n'
+                    '#assert(big.compiler_digit_bits==63,"Unsupported bigint limb layout for constant data")\n'
+                )
+                return f'big.compiler_static_integer({name}[:],{str(number < 0).lower()})'
+            if operation=='backing':result=dict(expression=backing(request['value'],None))
             else:
                 value=values.decode(json.dumps(request['packet']).encode())
                 if operation=='without_backing':
                     return dict(ok=values.expression(value,'T','meta'))
                 values.validate(value)
-                expression=values.expression(value,'T','meta',big=lambda v,t:backing.view(v,None))
-                materialize=values.materialize(value,'T','meta','pure','value_',big=lambda v,t:backing.view(v,None))
+                expression=values.expression(value,'T','meta',big=backing)
+                materialize=values.materialize(value,'T','meta','pure','value_',big=backing)
                 result=dict(expression=expression,materialize=materialize,owned=values.has_owned(value),slices=values.has_owned(value,slices_only=True),dynamic=values.has_dynamic(value))
-            result['declarations']={name:code for (_,name),code in helpers.items()}
+            result['declarations']=helpers
         return dict(ok=result)
     except (ValueError,TypeError,KeyError) as error:
         return dict(error=str(error))

@@ -36,7 +36,7 @@ pub(crate) fn library_origin(r: &Resolver<'_>, callee: Ref) -> Option<(String, S
                     let path = unquote(&import.op).ok()?;
                     let alias = source.names.get(import.name);
                     let alias = if alias.is_empty() {
-                        path.rsplit(['/', ':']).next()?
+                        source.import_basename(&path)
                     } else {
                         alias
                     };

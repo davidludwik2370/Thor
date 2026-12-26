@@ -324,7 +324,8 @@ impl Inputs {
         }
         let path = path.to_string_lossy().into_owned();
         let previous = self.data.get("files").and_then(|files| files.get(&path));
-        if previous.is_some_and(|previous| previous["stat"] != json!(before)) {
+        if previous.is_some_and(|previous| previous["stat"] != json!(before)
+            || content && !previous["sha256"].is_null() && previous["sha256"] != json!(digest)) {
             self.usable = false;
         }
         let replace = previous.is_none() || content;
@@ -381,7 +382,15 @@ impl Inputs {
             }
         };
         if let Some(directories) = self.map("directories") {
-            directories.insert(path.to_string_lossy().into_owned(), json!(stamp));
+            let key = path.to_string_lossy().into_owned();
+            if let Some(previous) = directories.get(&key) {
+                // A metadata observation must not erase a tree enumeration.
+                if previous.get("stat").unwrap_or(previous) != &json!(stamp) {
+                    self.usable = false;
+                }
+            } else {
+                directories.insert(key, json!(stamp));
+            }
         }
     }
     pub fn tree(&mut self, root: &Path) {
@@ -404,7 +413,13 @@ impl Inputs {
             entry.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>();
         if let Some(directories) = self.map("directories") {
             if let Some(stamp) = directories.get_mut(root.to_string_lossy().as_ref()) {
-                *stamp = json!({"stat":stamp.clone(), "entries":names});
+                if let Some(old) = stamp.get("entries") {
+                    if old != &json!(names) {
+                        self.usable = false;
+                    }
+                } else {
+                    *stamp = json!({"stat":stamp.clone(), "entries":names});
+                }
             }
         }
         for entry in entries {
@@ -545,6 +560,29 @@ mod tests {
         }
     }
     impl Drop for Scratch { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+    #[test]
+    fn repeated_tree_observation_preserves_the_strongest_snapshot() {
+        let scratch = Scratch::new();
+        let file = scratch.0.join("source.odin");
+        fs::write(&file, "package demo").unwrap();
+        let mut inputs = Inputs::default();
+        inputs.tree(&scratch.0);
+        let saved = inputs.data.clone();
+        inputs.directory(&scratch.0);
+        inputs.tree(&scratch.0);
+        assert_eq!(inputs.data, saved);
+        let valid = inputs.valid();
+        assert!(valid);
+        let key = scratch.0.to_string_lossy();
+        inputs.data["directories"][key.as_ref()]["entries"] = json!([]);
+        inputs.tree(&scratch.0);
+        assert!(!inputs.usable);
+        let mut changed = Inputs::default();
+        changed.file(&file, None, true);
+        changed.data["files"][file.to_string_lossy().as_ref()]["sha256"] = json!(sha256(b"different"));
+        changed.file(&file, None, true);
+        assert!(!changed.usable);
+    }
     #[test]
     fn native_inputs_support_files_directories_and_missing_paths() {
         let scratch = Scratch::new();

@@ -1,0 +1,117 @@
+import ProductionBinding
+import P3ClaimInventory
+
+-- Inspect a proof term with fixed primitive judgments. Never declare a
+-- theorem universally quantifying over arbitrary frontend operations.
+namespace Production.Standard.Final.Reviewed
+open Lean Elab Command ClaimInventory
+open Boundary Boundary.Contracts Boundary.Correspondence
+set_option autoImplicit false
+
+private def fields (e : Expr) (record : Name) (params : Nat) (group : String) :
+    MetaM (List String) := do
+  let names := getStructureFields (← getEnv) record
+  unless e.isAppOfArity (record ++ `mk) (params + names.size) &&
+      (e.getAppArgs.extract params).all (·.isNonSyntheticSorry) do
+    throwError "Expected separate open slots for {record}"
+  return names.toList.map fun name => group ++ "." ++ name.toString
+
+private def inventory (proof : Expr) : MetaM (List String) := do
+  unless proof.isAppOfArity ``Exists.intro 4 && (proof.getArg! 2).isNonSyntheticSorry do
+    throwError "Expected exactly one open observer witness"
+  let modes := proof.getArg! 3
+  unless modes.isLambda && modes.bindingDomain! == mkConst ``Deployment.Recipe do
+    throwError "Expected all release recipes with one shared observer"
+  let both := modes.bindingBody!
+  unless both.isAppOfArity ``And.intro 4 do throwError "Missing live domains"
+  let live ← fields (both.getArg! 2) ``Live 1 "live"
+  let all := both.getArg! 3
+  unless all.isLambda && all.bindingBody!.isLambda do
+    throwError "Expected an arbitrary implementation and its external laws"
+  let duties := all.bindingBody!.bindingBody!
+  unless duties.isAppOfArity ``And.intro 4 do throwError "Missing revision duties"
+  let link ← fields (duties.getArg! 2) ``Link 3 "link"
+  let joint := duties.getArg! 3
+  unless joint.isAppOfArity ``And.intro 4 && (joint.getArg! 2).isNonSyntheticSorry do
+    throwError "Missing ordinary command domain"
+  let claim := joint.getArg! 3
+  unless claim.isAppOfArity ``Claim.mk 4 do throwError "Missing source or command claim"
+  let coverage ← fields (claim.getArg! 2) ``Coverage 2 "coverage"
+  let commands ← fields (claim.getArg! 3) ``Correct 2 "commands"
+  return ["observer"] ++ live ++ link ++ ["ordinaryDomain"] ++ coverage ++ commands
+
+-- Compare the whole proposition after reduction. Checking only whether
+-- a name occurs cannot detect quantifier changes or swapping recipes.
+private noncomputable def expectedService (r : ReferenceRules) (mode : Deployment.Recipe) :
+    Boundary.Contracts.Specification :=
+  ⟨Deployment.site r.deployment,r.odin.native,
+   fun k fs args => if args == Deployment.arguments mode then
+     RustOps.resolve r.rust k fs args else none,
+   RustOps.execution r.rust,OdinOps.read r.odin⟩
+
+private def expected (r : ReferenceRules) :=
+  ∃ obs : Observer, ∀ mode : Deployment.Recipe,
+    let s := expectedService r mode
+    Live s ∧ ∀ w, Laws s w →
+      let route := fun {α : Type} (f : Provision.Kit → PartC.Tree → List String → Option α)
+        k fs args => if args == Native.buildArgs then f k fs (Deployment.arguments mode) else none
+      let spec := {s with resolve := route s.resolve}
+      let actual := {w with cargo := route w.cargo}
+      Link spec obs actual ∧ OrdinaryDomain spec actual ∧
+        Claim (reviewedSource r.odin.native) (endpoint actual obs)
+
+elab "#auditProduction " "theorem " n:ident " : " goal:term " := " body:term : command =>
+  runTermElabM fun xs => do
+    unless xs.size == 1 && n.getId == `compilerCorrect do throwError "Wrong declaration"
+    unless (← Meta.inferType xs[0]!) == mkConst ``Binding.Imports do
+      throwError "Wrong external input"
+    let g ← Term.elabType goal
+    let v ← Term.elabTermEnsuringType body g
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let g ← instantiateMVars g
+    let v ← instantiateMVars v
+    unless g == mkApp (mkConst ``ProductionStatement) (mkApp (mkConst ``Binding.documented) xs[0]!) && !v.hasMVar do
+      throwError "Expected the fixed external interpretation and no extra premises"
+    let statement ← getConstInfoDefn ``ProductionStatement
+    let shape ← getConstInfoDefn ``expected
+    unless ← Meta.isDefEq statement.value shape.value do
+      throwError "Unexpected production statement"
+    let slots ← inventory v
+    IO.println ("B10 slots " ++ (toJson slots).compress)
+
+section
+variable (external : Binding.Imports)
+#auditProduction
+--! production declaration
+end
+
+run_meta do
+  let env ← getEnv
+  if env.contains `Production.Standard.Final.Reviewed.documented then
+    throwError "Review the new external interpretation before using it"
+  if env.contains `Production.Standard.Final.Reviewed.compilerCorrect then
+    throwError "A rehearsal cannot export a theorem"
+  let recipes ← getConstInfoInduct ``Deployment.Recipe
+  unless recipes.ctors == [``Deployment.Recipe.offline,``Deployment.Recipe.source,
+      ``Deployment.Recipe.bundle,``Deployment.Recipe.development] do
+    throwError "Review the production build recipes"
+  let forbidden := [``Claim, ``Coverage, ``Correct, ``Required, ``Link, ``OrdinaryDomain,
+    ``reviewedSource, ``Final.book, ``Native.evaluate, ``Revision.sources, ``Observer]
+  checkFields (← dependencies env ``specifications) [
+    (``ReferenceRules,"deployment rust odin"),
+    (``Deployment.Installation,"installed baseline *width *present *available"),
+    (``Deployment.Backend,"image collections profiles resources"),
+    (``RustOps.Language,"Object elaborate machine load expansion"),
+    (``RustOps.Machine,"State visible step required"),
+    (``OdinOps.Language,"native Object check code produce response")]
+  for external in [``ReferenceRules, ``specifications, ``Specification, ``Laws, ``Live] do checkRoute external [] forbidden
+  checkRoute ``ProductionStatement [``specifications, ``Deployment.issue, ``Deployment.site,
+    ``RustOps.resolve, ``RustOps.execution, ``OdinOps.read, ``Under, ``Live, ``Laws, ``Link, ``OrdinaryDomain,
+    ``Coverage, ``Correct, ``Claim, ``External.Site.baseline, ``Schedule.Fair,
+    ``Client.Vetted, ``Editing.Policy, ``Refusal, ``Preserved, ``Emission, ``Services,
+    ``Returned, ``Retained, ``Frame.after, ``External.imageAt, ``Corrections.revised]
+    [``OdinLaw, ``Contact, ``SameProcess]
+  checkRoute ``OrdinaryDomain [``Final.book, ``Client.Request, ``Witness.plain, ``Pilot.source,
+    ``Pilot.forbidden, ``reviewedSource, ``Schedule.Fair] [``Native.evaluate, ``Claim, ``Correct]
+
+end Production.Standard.Final.Reviewed

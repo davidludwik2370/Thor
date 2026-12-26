@@ -4,7 +4,7 @@ from tools.compare_compilers import Observation, canonical_diagnostics, classify
 
 
 class CompilerComparisonTests(unittest.TestCase):
-    def test_reference_fixtures_default_to_native_and_keep_explicit_archive_mode(self):
+    def test_reference_fixtures_invoke_only_the_native_compiler(self):
         from pathlib import Path
         import subprocess
         from unittest.mock import patch
@@ -28,13 +28,6 @@ class CompilerComparisonTests(unittest.TestCase):
             case.invoke('package main\nmain::proc(){}\n')
         self.assertEqual([call[0] for call in calls], [str(native)])
         self.assertFalse(hasattr(case, 'compiler'))
-        calls.clear()
-        import os
-        with patch.dict(os.environ,{'THOR_TEST_PYTHON_REFERENCE':'1'}), \
-                patch.object(reference.rust,'RUST',native), \
-                patch.object(reference.subprocess,'run',side_effect=run):
-            case.invoke('package main\nmain::proc(){}\n')
-        self.assertEqual([call[0] for call in calls],[str(reference.rust.PYTHON),str(native)])
 
     def observation(self, status=0, stdout='', diagnostics=None, stderr='', timeout=False, toolchain_failure=False):
         return Observation(status, stdout, diagnostics or [], stderr, 0.0, timeout,toolchain_failure)

@@ -1,0 +1,14 @@
+obtain ⟨pkg,lo,hi,ts,pt,cs,pc,apart⟩ := ok
+rw [List.length_drop] at hi
+have shift (n : Nat) (hn : i ≤ n) : (raw.drop i).drop (n-i) = raw.drop (n-0) := by
+  rw [List.drop_drop, show i+(n-i) = n-0 by omega]
+rw [shift _ lo] at pkg
+refine ⟨pkg, Nat.zero_le _, by omega, ?_, pt, ?_, pc, apart⟩
+· intro t ht
+  obtain ⟨a,b,c,d⟩ := ts t ht
+  rw [shift _ a] at c
+  exact ⟨Nat.zero_le _,b,c,d⟩
+· intro c hc
+  obtain ⟨a,b,d,e⟩ := cs c hc
+  rw [shift _ a,shift _ (by omega)] at e
+  exact ⟨Nat.zero_le _,b,d,e⟩

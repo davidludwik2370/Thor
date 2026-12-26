@@ -133,7 +133,7 @@ impl TypeCode {
             }
             let explicit = source.names.get(import.name);
             let alias = if explicit.is_empty() {
-                path.rsplit(['/', ':']).next().unwrap_or("")
+                source.import_basename(&path)
             } else {
                 explicit
             };

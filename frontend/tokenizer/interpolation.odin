@@ -36,8 +36,7 @@ scan_interpolated :: proc(t: ^Tokenizer) -> (string, []Interpolation_Part) {
             return t.src[start:t.offset], parts[:]
         }
         if quote == '"' && t.ch == '\n' {
-            error(t, start, "Interpolated string literal not terminated")
-            break
+            break // Report the unterminated literal once, below.
         }
         if t.ch == '\\' && quote == '"' {
             advance_rune(t)

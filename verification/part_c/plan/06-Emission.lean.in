@@ -1,0 +1,117 @@
+-- Origin of a byte inside a concatenation, including empty pieces and
+-- duplicate spellings. File identity is supplied by the ordered manifest.
+def originAt : List Piece → Nat → Option (Site × Nat)
+  | [], _ => none
+  | p::ps, i => if i < p.raw.length then some (p.origin,i) else originAt ps (i-p.raw.length)
+
+--! C3.1 leaf
+theorem printOrigin (ps : List Piece) (n : Nat) :
+    (originAt ps n).isSome = decide (n < (ps.flatMap Piece.raw).length) := by
+  sorry
+
+--! C3.1 leaf
+theorem printByte (before after : List Piece) (p : Piece) (n : Nat) (fit : n < p.raw.length) :
+    let i := (before.flatMap Piece.raw).length + n
+    let pieces := before ++ p::after
+    originAt pieces i = some (p.origin,n) ∧ (pieces.flatMap Piece.raw)[i]? = p.raw[n]? := by
+  sorry
+
+-- First-order target readback. Neither a shadow declaration nor a duplicate
+-- declaration with matching text is a successful unambiguous binding.
+def lookupHelper (name : String) (files : Tree) : Option Bytes := do
+  let [(_,body)] := files.filter (fun x => x.1 == name) | none
+  return body
+
+--! C3.2 leaf
+theorem uniqueHelper (name : String) (body : Bytes) (files : Tree) :
+    lookupHelper name files = some body ↔
+      files.filter (fun x => x.1 == name) = [(name,body)] := by
+  sorry
+
+--! C3.2 leaf uniqueHelper
+theorem privateExtension (k key : String) (files : Tree) (b : Bytes) (ne : k ≠ key) :
+    lookupHelper key ((k,b)::files) = lookupHelper key files := by
+  sorry
+
+structure Job where
+  site : Site
+  resources : ThorParsedLibrary.Resources
+  payload : ThorParsedLibrary.Job
+  trace : ThorParsedLibrary.Trace
+
+def jobs (native : Bool) (rt : ThorHelperCode.Runtime) (js : List Job) :=
+  js.map (fun j => (j.site,ThorParsedLibrary.invoke native rt j.resources j.payload j.trace))
+
+--! C3.3 leaf
+theorem jobSequence (rt : ThorHelperCode.Runtime) (js : List Job) :
+    jobs true rt js = jobs false rt js ∧ (jobs true rt js).map Prod.fst = js.map Job.site := by
+  sorry
+
+-- Link actual dynamic frames in one store. The second frame starts
+-- where the first finishes. Erasure is allowed only on a checked path.
+open ThorParsedHeap (Instr series)
+open ThorPermitOwners (Good)
+--! C3.4 leaf
+theorem consecutiveFrames (s t u : ThorPermitOwners.State) (a b : List Instr)
+    (ok : Good s) (first : series false s a = some t) (second : series false t b = some u) :
+    series true s (a ++ b) = some u ∧ Good t ∧ Good u := by
+  sorry
+
+-- No permission to resurrect a view after address reuse.
+--! C3.4 leaf releasedViews
+theorem changedGeneration (owner old fresh : Ref) (s : Shared)
+    (borrowed : sameAllocation owner old)
+    (gen : fresh.generation ≠ owner.generation) (present : live s fresh) :
+    ¬live (release s owner) old ∧ live (release s owner) fresh := by
+  sorry
+
+-- Worker creation can fail. Only successful starts pin the input. No
+-- successful return with an outstanding pin or an invented join.
+inductive WorkerOp where
+  | start (slot : Nat) (created : Bool)
+  | join (slot : Nat)
+  | free
+  deriving DecidableEq
+
+structure Workers where
+  pins : List Nat := []
+  released : Bool := false
+  deriving DecidableEq
+
+def runWorker (s : Workers) (op : WorkerOp) : Option Workers := do
+  guard (!s.released)
+  match op with
+  | .start i true =>
+    guard (!s.pins.contains i)
+    return {s with pins := i :: s.pins}
+  | .start _ false => return s
+  | .join i =>
+    guard (s.pins.contains i)
+    return {s with pins := s.pins.erase i}
+  | .free =>
+    guard s.pins.isEmpty
+    return {s with released := true}
+
+--! C3.5 leaf
+theorem pinned (s t : Workers) (ops : List WorkerOp) (ok : s.pins.Nodup)
+    (start : s.released = false) (done : ops.foldlM runWorker s = some t) :
+    t.pins.Nodup ∧ (t.released = true → t.pins = [] ∧ ∃ before, ops = before ++ [WorkerOp.free]) := by
+  sorry
+
+--! C3.5 leaf
+theorem allJoined (slots : List Nat) (s : Workers)
+    (unique : s.pins.Nodup) (started : s.released = false) (perm : slots.Perm s.pins) :
+    (slots.map WorkerOp.join ++ [WorkerOp.free]).foldlM runWorker s = some ⟨[],true⟩ := by
+  sorry
+
+-- Caller state survives the whole region. Named result release and worker
+-- release are checked separately; neither alone licenses the other.
+--! C3.6 join pinned forwardedOwner jobSequence
+theorem regionExit (rt : ThorHelperCode.Runtime) (js : List Job) (s : Shared)
+    (owner : Ref) (drops : List Ref) (ok : live s owner)
+    (retained : ∀ r ∈ drops, ¬sameAllocation r owner)
+    (ops : List WorkerOp) (t : Workers)
+    (trace : ops.foldlM runWorker {} = some t) (done : t.released = true) :
+    jobs true rt js = jobs false rt js ∧ t.pins = [] ∧ live (drops.foldl release s) owner := by
+  exact ⟨(jobSequence rt js).1,((pinned {} t ops (by simp) rfl trace).2 done).1,
+    (forwardedOwner ..).mpr ⟨ok,retained⟩⟩

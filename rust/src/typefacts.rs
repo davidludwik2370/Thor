@@ -3,6 +3,33 @@
 use super::*;
 use std::collections::BTreeMap;
 pub type Substitutions = BTreeMap<String, Type>;
+
+// Preserve literal category until the declaration defaults the result.
+// Odin chooses the common untyped kind independently of operand order.
+pub(super) fn promote_right(left: &Type, right: &Type) -> bool {
+    if !left.untyped() {
+        return false;
+    }
+    if !right.untyped() {
+        return true;
+    }
+    fn rank(name: &str) -> Option<u8> {
+        match name {
+            "int" => Some(0),
+            "f64" => Some(1),
+            "complex128" => Some(2),
+            "quaternion256" => Some(3),
+            "rune" => Some(4),
+            _ => None,
+        }
+    }
+    match (left, right) {
+        (Type::Scalar { name: a, .. }, Type::Scalar { name: b, .. }) =>
+            matches!((rank(a), rank(b)), (Some(x), Some(y)) if x < y),
+        _ => false,
+    }
+}
+
 // Native aggregate arithmetic is distinct from elementwise array arithmetic.
 // Result dimensions and the matrix layout participate in later generic proofs.
 pub(super) fn arithmetic_shape(op:&str,left:&Type,right:&Type)->Option<Type>{
@@ -25,7 +52,25 @@ pub(super) fn arithmetic_shape(op:&str,left:&Type,right:&Type)->Option<Type>{
     }
     if matches!(a,Type::Array{..}|Type::Vector{..}|Type::Matrix{..}) && b.numeric(){return Some(left.clone());}
     if a.numeric() && matches!(b,Type::Array{..}|Type::Vector{..}|Type::Matrix{..}){return Some(right.clone());}
+    // A typed shift count does not dictate the type of the shifted value.
+    if matches!(op, "<<" | ">>") && left.untyped() { return Some(left.clone()); }
     None
+}
+
+// Actual record arguments are stored in declaration order. Written arguments
+// may be reordered by label. A named argument never fills a different slot
+// just because it happens to have the same ordinal.
+fn aggregate_argument(s: &Source, args: &[NodeId], i: usize, name: &str) -> Option<NodeId> {
+    if let Some(&arg) = args.get(i) {
+        if s.node(arg).kind != "FieldValue" {
+            return Some(arg);
+        }
+    }
+    let arg = args.iter().copied().find(|&arg| {
+        s.node(arg).kind == "FieldValue"
+            && s.role(arg, "field").is_some_and(|label| s.text(label) == name)
+    })?;
+    s.role(arg, "value")
 }
 
 impl Resolver<'_> {
@@ -192,9 +237,10 @@ impl Resolver<'_> {
             crate::profile::count("resolver.field_hits", 1);
             return fields.clone();
         }
+        let epoch = self.incomplete_plans.get();
         let stable = self.active.is_empty() && self.planning.is_empty();
         let fields: RecordFields = self.record_fields_uncached(typ).into();
-        if stable && !self.has_demanded_packages() {
+        if resolver_policy::publish(epoch == self.incomplete_plans.get(), stable, self.has_demanded_packages()) {
             if let Some(memo) = &mut self.metadata { memo.fields.insert(id, fields.clone()); }
         }
         fields
@@ -241,9 +287,10 @@ impl Resolver<'_> {
             crate::profile::count("resolver.member_hits", 1);
             return member.clone();
         }
+        let epoch = self.incomplete_plans.get();
         let stable = self.active.is_empty() && self.planning.is_empty();
         let member = self.member_type_uncached(typ, name);
-        if stable && !self.has_demanded_packages() {
+        if resolver_policy::publish(epoch == self.incomplete_plans.get(), stable, self.has_demanded_packages()) {
             if let Some(memo) = &mut self.metadata { memo.members.entry(id).or_default().insert(name.to_owned(), member.clone()); }
         }
         member
@@ -309,9 +356,10 @@ impl Resolver<'_> {
             crate::profile::count("resolver.path_hits", 1);
             return path.clone();
         }
+        let epoch = self.incomplete_plans.get();
         let stable = self.active.is_empty() && self.planning.is_empty();
         let path = self.member_path_seen(typ, name, &mut HashSet::new());
-        if stable && !self.has_demanded_packages() {
+        if resolver_policy::publish(epoch == self.incomplete_plans.get(), stable, self.has_demanded_packages()) {
             if let Some(memo) = &mut self.metadata { memo.paths.entry(id).or_default().insert(name.to_owned(), path.clone()); }
         }
         path
@@ -373,12 +421,12 @@ impl Resolver<'_> {
             crate::profile::count("resolver.specialized_hits", 1);
             return typ.clone();
         }
-        let stable = self.active.is_empty() && self.planning.is_empty();
         let epoch = self.incomplete_plans.get();
+        let stable = self.active.is_empty() && self.planning.is_empty();
         let typ = self.specialize(r, bindings, &mut HashSet::new());
         // Retain the existing top-level partial-shape cache, and also reuse
         // fully resolved nested answers that did not hit a recursion guard.
-        if (stable || typ.resolved() && epoch == self.incomplete_plans.get()) && !self.has_demanded_packages() {
+        if resolver_policy::publish(epoch == self.incomplete_plans.get(), stable || typ.resolved(), self.has_demanded_packages()) {
             if let Some(memo) = &mut self.metadata { memo.store_specialized_type(r, bindings, typ.clone()); }
         }
         typ
@@ -584,6 +632,13 @@ impl Resolver<'_> {
                     );
                     return if default_result { typ.defaulted() } else { typ };
                 }
+                if symbol.index > 0 && self.sources[symbol.reference.file].node(symbol.reference.node).kind == "Declaration" {
+                    let Some((value, slot)) = self.mixed_initializer(symbol.reference, symbol.index, bindings) else {
+                        return Type::Unknown;
+                    };
+                    let typ = self.specialized_value_result(value, slot, bindings, seen);
+                    return if constant { typ } else { typ.defaulted() };
+                }
                 // Range bindings inherit the specialized iterable element,
                 // rather than the generic type from an ordinary type query.
                 let source = &self.sources[symbol.reference.file];
@@ -625,7 +680,7 @@ impl Resolver<'_> {
             }
             "Ternary" => {
                 let a=subtype("x");let b=subtype("y");
-                if a.is_unknown() || a.untyped() && !b.untyped() {b}else{a}
+                if a.is_unknown() || promote_right(&a,&b) {b}else{a}
             }
             "Binary" if n.op == "++" => {
                 crate::lower::concatenation::result_type(s, r.node, |node| {
@@ -637,7 +692,7 @@ impl Resolver<'_> {
                 if a.record_like() {a} else if b.record_like() {b} else {
                     arithmetic_shape(&n.op,&a,&b).unwrap_or_else(|| {
                         if a.is_unknown() || b.is_unknown() { self.type_of(r) }
-                        else if n.op == "*" && b.is_string() || a.untyped() && !b.untyped() { b }
+                        else if n.op == "*" && b.is_string() || promote_right(&a,&b) { b }
                         else { a }
                     })
                 }
@@ -817,18 +872,8 @@ impl Resolver<'_> {
                             .into_iter()
                             .enumerate()
                             .map(|(i, (name, annotation))| {
-                                let argument = args
-                                    .iter()
-                                    .copied()
-                                    .find(|arg| {
-                                        s.node(*arg).kind == "FieldValue"
-                                            && s.role(*arg, "field")
-                                                .is_some_and(|field| s.text(field) == name)
-                                    })
-                                    .or_else(|| args.get(i).copied());
-                                let typ = argument
+                                let typ = aggregate_argument(s, args, i, &name)
                                     .map(|node| {
-                                        let node = s.role(node, "value").unwrap_or(node);
                                         let r = Ref { file: r.file, node };
                                         let type_param = annotation.is_some_and(|a| {
                                             self.sources[a.file].node(a.node).kind == "TypeidType"
@@ -877,11 +922,79 @@ impl Resolver<'_> {
                 let left = subtype("left");
                 let right = subtype("right");
                 if let Some(typ)=arithmetic_shape(&n.op,&left,&right){return typ;}
-                if n.op == "*" && right.is_string() || left.untyped() && !right.untyped() {right} else {left}
+                if n.op == "*" && right.is_string() || promote_right(&left,&right) {right} else {left}
             }
             _ => self.type_of(r),
         }
     }
+    /// Locate a binding after expanding calls in a comma-separated RHS.
+    /// Keep the original declaration index (including blanks). Never guess
+    /// an offset when a preceding call has unresolved or conflicting arity.
+    pub(super) fn mixed_initializer(
+        &mut self, decl: Ref, index: usize, bindings: &Substitutions,
+    ) -> Option<(Ref, usize)> {
+        let source = &self.sources[decl.file];
+        let values = source.group(decl.node, "values");
+        let names = source.group(decl.node, "names").len();
+        if values.len() < 2 || values.len() >= names {
+            return None;
+        }
+        let refs: Vec<_> = values.iter().map(|&node| Ref { node, ..decl }).collect();
+        let widths = self.mixed_widths(&refs, names, bindings)?;
+        let (i, slot) = crate::local_plan::positions(&widths).nth(index)?;
+        Some((crate::fallbacks::unparen(self, refs[i]), slot))
+    }
+
+    /// The type resolver, scope analysis and defer emitter must agree on
+    /// which call produced each slot. This is only used for a mixed list
+    /// with more destinations than expressions. Validate the entire list
+    /// before returning even the first width.
+    pub(crate) fn mixed_widths(
+        &mut self, values: &[Ref], count: usize, bindings: &Substitutions,
+    ) -> Option<Vec<usize>> {
+        let mut left = count;
+        let mut widths = Vec::with_capacity(values.len());
+        for &expr in values {
+            let value = crate::fallbacks::unparen(self, expr);
+            let source = &self.sources[value.file];
+            let width = match source.node(value.node).kind.as_str() {
+                "Call" => {
+                    let plans = self.call_plans(value, bindings);
+                    if let Some(first) = plans.first() {
+                        // The implicit status is consumed only for a sole RHS.
+                        let arity = |sig: Ref| {
+                            let data = &self.sources[sig.file].node(sig.node).data;
+                            if data["optional_ok"] == true || data["optional_allocator_error"] == true {
+                                1
+                            } else {
+                                self.signature_layout(sig).results.len()
+                            }
+                        };
+                        let width = arity(first.signature);
+                        if plans.iter().skip(1).any(|p| arity(p.signature) != width)
+                        {
+                            return None;
+                        }
+                        width
+                    } else {
+                        // Every expression in a valid RHS supplies at least
+                        // one result. Conversions and other calls without
+                        // a signature can only occupy a single slot when
+                        // the final sum below exactly accounts for the LHS.
+                        1
+                    }
+                }
+                "Unary" if source.node(value.node).op == "**" => crate::fallbacks::count(self, value)?,
+                "OrElse" | "OrReturn" | "OrBranch" | "OrPanic" => crate::fallbacks::count(self, value)?,
+                _ => 1,
+            };
+            if width == 0 { return None; }
+            left = left.checked_sub(width)?;
+            widths.push(width);
+        }
+        (left == 0).then_some(widths)
+    }
+
     /// Select a value from a multi-result expression without losing generic
     /// substitutions. Assignment slots are not all the first result's type.
     pub(crate) fn specialized_value_result(
@@ -1093,7 +1206,7 @@ impl Resolver<'_> {
                 if bound.is_some_and(|bound| Self::type_score(bound, actual).is_none()) {
                     None
                 } else {
-                    Some(1)
+                    Some(dispatch_policy::GENERIC)
                 }
             };
         }
@@ -1159,7 +1272,7 @@ impl Resolver<'_> {
                 "elem"
             })
             .and_then(|r| self.shape_score(r, elem, bindings))
-            .map(|score| score + 3);
+            .map(|score| score + dispatch_policy::SHAPE);
         }
         if n.kind == "Binary" && n.op == "/" {
             return s.role(annotation.node, "right").and_then(|node| {
@@ -1173,7 +1286,38 @@ impl Resolver<'_> {
                 )
             });
         }
+        // As with arrays and pointers, score the *written* component pattern.
+        // Substituting first would score Cell($T) like Cell(int) for T=int.
+        if n.kind == "MapType" {
+            if let Type::Map { key, value } = actual {
+                let k = self.shape_score(child("key")?, key, bindings)?;
+                let v = self.shape_score(child("value")?, value, bindings)?;
+                return Some(dispatch_policy::SHAPE + k + v);
+            }
+        }
         let expected = self.specialized_type(annotation, bindings);
+        if n.kind == "Call" {
+            if let (Type::Record(a, patterns), Type::Record(b, values)) = (&expected, actual) {
+                if a != b || patterns.len() != values.len() {
+                    return None;
+                }
+                let args = s.group(annotation.node, "args");
+                let mut score = 5;
+                for (i, ((name, pattern), (label, value))) in patterns.iter().zip(values).enumerate() {
+                    if name != label {
+                        return None;
+                    }
+                    // Constants and inherited captures have no written type pattern.
+                    let written = aggregate_argument(s, args, i, name);
+                    score += match written {
+                        Some(node) if !matches!(pattern, Type::Constant(_)) =>
+                            self.shape_score(Ref { node, ..annotation }, value, bindings)?,
+                        _ => Self::type_score(pattern, value)?,
+                    };
+                }
+                return Some(score);
+            }
+        }
         Self::type_score(&expected, actual)
     }
     fn type_score(expected: &Type, actual: &Type) -> Option<u32> {
@@ -1191,13 +1335,8 @@ impl Resolver<'_> {
                     untyped,
                 },
             ) => {
-                if canonical(name) == canonical(other) {
-                    Some(if *untyped { 2 } else { 5 })
-                } else if *untyped && expected.numeric() && actual.numeric() {
-                    Some(0)
-                } else {
-                    None
-                }
+                dispatch_policy::scalar(canonical(name) == canonical(other), *untyped,
+                    || expected.numeric() && actual.numeric())
             }
             (
                 Type::String { name, .. },
@@ -1221,18 +1360,18 @@ impl Resolver<'_> {
                 if n.is_some() && m.is_some() && n != m {
                     return None;
                 }
-                Self::type_score(a, b).map(|score| score + 3)
+                Self::type_score(a, b).map(|score| score + dispatch_policy::SHAPE)
             }
             (Type::Slice(a), Type::Slice(b))
             | (Type::Dynamic(a), Type::Dynamic(b))
             | (Type::Pointer(a), Type::Pointer(b))
             | (Type::Set(a), Type::Set(b))
             | (Type::SoaStorage(a), Type::SoaStorage(b))
-            | (Type::Soa(a), Type::Soa(b)) => Self::type_score(a, b).map(|score| score + 3),
+            | (Type::Soa(a), Type::Soa(b)) => Self::type_score(a, b).map(|score| score + dispatch_policy::SHAPE),
             (Type::Map { key: a, value: b }, Type::Map { key: c, value: d }) => {
                 Some(Self::type_score(a, c)? + Self::type_score(b, d)? + 3)
             }
-            (Type::Record(a, bindings), Type::Record(b, other)) if a == b => {
+            (Type::Record(a, bindings), Type::Record(b, other)) if a == b && bindings.len() == other.len() => {
                 let mut score = 5;
                 for ((name, typ), (other_name, other_typ)) in bindings.iter().zip(other) {
                     if name != other_name {
@@ -1383,16 +1522,11 @@ impl Resolver<'_> {
                     }
                 }
                 if let Type::Record(_, arguments) | Type::Union(_, arguments) = actual {
-                    for (arg, (_, typ)) in s.group(annotation.node, "args").iter().zip(arguments) {
-                        self.bind_shape(
-                            Ref {
-                                file: annotation.file,
-                                node: *arg,
-                            },
-                            typ,
-                            bindings,
-                            &mut seen.clone(),
-                        );
+                    let args = s.group(annotation.node, "args");
+                    for (i, (name, typ)) in arguments.iter().enumerate() {
+                        if let Some(node) = aggregate_argument(s, args, i, name) {
+                            self.bind_shape(Ref { node, ..annotation }, typ, bindings, &mut seen.clone());
+                        }
                     }
                 }
             }
@@ -1608,6 +1742,14 @@ impl Resolver<'_> {
                     },
                     seen,
                 );
+            }
+            if symbol.index > 0 && self.sources[symbol.reference.file].node(symbol.reference.node).kind == "Declaration" {
+                if let Some((value, slot)) = self.mixed_initializer(symbol.reference, symbol.index, &Substitutions::new()) {
+                    if slot == 0 && self.sources[value.file].node(value.node).kind != "Call" {
+                        return self.candidate_inner(value, seen);
+                    }
+                    return self.result_type(value, slot, &mut HashSet::new()).signature().into_iter().collect();
+                }
             }
         }
         vec![]

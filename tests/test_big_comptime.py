@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 from fractions import Fraction
-from thorlang import bigvalues,values
+from tests.oracles import bigvalues,values
 from tests import test_big_language as language
 from tests import test_thor as base
 from tests.cache_paths import entries

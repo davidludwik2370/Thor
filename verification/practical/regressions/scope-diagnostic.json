@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "seed": 0,
+  "fault": "out-of-scope",
+  "command": [
+    "build",
+    "--comptime=normal",
+    "-json-errors"
+  ],
+  "flags": [
+    "-o:speed",
+    "-build-mode:exe"
+  ],
+  "before_compiler": "7543afc9e411570031bc10e892de3162762b2f8eb3188c1472a2cae1219595ad",
+  "original": {
+    "sha256": "74f40df7c1646d2e17a4d5ff6fc3f9fbf5d2db506788a99165fd454b67c7eb92",
+    "before": [
+      {
+        "line": 51,
+        "column": 5,
+        "error": "thor/fn-safety-unverified"
+      },
+      {
+        "line": 51,
+        "column": 17,
+        "error": "thor/fn-safety-unverified"
+      },
+      {
+        "line": 51,
+        "column": 17,
+        "error": "thor/fn-safety-unverified"
+      }
+    ],
+    "expected": [
+      {
+        "line": 51,
+        "column": 17,
+        "error": "Undeclared name: source"
+      }
+    ]
+  },
+  "reduced": {
+    "sha256": "197a6a0d7136e206d789b285239c75ea7b4b3a2bfb3c109bb7a77ca7deab4e42",
+    "before": [
+      {
+        "line": 4,
+        "column": 12,
+        "error": "thor/fn-safety-unverified"
+      },
+      {
+        "line": 4,
+        "column": 12,
+        "error": "thor/fn-safety-unverified"
+      }
+    ],
+    "expected": [
+      {
+        "line": 4,
+        "column": 12,
+        "error": "Undeclared name: source"
+      }
+    ]
+  }
+}

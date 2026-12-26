@@ -9,9 +9,17 @@ class ConcatenationTests(unittest.TestCase):
     invoke = base.ThorTests.invoke
     program = base.ThorTests.program
 
+    def test_variadic_argument_keeps_array_type_after_immutable_binding(self):
+        source = self.program('''v: [2]f32 > [1,0.25]
+fmt.println(v)
+fmt.println([1,2] ++ [3])
+''', 'import "core:fmt"\n')
+        _, result = self.invoke(source)
+        self.assertEqual(result.stdout, '[1, 0.25]\n[1, 2, 3]\n')
+
     def test_parser_precedence_and_native_odin_mode(self):
-        from thorlang.compiler import Source,ThorError
-        from thorlang.driver import frontend_binary
+        from tests.oracles.frontend import Source,ThorError
+        from tests.oracles.frontend import frontend_binary
         frontend,_=frontend_binary('odin')
         text='package main\nmain::proc(){_=A+B ++ C*D;_=A ++ B ++ C}\n'
         parsed=Source(base.ROOT/'concat-precedence.thor',frontend,raw=text.encode(),cache=False)

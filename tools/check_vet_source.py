@@ -1,7 +1,7 @@
 """Replay an ordinary-buffer Thor program or a checked fn through vet and Lean.
 
-Only fixed constructors and bounded decimal numerals reach Lean. Source
-identifiers become slots. The theorem covers the generated Code or Routes term.
+The kernel rereads the original buffer program bytes. For checked functions
+it checks lexical binding edges and the separate specialized effect graph.
 """
 import argparse
 from contextlib import contextmanager
@@ -70,6 +70,7 @@ class Source:
             require(not n['bounds_check'] and not n['partial'], 'unsupported directive')
         self.slots = {}
         self.indices = set()
+        self.maps = set()
         self.ids = 0
         self.procs = {}
         self.contracts = {}
@@ -168,6 +169,15 @@ class Source:
                 m = re.fullmatch(r'\w+::proc\((\w+):\[\](?:int|u8)\)->'
                                  r'(?:\[\](?:int|u8)|\((\w+):\[\](?:int|u8)\))', header)
                 if self.ownership and not m:
+                    void = re.fullmatch(r'\w+::proc\((\w+):\[\](?:int|u8)\)', header)
+                    if void:
+                        param = self.name(void[1])
+                        require(self.contracts.get(label) == f'@(contract={{.consume({param})}})',
+                                'expected an explicit consume contract')
+                        self.contracts[label] = 'consume'
+                        self.procs[label] = (body, param, None)
+                        continue
+                if self.ownership and not m:
                     # The same element type must flow from argument to result.
                     m = re.fullmatch(r'\w+::proc\((\w+):\[\]\$T\)->(?:\[\]T|\((\w+):\[\]T\))', header)
                 require(m, 'expected helper with one slice input and one slice result')
@@ -175,28 +185,37 @@ class Source:
                     contracts = {
                         f'@(contract={{.read({m[1]}),.return_view({m[1]})}})': 'callView',
                         f'@(contract={{.read({m[1]}),.return_owned}})': 'callOwner',
+                        f'@(contract={{.take({m[1]}),.return_owned}})': 'transfer',
                     }
                     kind = contracts.get(self.contracts[label])
-                    require(kind, 'expected a read contract with one borrowed or owned result')
+                    require(kind, 'expected a read or take contract with one borrowed or owned result')
                     self.contracts[label] = kind
                 self.procs[label] = (body, self.name(m[1]), self.name(m[2]) if m[2] else None)
         return self.block(self.procs['main'][0])
 
-    def helper(self, name, arg):
+    def helper(self, name, arg, *, release=False):
         self.calls += 1
         require(name in self.procs and name != 'main' and name not in self.active
                 and name not in self.slots and self.calls <= 16, 'expected a direct nonrecursive call')
         body, param, named = self.procs[name]
-        caller = self.slots, self.ids, self.result, self.indices
-        self.slots, self.ids, self.indices = {}, 0, set()
+        caller = self.slots, self.ids, self.result, self.indices, self.maps
+        self.slots, self.ids, self.indices, self.maps = {}, 0, set(), set()
         self.define(param)
         self.result = self.define(named) if named else None
         self.active.append(name)
         code = self.block(body)
         self.active.pop()
-        self.slots, self.ids, self.result, self.indices = caller
+        self.slots, self.ids, self.result, self.indices, self.maps = caller
         if self.ownership:
             op = self.contracts.get(name, 'call')
+            if release:
+                require(op == 'consume' and code in ('(act (.free 0))', '(unwind 0 done)'),
+                        'expected a single unconditional release')
+                return arg
+            require(op != 'consume', 'consumption has no result')
+            if op == 'transfer':
+                require(code == '(result 0)' and named is None, 'expected an unchanged whole owner')
+                return lambda dst: f'(transfer {dst} {arg})'
             return lambda dst: f'({op} {dst} {arg} {code})'
         # This is exactly VetSource.projecting. The generic proof lets us
         # use the relative slice summary without replaying the callee.
@@ -348,6 +367,11 @@ class Source:
             return self.find(m[1])
         if kind == 'ExpressionStatement' and (m := re.fullmatch(r'delete\((\w+)\)', text)):
             return f'(act (.free {self.find(m[1])}))'
+        if self.ownership and kind in ('ExpressionStatement', 'Defer'):
+            m = re.fullmatch(r'(\w+)\((\w+)\)', text.removeprefix('defer') if kind == 'Defer' else text)
+            require(m and self.contracts.get(m[1]) == 'consume', 'expected a consuming helper')
+            slot = self.helper(m[1], self.find(m[2]), release=True)
+            return slot if kind == 'Defer' else f'(act (.free {slot}))'
         if kind == 'Assignment':
             require(self.nodes[i]['op'] == '=', 'unsupported assignment operator')
             m = re.fullmatch(r'_=(\w+)\[(\w+)\]', text)
@@ -356,6 +380,9 @@ class Source:
                 require(not (m and self.ownership and self.active),
                         'ownership replay requires read-only helpers')
             if m:
+                if self.find(m[1]) in self.maps:
+                    number(m[2])
+                    return f'(act (.touch {self.find(m[1])} 0))'
                 if m[2] in self.indices:
                     return f'(indexed {self.find(m[1])})'
                 return f'(act (.touch {self.find(m[1])} {number(m[2])}))'
@@ -365,6 +392,12 @@ class Source:
                     'expected one buffer binding')
             dst, rhs = m[1], m[3]
             require(self.text(self.children[i][0]) == dst, 'expected a local name')
+            if rhs == 'make(map[int]int)' and kind == 'Declaration' and not self.active:
+                x = self.define(dst)
+                self.maps.add(x)
+                return Binding(x, f'(act (.make {x} 1))', m[2].startswith('~'))
+            require(self.slots.get(rhs) not in self.maps and self.slots.get(dst) not in self.maps,
+                    'map replay requires a unique handle')
             op = self.value(self.children[i][1], rhs)
             if kind == 'Assignment':
                 return op(self.find(dst))
@@ -402,6 +435,8 @@ class Result:
     verdict: dict
     digest: str
     expanded: str
+    raw: bytes
+    emitted: bytes | None = None
 
 
 def proof_input(raw, verdict):
@@ -429,7 +464,7 @@ def validate(raw, ast, verdict, *, ownership=False):
     require(verdict['verdict'] == outcome and bool(verdict['trace']) == (outcome == 'unsafe'),
             'proof inputs disagree with project verdict')
     term = expanded if ownership else Source(raw, ast).program()
-    return Result(term, verdict, digest, expanded)
+    return Result(term, verdict, digest, expanded, raw)
 
 
 @dataclass
@@ -438,22 +473,46 @@ class CheckedFn:
     term: str
     digest: str
     entries: tuple = ()
+    raw: bytes | None = None  # absent only for isolated model controls
+    records: tuple = ()
+    inferred: bool = False
+    emitted: bytes | None = None
 
 
-def validate_function(raw, verdict, identity, term, entries=()):
+def validate_function(raw, verdict, identity, term, entries=(), *, inferred=False):
     candidate, digest = proof_input(raw, verdict)
     checked = candidate.get('checked_functions')
     require(isinstance(checked, list), 'missing checked specializations')
+    selected = {}
     for ident in [identity, *(entry.identity for entry in entries)]:
-        require(checked.count(ident) == 1,
+        # True is not a byte offset even though Python treats True == 1.
+        require(sum(isinstance(item, dict) and type(item.get('start')) is int
+                    and type(item.get('end')) is int and item == ident for item in checked) == 1,
                 f'missing or ambiguous checked specialization for {ident["name"]} '
                 f'{ident.get("types", {})} at {ident["start"]}')
-    return CheckedFn(identity, term, digest, entries)
+        selected[ident['start']] = ident['end']
+    evidence = candidate.get('function_bindings')
+    require(isinstance(evidence, list), 'missing source binding evidence')
+    records = []
+    for start, end in sorted(selected.items()):
+        hits = [x for x in evidence if isinstance(x, dict) and x.get('start') == start]
+        require(len(hits) == 1 and type(hits[0]['start']) is int,
+                'missing or duplicate binding evidence')
+        uses = hits[0].get('uses')
+        require(isinstance(uses, list) and all(
+            isinstance(pair, list) and len(pair) == 2 and
+            all(type(n) is int and 0 <= n < len(raw) for n in pair) and start < pair[0] < end
+            for pair in uses), 'invalid identifier offsets')
+        require(all(a[0] < b[0] for a, b in zip(uses, uses[1:])), 'unordered identifier offsets')
+        records.append((start, end, tuple(map(tuple, uses))))
+    return CheckedFn(identity, term, digest, entries, raw, tuple(records), inferred)
 
 
-def extract(exe, raw, *, function=None, types=None, callbacks=None, ownership=False):
+def extract(exe, raw, *, function=None, types=None, callbacks=None, ownership=False, infer_callbacks=False,
+            check_odin=False):
+    require(not check_odin or ownership or function, "--check-odin requires --ownership or --fn")
     require(not (function and ownership), 'select either fn or project ownership replay')
-    require(function or not (types or callbacks), 'type and callback bindings need --fn')
+    require(function or not (types or callbacks or infer_callbacks), 'type and callback bindings need --fn')
     with tempfile.TemporaryDirectory(prefix='thor-source-') as tmp:
         path = Path(tmp, 'main.thor')
         path.write_bytes(raw)
@@ -476,7 +535,7 @@ def extract(exe, raw, *, function=None, types=None, callbacks=None, ownership=Fa
             else:
                 from fn_certificate import Function
             reader = Function(raw, ast)
-            term = reader.normalize(function, types=types, callbacks=callbacks)
+            term = reader.normalize(function, types=types, callbacks=callbacks, infer_callbacks=infer_callbacks)
         run = invoke('vet', '--unverified', '--vet=lifetime,leak', '-thread-count:1', '-json-errors')
         require(run.returncode in (0, 3), run.stderr)
         packet = json.loads(run.stderr)
@@ -484,8 +543,29 @@ def extract(exe, raw, *, function=None, types=None, callbacks=None, ownership=Fa
         require(run.returncode == (3 if packet['memory_safety']['verdict'] == 'unsafe' else 0),
                 'inconsistent project verdict and exit code')
         if function is None:
-            return validate(raw, ast, packet['memory_safety'], ownership=ownership)
-        return validate_function(raw, packet['memory_safety'], reader.identity, term, reader.entries)
+            result = validate(raw, ast, packet['memory_safety'], ownership=ownership)
+            if check_odin:
+                if __package__:
+                    from .odin_certificate import normalize
+                else:
+                    from odin_certificate import normalize
+                emitted = invoke('transpile')
+                require(emitted.returncode == 0, emitted.stderr)
+                result.emitted = normalize(Path(emitted.stdout.strip()).read_text(encoding='utf-8'))
+            return result
+        result = validate_function(raw, packet['memory_safety'], reader.identity, term, reader.entries,
+                                   inferred=infer_callbacks)
+        if check_odin:
+            if __package__:
+                from .odin_certificate import pure
+            else:
+                from odin_certificate import pure
+            require(len(result.entries) == 1, 'Odin replay requires one checked leaf')
+            emitted = invoke('transpile')
+            require(emitted.returncode == 0, emitted.stderr)
+            result.emitted = pure(Path(emitted.stdout.strip()).read_text(encoding='utf-8'),
+                                  function, reader.identity['start'])
+        return result
 
 
 @contextmanager
@@ -499,20 +579,41 @@ def kernel(models):
                 raise RuntimeError(run.stdout)
             return run.stdout
 
-        for name in models:
-            lean('-o', str(Path(tmp, name+'.olean')), f'proofs/{name}.lean')
+        # Historical assignment, package and call replay lists start at
+        # ThorInput. They now share the packet scanner and token definitions.
+        built = set()
+        for model in models:
+            deps = ('ThorTokens', 'ThorFrontAlphabet', 'ThorFrontLex') if model == 'ThorInput' else ()
+            for name in (*deps, model):
+                if name in built:
+                    continue
+                built.add(name)
+                lean('-o', str(Path(tmp, name+'.olean')), f'proofs/{name}.lean')
         yield lean, Path(tmp, 'Replay.lean')
 
 
 BUFFERS = ('VetAccess', 'VetSource')
-FUNCTIONS = (*BUFFERS, 'VetStorage', 'VetFn', 'VetFloor', 'VetCall', 'VetScope', 'VetCompose')
 OWNERSHIP = (*BUFFERS, 'VetOwnership', 'VetGenerations', 'VetFlow', 'VetProcedure',
-             'VetVerdict', 'VetReplay')
+             'VetVerdict', 'VetReplay', 'ThorSource', 'OdinReplay')
+FUNCTIONS = (*OWNERSHIP, 'VetStorage', 'VetFn', 'VetFloor', 'VetCall', 'VetScope', 'VetCompose',
+             'ThorBindings', 'ThorTypes', 'ThorRepeat', 'ThorEffects')
+
+
+def source_bytes(case, i):
+    """The kernel receives the whole file, not just its digest or parsed spans."""
+    require(hashlib.sha256(case.raw).hexdigest() == case.digest, 'source bytes changed after extraction')
+    return f'-- SHA256 {case.digest}\ndef raw{i} : List Nat := {list(case.raw)}\n'
+
+
+def translation(i, program):
+    # Kernel decision of structural equality. No native evaluation, decision bit, or
+    # Python-generated proof of equality is accepted as evidence.
+    return f'theorem translation{i} : ThorSource.translate raw{i} = some {program} := by decide +kernel\n'
 
 
 def prove_ownership(cases):
     """One closed program per digest. #eval only selects claims for kernel reduction."""
-    source = 'import VetReplay\nopen VetReplay VetReplay.Program\n'
+    source = 'import OdinReplay\nopen VetReplay VetReplay.Program\n'
     evaluations = []
     claims = []
     for i, case in enumerate(cases):
@@ -520,15 +621,25 @@ def prove_ownership(cases):
         args = ' '.join('true' if b else 'false' for b in bits)
         bindings = ' '.join(f'({name} := {v})' for name, v in zip(
             ('startup', 'witness', 'complete', 'alternate'), args.split()))
-        source += f'-- SHA256 {case.digest}\ndef p{i} : Program := {case.expanded}\n'
-        evaluations.append(f'#eval accept p{i} {args}\n')
+        source += source_bytes(case, i) + f'def p{i} : Program := {case.expanded}\n'
+        check = f'accept p{i} {args}'
+        preserved = ''
+        if case.emitted is not None:
+            source += f'def out{i} : List Nat := {list(case.emitted)}\n'
+            check += f' && OdinReplay.agrees p{i} out{i}'
+            preserved = (f'theorem preserved{i} : OdinReplay.Preserved raw{i} out{i} := '
+                         f'OdinReplay.preservation translation{i} ownership{i} (by decide +kernel)\n')
+        evaluations.append(f'#eval {check}\n')
         claims.append(f'theorem ownership{i} : Guarantee p{i} :=\n'
-                      f'  (verified p{i} {bindings} (by decide +kernel)).2.2.2\n')
+                      f'  (verified p{i} {bindings} (by decide +kernel)).2.2.2\n'
+                      f'theorem checkedSource{i} : ThorSource.Checked raw{i} := '
+                      f'ThorSource.from_source translation{i} ownership{i}\n' + preserved)
     with kernel(OWNERSHIP) as (lean, script):
         script.write_text(source + ''.join(evaluations), encoding='utf-8')
         answers = lean(str(script)).splitlines()
         if len(answers) != len(cases) or set(answers) - {'true', 'false'}:
             raise RuntimeError('unexpected ownership replay results')
+        source += ''.join(translation(i, f'p{i}') for i in range(len(cases)))
         source += ''.join(claim for claim, a in zip(claims, answers) if a == 'true')
         script.write_text(source, encoding='utf-8')
         lean(str(script))
@@ -538,7 +649,7 @@ def prove_ownership(cases):
 def prove_functions(cases):
     """Replay every positive result as a theorem for arbitrary callers."""
     with kernel(FUNCTIONS) as (lean, script):
-        source = 'import VetCompose\nopen VetFn\n'
+        source = 'import ThorEffects\nopen VetFn\n'
         checks = []
         for i, c in enumerate(cases):
             ident = c.identity
@@ -551,7 +662,21 @@ def prove_functions(cases):
                     source += (f'-- {entry.identity["name"]}\n'
                                f'def {name} : Entry := ⟨{entry.key}, {entry.term}⟩\n')
                 source += f'def graph{i} : List Entry := [{", ".join(names)}]\n'
-                checks.append(f'#eval admitGraph 4096 graph{i}\n')
+                check = f'admitGraph 4096 graph{i}'
+                if c.raw is not None:
+                    source += source_bytes(c, i)
+                    edges = ', '.join(f'⟨{a}, {b}, {list(uses)}⟩' for a,b,uses in c.records)
+                    source += f'def refs{i} : List ThorBindings.Record := [{edges}]\n'
+                    check += (f' && ThorBindings.checks raw{i} graph{i} refs{i}'
+                              f' && ThorEffects.checks raw{i} graph{i} refs{i}')
+                    if c.emitted is not None:
+                        require(len(c.entries) == 1, 'expected one leaf')
+                        source += f'def out{i} : List Nat := {list(c.emitted)}\n'
+                        check += (f' && decide (ThorEffects.lowered out{i} item{i}_0.key = '
+                                  f'some item{i}_0.body)')
+                    if c.inferred:
+                        check += f' && ThorTypes.infer raw{i} graph{i} == some true'
+                checks.append(f'#eval {check}\n')
             else:
                 # Isolated model controls can be tested without a Rust witness.
                 source += f'def paths{i} : Routes := {c.term}\n'
@@ -566,6 +691,24 @@ def prove_functions(cases):
                            f'((graph_floor 4096 graph{i}).mp (by decide +kernel)).2.2\n'
                            f'theorem root{i} : ∀ c : Caller, item{i}_0.body.Pre c := '
                            f'(member_safe verified{i} (List.mem_cons_self ..)).1.2\n')
+                if cases[i].raw is not None:
+                    if cases[i].emitted is not None:
+                        source += (f'theorem promoted{i} : ∃ r, ThorEffects.lowered out{i} item{i}_0.key '
+                                   f'= some r ∧ ∀ c : Caller, r.Pre c := '
+                                   f'ThorEffects.promoted_leaf (e := item{i}_0) verified{i} (by decide +kernel)\n')
+                    if cases[i].inferred:
+                        source += (f'theorem targets{i} : ThorTypes.infer raw{i} graph{i} = some true := '
+                                   'by decide +kernel\n')
+                    source += (f'theorem resolved{i} : ThorBindings.Resolved raw{i} graph{i} refs{i} := '
+                               f'ThorBindings.complete (by decide +kernel)\n'
+                               f'theorem effects{i} : ThorEffects.checks raw{i} graph{i} refs{i} = true := '
+                               f'by decide +kernel\n'
+                               f'theorem fromFn{i} (e : Entry) (h : e ∈ graph{i}) : '
+                               f'∃ r, ThorEffects.readEntry raw{i} graph{i} refs{i} e.key = some r ∧ '
+                               f'∀ c : Caller, r.Pre c := ThorEffects.replay effects{i} verified{i} e h\n'
+                               f'theorem repeated{i} (e : Entry) (h : e ∈ graph{i}) (r : Routes) '
+                               f'(steps : ThorRepeat.Unroll e.body r) (c : Caller) : r.Pre c := '
+                               f'ThorRepeat.all_depths verified{i} e h r steps c\n')
             elif ok == 'true':
                 source += (f'theorem verified{i} : ∀ c : Caller, paths{i}.Pre c := '
                            '((scoped_floor 4096 _).mp (by decide +kernel)).2\n')
@@ -576,14 +719,20 @@ def prove_functions(cases):
 
 def prove(cases):
     """Check both representations, then replay each positive claim."""
-    with kernel(BUFFERS) as (lean, script):
+    with kernel(OWNERSHIP) as (lean, script):
         if not cases:
             return '', []
-        source = 'import VetSource\nopen VetSource\n'
+        # Keep constructors from the two languages out of the same scope.
+        # Overloaded nested scopes otherwise trigger exponential elaboration.
+        source = 'import ThorSource\n'
+        summaries = []
         for i, c in enumerate(cases):
-            source += f'-- SHA256 {c.digest}\ndef p{i} : Code := {c.expanded}\n'
+            source += source_bytes(c, i)
+            source += (f'def program{i} : VetReplay.Program := open VetReplay.Program in {c.expanded}\n'
+                       f'def p{i} : VetSource.Code := VetReplay.bounds program{i}\n')
             if c.term != c.expanded:
-                source += f'def summary{i} : Code := {c.term}\n'
+                summaries.append(f'def summary{i} : Code := {c.term}\n')
+        source += 'open VetSource\n' + ''.join(summaries)
         script.write_text(source + ''.join(f'#eval safe p{i}\n#eval clean p{i}\n'
                                             for i in range(len(cases))), encoding='utf-8')
         answers = lean(str(script)).splitlines()
@@ -591,10 +740,13 @@ def prove(cases):
             raise RuntimeError('unexpected Lean results')
         checks = [(a == 'true', b == 'true') for a, b in zip(answers[::2], answers[1::2])]
         for i, (access, cleanup) in enumerate(checks):
+            source += translation(i, f'program{i}')
             if access:
                 source += f'theorem safe{i} : p{i}.Pre {{}} (fun _ _ => True) := safe_of_check _ (by decide +kernel)\n'
+                source += f'theorem sourceSafe{i} : ThorSource.AccessSafe raw{i} := ⟨_,translation{i},safe{i}⟩\n'
             if cleanup:
                 source += f'theorem clean{i} : p{i}.Pre {{}} (fun t _ => NoLeak t) := clean_of_check _ (by decide +kernel)\n'
+                source += f'theorem sourceClean{i} : ThorSource.Clean raw{i} := ⟨_,translation{i},clean{i}⟩\n'
             if cases[i].expanded != cases[i].term:
                 source += f'example : safe p{i} = safe summary{i} := by decide +kernel\n'
                 source += f'example : clean p{i} = clean summary{i} := by decide +kernel\n'
@@ -622,6 +774,7 @@ def main():
     parser.add_argument('source', type=Path)
     binary = 'thor-rust.exe' if os.name == 'nt' else 'thor-rust'
     parser.add_argument('--compiler', type=Path, default=ROOT/'rust/target/release'/binary)
+    parser.add_argument('--check-odin', action='store_true', help='also validate emitted Odin for --ownership or a supported --fn leaf')
     parser.add_argument('--require-clean', action='store_true', help='also require normal-exit cleanup')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--fn', metavar='NAME', help='check a pure fn and its callees for all valid inputs')
@@ -629,6 +782,7 @@ def main():
                       help='require a safe verdict, checked ownership, extents and normal-exit cleanup')
     parser.add_argument('--type', action='append', default=[], metavar='T=int',
                         help='select a checked generic substitution, repeat for each type parameter')
+    parser.add_argument('--infer-callbacks', action='store_true', help='derive all direct callback arguments from the file')
     parser.add_argument('--callback', action='append', default=[], metavar='PARAM=TARGET',
                         help='restrict an input callback to this target, repeat for every alternative')
     output = parser.add_mutually_exclusive_group()
@@ -638,10 +792,12 @@ def main():
     try:
         case = extract(opts.compiler.resolve(strict=True), opts.source.read_bytes(), function=opts.fn,
                        types=bindings(opts.type), callbacks=bindings(opts.callback, multiple=True),
-                       ownership=opts.ownership)
+                       ownership=opts.ownership, infer_callbacks=opts.infer_callbacks, check_odin=opts.check_odin)
         if opts.ownership:
             source, answers = prove_ownership([case])
             print('Vet', case.verdict['verdict'])
+            if opts.check_odin:
+                print('Odin ownership replay', 'passed' if answers[0] else 'inconclusive')
             print('Lean ownership, access and cleanup proof', 'passed' if answers[0] else 'inconclusive')
             if not answers[0]:
                 raise SystemExit(1)
@@ -656,6 +812,8 @@ def main():
             source, answers = prove([case])
             access, cleanup = answers[0]
             print('Vet', case.verdict['verdict'])
+            if opts.check_odin:
+                print('Odin ownership replay', 'passed' if answers[0] else 'inconclusive')
             print('Lean access proof', 'passed' if access else 'inconclusive')
             print('Lean normal-exit cleanup proof', 'passed' if cleanup else 'inconclusive')
             if not access or case.verdict['verdict'] != 'safe' or (opts.require_clean and not cleanup):

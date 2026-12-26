@@ -199,6 +199,10 @@ struct Context {
     optional: HashSet<Ref>,
     active: bool,
     controls: Vec<Ref>,
+    // A second analysis pass must retain loop-carried facts, but must
+    // not feed a straight-line local's final value into its initializer.
+    replay_backedge: bool,
+    last_store: Option<(Ref, V, V)>,
     named: Vec<Option<usize>>,
     callees: BTreeSet<C>,
     complete: bool,
@@ -223,6 +227,8 @@ impl Context {
             optional: HashSet::new(),
             active: false,
             controls: vec![],
+            replay_backedge: false,
+            last_store: None,
             named: vec![],
             callees: BTreeSet::new(), complete: false, cacheable: true,
             event_start: 0, event_end: 0,
@@ -1269,13 +1275,17 @@ impl<'a, 'r> Privileges<'a, 'r> {
                 }
             }
             Type::Array { .. } | Type::Fixed { .. } => {
+                // Freeze the actual inline element of the private copy.
+                // Qualifying the array first would make item() return a
+                // temporary view. Later field lookup follows that view's
+                // base, missing any slice fields frozen only on the view.
+                let child = self.item(v);
+                self.freeze_seen(child, seed, seen);
+                self.values[v].element = Some(child);
                 self.values[v].storage.insert(Origin {
                     aspect: Aspect::Inline,
                     ..origin
                 });
-                let child = self.item(v);
-                self.freeze_seen(child, seed, seen);
-                self.values[v].element = Some(child);
             }
             Type::Union(..) if self.vet_seeds.is_some() => {
                 // Keep the union's inline storage through a reference type
@@ -2111,6 +2121,28 @@ impl<'a, 'r> Privileges<'a, 'r> {
         }
     }
 
+    fn binding_results(&mut self, rhs: &[Ref], c: C, count: usize) -> Vec<V> {
+        if let [one] = rhs {
+            return self.expression_results(*one, c, count);
+        }
+        if rhs.len() >= count {
+            return rhs.iter().map(|v| self.eval(*v, c)).collect();
+        }
+        // A normal multi-result call contributes all its positions.
+        // Optional secondary results are only implicit for a sole RHS.
+        let widths = self.r.mixed_widths(rhs, count, &self.contexts[c].bindings);
+        let mut values = Vec::with_capacity(count);
+        for (i, &expr) in rhs.iter().enumerate() {
+            let width = widths.as_ref().map(|w| w[i]);
+            let mut results = self.expression_results(expr, c, width.unwrap_or(1));
+            if let Some(n) = width {
+                results.resize_with(n, || self.value(Type::Unknown));
+            }
+            values.extend(results);
+        }
+        values
+    }
+
     fn expression_results(&mut self, r: Ref, c: C, count: usize) -> Vec<V> {
         let first = self.eval(r, c);
         let inner = crate::fallbacks::unparen(self.r, r);
@@ -2692,13 +2724,14 @@ impl<'a, 'r> Privileges<'a, 'r> {
                 }) {
                     return;
                 }
-                let values = if rhs.len() == 1 {
-                    self.expression_results(rhs[0], c, names.len())
-                } else {
-                    rhs.iter().map(|v| self.eval(*v, c)).collect()
-                };
+                let values = self.binding_results(&rhs, c, names.len());
                 if self.vet_budget_exceeded(){return;}
                 for (index, name) in names.into_iter().enumerate() {
+                    // Initializers have already been evaluated, including
+                    // their effects. A blank introduces no writable alias.
+                    if self.s(name).text(name.node) == "_" {
+                        continue;
+                    }
                     let v = values
                         .get(index)
                         .copied()
@@ -2742,7 +2775,19 @@ impl<'a, 'r> Privileges<'a, 'r> {
                         }
                     }
                     if let Some(symbol) = self.r.symbol(name) {
-                        self.bind(symbol, v, c);
+                        let ctx = &self.contexts[c];
+                        if ctx.proc.is_some() && !ctx.replay_backedge && ctx.controls.is_empty()
+                            && self.r.symbols[symbol].scope != NodeId(0)
+                            && self.s(r).group(r.node, "attributes").is_empty()
+                            && ctx.env.contains_key(&symbol)
+                        {
+                            // Replaying a declaration is a fresh binding. Merging
+                            // into its last value could qualify a different
+                            // local's backing storage after a swap.
+                            self.contexts[c].env.insert(symbol, v);
+                        } else {
+                            self.bind(symbol, v, c);
+                        }
                     }
                 }
             }
@@ -2750,13 +2795,13 @@ impl<'a, 'r> Privileges<'a, 'r> {
                 let lhs = self.group(r, "lhs");
                 let rhs = self.group(r, "rhs");
                 let targets = lhs.iter().map(|v| self.eval(*v, c)).collect::<Vec<_>>();
-                let values = if rhs.len() == 1 {
-                    self.expression_results(rhs[0], c, lhs.len())
-                } else {
-                    rhs.iter().map(|v| self.eval(*v, c)).collect()
-                };
+                let values = self.binding_results(&rhs, c, lhs.len());
                 if self.vet_budget_exceeded(){return;}
+                // Save all inline values before updating any destination.
+                // A later RHS may name an earlier target (including a field).
+                let values: Vec<_> = values.into_iter().map(|v| self.copied(v)).collect();
                 for (index, (site, target)) in lhs.into_iter().zip(targets).enumerate() {
+                    let site = crate::fallbacks::unparen(self.r, site);
                     if self.text(site) == "_" {
                         continue;
                     }
@@ -2769,7 +2814,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
                     let replaces_number = self.op(r) != "=" && self.values[target].typ.big_name().is_some();
                     let v = if replaces_number {
                         self.value(self.values[target].typ.clone())
-                    } else { self.copied(v) };
+                    } else { v };
                     if self.kind(site) == "Index" {
                         if let Some(container) = self.role(site, "expr") {
                             if matches!(base_type(&self.typ(container, c)), Type::Map { .. }) {
@@ -2827,6 +2872,9 @@ impl<'a, 'r> Privileges<'a, 'r> {
                         );
                     }
                     self.write(target, v, c, site, self.op(r) == "=" || replaces_number);
+                    if !self.contexts[c].controls.is_empty() {
+                        self.contexts[c].last_store = Some((site, target, v));
+                    }
                 }
             }
             "IncDec" => {
@@ -2892,30 +2940,38 @@ impl<'a, 'r> Privileges<'a, 'r> {
                     }
                 }
                 self.contexts[c].controls.push(r);
-                for role in ["body", "else"] {
+                let mut ends = [None, None];
+                for (i, role) in ["body", "else"].into_iter().enumerate() {
+                    self.contexts[c].last_store = None;
                     if let Some(body) = self.role(r, role) {
                         self.statement(body, c);
+                        ends[i] = self.contexts[c].last_store.take();
                     }
                 }
                 self.contexts[c].controls.pop();
-                if self.kind(r) == "If" {
+                if let [Some((a, target, value)), Some((b, other_target, other_value))] = ends {
                     let left = self
                         .role(r, "body")
                         .and_then(|body| self.terminal_fresh(body));
                     let right = self
                         .role(r, "else")
                         .and_then(|body| self.terminal_fresh(body));
-                    if let (Some((lhs, rhs)), Some((other, _))) = (left, right) {
-                        if self.text(lhs) == self.text(other) && self.local_header(lhs, c) {
-                            let target = self.eval(lhs, c);
-                            let value = self.eval(rhs, c);
-                            let value = self.copied(value);
-                            self.write(target, value, c, lhs, true);
+                    if let (Some(lhs), Some(other)) = (left, right) {
+                        // Equal spellings can refer to different locals. Both
+                        // arms must replace the very same header. Retain the
+                        // nested permissions of both RHSs without replaying calls.
+                        if a == lhs && b == other && target == other_target
+                            && self.header_root(a) == self.header_root(b) && self.local_header(a, c)
+                        {
+                            let joined = self.copied(value);
+                            self.merge(joined, other_value);
+                            self.write(target, joined, c, lhs, true);
                         }
                     }
                 }
             }
             "Range" => {
+                self.contexts[c].replay_backedge = true;
                 self.bind_loop(r, c);
                 self.contexts[c].controls.push(r);
                 if let Some(body) = self.role(r, "body") {
@@ -2926,6 +2982,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
             "TypeSwitch" => {
                 let original = self.eval_role(r, "expr", c);
                 let names = self.group(r, "names");
+                self.contexts[c].controls.push(r);
                 if let Some(body) = self.role(r, "body") {
                     for case in self.children(body) {
                         if self.kind(case) != "Case" {
@@ -2965,11 +3022,15 @@ impl<'a, 'r> Privileges<'a, 'r> {
                         }
                     }
                 }
+                self.contexts[c].controls.pop();
             }
             "Call" | "Binary" | "Unary" | "Comprehension" => {
                 self.eval(r, c);
             }
             "For" | "Switch" | "Defer" => {
+                if self.kind(r) != "Switch" {
+                    self.contexts[c].replay_backedge = true;
+                }
                 self.contexts[c].controls.push(r);
                 for child in self.children(r) {
                     self.statement(child, c);
@@ -3010,9 +3071,10 @@ impl<'a, 'r> Privileges<'a, 'r> {
         }
         result
     }
-    fn local_header(&self, r: Ref, c: C) -> bool {
+    fn local_header(&mut self, r: Ref, c: C) -> bool {
+        let r = crate::fallbacks::unparen(self.r, r);
         if let Some(projection) = self.r.projection(r) {
-            return self.local_header(projection.owner, c);
+            return !self.r.projection_indirect(&projection) && self.local_header(projection.owner, c);
         }
         if self.kind(r) == "Ident" {
             return self.r.symbol(r).is_some_and(|symbol| {
@@ -3022,13 +3084,17 @@ impl<'a, 'r> Privileges<'a, 'r> {
             });
         }
         if self.kind(r) == "Selector" {
-            return self
-                .role(r, "expr")
-                .is_some_and(|base| self.local_header(base, c));
+            // x/y and other vector components use one summary element.
+            // Replacing one component must not unlock its siblings.
+            let Some(base) = self.role(r, "expr") else { return false; };
+            let typ = self.typ(base, c);
+            return matches!(base_type(&typ), Type::Struct(_) | Type::Record(..) | Type::Anonymous(_))
+                && self.local_header(base, c);
         }
         false
     }
     fn header_root(&self, r: Ref) -> Option<usize> {
+        let r = crate::fallbacks::unparen(self.r, r);
         if let Some(projection) = self.r.projection(r) {
             return self.header_root(projection.owner);
         }
@@ -3040,7 +3106,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
         }
         None
     }
-    fn terminal_fresh(&self, r: Ref) -> Option<(Ref, Ref)> {
+    fn terminal_fresh(&self, r: Ref) -> Option<Ref> {
         if self.kind(r) == "Block" {
             return self
                 .children(r)
@@ -3062,7 +3128,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
                     || self.library(callee) == Some(("core:slice".into(), "clone".into()))
                         && self.verified_library(callee, "core:slice")
             });
-        fresh.then_some((lhs[0], rhs[0]))
+        fresh.then(|| crate::fallbacks::unparen(self.r, lhs[0]))
     }
     fn write(&mut self, target: V, v: V, c: C, site: Ref, strong: bool) {
         self.require(

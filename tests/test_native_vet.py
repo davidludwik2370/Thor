@@ -9,10 +9,10 @@ import subprocess
 import unittest
 
 from tests import test_rust_compiler as native
-from thorlang import cli
+CATALOG = json.loads((native.ROOT / 'cli/help.json').read_text())
 
 
-NATIVE_FLAGS = {flag['name'] for flag in cli.CATALOG['native_flags'] if flag['name'].startswith('vet')}
+NATIVE_FLAGS = {flag['name'] for flag in CATALOG['native_flags'] if flag['name'].startswith('vet')}
 NATIVE_TAGS = {name.removeprefix('vet-') for name in NATIVE_FLAGS-{'vet','vet-packages'}} | {'deprecated','explicit-allocators'}
 CLEAN = 'package main\nmain :: proc() {}\n'
 FEATURES = '''package main
@@ -68,7 +68,7 @@ class NativeVetTests(unittest.TestCase):
     setUp = native.RustCompilerTests.setUp
 
     def call(self, engine, *flags, command='check', entry=None, status=0):
-        compiler = native.PYTHON if engine == 'python' else native.RUST
+        compiler = native.RUST
         result = subprocess.run([str(compiler), command, str(entry or self.app),
                                  '--output-dir', str(self.root/(engine+'-output')), '-thread-count:1', *flags],
                                 cwd=self.root, capture_output=True, text=True, timeout=120)
@@ -307,7 +307,7 @@ class NativeVetTests(unittest.TestCase):
 
     def test_full_help_lists_native_flags_without_obsolete_restrictions(self):
         for engine in compiler_engines():
-            compiler=native.PYTHON if engine=='python' else native.RUST
+            compiler=native.RUST
             result=subprocess.run([str(compiler),'help','build','-full'],capture_output=True,text=True)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertNotIn('Odin-only',result.stdout)

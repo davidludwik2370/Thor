@@ -10,7 +10,10 @@ on:
 permissions:
   contents: read
 jobs:
+  translation:
+    uses: ./.github/workflows/translation.yml
   prepare:
+    needs: translation
     runs-on: ubuntu-22.04
     permissions:
       contents: write

@@ -253,7 +253,7 @@ impl Resolver<'_> {
                     return name == namespace;
                 }
                 crate::lower::unquote(&node.op).ok().is_some_and(|path| {
-                    path.rsplit('/').next().unwrap_or(&path).rsplit(':').next() == Some(namespace)
+                    source.import_basename(&path) == namespace
                 })
             }) {
                 return false;

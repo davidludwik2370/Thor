@@ -1,0 +1,5 @@
+-- These exercise the candidate product classifier only, not Odin acceptance.
+#guard requested ["build","pkg","-bogus-out:x"] == none
+#guard requested ["build","pkg","-bogus-collection:trial=lib"] == none
+#guard requested ["build","pkg","-bogus-define:FOO=1"] == none
+#guard requested ["build","pkg","-collection:trial=test collection"] == some .image

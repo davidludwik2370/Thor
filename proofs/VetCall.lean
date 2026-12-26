@@ -6,7 +6,7 @@ import VetFloor
 namespace VetFn
 open VetAccess VetStorage
 
-inductive Elem where | word | byte
+inductive Elem where | word | byte | text
   deriving DecidableEq, Repr
 
 structure Signature where

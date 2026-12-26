@@ -68,7 +68,7 @@ fn imports(source: &Source) -> Vec<(String, String)> {
             let alias = source.names.get(node.name);
             Some((
                 if alias.is_empty() {
-                    path.rsplit(['/', ':']).next().unwrap_or("").into()
+                    source.import_basename(&path).into()
                 } else {
                     alias.into()
                 },
@@ -662,7 +662,7 @@ pub(super) fn create(
         for node in &source.nodes {
             if node.kind == "Import" {
                 let path = unquote(&node.op)?;
-                let alias = path.rsplit(['/', ':']).next().unwrap_or("");
+                let alias = source.import_basename(&path);
                 let mut replacement_alias = None;
                 let native_sdk = native_sdk_import(source, &path);
                 let target = if native_sdk { None } else if let Some((collection, suffix)) = path.split_once(':') {

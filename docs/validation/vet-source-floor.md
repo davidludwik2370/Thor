@@ -38,19 +38,21 @@ precondition for **any** such continuation.
    An early return must meet the exit obligation instead. `indexed` covers
    every natural index, including a checked trap.
 
-The 16 named theorems depend only on Lean's standard axioms
-`propext`, `Classical.choice` and `Quot.sound`, or a subset. The checker
-uses evaluation to select positive claims. It then replays each claim with
-`decide +kernel`. The source adapter, parser, type checker, runtime,
-allocator and code generation remain trusted. This does not establish
-soundness or completeness of arbitrary Rust vet verdicts.
+[ThorSource](../../proofs/ThorSource.lean) translates file bytes to
+a closed program. The kernel checks that equality before using the
+access and cleanup results. A separate evaluator only selects claims.
+The dependency audit allows only `propext`, `Classical.choice` and
+`Quot.sound`. The grammar assumes well-typed input. Its fidelity to the
+full language, file selection, code generation, runtime and allocator
+remain outside the theorem. This does not establish soundness or
+completeness of arbitrary Rust vet verdicts.
 
 ## Reproduction
 
 ```sh
 python3 tools/build_compiler.py
 python3 tools/check_vet_proof.py --compiler rust/target/release/thor-rust
-python3 tools/test_compiler.py --match 'tests\.test_vet_(source_proof|capabilities)\.'
+python3 tools/test_compiler.py --match 'tests\.test_vet_(source_proof|source_bridge|capabilities)\.'
 ```
 
 The first comparison starts from 40 normalized plans. It emits each as

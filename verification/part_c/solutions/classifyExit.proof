@@ -1,0 +1,15 @@
+constructor
+· intro a x h v
+  have e := out a x ⟨h,Or.inl v⟩
+  cases hit : f a x <;> rw [hit] at e <;> try contradiction
+  · exact ⟨_,rfl⟩
+  · exact False.elim (e.1 v)
+· intro a x y h v hit
+  have e := out a x ⟨h,Or.inl v⟩
+  rw [hit] at e
+  exact e.1 v
+· intro a x h bad
+  have e := out a x ⟨h,Or.inr bad⟩
+  cases hit : f a x <;> rw [hit] at e <;> try contradiction
+  · exact e.2 bad
+  · exact e.2

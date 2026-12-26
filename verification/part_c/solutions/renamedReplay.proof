@@ -1,0 +1,23 @@
+rcases ok.2 with good | bad
+· have v : c.source.valid b.platform x := by rwa [eq]
+  obtain ⟨z,done⟩ := base.available b x admitted v
+  have validZ := (base.behavior b x z admitted v done).valid
+  rw [eq] at validZ
+  rw [done] at same ⊢
+  cases y <;> simp only [renamed,Replays] at same ⊢ <;> try contradiction
+  obtain ⟨valEq,apiEq,per,obs,req,host⟩ := same
+  refine ⟨⟨valEq.mp validZ,apiEq.symm,?_,?_,?_⟩,?_,?_⟩
+  · rw [← per]
+    exact fun _ h => h
+  · rw [← obs]
+    exact fun i h => final.2.2.1 _ _ i validZ h
+  · rw [← obs]
+    exact fun _ _ _ h => h
+  · rw [← req]
+    exact fun _ _ _ h => h
+  · rw [← host]
+    exact fun _ h => h
+· have h := base.refused b x admitted (by rwa [eq])
+  cases hit : c.fresh b x <;> rw [hit] at h same <;> try contradiction
+  · exact False.elim (final.1 _ _ h.1)
+  · cases y <;> exact same

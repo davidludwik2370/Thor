@@ -2,7 +2,7 @@
 
 The reference executes only in this test harness; the native publisher is standalone.
 """
-from tests.test_rust_compiler import compiler_engines, reference_enabled
+from tests.test_rust_compiler import compiler_engines
 
 def golden(key, value):
     import base64,json,os
@@ -15,17 +15,14 @@ def golden(key, value):
     path=Path(__file__).parent/'fixtures/publish-packages.json'
     recorded=json.loads(path.read_text()) if path.is_file() else {}
     value=encode(value)
-    if os.environ.get('THOR_CAPTURE_REFERENCE_GOLDEN')=='1':
-        if not reference_enabled():raise RuntimeError('Golden capture requires an explicit successful reference comparison')
-        recorded[key]=value;path.write_text(json.dumps(recorded,indent=2,sort_keys=True)+'\n')
-    elif recorded.get(key)!=value:raise RuntimeError('Native publishing differs from the reviewed expected output: '+key)
+    if recorded.get(key)!=value:raise RuntimeError('Native publishing differs from the reviewed expected output: '+key)
 
 
 def verify_icons(BINARY):
     import os,subprocess,tempfile
     from pathlib import Path
     from PIL import Image
-    from thorlang.publishing import icon_image,write_icon
+    from tests.oracles.publishing import icon_image
     checks=0
     with tempfile.TemporaryDirectory(prefix='thor-publish-icon-parity-') as tmp:
      root=Path(tmp)
@@ -80,8 +77,8 @@ def verify_policy(BINARY):
     import contextlib,json,subprocess,tempfile
     from pathlib import Path
     from unittest.mock import patch
-    from thorlang.publishing import Publisher
-    from tests.test_publish import options
+    from tests.oracles.publishing import Publisher
+    from tests.publish_cases import options
     checks=0
     with tempfile.TemporaryDirectory(prefix='thor-publisher-policy-parity-') as temporary:
      root=Path(temporary).resolve();project=root/'my project';project.mkdir();(project/'main.thor').write_text('package main\nmain::proc(){}\n')
@@ -92,9 +89,9 @@ def verify_policy(BINARY):
       settings=settings or {};path=project/'thor.toml'
       if config is None:path.unlink(missing_ok=True)
       else:path.write_text(config)
-      with contextlib.chdir(output),patch('thorlang.publishing.host_target',return_value=(system,'arm64')):
+      with contextlib.chdir(output):
        try:
-        p=Publisher.prepare(entry or project,list(flags),options(**settings))
+        p=Publisher.prepare(entry or project,list(flags),options(**settings), system=system)
         args=p.native_flags(list(flags),scratch) if native else None
         expected={key:getattr(p,key) for key in ['root','system','arch','name','executable_name','identifier','version','app_type','output','icon','libraries','warnings','linked_file']}
         expected.update(image=list(p.image.size) if p.image else None,resources=sorted(p.as_posix() for p in p.resources),directories=sorted(p.as_posix() for p in p.directories),native_flags=args)
@@ -134,8 +131,8 @@ def verify_dependencies(BINARY):
     import json,os,shutil,struct,subprocess,sys,tempfile
     from pathlib import Path
     from unittest.mock import patch
-    from tests.test_publish import pe_file
-    from thorlang.publish_deps import pe_imports,windows_dependencies,linux_dependencies
+    from tests.publish_cases import pe_file
+    from tests.oracles.publish_deps import pe_imports
     checks=0
 
     def invoke(mode,value,env=None):
@@ -171,10 +168,8 @@ def verify_dependencies(BINARY):
       outputs=[]
       for engine in compiler_engines():
        dest=root/(engine+str(checks));dest.mkdir();binary=dest/'app.exe';shutil.copy2(source,binary)
-       if engine=='python':actual={'ok':windows_dependencies(source,binary,dest,project,declared)}
-       else:
-        request=root/'request.json';request.write_text(json.dumps(dict(system='windows',executable=str(source),binary=str(binary),destination=str(dest),project=str(project),declared=list(map(str,declared)),hints=[])))
-        actual=invoke('bundle',request)
+       request=root/'request.json';request.write_text(json.dumps(dict(system='windows',executable=str(source),binary=str(binary),destination=str(dest),project=str(project),declared=list(map(str,declared)),hints=[])))
+       actual=invoke('bundle',request)
        outputs.append(actual)
        for file in [foo,bar,plugin]:
         if (dest/file.name).read_bytes()!=file.read_bytes():raise RuntimeError('library copy mismatch')
@@ -201,11 +196,8 @@ def verify_dependencies(BINARY):
      environment={**os.environ,'PATH':str(tools)+os.pathsep+os.environ['PATH']};outputs=[];commands=[]
      for engine in compiler_engines():
       dest=root/('linux-'+engine);(dest/'bin').mkdir(parents=True);binary=dest/'bin/program';shutil.copy2(executable,binary);log.write_text('')
-      if engine=='python':
-       with patch.dict(os.environ,environment,clear=True):actual={'ok':linux_dependencies(executable,binary,dest/'lib',project,[])}
-      else:
-       request=root/'request.json';request.write_text(json.dumps(dict(system='linux',executable=str(executable),binary=str(binary),destination=str(dest/'lib'),project=str(project),declared=[],hints=[])))
-       actual=invoke('bundle',request,environment)
+      request=root/'request.json';request.write_text(json.dumps(dict(system='linux',executable=str(executable),binary=str(binary),destination=str(dest/'lib'),project=str(project),declared=[],hints=[])))
+      actual=invoke('bundle',request,environment)
       outputs.append(actual)
       if 'error' in actual:raise RuntimeError(actual['error'])
       rows=[[arg.replace(str(dest),'OUTPUT').replace(str(root),'ROOT').replace('\\','/')
@@ -224,8 +216,8 @@ def verify_packages(BINARY):
     import contextlib,json,os,plistlib,shutil,subprocess,tarfile,tempfile,zipfile
     from pathlib import Path
     from unittest.mock import patch
-    from thorlang.publishing import Publisher
-    from tests.test_publish import options,pe_file
+    from tests.oracles.publishing import Publisher
+    from tests.publish_cases import pe_file
     checks=0
     with tempfile.TemporaryDirectory(prefix='thor-native-package-parity-') as temporary:
      root=Path(temporary).resolve();project=root/'project';project.mkdir();(project/'main.thor').write_text('package main\nmain::proc(){}\n')
@@ -252,16 +244,12 @@ def verify_packages(BINARY):
         for engine,out in outputs.items():
          stage=out/'stage';stage.mkdir()
          settings=dict(app_name=name,app_type=app_type,publish_dir=out)
-         if engine=='python':
-          with contextlib.chdir(out),patch('thorlang.publishing.host_target',return_value=(system,'arm64')),patch.dict(os.environ,PATH=str(tools)+os.pathsep+os.environ['PATH']):
-           p=Publisher.prepare(project,[],options(**settings));destination=p.package(binary,stage)
-         else:
-          req=root/'request.json';req.write_text(json.dumps(dict(entry=str(project),flags=[],system=system,arch='arm64',options={**settings,'publish_dir':str(out)},native=False,scratch=str(stage),executable=str(binary))))
-          result=subprocess.run([str(BINARY),'publisher',str(req)],cwd=out,env={**os.environ,'PATH':str(tools)+os.pathsep+os.environ['PATH']},capture_output=True,text=True)
-          if result.returncode:raise RuntimeError(result.stderr)
-          packet=json.loads(result.stdout)
-          if 'error' in packet:raise RuntimeError(packet)
-          destination=Path(packet['ok']['output'])
+         req=root/'request.json';req.write_text(json.dumps(dict(entry=str(project),flags=[],system=system,arch='arm64',options={**settings,'publish_dir':str(out)},native=False,scratch=str(stage),executable=str(binary))))
+         result=subprocess.run([str(BINARY),'publisher',str(req)],cwd=out,env={**os.environ,'PATH':str(tools)+os.pathsep+os.environ['PATH']},capture_output=True,text=True)
+         if result.returncode:raise RuntimeError(result.stderr)
+         packet=json.loads(result.stdout)
+         if 'error' in packet:raise RuntimeError(packet)
+         destination=Path(packet['ok']['output'])
          snaps[engine]=snapshot(destination,system)
          shutil.rmtree(stage)
          if system=='darwin':
@@ -279,9 +267,6 @@ def verify_packages(BINARY):
           if key.endswith('ThorConsole') or 'Contents/MacOS/' in key:normalized.pop(key)
          return normalized
         right=normalize(snaps['rust'],'rust')
-        if 'python' in snaps:
-         left=normalize(snaps['python'],'python')
-         if left!=right:raise RuntimeError((system,app_type,{k for k in left.keys()|right.keys() if left.get(k)!=right.get(k)}))
         golden('/'.join([system,name,app_type]),right)
         checks+=1
     print(checks,'native package/replacement comparisons passed')

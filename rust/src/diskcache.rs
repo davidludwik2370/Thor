@@ -126,7 +126,7 @@ fn read_file(path: &Path) -> Option<Vec<u8>> {
 // Hold a kernel-owned handle through eviction and publication. Process death
 // releases it even when no Rust destructor runs. Never unlink a live lock.
 #[cfg(unix)]
-struct BucketLock(fs::File);
+pub(crate) struct BucketLock(fs::File);
 
 #[cfg(unix)]
 impl Drop for BucketLock {
@@ -139,7 +139,7 @@ impl Drop for BucketLock {
 }
 
 #[cfg(unix)]
-fn lock_bucket(bucket: &Path) -> std::io::Result<BucketLock> {
+pub(crate) fn lock_bucket(bucket: &Path) -> std::io::Result<BucketLock> {
     use rustix::fs::{flock, FlockOperation};
     use std::os::unix::fs::OpenOptionsExt;
     let handle = fs::OpenOptions::new()

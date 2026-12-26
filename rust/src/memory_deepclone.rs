@@ -70,9 +70,7 @@ impl Check<'_, '_> {
         for &node in g.copies.keys() {
             let origin = Ref { node, ..body };
             self.coverage.checked(origin);
-            if let Some(credit @ None) = self.coverage.reclaimed.get_mut(&origin) {
-                *credit = Some(true);
-            }
+            self.coverage.reclaimed.observe(origin, true);
         }
         self.uses_runtime = true;
         true

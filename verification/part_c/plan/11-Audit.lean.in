@@ -1,0 +1,43 @@
+-- C7.5 and D1. Evidence is indexed by the exact reviewed obligation.
+-- Several obligations can share a proof. Matching a rule family or
+-- obtaining the right number of successes cannot change the index.
+structure Ticket where
+  rule : String
+  obligation : String
+  companion : String
+  deriving DecidableEq
+
+variable {evidence : Ticket → Prop}
+
+def audit (tickets : List Ticket) (entries : List (Subtype evidence)) : Bool :=
+  tickets.all fun t => entries.any fun e => e.val == t
+
+--! C7.5 leaf
+theorem auditExact (tickets : List Ticket) (entries : List (Subtype evidence)) :
+    audit tickets entries = true ↔ ∀ t ∈ tickets, ∃ e ∈ entries, e.val = t := by
+  sorry
+
+--! D1 join auditExact
+theorem closeRegister (tickets : List Ticket) (entries : List (Subtype evidence))
+    (all : audit tickets entries = true) : ∀ t ∈ tickets, evidence t := by
+  intro t included
+  obtain ⟨e,_,eq⟩ := (auditExact _ _).mp all t included
+  exact eq ▸ e.property
+
+--! D1 leaf auditExact
+theorem cannotSkip (tickets : List Ticket) (entries : List (Subtype evidence))
+    (t : Ticket) (required : t ∈ tickets) (missing : ∀ e ∈ entries, e.val ≠ t) :
+    audit tickets entries = false := by
+  sorry
+
+-- D3. Beyond the syntactic scan, check all transitive uses including
+-- private definitions. In the driver dependencies are read from Lean.
+inductive Used (edge : String → String → Prop) (root : String) : String → Prop where
+  | refl : Used edge root root
+  | step {a b} : Used edge root a → edge a b → Used edge root b
+
+--! D3 leaf
+theorem everyPremise (edge : String → String → Prop) (reviewed : String → Prop) (root : String)
+    (init : reviewed root) (closed : ∀ a b, reviewed a → edge a b → reviewed b) :
+    ∀ n, Used edge root n → reviewed n := by
+  sorry

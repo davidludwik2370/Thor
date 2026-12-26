@@ -1,0 +1,2 @@
+rw [releasedViews,releasedViews]
+exact ⟨fun h => h.2 borrowed,present,fun h => gen h.2.symm⟩

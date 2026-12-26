@@ -1,0 +1,3 @@
+obtain ⟨y,hy⟩ := l.available a x h v
+obtain ⟨z,hz⟩ := r.available a y ⟨x,h,hy⟩ (l.behavior a x y h v hy).valid
+exact ⟨z,by rw [pipeline,hy,Answer.thenDo,hz]⟩

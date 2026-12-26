@@ -29,7 +29,7 @@ impl Job {
                 })
                 .ok_or_else(|| Error::new("adapted SDK file has no output path"))?
         } else {
-            project.generated_relative(&source.path)?.with_extension("odin")
+            project.generated_file(&source.path)?
         };
         if project.evaluation.is_some()
             && relative
@@ -129,7 +129,9 @@ impl Job {
     }
 }
 pub(super) struct Inputs<'a> {
+    certificate: bool,
     native_checks: bool,
+    standalone_locals: bool,
     override_runtime: bool,
     odin_sequence_bounds: bool,
     sources: &'a [Source],
@@ -168,6 +170,13 @@ impl<'a> Inputs<'a> {
     ) -> Self {
         Self {
             native_checks: nativechecks::active(project),
+            standalone_locals: project.options.command == "transpile"
+                && project.evaluation.is_none()
+                && !project.options.raw_diagnostics
+                && !project.options.flags.iter().any(|x| matches!(x.as_str(),
+                    "-vet" | "-vet-unused" | "-vet-unused-variables" |
+                    "-vet-unused-procedures" | "-warnings-as-errors")),
+            certificate: project.emit_certificate,
             override_runtime: project.options.comptime.overrides_runtime(),
             odin_sequence_bounds: project.options.odin_compatible,
             sources: &project.sources,
@@ -194,8 +203,12 @@ impl<'a> Inputs<'a> {
         crate::profile::count("emit.files", 1);
         let file = job.file;
         let mut related = HashMap::new();
-        let mut lower = Lower::new_with_view(file, resolver, job.view.clone())?;
+        let mut lower = Lower::new_with_view(file, resolver, job.view.clone(), self.certificate)?;
         lower.override_runtime = self.override_runtime;
+        lower.standalone_locals = self.standalone_locals && !lower.source.shared_native &&
+            !lower.source.info["file_tags"].as_array().into_iter().flatten()
+                .filter_map(Value::as_str)
+                .any(|tag| tag.trim_start_matches("#+").split_whitespace().next() == Some("vet"));
         lower.odin_sequence_bounds |= self.odin_sequence_bounds;
         if self.native_checks { lower.strip_native_vet_tags(); }
         lower.remap_imports(job.imports.clone());

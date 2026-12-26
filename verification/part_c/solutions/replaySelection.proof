@@ -1,0 +1,2 @@
+have done := ThorShipReads.usable first second
+exact ⟨done,ThorC1Input.exhaustive done⟩

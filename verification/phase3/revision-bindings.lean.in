@@ -1,0 +1,228 @@
+import P3ClaimInventory
+import P3RevisionLink
+
+-- B9.3c. Only type checks and reductions. This file is never imported
+-- by the proof. In particular, the open fields below export no fact.
+namespace ClaimInventory.RevisionCheck
+open Lean Production Production.Standard Production.Standard.Final
+open Production.Standard.Provision Production.Standard.Provision.Process
+open Production.Standard.Final.Boundary
+open Production.Standard.Final.Boundary.Contracts
+open Production.Standard.Final.Boundary.Correspondence
+open PartC (Platform Attempt Input Tree)
+set_option autoImplicit false
+
+section
+variable (documented : Specification) (observer : Observer) (w : World)
+#check (show Link documented observer w from {
+  built := by sorry
+  defined := by sorry
+  loaded := by sorry
+  observedRuns := by sorry
+  services := by sorry
+  emitted := by sorry
+  returned := by sorry
+})
+end
+
+-- The witness is a prefix reader, fixed before varying the provider.
+private def requiredShape (s : Specification) :=
+  ∃ o : Observer, Live s ∧ ∀ w, Laws s w →
+    Link s o w ∧ OrdinaryDomain s w ∧ Claim (reviewedSource s.native)
+      (reviewedStation (installation {w with host := annotated w.host o}))
+
+private def ordinaryShape (s : Specification) (w : World) :=
+  let answers := Final.book (reviewedSource s.native) (equipment w)
+  ∃ a : Attempt, a.platform = s.site.baseline ∧ a.past = [] ∧ Schedule.Fair a.choices ∧
+    ∀ action ∈ [ThorShipPlan.Action.build,.run,.vet],
+      ∃ good bad cmd opts b other first rest,
+        Witness.plain "quad.thor" Pilot.source good ∧
+        Witness.plain "quad.thor" Pilot.forbidden bad ∧
+        let argv := [ThorShipPlan.name action,"quad.thor"]
+        Client.Request {good with argv} cmd action ∧ Client.Request {bad with argv} cmd action ∧
+        answers a.platform {good with argv} = some (opts,.valid b) ∧
+        answers a.platform {bad with argv} = some (other,.invalid first rest)
+
+-- The ordinary witnesses must exercise the exact same source book as
+-- the command guarantees. Inserting the observer cannot change support.
+private noncomputable def witnessBook (s : Specification) (w : World) (_ : Observer) :=
+  Final.book (reviewedSource s.native) (equipment w)
+private noncomputable def commandBook (s : Specification) (w : World) (o : Observer) :=
+  Final.book (reviewedSource s.native) (endpoint w o).tools.equipment
+
+private def requestShape (w : World) (a : Attempt) (x : Input) :=
+  Schedule.Fair a.choices ∧
+    ∃ src i, Scope.Entry (equipment w) a.platform src i ∧
+      (x = src ∨ (generation src ∧ x = Production.paired src))
+
+private def resolvedShape (s : Specification) (p : Platform) (unit : Crate) :=
+  s.resolve (kit p) (encode Revision.sources) Native.buildArgs = some unit ∧
+    unit.root = "rust/src/main.rs" ∧
+    ∀ f ∈ encode Revision.sources, External.bytesAt unit.files f.1 = some f.2
+
+private def mustBuild (s : Specification) (_ : Observer) (w : World) :=
+  ∀ p, p = s.site.baseline ∨ (∃ profile, equipment w p profile) →
+    ∃ unit image, Resolved s p unit ∧
+      w.cargo (kit p) (encode Revision.sources) Native.buildArgs = some image
+private def mustDefine (s : Specification) (_ : Observer) (w : World) :=
+  ∀ a x, Request w a x → ∃ unit behavior, Resolved s a.platform unit ∧
+    s.rust (kit a.platform) unit (encode Revision.sources) a x = some behavior
+private def mustLoad (_ : Specification) (_ : Observer) (w : World) :=
+  ∀ a x image, Request w a x → build w a.platform = some image →
+    (w.host.launch image.bytes (encode Revision.sources) a x).1 = some image.bytes
+private def mustObserve (_ : Specification) (o : Observer) (w : World) :=
+  ∀ a x image, Request w a x → build w a.platform = some image →
+    let v := observed w o
+    let q := (v.host.launch image.bytes (encode Revision.sources) a x).2
+    Progress v a.platform x q ∧
+    ∀ tr, Contracts.Runs w a.platform x (w.host.launch image.bytes (encode Revision.sources) a x).2 tr ↔
+      Contracts.Runs v a.platform x q tr
+private def mustServe (s : Specification) (o : Observer) (w : World) :=
+  ∀ a x image, Request w a x → build w a.platform = some image → Services s w o a x image
+private def mustEmit (s : Specification) (o : Observer) (w : World) :=
+  let t := (reviewedStation (installation (observed w o))).tools
+  ∀ a x opt d y, Schedule.Fair a.choices →
+    Final.book (reviewedSource s.native) t.equipment a.platform x = some (opt,d) →
+    Native.evaluate t.processor Revision.sources a x = .done y → Emission s t a x opt d y
+
+private def mustReturn (_ : Specification) (o : Observer) (w : World) :=
+  ∀ (a : Attempt) x image i cmd y log n, Schedule.Fair a.choices →
+    Scope.Entry (equipment w) a.platform x i → build w a.platform = some image →
+    Argv.parse x.argv = some cmd → (Client.Request x cmd .build ∨ Corrections.permits x cmd) →
+    Client.Exit (endpoint w o).tools.processor a x (.done y) log n →
+    let actual := Contracts.Runs w a.platform x (w.host.launch image.bytes (encode Revision.sources) a x).2
+    (∃ tr, actual tr) ∧ ∀ tr, actual tr → ∃ k f, tr k = some f ∧ f.event = .exit n ∧
+      (Client.Request x cmd .build → ∀ b ∈ log.published, External.imageAt f.after.files b.path = some b) ∧
+      (Corrections.permits x cmd →
+        (∀ e ∈ log.sourceWrites, External.bytesAt f.after.files (Origins.key e.dir e.file) = some e.updated) ∧
+        ∀ e ∈ i.entries, ∃ data, Corrections.applyDisk log.sourceWrites x.source (.file e.dir e.name) =
+          some (.data data) ∧ External.bytesAt f.after.files (Origins.key e.dir e.name) = some data)
+
+private def callShape (s : Specification) (w : World) (a : Attempt) (x : Input)
+    (n : Nat) (cmd : ThorShipCall.Call) (disk : Tree) (sel : Option Tree) :=
+  let p := a.platform
+  let reply := Driver.result (External.invoke (tools w)) ⟨p,x.cwd,n,sel⟩ cmd
+  ∃ files exe roots req, sel = some files ∧
+    (Argv.parse x.argv).map (Origins.tool p) = some cmd.1 ∧
+    Contracts.selected s p cmd.1 exe ∧
+    External.atLaunch (tools w) p x.cwd cmd disk files ∧
+    External.roots disk cmd = some roots ∧ External.roots files cmd = some roots ∧
+    reading s p exe x.cwd cmd roots disk = some req ∧
+    reading s p exe x.cwd cmd roots files = some req ∧
+    reply disk = reply files ∧
+    Answer w.host p cmd req (External.limits p n) (reply disk)
+
+private def emissionShape (s : Specification) (t : Standard.Tools) (a : Attempt) (x : Input)
+    (opt : Production.Options) (d : Standard.Decision) (y : PartC.Target) :=
+  if x.argv.head? = some "transpile" then
+    generationOnly y ∧ ∃ receipt cmd, Native.ObservedFiles t.processor a x y receipt ∧
+      y.settings = receipt.entry.prefix ++ opt.encode ∧
+      ThorShipReads.run (Surface.contents receipt.visible)
+        (Production.Odin.direct .collections a.platform (Start.root receipt.entry) opt) = some cmd ∧
+      cmd.2.2 = [] ∧ Correspondence.Delivered s a.platform x opt d y 0 cmd receipt.visible
+  else
+    ∃ before cmd, y.command = some cmd ∧ y.launches = before ++ [(cmd,y.files)] ∧
+      Correspondence.Delivered s a.platform x opt d y before.length cmd y.files
+
+private def validOutput (b : Behavior) (y : PartC.Target) (p : Program) (out : Contracts.Output) :=
+  Interprets (.valid b) y (.accepted p out)
+private def preserved (b : Behavior) (y : PartC.Target) (p : Program) (out : Contracts.Output) :=
+  out ≠ .linkError ∧ Preserved b p y
+private def invalidOutput (c : Cause) (y : PartC.Target) (p : Program) (out : Contracts.Output) :=
+  Interprets (.invalid c []) y (.accepted p out)
+private def impossible (_ : Cause) (_ : PartC.Target) (_ : Program) (_ : Contracts.Output) := False
+
+-- A label can be recovered, never a different current display or action.
+private def body : Display := ⟨.unsafeCode,[],1,0,0,0,[]⟩
+private def call : ThorShipCall.Call := ("odin",["check","."],[])
+private def disk : Tree := [("a",[65]),("b",[66])]
+#guard publicOp (.prepare ⟨["b"],[],[]⟩) matches .internal
+#guard publicOp (.vet (.start 1 true)) matches .internal
+#guard publicOp (.vet (.printed true body)) matches .vet (.printed false _)
+#guard publicOp .issue matches .issue
+#guard publicOp (.write "p" "a") matches .write "p" "a"
+#guard publicOp (.exit 7) matches .exit 7
+#guard update (.prepare ⟨["b"],[],[]⟩) disk none == some [("b",[66])]
+#guard update (.prepare ⟨["c"],[],[]⟩) disk (some disk) == none
+#guard update .discard disk (some disk) == none
+#guard update (.invoke call) disk (some disk) == some disk
+
+private def fixture : Boundary.Host where
+  view := {
+    State := Nat
+    files := fun n => [("a",[n])]
+    stdout := fun n => [n]
+    current := fun _ => .issue
+    resume := fun q msg => if msg matches .cache (some [3]) then 3 else q
+  }
+  launch bytes _ _ _ := (some bytes,7)
+  application _ _ _ := 9
+  motion _ _ := False
+
+private def rendering : ProcessView :=
+  {fixture.view with current := fun _ => .vet (.printed true body)}
+#guard (point rendering (7 : Nat)).2 matches .internal
+
+private def cache : Boundary.Host :=
+  {fixture with view := {fixture.view with current := fun _ => .cache ⟨[],"memo",(.parser,"slot"),fun _ => none⟩ (some [3])}}
+
+private def actualIssue (w : World) (p : Platform) (f : Option Frame) :=
+  Contracts.step {w with host := fixture} p "." (some ((7 : Nat),1)) f (some ((7 : Nat),1))
+private def expectedIssue (_ : World) (_ : Platform) (f : Option Frame) :=
+  f = some ⟨⟨[("a",[7])],[7]⟩,.issue,⟨[("a",[7])],[7]⟩⟩ ∧
+    (some (7,1) : Option (Nat × Nat)) = some (7,1)
+
+private def actualObserver (a : Attempt) (x : Input) :=
+  let v := annotated cache (fun _ _ => ([.dropVet],true))
+  let (loaded,q) := v.launch [8] [] a x
+  let r := v.view.resume q .next
+  let t := v.view.resume r (.cache (some [3]))
+  (loaded, v.view.files q, v.view.stdout q, v.view.current q,
+    (v.view.current r matches .cache _ (some [3])),
+    v.view.files r, v.view.stdout t)
+private def expectedObserver (_ : Attempt) (_ : Input) :=
+  (some [8], [("a",[7])], [7], External.Signal.vet .discard, true,
+    [("a",[7])], [3])
+
+private def printed (a : Attempt) (x : Input) :=
+  let v := annotated {fixture with view := rendering} (fun _ _ => ([],false))
+  v.view.current (v.launch [8] [] a x).2
+private def expectedPrint (_ : Attempt) (_ : Input) :=
+  External.Signal.vet (.printed false body)
+
+run_meta do
+  let env ← getEnv
+  checkFields (← dependencies env ``Required) [
+    (``Link, "*built *defined *loaded *observedRuns *services *emitted *returned"),
+    (``History, "attempt input past"), (``Pending, "history notes startup")]
+  checkRoute ``Required [``Under, ``Link, ``Claim, ``Coverage, ``Correct, ``reviewedSource,
+      ``Specification.native, ``Scope.Entry, ``Revision.sources, ``Native.evaluate,
+      ``Specification.rust, ``Resolved, ``build, ``Progress, ``Contracts.Runs,
+      ``Correspondence.Prefix, ``annotated, ``publicOp, ``signal, ``Emission, ``Invocation]
+    [``Contact, ``SameProcess, ``OdinLaw]
+  checkRoute ``Services [``Driver.result,``External.atLaunch,``Contracts.Answer,``External.limits,
+    ``reading,``Contracts.step,``External.snapshot,``update] [``Native.evaluate,``Final.book]
+  checkRoute ``Emission [``Native.ObservedFiles,``Production.Odin.direct,``External.roots,
+    ``reading,``OdinRequest.service,``OdinRequest.decision,``Preserved,``Contracts.Output.linkError]
+  checkRoute ``annotated [``Host.launch, ``Host.application, ``Host.motion, ``ProcessView.resume]
+    [``Claim,``Final.book,``Specification,``Native.evaluate,``reviewedSource]
+  for (field, referenceName) in [(``Link.built,``mustBuild), (``Link.defined,``mustDefine),
+      (``Link.loaded,``mustLoad), (``Link.observedRuns,``mustObserve),
+      (``Link.services,``mustServe), (``Link.emitted,``mustEmit), (``Link.returned,``mustReturn)] do
+    let info ← getConstInfo field
+    Meta.forallBoundedTelescope info.type (some 4) fun xs goal => do
+      unless ← Meta.isDefEq goal (mkApp3 (mkConst referenceName) xs[0]! xs[1]! xs[2]!) do
+        throwError "Wrong revision duty in {field}"
+  for (bindingName, referenceName) in [(``Required,``requiredShape), (``Request,``requestShape),
+      (``OrdinaryDomain,``ordinaryShape),
+      (``witnessBook,``commandBook),
+      (``Resolved,``resolvedShape), (``Invocation,``callShape), (``Emission,``emissionShape),
+      (``validOutput,``preserved), (``invalidOutput,``impossible),
+      (``actualIssue,``expectedIssue), (``actualObserver,``expectedObserver),
+      (``printed,``expectedPrint)] do
+    let a ← getConstInfoDefn bindingName
+    let b ← getConstInfoDefn referenceName
+    unless ← Meta.isDefEq a.value b.value do throwError "Unexpected revision binding in {bindingName}"
+  IO.println "B9.3c checked the revision, observation, invocation and emission bindings."
+
+end ClaimInventory.RevisionCheck

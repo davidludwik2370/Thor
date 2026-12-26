@@ -105,7 +105,7 @@ main::proc(){
         for engine in compiler_engines():
             with self.subTest(engine=engine):
                 self.write(text)
-                compiler=native.PYTHON if engine=='python' else native.RUST
+                compiler=native.RUST
                 command=[str(compiler),'run',str(self.source),'--output-dir',str(self.output)]
                 before=[]
                 for flags in ([],native.UNCHECKED):

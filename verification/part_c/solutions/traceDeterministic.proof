@@ -1,0 +1,3 @@
+have ha := (ThorShipReads.observed.mp ok) q a one
+have hb := (ThorShipReads.observed.mp ok) q b two
+exact Option.some.inj (ha.symm.trans hb)

@@ -1,0 +1,7 @@
+intro n hn
+obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hn
+obtain ⟨msg,loc,extra⟩ := good _ hd
+refine ⟨msg,mapped _ loc,?_⟩
+intro p hp
+obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
+exact mapped _ (extra q hq)

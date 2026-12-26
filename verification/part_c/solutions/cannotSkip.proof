@@ -1,0 +1,4 @@
+apply Bool.eq_false_iff.mpr
+intro h
+obtain ⟨e,mem,eq⟩ := (auditExact ..).mp h t required
+exact missing e mem eq

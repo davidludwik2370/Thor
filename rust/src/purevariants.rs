@@ -180,6 +180,15 @@ impl Lower<'_, '_> {
                     );
                     let procedure = self.render(target.node, None, false)?;
                     let mut attrs = vec![];
+                    // A sibling may reach a checked body through a package-visible
+                    // declaration or group. Keep the original access witness below,
+                    // and let only the generated implementation cross file scope.
+                    if self.source.info["private_file"] == true
+                        && !self.source.ancestors(declaration)
+                            .any(|at| self.source.node(at).kind == "Procedure")
+                    {
+                        attrs.push(self.g("private", target.node));
+                    }
                     for attribute in self.source.group(declaration, "attributes") {
                         for item in self.source.group(*attribute, "elems") {
                             let key = self.source.role(*item, "field").unwrap_or(*item);

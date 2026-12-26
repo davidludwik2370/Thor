@@ -1,0 +1,185 @@
+-- Separate obligations for every production program counter. Proving
+-- a generic lemma or supplying cases for one machine cannot initialize
+-- any other. These fields must be constructed for the frozen native
+-- interpretation. They are open even if every tactic slot is filled.
+
+structure LoaderCases (c : Compiler) (i : Induction c.load) : Prop where
+  --@ C5.4 load.start
+  start : Starts c.load c.allowed c.source i
+  --@ C5.1 load.replies
+  replies : Local c.load c.allowed c.source c.snapshot i .replies
+  --@ C5.2 load.files
+  files : Local c.load c.allowed c.source c.snapshot i .files
+  --@ C5.3 load.toolchain
+  toolchain : Local c.load c.allowed c.source c.snapshot i .toolchain
+  --@ C5.4 load.assemble
+  assemble : Local c.load c.allowed c.source c.snapshot i .assemble
+
+--! C5.4 join byCases
+theorem deriveLoader {c : Compiler} {i : Induction c.load} (h : LoaderCases c i) :
+    Law c.allowed c.source c.snapshot (execute c.load) := by
+  apply byCases h.start
+  intro k
+  cases k with
+  | replies => exact h.replies
+  | files => exact h.files
+  | toolchain => exact h.toolchain
+  | assemble => exact h.assemble
+
+structure FrontendCases (c : Compiler) (i : Induction c.inspect) : Prop where
+  --@ C1.6 inspect.start
+  start : Starts c.inspect c.loaded c.snapshot i
+  --@ C1.5a inspect.header
+  header : Local c.inspect c.loaded c.snapshot c.typed i .header
+  --@ C1.5b inspect.scanner
+  scanner : Local c.inspect c.loaded c.snapshot c.typed i .scanner
+  --@ C1.5c inspect.literal
+  literal : Local c.inspect c.loaded c.snapshot c.typed i .literal
+  --@ C1.5d inspect.expression
+  expression : Local c.inspect c.loaded c.snapshot c.typed i .expression
+  --@ C1.5e inspect.statement
+  statement : Local c.inspect c.loaded c.snapshot c.typed i .statement
+  --@ C1.5f inspect.packet
+  packet : Local c.inspect c.loaded c.snapshot c.typed i .packet
+  --@ C1.5g inspect.register
+  register : Local c.inspect c.loaded c.snapshot c.typed i .register
+  --@ C1.5h inspect.lookup
+  lookup : Local c.inspect c.loaded c.snapshot c.typed i .lookup
+  --@ C1.5i inspect.specialize
+  specialize : Local c.inspect c.loaded c.snapshot c.typed i .specialize
+  --@ C1.5j inspect.mandatory
+  mandatory : Local c.inspect c.loaded c.snapshot c.typed i .mandatory
+
+--! C1.6 join byCases
+theorem deriveFrontend {c : Compiler} {i : Induction c.inspect} (h : FrontendCases c i) :
+    Law c.loaded c.snapshot c.typed (execute c.inspect) := by
+  apply byCases h.start
+  intro k
+  cases k with
+  | header => exact h.header
+  | scanner => exact h.scanner
+  | literal => exact h.literal
+  | expression => exact h.expression
+  | statement => exact h.statement
+  | packet => exact h.packet
+  | register => exact h.register
+  | lookup => exact h.lookup
+  | specialize => exact h.specialize
+  | mandatory => exact h.mandatory
+
+structure TranslatorCases (c : Compiler) (i : Induction c.lower) : Prop where
+  --@ C2.8 lower.start
+  start : Starts c.lower c.checked c.typed i
+  --@ C2.1 lower.dispatch
+  dispatch : Local c.lower c.checked c.typed c.lowered i .dispatch
+  --@ C2.2 lower.operand
+  operand : Local c.lower c.checked c.typed c.lowered i .operand
+  --@ C2.3 lower.place
+  place : Local c.lower c.checked c.typed c.lowered i .place
+  --@ C2.4 lower.control
+  control : Local c.lower c.checked c.typed c.lowered i .control
+  --@ C2.5 lower.call
+  call : Local c.lower c.checked c.typed c.lowered i .call
+  --@ C2.6 lower.ownership
+  ownership : Local c.lower c.checked c.typed c.lowered i .ownership
+  --@ C2.7 lower.host
+  host : Local c.lower c.checked c.typed c.lowered i .host
+  --@ C2.8 lower.nested
+  nested : Local c.lower c.checked c.typed c.lowered i .nested
+
+--! C2.8 join byCases
+theorem deriveTranslator {c : Compiler} {i : Induction c.lower} (h : TranslatorCases c i) :
+    Law c.checked c.typed c.lowered (execute c.lower) := by
+  apply byCases h.start
+  intro k
+  cases k with
+  | dispatch => exact h.dispatch
+  | operand => exact h.operand
+  | place => exact h.place
+  | control => exact h.control
+  | call => exact h.call
+  | ownership => exact h.ownership
+  | host => exact h.host
+  | nested => exact h.nested
+
+structure EmitterCases (c : Compiler) (i : Induction c.emit) : Prop where
+  --@ C3.6 emit.start
+  start : Starts c.emit c.planned c.lowered i
+  --@ C3.1 emit.print
+  print : Local c.emit c.planned c.lowered c.bundle i .print
+  --@ C3.2 emit.helper
+  helper : Local c.emit c.planned c.lowered c.bundle i .helper
+  --@ C3.3 emit.library
+  library : Local c.emit c.planned c.lowered c.bundle i .library
+  --@ C3.4 emit.storage
+  storage : Local c.emit c.planned c.lowered c.bundle i .storage
+  --@ C3.5 emit.worker
+  worker : Local c.emit c.planned c.lowered c.bundle i .worker
+  --@ C3.6 emit.finish
+  finish : Local c.emit c.planned c.lowered c.bundle i .finish
+
+--! C3.6 join byCases
+theorem deriveEmitter {c : Compiler} {i : Induction c.emit} (h : EmitterCases c i) :
+    Law c.planned c.lowered c.bundle (execute c.emit) := by
+  apply byCases h.start
+  intro k
+  cases k with
+  | print => exact h.print
+  | helper => exact h.helper
+  | library => exact h.library
+  | storage => exact h.storage
+  | worker => exact h.worker
+  | finish => exact h.finish
+
+structure BackendCases (c : Compiler) (i : Induction c.send) : Prop where
+  --@ C7.3 send.start
+  start : Starts c.send c.written c.bundle i
+  --@ C7.1 send.files
+  files : Local c.send c.written c.bundle c.odin i .files
+  --@ C7.2 send.command
+  command : Local c.send c.written c.bundle c.odin i .command
+  --@ C7.3 send.retry
+  retry : Local c.send c.written c.bundle c.odin i .retry
+
+--! C7.3 join byCases
+theorem deriveBackend {c : Compiler} {i : Induction c.send} (h : BackendCases c i) :
+    Law c.written c.bundle c.odin (execute c.send) := by
+  apply byCases h.start
+  intro k
+  cases k with
+  | files => exact h.files
+  | command => exact h.command
+  | retry => exact h.retry
+
+structure Strategy (c : Compiler) where
+  load : Induction c.load
+  inspect : Induction c.inspect
+  lower : Induction c.lower
+  emit : Induction c.emit
+  send : Induction c.send
+  cache : CachePlan
+
+structure Cases (c : Compiler) (i : Strategy c) : Prop where
+  load : LoaderCases c i.load
+  inspect : FrontendCases c i.inspect
+  lower : TranslatorCases c i.lower
+  emit : EmitterCases c i.emit
+  send : BackendCases c i.send
+  --@ C3.6 target.language
+  final : FinalLanguage c.odin
+  --@ C4.5 cache.ordinary
+  hot : Replayed c i.cache
+  --@ C4.5 cache.isolated
+  cold : Isolated c i.cache
+
+--! C7.4 join composeFresh deriveLoader deriveFrontend deriveTranslator deriveEmitter deriveBackend
+theorem freshResult {c : Compiler} {i : Strategy c} (h : Cases c i) :
+    Law c.allowed c.source c.odin c.fresh :=
+  composeFresh c (deriveLoader h.load) (deriveFrontend h.inspect)
+    (deriveTranslator h.lower) (deriveEmitter h.emit) (deriveBackend h.send)
+
+--! C7.4 join freshResult warmLaw replayFromHistory
+theorem allHistories {c : Compiler} {i : Strategy c} (h : Cases c i) :
+    Law c.allowed c.source c.odin c.ordinary := by
+  have base := freshResult h
+  exact warmLaw c base h.final (replayFromHistory c i.cache h.hot h.cold base h.final)

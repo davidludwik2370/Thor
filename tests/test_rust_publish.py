@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from tests import test_rust_compiler as native
-from tests import test_publish as reference
+from tests import publish_cases as reference
 from tests import rust_publish_cases as cases
 from tests.native_paths import rust_binary
 

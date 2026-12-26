@@ -23,6 +23,7 @@ Parser :: struct {
 	thor: bool,
 	source_tools: bool,
 	optional_semicolons: [dynamic][2]int,
+	do_tokens: [dynamic][2]int,
 	edits: [dynamic]Edit,
 	selections: [dynamic]Selection,
 	immutables: [dynamic][2]int,
@@ -138,7 +139,7 @@ end_pos :: proc(tok: tokenizer.Token) -> tokenizer.Pos {
 	pos := tok.pos
 	pos.offset += len(tok.text)
 
-	if (tok.kind == .Comment && tok.text[:2] == "/*") || (tok.kind == .String && tok.text[:1] == "`") {
+	if (tok.kind == .Comment && tok.text[:2] == "/*") || (tok.kind == .String && strings.contains(tok.text, "\n")) {
 		for i := 0; i < len(tok.text); i += 1 {
 			c := tok.text[i]
 			if c == '\n' {
@@ -341,16 +342,22 @@ skip_possible_newline_for_literal :: proc(p: ^Parser, ignore_strict := false) ->
 
 next_token0 :: proc(p: ^Parser) -> bool {
 	p.curr_tok = tokenizer.scan(&p.tok)
+	// Interpolated strings own nested parsers. Capture do at consumption,
+	// including those inside fields, never during speculative lookahead.
+	if !p.peeking && p.curr_tok.kind == .Do {
+		start := p.curr_tok.pos.offset
+		append(&p.do_tokens, [2]int{start, start+len(p.curr_tok.text)})
+	}
 	if p.thor && p.curr_tok.kind == .Hash {
-		old := p.tok
-		start := p.curr_tok.pos
-		t := tokenizer.scan(&p.tok)
-		if t.kind == .Switch {
-			t.pos = start
+		// A failed directive probe must not publish the next token's errors.
+		probe := silent_lookahead(p)
+		next := tokenizer.scan(&probe)
+		if next.kind == .Switch {
+			// Commit through the real cursor, including any error on its next rune.
+			t := tokenizer.scan(&p.tok)
+			t.pos = p.curr_tok.pos
 			t.text = "#switch"
 			p.curr_tok = t
-		} else {
-			p.tok = old
 		}
 	}
 	if p.curr_tok.kind == .EOF {
@@ -579,11 +586,21 @@ is_blank_ident_node :: proc(node: ^ast.Node) -> bool {
 	return true
 }
 
-fix_advance_to_next_stmt :: proc(p: ^Parser) {
+fix_advance_to_next_stmt :: proc(p: ^Parser, keep_block_end := false) {
+	brace_depth := 0
 	for {
 		#partial switch t := p.curr_tok; t.kind {
 		case .EOF, .Semicolon:
 			return
+		case .Open_Brace:
+			brace_depth += 1
+		case .Close_Brace:
+			if keep_block_end && brace_depth == 0 {
+				return
+			}
+			if brace_depth > 0 {
+				brace_depth -= 1
+			}
 
 		case .Package, .Foreign, .Import,
 		     .If, .For, .When, .Return, .Switch,
@@ -607,12 +624,26 @@ fix_advance_to_next_stmt :: proc(p: ^Parser) {
 }
 
 
+starts_operand :: proc(t: tokenizer.Token) -> bool {
+	#partial switch t.kind {
+	case .Ident, .Integer, .Float, .Imag, .Rune, .String:
+		return true
+	}
+	return false
+}
+
 is_semicolon_optional_for_node :: proc(p: ^Parser, node: ^ast.Node) -> bool {
 	if node == nil {
 		return false
 	}
 
 	if .Optional_Semicolons in p.flags {
+		// Two expressions on one line still need a separator. Do not
+		// silently split them and leave the error to the native parser.
+		if _, stmt := node.derived.(^ast.Expr_Stmt); stmt &&
+		    p.prev_tok.pos.line == p.curr_tok.pos.line && starts_operand(p.curr_tok) {
+			return false
+		}
 		return true
 	}
 
@@ -735,8 +766,9 @@ expect_semicolon :: proc(p: ^Parser, node: ^ast.Node) -> bool {
 		}
 	}
 
-	error(p, prev.pos, "expected ';', got %s", tokenizer.token_to_string(p.curr_tok))
-	fix_advance_to_next_stmt(p)
+	error(p, p.curr_tok.pos, "expected ';', got %s", tokenizer.token_to_string(p.curr_tok))
+	// A missing separator must not consume the enclosing block's closer.
+	fix_advance_to_next_stmt(p, true)
 	return false
 }
 
@@ -1743,45 +1775,6 @@ parse_stmt :: proc(p: ^Parser, fn_tail: bool = false) -> ^ast.Stmt {
 }
 
 
-token_precedence :: proc(p: ^Parser, kind: tokenizer.Token_Kind) -> int {
-	#partial switch kind {
-	case .Increment:
-		if p.thor { return 6 } // Constant sequence concatenation, like +.
-		return 0
-	case .Mul_Mul:
-		if p.thor { return 8 }
-		return 0
-	case .Question, .If, .When, .Or_Else:
-		return 1
-	case .Ellipsis, .Range_Half, .Range_Full:
-		if !p.allow_range {
-			return 0
-		}
-		return 2
-	case .Cmp_Or:
-		return 3
-	case .Cmp_And:
-		return 4
-	case .Cmp_Eq, .Not_Eq,
-	     .Lt, .Gt,
-	     .Lt_Eq, .Gt_Eq:
-		return 5
-	case .In, .Not_In:
-		if p.expr_level < 0 && !p.allow_in_expr {
-			return 0
-		}
-		fallthrough
-	case .Add, .Sub, .Or, .Xor:
-		return 6
-	case .Mul, .Quo,
-	     .Mod, .Mod_Mod,
-	     .And, .And_Not,
-	     .Shl, .Shr:
-		return 7
-	}
-	return 0
-}
-
 parse_type_or_ident :: proc(p: ^Parser) -> ^ast.Expr {
 	prev_allow_type := p.allow_type
 	prev_expr_level := p.expr_level
@@ -2041,7 +2034,7 @@ parse_var_type :: proc(p: ^Parser, flags: ast.Field_Flags) -> ^ast.Expr {
 	if .Typeid_Token in flags && p.curr_tok.kind == .Typeid {
 		tok := expect_token(p, .Typeid)
 		specialization: ^ast.Expr
-		end := tok.pos
+		end := end_pos(tok)
 		if allow_token(p, .Quo) {
 			specialization = parse_type(p)
 			end = specialization.end
@@ -2285,7 +2278,9 @@ parse_field_list :: proc(p: ^Parser, follow: tokenizer.Token_Kind, allowed_flags
 			}
 
 			names := make([]^ast.Expr, 1)
-			names[0] = ast.new(ast.Ident, tok.pos, end_pos(tok))
+			// The implicit name consumes no source bytes. A one-byte
+			// span here aliases a short type or splits a UTF-8 code point.
+			names[0] = ast.new(ast.Ident, tok.pos, tok.pos)
 			#partial switch ident in names[0].derived_expr {
 			case ^ast.Ident:
 				ident.name = tok.text
@@ -3551,6 +3546,10 @@ parse_call_expr :: proc(p: ^Parser, operand: ^ast.Expr) -> ^ast.Expr {
 			seen_ellipsis = true
 		}
 
+		if starts_operand(p.curr_tok) && p.curr_tok.pos.offset > arg.pos.offset {
+			error(p, p.curr_tok.pos, "expected ',' between arguments")
+			continue
+		}
 		allow_token(p, .Comma) or_break
 	}
 
@@ -3907,23 +3906,9 @@ parse_binary_expr :: proc(p: ^Parser, lhs: bool, prec_in: int, stop_membership:=
 	for prec := token_precedence(p, p.curr_tok.kind); prec >= prec_in; prec -= 1 {
 		loop: for {
 			op := p.curr_tok
-			op_prec := token_precedence(p, op.kind)
-			if p.comprehension_filter && p.expr_level==p.comprehension_level && op.kind==.If {op_prec=0}
-			if stop_membership && (op.kind==.In || op.kind==.Not_In) {op_prec=0}
-			if op_prec != prec {
+			if !binary_continues(p, op, prec, stop_membership) {
 				break loop
 			}
-
-			#partial switch op.kind {
-			case .If, .When:
-				if p.prev_tok.pos.line < op.pos.line {
-					// NOTE(bill): Check to see if the `if` or `when` is on the same line of the `lhs` condition
-					if p.expr_level <= 0 {
-						break loop
-					}
-				}
-			}
-
 			expect_operator(p)
 
 			#partial switch op.kind {
@@ -4050,8 +4035,7 @@ parse_simple_stmt :: proc(p: ^Parser, flags: Stmt_Allow_Flags) -> ^ast.Stmt {
 			append(&list, name)
 			if p.curr_tok.kind == .Xor {
 				marker := advance_token(p)
-				append(&p.scoped, [3]int{name.pos.offset, marker.pos.offset, marker.pos.offset+len(marker.text)})
-				append(&p.edits, Edit{marker.pos.offset, marker.pos.offset+len(marker.text), ""})
+				thor_record_owner(p, name.pos.offset, marker.pos.offset, marker.pos.offset+len(marker.text))
 				if p.curr_proc == nil { error(p, marker.pos, "scoped storage '~' is only allowed on local declarations") }
 				if name.name == "_" { error(p, marker.pos, "scoped storage requires a named owner") }
 			}
@@ -4186,13 +4170,10 @@ parse_value_decl :: proc(p: ^Parser, names: []^ast.Expr, docs: ^ast.Comment_Grou
 	#partial switch p.curr_tok.kind {
 	case .Eq, .Colon, .Gt:
 		sep := advance_token(p)
-		if p.thor { append(&p.declaration_separators,[3]int{names[0].pos.offset,sep.pos.offset,sep.pos.offset+len(sep.text)}) }
-		if sep.kind == .Gt {
-			if !p.thor { error(p, sep.pos, "immutable storage syntax requires Thor source (.thor); rename this .odin file to .thor") }
-			immutable = true
-			append(&p.edits, Edit{sep.pos.offset, sep.pos.offset+len(sep.text), "="})
+		is_mutable, immutable = thor_record_separator(p, names[0].pos.offset, sep)
+		if immutable && !p.thor {
+			error(p, sep.pos, "immutable storage syntax requires Thor source (.thor); rename this .odin file to .thor")
 		}
-		is_mutable = sep.kind != .Colon
 
 		values = parse_rhs_expr_list(p)
 		if p.thor && len(values) == 1 {

@@ -1,0 +1,2 @@
+def Str.Insts.CoreCmpPartialEqStr.eq (a b : Str) : RustM Bool :=
+  ok (Slice.val a == Slice.val b)

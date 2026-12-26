@@ -3,7 +3,7 @@ import json
 import sys
 import unittest
 from tests import test_thor as base
-from thorlang import values
+from tests.oracles import values
 
 
 class PureTests(unittest.TestCase):

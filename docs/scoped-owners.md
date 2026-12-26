@@ -26,6 +26,15 @@ scope are supported. Globals, constants, fields, parameters, `_`, and control
 flow initializer declarations cannot be scoped owners. Multiple declarations
 may mark just the owning results: `values~, ok := allocate_values()`.
 
+A call returning two values occupies two positions even alongside other
+expressions. In `_, a~, b~, _ := first(), both(allocator=pick()), last()`,
+`first` and `last` each return one value and `both` returns two owned slices.
+Thor evaluates `pick()` once at the call, saves that allocator for both
+slices and releases `b` before `a`. A blank consumes its result without
+registering cleanup. If the compiler cannot determine the positions,
+split the multi-result call into its own declaration, keeping evaluation
+order intact.
+
 ## Cleanup
 
 Cleanup is selected from the resulting type, not the constructor's name:

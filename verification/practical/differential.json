@@ -1,0 +1,2080 @@
+{
+  "plan": "b01b7fcda16142af7c3a1fe6b44d3edf2123baa6cc417dc0e028d2250371e270",
+  "compiler": "b229ecc3572459967fce9b0b67c47b602c55559e7acbb32ff5d19c89c5bf569b",
+  "host": "darwin_arm64",
+  "record_digest": "3628a409ee086f2067e2777b33922d820da85532831d1d32d1011509e891dd50",
+  "pairs": 1170,
+  "cells": {
+    "generated/odin/checked/native/cold": {
+      "matched": 192
+    },
+    "generated/odin/checked/native/warm": {
+      "matched": 192
+    },
+    "generated/odin/debug/native/cold": {
+      "matched": 192
+    },
+    "generated/odin/debug/native/warm": {
+      "matched": 192
+    },
+    "generated/odin/no-assert/native/cold": {
+      "matched": 192
+    },
+    "generated/odin/no-assert/native/warm": {
+      "matched": 192
+    },
+    "generated/odin/release/native/cold": {
+      "matched": 192
+    },
+    "generated/odin/release/native/warm": {
+      "matched": 192
+    },
+    "generated/odin/unchecked/native/cold": {
+      "matched": 192
+    },
+    "generated/odin/unchecked/native/warm": {
+      "matched": 192
+    },
+    "generated/build/checked/normal/cold": {
+      "matched": 192
+    },
+    "generated/build/checked/normal/warm": {
+      "matched": 192
+    },
+    "generated/build/checked/required/cold": {
+      "matched": 192
+    },
+    "generated/build/checked/required/warm": {
+      "matched": 192
+    },
+    "generated/build/checked/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/build/checked/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/build/checked/override/cold": {
+      "matched": 192
+    },
+    "generated/build/checked/override/warm": {
+      "matched": 192
+    },
+    "generated/build/debug/normal/cold": {
+      "matched": 192
+    },
+    "generated/build/debug/normal/warm": {
+      "matched": 192
+    },
+    "generated/build/debug/required/cold": {
+      "matched": 192
+    },
+    "generated/build/debug/required/warm": {
+      "matched": 192
+    },
+    "generated/build/debug/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/build/debug/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/build/debug/override/cold": {
+      "matched": 192
+    },
+    "generated/build/debug/override/warm": {
+      "matched": 192
+    },
+    "generated/build/no-assert/normal/cold": {
+      "matched": 192
+    },
+    "generated/build/no-assert/normal/warm": {
+      "matched": 192
+    },
+    "generated/build/no-assert/required/cold": {
+      "matched": 192
+    },
+    "generated/build/no-assert/required/warm": {
+      "matched": 192
+    },
+    "generated/build/no-assert/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/build/no-assert/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/build/no-assert/override/cold": {
+      "matched": 192
+    },
+    "generated/build/no-assert/override/warm": {
+      "matched": 192
+    },
+    "generated/build/release/normal/cold": {
+      "matched": 192
+    },
+    "generated/build/release/normal/warm": {
+      "matched": 192
+    },
+    "generated/build/release/required/cold": {
+      "matched": 192
+    },
+    "generated/build/release/required/warm": {
+      "matched": 192
+    },
+    "generated/build/release/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/build/release/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/build/release/override/cold": {
+      "matched": 192
+    },
+    "generated/build/release/override/warm": {
+      "matched": 192
+    },
+    "generated/build/unchecked/normal/cold": {
+      "matched": 192
+    },
+    "generated/build/unchecked/normal/warm": {
+      "matched": 192
+    },
+    "generated/build/unchecked/required/cold": {
+      "matched": 192
+    },
+    "generated/build/unchecked/required/warm": {
+      "matched": 192
+    },
+    "generated/build/unchecked/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/build/unchecked/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/build/unchecked/override/cold": {
+      "matched": 192
+    },
+    "generated/build/unchecked/override/warm": {
+      "matched": 192
+    },
+    "generated/run/checked/normal/cold": {
+      "matched": 192
+    },
+    "generated/run/checked/normal/warm": {
+      "matched": 192
+    },
+    "generated/run/checked/required/cold": {
+      "matched": 192
+    },
+    "generated/run/checked/required/warm": {
+      "matched": 192
+    },
+    "generated/run/checked/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/run/checked/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/run/checked/override/cold": {
+      "matched": 192
+    },
+    "generated/run/checked/override/warm": {
+      "matched": 192
+    },
+    "generated/run/debug/normal/cold": {
+      "matched": 192
+    },
+    "generated/run/debug/normal/warm": {
+      "matched": 192
+    },
+    "generated/run/debug/required/cold": {
+      "matched": 192
+    },
+    "generated/run/debug/required/warm": {
+      "matched": 192
+    },
+    "generated/run/debug/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/run/debug/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/run/debug/override/cold": {
+      "matched": 192
+    },
+    "generated/run/debug/override/warm": {
+      "matched": 192
+    },
+    "generated/run/no-assert/normal/cold": {
+      "matched": 192
+    },
+    "generated/run/no-assert/normal/warm": {
+      "matched": 192
+    },
+    "generated/run/no-assert/required/cold": {
+      "matched": 192
+    },
+    "generated/run/no-assert/required/warm": {
+      "matched": 192
+    },
+    "generated/run/no-assert/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/run/no-assert/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/run/no-assert/override/cold": {
+      "matched": 192
+    },
+    "generated/run/no-assert/override/warm": {
+      "matched": 192
+    },
+    "generated/run/release/normal/cold": {
+      "matched": 192
+    },
+    "generated/run/release/normal/warm": {
+      "matched": 192
+    },
+    "generated/run/release/required/cold": {
+      "matched": 192
+    },
+    "generated/run/release/required/warm": {
+      "matched": 192
+    },
+    "generated/run/release/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/run/release/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/run/release/override/cold": {
+      "matched": 192
+    },
+    "generated/run/release/override/warm": {
+      "matched": 192
+    },
+    "generated/run/unchecked/normal/cold": {
+      "matched": 192
+    },
+    "generated/run/unchecked/normal/warm": {
+      "matched": 192
+    },
+    "generated/run/unchecked/required/cold": {
+      "matched": 192
+    },
+    "generated/run/unchecked/required/warm": {
+      "matched": 192
+    },
+    "generated/run/unchecked/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/run/unchecked/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/run/unchecked/override/cold": {
+      "matched": 192
+    },
+    "generated/run/unchecked/override/warm": {
+      "matched": 192
+    },
+    "generated/transpile/checked/normal/cold": {
+      "matched": 192
+    },
+    "generated/transpile/checked/normal/warm": {
+      "matched": 192
+    },
+    "generated/transpile/checked/required/cold": {
+      "matched": 192
+    },
+    "generated/transpile/checked/required/warm": {
+      "matched": 192
+    },
+    "generated/transpile/checked/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/transpile/checked/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/transpile/checked/override/cold": {
+      "matched": 192
+    },
+    "generated/transpile/checked/override/warm": {
+      "matched": 192
+    },
+    "generated/transpile/debug/normal/cold": {
+      "matched": 192
+    },
+    "generated/transpile/debug/normal/warm": {
+      "matched": 192
+    },
+    "generated/transpile/debug/required/cold": {
+      "matched": 192
+    },
+    "generated/transpile/debug/required/warm": {
+      "matched": 192
+    },
+    "generated/transpile/debug/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/transpile/debug/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/transpile/debug/override/cold": {
+      "matched": 192
+    },
+    "generated/transpile/debug/override/warm": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/normal/cold": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/normal/warm": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/required/cold": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/required/warm": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/override/cold": {
+      "matched": 192
+    },
+    "generated/transpile/no-assert/override/warm": {
+      "matched": 192
+    },
+    "generated/transpile/release/normal/cold": {
+      "matched": 192
+    },
+    "generated/transpile/release/normal/warm": {
+      "matched": 192
+    },
+    "generated/transpile/release/required/cold": {
+      "matched": 192
+    },
+    "generated/transpile/release/required/warm": {
+      "matched": 192
+    },
+    "generated/transpile/release/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/transpile/release/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/transpile/release/override/cold": {
+      "matched": 192
+    },
+    "generated/transpile/release/override/warm": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/normal/cold": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/normal/warm": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/required/cold": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/required/warm": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/aggressive/cold": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/aggressive/warm": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/override/cold": {
+      "matched": 192
+    },
+    "generated/transpile/unchecked/override/warm": {
+      "matched": 192
+    },
+    "generated/vet/checked/normal/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/normal/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/required/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/required/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/aggressive/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/aggressive/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/override/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/checked/override/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/normal/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/normal/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/required/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/required/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/aggressive/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/aggressive/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/override/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/debug/override/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/normal/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/normal/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/required/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/required/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/aggressive/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/aggressive/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/override/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/no-assert/override/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/release/normal/cold": {
+      "unsupported": 6
+    },
+    "generated/vet/release/normal/warm": {
+      "unsupported": 6
+    },
+    "generated/vet/release/required/cold": {
+      "unsupported": 6
+    },
+    "generated/vet/release/required/warm": {
+      "unsupported": 6
+    },
+    "generated/vet/release/aggressive/cold": {
+      "unsupported": 6
+    },
+    "generated/vet/release/aggressive/warm": {
+      "unsupported": 6
+    },
+    "generated/vet/release/override/cold": {
+      "unsupported": 6
+    },
+    "generated/vet/release/override/warm": {
+      "unsupported": 6
+    },
+    "generated/vet/unchecked/normal/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/normal/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/required/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/required/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/aggressive/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/aggressive/warm": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/override/cold": {
+      "undetermined": 6
+    },
+    "generated/vet/unchecked/override/warm": {
+      "undetermined": 6
+    },
+    "vet-owner/vet/checked/normal/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/normal/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/required/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/required/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/aggressive/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/aggressive/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/override/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/checked/override/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/normal/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/normal/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/required/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/required/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/aggressive/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/aggressive/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/override/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/debug/override/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/normal/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/normal/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/required/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/required/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/aggressive/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/aggressive/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/override/cold": {
+      "safe": 1
+    },
+    "vet-owner/vet/no-assert/override/warm": {
+      "safe": 1
+    },
+    "vet-owner/vet/release/normal/cold": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/normal/warm": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/required/cold": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/required/warm": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/aggressive/cold": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/aggressive/warm": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/override/cold": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/release/override/warm": {
+      "unsupported": 1
+    },
+    "vet-owner/vet/unchecked/normal/cold": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/normal/warm": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/required/cold": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/required/warm": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/aggressive/cold": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/aggressive/warm": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/override/cold": {
+      "undetermined": 1
+    },
+    "vet-owner/vet/unchecked/override/warm": {
+      "undetermined": 1
+    },
+    "vet-view/vet/checked/normal/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/normal/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/required/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/required/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/aggressive/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/aggressive/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/override/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/checked/override/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/normal/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/normal/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/required/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/required/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/aggressive/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/aggressive/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/override/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/debug/override/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/normal/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/normal/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/required/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/required/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/aggressive/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/aggressive/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/override/cold": {
+      "safe": 1
+    },
+    "vet-view/vet/no-assert/override/warm": {
+      "safe": 1
+    },
+    "vet-view/vet/release/normal/cold": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/normal/warm": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/required/cold": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/required/warm": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/aggressive/cold": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/aggressive/warm": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/override/cold": {
+      "unsupported": 1
+    },
+    "vet-view/vet/release/override/warm": {
+      "unsupported": 1
+    },
+    "vet-view/vet/unchecked/normal/cold": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/normal/warm": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/required/cold": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/required/warm": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/aggressive/cold": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/aggressive/warm": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/override/cold": {
+      "undetermined": 1
+    },
+    "vet-view/vet/unchecked/override/warm": {
+      "undetermined": 1
+    },
+    "vet-released/vet/checked/normal/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/normal/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/required/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/required/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/aggressive/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/aggressive/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/override/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/checked/override/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/normal/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/normal/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/required/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/required/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/aggressive/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/aggressive/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/override/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/debug/override/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/normal/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/normal/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/required/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/required/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/aggressive/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/aggressive/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/override/cold": {
+      "unsafe": 1
+    },
+    "vet-released/vet/no-assert/override/warm": {
+      "unsafe": 1
+    },
+    "vet-released/vet/release/normal/cold": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/normal/warm": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/required/cold": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/required/warm": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/aggressive/cold": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/aggressive/warm": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/override/cold": {
+      "unsupported": 1
+    },
+    "vet-released/vet/release/override/warm": {
+      "unsupported": 1
+    },
+    "vet-released/vet/unchecked/normal/cold": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/normal/warm": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/required/cold": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/required/warm": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/aggressive/cold": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/aggressive/warm": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/override/cold": {
+      "undetermined": 1
+    },
+    "vet-released/vet/unchecked/override/warm": {
+      "undetermined": 1
+    },
+    "missing-cleanup/build/checked/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/checked/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/debug/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/release/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/build/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/checked/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/debug/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/release/normal/cold": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/normal/warm": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/required/cold": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/required/warm": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/aggressive/cold": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/aggressive/warm": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/override/cold": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/release/override/warm": {
+      "unsupported": 3
+    },
+    "missing-cleanup/vet/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "missing-cleanup/vet/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "released-read/build/checked/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/build/checked/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/build/checked/required/cold": {
+      "rejected": 3
+    },
+    "released-read/build/checked/required/warm": {
+      "rejected": 3
+    },
+    "released-read/build/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/build/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/build/checked/override/cold": {
+      "rejected": 3
+    },
+    "released-read/build/checked/override/warm": {
+      "rejected": 3
+    },
+    "released-read/build/debug/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/build/debug/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/build/debug/required/cold": {
+      "rejected": 3
+    },
+    "released-read/build/debug/required/warm": {
+      "rejected": 3
+    },
+    "released-read/build/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/build/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/build/debug/override/cold": {
+      "rejected": 3
+    },
+    "released-read/build/debug/override/warm": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "released-read/build/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "released-read/build/release/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/build/release/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/build/release/required/cold": {
+      "rejected": 3
+    },
+    "released-read/build/release/required/warm": {
+      "rejected": 3
+    },
+    "released-read/build/release/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/build/release/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/build/release/override/cold": {
+      "rejected": 3
+    },
+    "released-read/build/release/override/warm": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "released-read/build/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/required/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/required/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/override/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/checked/override/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/required/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/required/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/override/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/debug/override/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/release/normal/cold": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/normal/warm": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/required/cold": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/required/warm": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/aggressive/cold": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/aggressive/warm": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/override/cold": {
+      "unsupported": 3
+    },
+    "released-read/vet/release/override/warm": {
+      "unsupported": 3
+    },
+    "released-read/vet/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "released-read/vet/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "released-result/build/checked/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/build/checked/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/build/checked/required/cold": {
+      "rejected": 3
+    },
+    "released-result/build/checked/required/warm": {
+      "rejected": 3
+    },
+    "released-result/build/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/build/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/build/checked/override/cold": {
+      "rejected": 3
+    },
+    "released-result/build/checked/override/warm": {
+      "rejected": 3
+    },
+    "released-result/build/debug/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/build/debug/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/build/debug/required/cold": {
+      "rejected": 3
+    },
+    "released-result/build/debug/required/warm": {
+      "rejected": 3
+    },
+    "released-result/build/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/build/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/build/debug/override/cold": {
+      "rejected": 3
+    },
+    "released-result/build/debug/override/warm": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "released-result/build/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "released-result/build/release/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/build/release/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/build/release/required/cold": {
+      "rejected": 3
+    },
+    "released-result/build/release/required/warm": {
+      "rejected": 3
+    },
+    "released-result/build/release/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/build/release/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/build/release/override/cold": {
+      "rejected": 3
+    },
+    "released-result/build/release/override/warm": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "released-result/build/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/required/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/required/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/override/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/checked/override/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/required/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/required/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/override/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/debug/override/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/release/normal/cold": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/normal/warm": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/required/cold": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/required/warm": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/aggressive/cold": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/aggressive/warm": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/override/cold": {
+      "unsupported": 3
+    },
+    "released-result/vet/release/override/warm": {
+      "unsupported": 3
+    },
+    "released-result/vet/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "released-result/vet/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/checked/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/debug/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/release/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/build/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/checked/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/debug/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/release/normal/cold": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/normal/warm": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/required/cold": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/required/warm": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/aggressive/cold": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/aggressive/warm": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/override/cold": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/release/override/warm": {
+      "unsupported": 3
+    },
+    "wrong-type/vet/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "wrong-type/vet/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/checked/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/debug/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/release/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/build/unchecked/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/checked/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/debug/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/no-assert/override/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/release/normal/cold": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/normal/warm": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/required/cold": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/required/warm": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/aggressive/cold": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/aggressive/warm": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/override/cold": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/release/override/warm": {
+      "unsupported": 3
+    },
+    "out-of-scope/vet/unchecked/normal/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/normal/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/required/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/required/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/aggressive/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/aggressive/warm": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/override/cold": {
+      "rejected": 3
+    },
+    "out-of-scope/vet/unchecked/override/warm": {
+      "rejected": 3
+    }
+  },
+  "failures": []
+}

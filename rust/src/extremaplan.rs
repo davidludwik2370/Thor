@@ -101,7 +101,7 @@ pub(crate) fn name(resolver: &Resolver<'_>, r: Ref, seen: &mut HashSet<Ref>) -> 
                     };
                     let alias = source.names.get(import.name);
                     let alias = if alias.is_empty() {
-                        path.rsplit(['/', ':']).next().unwrap_or("")
+                        source.import_basename(&path)
                     } else {
                         alias
                     };
@@ -166,7 +166,7 @@ pub(crate) fn name(resolver: &Resolver<'_>, r: Ref, seen: &mut HashSet<Ref>) -> 
             let path = unquote(&import.op).ok()?;
             let alias = source.names.get(import.name);
             let alias = if alias.is_empty() {
-                path.rsplit(['/', ':']).next().unwrap_or("")
+                source.import_basename(&path)
             } else {
                 alias
             };

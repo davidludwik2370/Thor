@@ -1,0 +1,590 @@
+{
+  "schema": 1,
+  "assumptions": {
+    "intent": {
+      "kind": "specification",
+      "claim": "The rule judgments, defined inputs, interface and observations capture the intended Thor dialect and inherited Odin behavior.",
+      "review": "Compare language changes with the rule and case inventories. Review separating examples and rejection conditions.",
+      "retire": "Keep independent design review. Prove a complete classification of the normative rules and all interactions."
+    },
+    "logic": {
+      "kind": "external",
+      "claim": "The Lean kernel and admitted foundations (propext, Classical.choice and Quot.sound) are sound.",
+      "review": "Rebuild the modules and check transitive axiom dependencies with tools/check_vet_proof.py.",
+      "retire": "Retain the kernel and published foundations. Recheck proofs with the selected toolchain."
+    },
+    "toolchain": {
+      "kind": "external",
+      "claim": "The selected Rust and Odin toolchains, dependencies, macros, derives and build settings meet their documented contracts.",
+      "review": "Pin the SDK and Cargo inputs. Review expansion, feature selection, target layout and generated source comparisons.",
+      "retire": "Retain toolchain execution. Prove Thor-specific build choices, embedded inputs and generated decisions separately."
+    },
+    "platform": {
+      "kind": "external",
+      "claim": "The platform supplies the specified arithmetic, memory model, file operations and scheduling guarantees. Required resources are available.",
+      "review": "Record architecture, limits and host and target separately. Run checked, assertion-disabled and unchecked profiles.",
+      "retire": "Retain explicit environmental preconditions. Include permitted file histories, scheduling and failures in the model."
+    },
+    "native": {
+      "kind": "external",
+      "claim": "Inherited Odin operations, SDK and foreign implementations obey their stated type, layout, effect, ownership and progress contracts.",
+      "review": "Check the pinned SDK vocabulary and signatures. Require an applicable contract at each external call.",
+      "retire": "Publish external contracts. Prove all adaptations, argument preparation and Thor-owned helper implementations."
+    },
+    "selection": {
+      "kind": "temporary",
+      "claim": "The request fixes source and dependency bytes, paths, dialect, roots, flags, modes, build tags, SDK and active declarations correctly.",
+      "review": "Compare package discovery and selection across direct files, imports, conditional declarations and changed targets.",
+      "retire": "Derive the exact active graph and inputs from each request, including absence and filesystem choices."
+    },
+    "syntax": {
+      "kind": "temporary",
+      "claim": "The native frontend preserves every relevant token, edit, feature payload, span, role, flag and ordered child through export and decoding.",
+      "review": "Audit the packet fields below. Replay the grammar witnesses and mutate flags, roles and offsets.",
+      "retire": "Complete the source grammar and establish parser, packet, reader and cache correspondence for all valid inputs."
+    },
+    "binding": {
+      "kind": "temporary",
+      "claim": "Every use, label, capture, overload, default and specialization refers to the correct declaration in the original context.",
+      "review": "Vary shadowing, reassignments, imports, callback signatures, generic arguments and declaration order.",
+      "retire": "Prove complete resolution and call selection from source and link the native resolver on every path."
+    },
+    "types": {
+      "kind": "temporary",
+      "claim": "Typed inputs carry correct types, representation, width, alignment, calling convention, permissions, effects, places and contracts.",
+      "review": "Compare resolved facts against the selected SDK. Vary layout, aliasing, permissions and conversions independently.",
+      "retire": "Derive all typing and static facts independently from declarations and prove each fact consumed downstream."
+    },
+    "static": {
+      "kind": "temporary",
+      "claim": "The native checker enforces required errors at the right phase and location. It never supplies safety facts just because vet succeeded.",
+      "review": "Run positive and negative static checks under each checking policy, including callers, inactive code and saved diagnostics.",
+      "retire": "Prove required rejection against source judgments and the actual build result, and valid-input availability separately."
+    },
+    "host": {
+      "kind": "temporary",
+      "claim": "Host evaluation uses the right configuration and inputs. Mandatory computations terminate under the source preconditions.",
+      "review": "Compare host and target, required and optional evaluation, resource reads and reconstructed values across modes.",
+      "retire": "Keep the explicit termination precondition. Prove scheduling, specialization, host effects, conversion and reconstruction."
+    },
+    "runtime": {
+      "kind": "temporary",
+      "claim": "The generated and bundled Thor helpers implement their specified effects, layouts, cleanup, allocation and failure behavior.",
+      "review": "Check actual helper bodies, selected imports, identity and cleanup. Exercise allocation and failure paths.",
+      "retire": "Prove each Thor-owned helper against its interface, including generated specializations and exceptional exits."
+    },
+    "workers": {
+      "kind": "temporary",
+      "claim": "Worker creation, scheduling, sharing, join, cancellation and cleanup obey the declared contracts and progress policy.",
+      "review": "Compare all admitted outcomes, including launch failure and partial completion. Vary worker order and shared storage.",
+      "retire": "Prove refinement for every permitted schedule under the named external progress assumptions."
+    },
+    "dispatch": {
+      "kind": "temporary",
+      "claim": "Production Rust chooses the appropriate proved plan and supplies all its premises and operands with the correct identities.",
+      "review": "Check generated decisions against Lean. Alter order, repeated operands, capture, destinations and helper arguments.",
+      "retire": "Prove native dispatch coverage and the interpreter link or validate the exact resulting plan with a proved checker."
+    },
+    "printing": {
+      "kind": "temporary",
+      "claim": "Printed Odin parses, resolves and type-checks as the intended target. Names, unchanged spans, generated helpers and maps correspond.",
+      "review": "Reparse emitted files. Mutate generated names, edits, source locations, unclaimed text and unchanged references.",
+      "retire": "Prove reading and printing on the entire target subset, including hygiene, private storage and cross-file links."
+    },
+    "cache": {
+      "kind": "temporary",
+      "claim": "Parsing, lookup, host and build cache reuse are observationally equivalent to fresh work on the selected snapshot.",
+      "review": "Compare cold and warm observations while changing dependencies, flags, tool identities, outputs and prior histories.",
+      "retire": "Prove freshness, invalidation and replay over all admitted histories, including interrupted writes and concurrent access."
+    },
+    "delivery": {
+      "kind": "temporary",
+      "claim": "The actual command delivers exactly the intended files, resources, paths, maps, options and collection roots to the consumer.",
+      "review": "Compare manifests and bytes at handoff. Vary path aliases, cache hits, output order and missing or extra files.",
+      "retire": "Prove actual filesystem, entry point and handoff correspondence for every supported request and command."
+    },
+    "adapter": {
+      "kind": "evidence",
+      "claim": "Independent readers, evidence extraction, serialization and replay retain the distinctions needed by the credited proof.",
+      "review": "Mutate individual input and output facts. Require unsupported for unmodeled forms and reject inconsistent evidence.",
+      "retire": "Prove faithful readers and checker soundness over the exact artifacts or replace the evidence path with direct proofs."
+    },
+    "audit": {
+      "kind": "evidence",
+      "claim": "The review tools, test drivers, inventories and generated reports faithfully identify their declared scope and proof dependencies.",
+      "review": "Check for missing assignments, changed inputs, duplicate IDs, stale goals and unsupported paths. Run negative tests.",
+      "retire": "Derive coverage from the specified language and implementation. Retain independent audit of the specification."
+    }
+  },
+  "origins": {
+    "scope": [
+      "intent",
+      "audit"
+    ],
+    "sdk": [
+      "native",
+      "toolchain"
+    ],
+    "compiler": [
+      "toolchain",
+      "dispatch",
+      "printing"
+    ],
+    "input": [
+      "selection",
+      "syntax",
+      "binding",
+      "types",
+      "static",
+      "adapter",
+      "cache",
+      "delivery"
+    ],
+    "runtime": [
+      "host",
+      "runtime",
+      "workers",
+      "native"
+    ],
+    "execution": [
+      "logic",
+      "toolchain",
+      "platform"
+    ]
+  },
+  "fields": {
+    "Info": {
+      "frame": [
+        "kind",
+        "start",
+        "end",
+        "parent",
+        "op",
+        "name",
+        "roles",
+        "lists",
+        "mutable",
+        "using_field",
+        "bounds_check"
+      ],
+      "metadata": [
+        "struct_flags",
+        "field_tag",
+        "subtype_field",
+        "calling_convention",
+        "variadic",
+        "by_ptr",
+        "diverging",
+        "partial",
+        "optional_ok",
+        "optional_allocator_error",
+        "type_assert_check"
+      ]
+    },
+    "Output": {
+      "projection": [
+        "nodes",
+        "edits",
+        "selections",
+        "features",
+        "declaration_separators"
+      ],
+      "positions": [
+        "comments",
+        "do_tokens",
+        "immutables",
+        "scoped",
+        "auto_parameters",
+        "mut_parameters",
+        "ro_parameters"
+      ],
+      "selection": [
+        "odin_root",
+        "private",
+        "private_file",
+        "target_specific",
+        "test_mode",
+        "excluded",
+        "selection_tags",
+        "file_tags"
+      ],
+      "separate": [
+        "diagnostics",
+        "optional_semicolons",
+        "migration_identifiers",
+        "migration_file_tags"
+      ]
+    }
+  },
+  "roles": {
+    "input": [
+      "program-selection",
+      "names-scope",
+      "names-import",
+      "names-using",
+      "call-default",
+      "call-type",
+      "call-query",
+      "fn-specialize"
+    ],
+    "core": [
+      "program-odin",
+      "eval-order",
+      "eval-choice",
+      "eval-exit",
+      "eval-defer",
+      "eval-trap",
+      "switch-result",
+      "switch-skip",
+      "switch-compare",
+      "optional-panic",
+      "optional-list",
+      "optional-return",
+      "binding-immutable",
+      "expr-array",
+      "expr-membership",
+      "expr-interval",
+      "expr-ternary",
+      "expr-repeat",
+      "expr-concat",
+      "expr-power",
+      "expr-struct",
+      "loop-typed",
+      "index-sequence",
+      "index-view",
+      "format-fields",
+      "collection-build",
+      "collection-set",
+      "expr-extrema",
+      "call-site",
+      "fn-tail",
+      "fn-callback",
+      "number-big",
+      "emit-readonly",
+      "emit-private",
+      "emit-conversion",
+      "emit-assignment",
+      "storage-generation",
+      "storage-access",
+      "storage-clean",
+      "format-life",
+      "fn-input",
+      "fn-result",
+      "fn-named",
+      "scope-owner",
+      "format-helpers",
+      "basic-import",
+      "basic-map",
+      "basic-pmap",
+      "basic-sort",
+      "basic-arena",
+      "basic-clone",
+      "basic-hash",
+      "basic-zip",
+      "basic-reduce",
+      "phase-run",
+      "phase-policy",
+      "phase-switch",
+      "names-location",
+      "emit-tracing"
+    ],
+    "static": [
+      "binding-slice",
+      "expr-constraint",
+      "contract-check",
+      "contract-read",
+      "contract-write",
+      "contract-exclusive",
+      "contract-consume",
+      "contract-take",
+      "contract-owns",
+      "contract-drain",
+      "contract-return-view",
+      "contract-return-owned",
+      "contract-guard",
+      "contract-worker",
+      "contract-shared",
+      "attr-no-alloc",
+      "emit-policy",
+      "attr-unused",
+      "tool-errors"
+    ],
+    "delivery": [
+      "emit-resources",
+      "emit-sdk",
+      "emit-certificate",
+      "phase-cache"
+    ],
+    "companion": [
+      "program-migration",
+      "attr-ignore",
+      "vet-verdict",
+      "vet-edit"
+    ]
+  },
+  "surfaces": {
+    "dispatcher": [
+      "dispatch",
+      "printing"
+    ],
+    "subscript": [
+      "dispatch",
+      "runtime"
+    ],
+    "operators": [
+      "dispatch"
+    ],
+    "concatenation": [
+      "dispatch",
+      "runtime"
+    ],
+    "repetition": [
+      "dispatch",
+      "runtime"
+    ],
+    "typed ranges": [
+      "dispatch",
+      "types"
+    ],
+    "record arithmetic": [
+      "types",
+      "dispatch"
+    ],
+    "sets": [
+      "dispatch",
+      "runtime"
+    ],
+    "comprehension": [
+      "syntax",
+      "dispatch",
+      "runtime"
+    ],
+    "reduction": [
+      "dispatch"
+    ],
+    "switch": [
+      "dispatch"
+    ],
+    "optional": [
+      "dispatch",
+      "runtime"
+    ],
+    "literals": [
+      "dispatch",
+      "printing"
+    ],
+    "context": [
+      "binding",
+      "dispatch"
+    ],
+    "defaults": [
+      "binding",
+      "types",
+      "dispatch"
+    ],
+    "queries": [
+      "types",
+      "runtime",
+      "dispatch"
+    ],
+    "source identity": [
+      "syntax",
+      "printing"
+    ],
+    "scope cleanup": [
+      "dispatch",
+      "runtime"
+    ],
+    "formatting": [
+      "syntax",
+      "dispatch",
+      "runtime"
+    ],
+    "permission checks": [
+      "static",
+      "types"
+    ],
+    "owned procedures": [
+      "static",
+      "dispatch",
+      "runtime"
+    ],
+    "callback implementation": [
+      "dispatch",
+      "binding",
+      "types"
+    ],
+    "pure type guards": [
+      "static",
+      "types"
+    ],
+    "checked fn": [
+      "static",
+      "types"
+    ],
+    "big number operators": [
+      "dispatch",
+      "runtime"
+    ],
+    "big number ownership": [
+      "static",
+      "runtime"
+    ],
+    "big number constants": [
+      "host",
+      "dispatch"
+    ],
+    "host lowering": [
+      "host",
+      "dispatch",
+      "printing"
+    ],
+    "host cache": [
+      "host",
+      "cache"
+    ],
+    "host execution": [
+      "host",
+      "runtime"
+    ],
+    "native checking": [
+      "native",
+      "types",
+      "static"
+    ],
+    "SDK selection": [
+      "selection",
+      "native"
+    ],
+    "evidence": [
+      "adapter",
+      "audit"
+    ],
+    "output": [
+      "printing",
+      "delivery"
+    ],
+    "branch selection": [
+      "selection",
+      "host"
+    ],
+    "source discovery": [
+      "selection",
+      "syntax",
+      "cache"
+    ],
+    "declarations": [
+      "syntax"
+    ],
+    "expression syntax": [
+      "syntax"
+    ],
+    "binding": [
+      "binding"
+    ],
+    "call resolution": [
+      "binding",
+      "types"
+    ],
+    "type queries": [
+      "types"
+    ],
+    "allocation policy": [
+      "static",
+      "native"
+    ],
+    "annotation erasure": [
+      "printing",
+      "static"
+    ],
+    "migration": [
+      "syntax",
+      "binding"
+    ],
+    "advice": [
+      "static"
+    ],
+    "contract boundary": [
+      "static",
+      "types",
+      "workers"
+    ],
+    "debugging": [
+      "runtime",
+      "printing"
+    ],
+    "runtime library": [
+      "runtime",
+      "native"
+    ],
+    "hash": [
+      "runtime"
+    ],
+    "deep cloning": [
+      "runtime"
+    ],
+    "workers": [
+      "runtime",
+      "workers"
+    ],
+    "shared": [
+      "runtime",
+      "workers"
+    ],
+    "diagnostics": [
+      "static",
+      "syntax"
+    ],
+    "proof reader": [
+      "adapter"
+    ],
+    "runtime verdict": [
+      "static",
+      "types"
+    ],
+    "integration": [
+      "toolchain",
+      "delivery",
+      "cache"
+    ],
+    "support": [
+      "cache",
+      "platform",
+      "delivery"
+    ],
+    "distribution": [
+      "delivery"
+    ],
+    "import planning": [
+      "selection",
+      "binding"
+    ],
+    "compiler output": [
+      "delivery",
+      "static"
+    ],
+    "ancillary": [
+      "audit"
+    ],
+    "proof": [
+      "intent",
+      "logic"
+    ],
+    "expression captures": [
+      "dispatch"
+    ],
+    "frontend policy": [
+      "binding",
+      "syntax",
+      "types"
+    ],
+    "audit": [
+      "audit"
+    ],
+    "scalar lowering": [
+      "syntax",
+      "dispatch",
+      "printing"
+    ]
+  }
+}

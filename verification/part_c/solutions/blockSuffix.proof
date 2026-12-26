@@ -1,0 +1,9 @@
+symm
+apply List.suffix_iff_eq_drop.mp
+fun_induction blockTail n cs
+all_goals first
+  | contradiction
+  | cases ok; exact ⟨[42,47], rfl⟩
+  | rename_i ih; exact (ih ok).trans ⟨[47,42],rfl⟩
+  | rename_i ih; exact (ih ok).trans ⟨[42,47],rfl⟩
+  | rename_i a xs _ _ _ ih; exact (ih ok).trans ⟨[a],rfl⟩

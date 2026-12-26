@@ -1,0 +1,77 @@
+have extend (bs : Bytes) (p n : Nat) (ev : Events) (fit : n ≤ bs.length)
+    (ok : Located (bs.drop n) (p+n) ev) : Located bs p ev := by
+  obtain ⟨pkg,lo,hi,ts,pt,cs,pc,apart⟩ := ok
+  rw [List.length_drop] at hi
+  have shift (k : Nat) (hk : p+n ≤ k) :
+      (bs.drop n).drop (k-(p+n)) = bs.drop (k-p) := by
+    rw [List.drop_drop, show n+(k-(p+n)) = k-p by omega]
+  rw [shift _ lo] at pkg
+  refine ⟨pkg,by omega,by omega,?_,pt,?_,pc,apart⟩
+  · intro t ht
+    obtain ⟨a,b,c,d⟩ := ts t ht
+    rw [shift _ a] at c
+    exact ⟨by omega,b,c,d⟩
+  · intro c hc
+    obtain ⟨a,b,d,e⟩ := cs c hc
+    rw [shift _ a,shift _ (by omega)] at e
+    exact ⟨by omega,b,d,e⟩
+induction fuel generalizing pos raw events with
+| zero => contradiction
+| succ n ih =>
+  cases raw with
+  | nil => rw [collectTags] at scan <;> first | contradiction | simp
+  | cons x xs =>
+    rw [collectTags] at scan
+    split at scan
+    · rename_i h
+      cases scan
+      simp only [Bool.and_eq_true] at h
+      simp [Located, List.isPrefixOf_iff_prefix.mp h.1]
+    split at scan
+    · exact extend (x::xs) pos 1 events (by simp) (ih _ _ _ scan)
+    split at scan
+    · rename_i test
+      simp only [bind,pure,Option.bind_eq_some_iff,Option.some.injEq] at scan
+      obtain ⟨ev,h,rfl⟩ := scan
+      have sub := ih _ _ _ h
+      have fit := ThorC1ScanBoundary.Prologue.limited (true,true) (x::xs)
+      obtain ⟨a,b,c,d,e,f,g,j⟩ := extend _ _ _ _ fit sub
+      refine ⟨a,b,c,?_,List.pairwise_cons.mpr ⟨?_,e⟩,f,g,?_⟩
+      · intro t ht
+        rcases List.mem_cons.mp ht with rfl|ht
+        · refine ⟨Nat.le_refl _,?_,by simp,?_⟩
+          · simp only [List.length_take,Nat.min_eq_left fit]
+            exact sub.2.1
+          · simp at test
+            obtain ⟨rfl,eq⟩ := test
+            cases xs <;> simp at eq
+            subst_vars
+            change [35,43].isPrefixOf _ = true
+            simp [ThorC1ScanBoundary.Prologue.width, Nat.add_comm 1]
+        · exact d _ ht
+      · intro t ht
+        simp only [List.length_take,Nat.min_eq_left fit]
+        exact (sub.2.2.2.1 t ht).1
+      · intro c hc t ht
+        rcases List.mem_cons.mp ht with rfl|ht
+        · left
+          simp only [List.length_take,Nat.min_eq_left fit]
+          exact (sub.2.2.2.2.2.1 c hc).1
+        · exact j c hc _ ht
+    · simp only [bind,pure,Option.bind_eq_some_iff,Option.some.injEq] at scan
+      obtain ⟨rest,hit,ev,h,rfl⟩ := scan
+      obtain ⟨same,lt⟩ := commentSuffix _ _ hit
+      have sub := ih _ _ _ h
+      have moved : Located ((x::xs).drop ((x::xs).length-rest.length)) (pos+((x::xs).length-rest.length)) ev := by rw [same]; exact sub
+      obtain ⟨a,b,c,d,e,f,g,j⟩ := extend (x::xs) pos ((x::xs).length-rest.length) ev (by omega) moved
+      refine ⟨a,b,c,d,e,?_,List.pairwise_cons.mpr ⟨?_,g⟩,?_⟩
+      · intro pair hp
+        rcases List.mem_cons.mp hp with rfl|hp
+        · refine ⟨Nat.le_refl _,Nat.lt_add_of_pos_right (by omega),sub.2.1,?_⟩
+          simp only [Nat.sub_self,List.drop_zero,Nat.add_sub_cancel_left,same,hit]
+        · exact f _ hp
+      · exact fun c hc => (sub.2.2.2.2.2.1 c hc).1
+      · intro c hc t ht
+        rcases List.mem_cons.mp hc with rfl|hc
+        · exact Or.inr (sub.2.2.2.1 t ht).1
+        · exact j _ hc t ht

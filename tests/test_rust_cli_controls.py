@@ -12,15 +12,15 @@ from tests import test_rust_compiler as native
 
 class LongProcessTimeoutTests(unittest.TestCase):
     def test_long_deadline_retries_the_same_process_and_keeps_its_output(self):
-        from thorlang.backend import run_process
+        from tests.oracles.backend import run_process
 
         process = MagicMock()
         process.__enter__.return_value = process
         process.returncode = 0
         process.communicate.side_effect = [subprocess.TimeoutExpired(['helper'], 86400),
                                            (b'complete output', b'')]
-        with patch('thorlang.backend.subprocess.Popen', return_value=process) as opening:
-            with patch('thorlang.backend.time.monotonic', side_effect=[0, 0, 86400, 86400]):
+        with patch('tests.oracles.backend.subprocess.Popen', return_value=process) as opening:
+            with patch('tests.oracles.backend.time.monotonic', side_effect=[0, 0, 86400, 86400]):
                 result = run_process(['helper'], input=b'input', capture_output=True, timeout=200000)
         self.assertEqual(result.stdout, b'complete output')
         self.assertEqual(opening.call_count, 1)
@@ -29,15 +29,15 @@ class LongProcessTimeoutTests(unittest.TestCase):
         process.kill.assert_not_called()
 
     def test_long_deadline_expiry_kills_the_helper_and_reports_the_full_limit(self):
-        from thorlang.backend import run_process
+        from tests.oracles.backend import run_process
 
         process = MagicMock()
         process.__enter__.return_value = process
         process.communicate.side_effect = subprocess.TimeoutExpired(
             ['helper'], 86400, output=b'partial output', stderr=b'partial error')
-        with patch('thorlang.backend.subprocess.Popen', return_value=process):
-            with patch('thorlang.backend.time.monotonic', side_effect=[0, 0, 200000]):
-                with patch('thorlang.backend.os.name', 'posix'):
+        with patch('tests.oracles.backend.subprocess.Popen', return_value=process):
+            with patch('tests.oracles.backend.time.monotonic', side_effect=[0, 0, 200000]):
+                with patch('tests.oracles.backend.os.name', 'posix'):
                     with self.assertRaises(subprocess.TimeoutExpired) as caught:
                         run_process(['helper'], capture_output=True, timeout=200000)
         self.assertEqual(caught.exception.timeout, 200000)
@@ -47,19 +47,19 @@ class LongProcessTimeoutTests(unittest.TestCase):
         process.wait.assert_called_once_with()
 
     def test_cancellation_and_checked_failures_preserve_cleanup_and_output(self):
-        from thorlang.backend import run_process
+        from tests.oracles.backend import run_process
 
         process = MagicMock()
         process.__enter__.return_value = process
         process.communicate.side_effect = KeyboardInterrupt
-        with patch('thorlang.backend.subprocess.Popen', return_value=process):
+        with patch('tests.oracles.backend.subprocess.Popen', return_value=process):
             with self.assertRaises(KeyboardInterrupt):
                 run_process(['helper'], capture_output=True, timeout=1e12)
         process.kill.assert_called_once_with()
         process.communicate.side_effect = None
         process.communicate.return_value = (b'output', b'failure')
         process.returncode = 1
-        with patch('thorlang.backend.subprocess.Popen', return_value=process):
+        with patch('tests.oracles.backend.subprocess.Popen', return_value=process):
             with self.assertRaises(subprocess.CalledProcessError) as caught:
                 run_process(['helper'], capture_output=True, check=True, timeout=1e12)
         self.assertEqual(caught.exception.stdout, b'output')
@@ -162,7 +162,7 @@ class RustCliControlTests(unittest.TestCase):
 
     def test_missing_project_names_and_unknown_commands_are_usage_errors(self):
         for arguments in (['new'], ['new', '--no-open'], ['unknown-command'], ['--unknown-option']):
-            for compiler in ([native.PYTHON,native.RUST] if native.reference_enabled() else [native.RUST]):
+            for compiler in (native.RUST,):
                 with self.subTest(arguments=arguments, compiler=compiler):
                     result=subprocess.run([str(compiler), *arguments],cwd=self.root,capture_output=True,text=True,timeout=20)
                     self.assertEqual(result.returncode,2,result.stderr)
@@ -319,7 +319,7 @@ raise SystemExit(status)
         for engine in compiler_engines():
             with self.subTest(engine=engine):
                 output=self.root/(engine+'-explicit-output')
-                result=subprocess.run([str(native.PYTHON if engine=='python' else native.RUST),
+                result=subprocess.run([str(native.RUST),
                     'run',str(self.source),'--output-dir='+str(output),'--cache-dir='+str(self.root/'cache'),
                     '--diagnostic-format=json','--track-allocations=off','--','argument'],
                     cwd=self.root,capture_output=True,text=True,timeout=60)

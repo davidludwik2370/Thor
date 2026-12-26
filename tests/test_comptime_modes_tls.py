@@ -23,6 +23,23 @@ class ComptimeModeTLSTests(unittest.TestCase):
                     errors=client.diagnostic(path.as_uri(),contains='context')
                     self.assertFalse(any('__thor_' in e['message'] for e in errors),errors)
 
+    def test_optional_argument_with_a_runtime_barrier_keeps_its_type(self):
+        text = '''package main
+sq :: fn(x: int) -> int { x*x }
+held :: fn(x: int) -> int { return #runtime (x+1) }
+main :: proc() {
+    value := sq(held(sq(2)))
+    _ = value
+}
+'''
+        for mode in ('normal', 'aggressive'):
+            with self.subTest(mode=mode):
+                client,path=self.open(text,checker_args='--comptime='+mode)
+                client.diagnostic(path.as_uri(),empty=True)
+                hover=json.dumps(self.hover(client,path,text,'value :='))
+                self.assertIn('int',hover)
+                self.assertNotIn('__thor_',hover)
+
     def test_override_ignores_barriers_in_explicit_evaluation_and_keeps_hover(self):
         text='package main\nwork::proc(x:int)->int{return #runtime (x+1)}\nVALUE::#run work(7)\nmain::proc(){value:=VALUE;_=value}\n'
         for mode in ['normal','override']:

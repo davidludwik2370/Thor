@@ -1,6 +1,330 @@
 //! Project-specific checked SDK files share one sparse native package tree.
 //! A layout-specific root prevents a prior directory link becoming a write parent.
 use super::*;
+use crate::semantics::Ref;
+
+// A standalone package cannot rely on the build driver's private ODIN_ROOT.
+// After checking the original calls, retain the public spelling when every
+// SDK candidate belongs to a closed group of contextless scalar operations.
+// Check the entire group before changing any call, including recursive edges.
+// Other SDKs and mixed groups retain the original checked entry points.
+pub(super) fn standalone_calls(
+    resolver: &mut Resolver<'_>,
+    facts: &mut crate::purity::Facts,
+) -> Result<()> {
+    let direct = facts
+        .targets
+        .values()
+        .flatten()
+        .copied()
+        .filter(|target| resolver.sources[target.file].shared_native)
+        .collect::<BTreeSet<_>>();
+    if direct.is_empty()
+        || !facts.conditional.is_empty()
+        || facts
+            .targets
+            .values()
+            .any(|group| group.iter().any(|t| direct.contains(t)) && !group.is_subset(&direct))
+    {
+        return Ok(());
+    }
+    let Some(root) = resolver
+        .sources
+        .iter()
+        .find_map(|s| s.info["odin_root"].as_str())
+    else {
+        return Ok(());
+    };
+    let sdk = canonicalize(root)?;
+    for &target in &direct {
+        if !resolver.sources[target.file].path.starts_with(&sdk)
+            || !facts.checked.contains(&target)
+            || facts.parallel_callbacks.contains(&target)
+            || facts.faults.contains_key(&target)
+            || facts.gaps.contains_key(&target)
+            || !scalar_body(resolver, target, facts, &direct)
+        {
+            return Ok(());
+        }
+    }
+    facts.targets.retain(|_, group| group.is_disjoint(&direct));
+    Ok(())
+}
+
+fn scalar_body(
+    resolver: &mut Resolver<'_>,
+    target: Ref,
+    facts: &crate::purity::Facts,
+    direct: &BTreeSet<Ref>,
+) -> bool {
+    use crate::semantics::Type;
+    let source = &resolver.sources[target.file];
+    let (Some(sig), Some(body)) = (
+        source.role(target.node, "type"),
+        source.role(target.node, "body"),
+    ) else {
+        return false;
+    };
+    if source.node(sig).data["calling_convention"] != "contextless"
+        || source.descendants(sig).any(|id| {
+            source.node(id).kind == "Field"
+                && (source
+                    .role(id, "default")
+                    .is_some_and(|d| source.node(d).kind != "Literal")
+                    || source.node(id).data["variadic"] == true)
+        })
+    {
+        return false;
+    }
+    for role in ["params", "results"] {
+        let fields = resolver.fields(
+            Ref {
+                node: sig,
+                ..target
+            },
+            role,
+        );
+        if fields.is_empty()
+            || !fields.iter().all(|(_, ty)| {
+                ty.is_some_and(|t| {
+                    let ty = resolver.type_of(t);
+                    ty.numeric()
+                        || matches!(&ty, Type::Enum(_))
+                        || matches!(&ty, Type::Scalar { name, .. } if name == "bool")
+                })
+            })
+        {
+            return false;
+        }
+    }
+    source
+        .descendants(body)
+        .all(|id| match source.node(id).kind.as_str() {
+            "Block" | "Return" | "Declaration" | "Ident" | "Literal" | "Binary" | "Paren"
+            | "Selector" | "ImplicitSelector" | "If" | "Switch" | "Case" | "Assignment" => true,
+            "Unary" => matches!(source.node(id).op.as_str(), "-" | "+" | "!" | "~"),
+            "Cast" => source.role(id, "type").is_some_and(|node| {
+                resolver
+                    .primitive(Ref { node, ..target })
+                    .is_some_and(|t| t.numeric())
+            }),
+            "Call" => source.role(id, "callee").is_some_and(|node| {
+                let callee = Ref { node, ..target };
+                resolver.primitive(callee).is_some_and(|t| t.numeric())
+                    || crate::purity::deterministic_intrinsic(resolver, callee).is_some()
+                    || facts
+                        .targets
+                        .get(&Ref { node: id, ..target })
+                        .is_some_and(|group| !group.is_empty() && group.is_subset(direct))
+            }),
+            _ => false,
+        })
+}
+
+// Odin reserves the core/ vendor/ shared collections. A second copy of an SDK
+// package (even via a different importer) splits native type identity. Walk
+// imports of the emitted files and redirect exactly the reverse closure of
+// packages with checked declarations. Build and check retain the sparse SDK.
+struct PackageImports<'a> {
+    sdk: &'a Path,
+    runtime: &'a Path,
+    support: &'a str,
+}
+
+impl PackageImports<'_> {
+    fn directory(&self, path: &str, parent: &Path) -> Option<PathBuf> {
+        let directory = match path.split_once(':') {
+            Some((collection @ ("core" | "vendor" | "shared"), rest)) => {
+                self.sdk.join(collection).join(rest)
+            }
+            Some((name, rest)) if name == self.support || name == "thor" => self.runtime.join(rest),
+            Some(_) => return None,
+            None => parent.join(path),
+        };
+        let dir = canonicalize(directory).ok()?;
+        (dir.starts_with(self.runtime)
+            || ["core", "vendor", "shared"]
+                .iter()
+                .any(|name| dir.starts_with(self.sdk.join(name))))
+        .then_some(dir)
+    }
+
+    fn read(&self, raw: &str, parent: &Path) -> Vec<(Span, PathBuf)> {
+        if !raw.contains("import") {
+            return Vec::new();
+        }
+        let tokens = crate::diagnosticcleanup::tokens(raw);
+        let mut imports = Vec::new();
+        for (index, token) in tokens.iter().enumerate() {
+            if *token != "import" || index > 0 && tokens[index - 1] == "foreign" {
+                continue;
+            }
+            let Some(literal) = tokens
+                .iter()
+                .skip(index + 1)
+                .take(2)
+                .find(|t| t.len() >= 2 && t.starts_with(['"', '`']))
+            else {
+                continue;
+            };
+            let Ok(path) = unquote(literal) else {
+                continue;
+            };
+            if let Some(dir) = self.directory(&path, parent) {
+                let start = literal.as_ptr() as usize - raw.as_ptr() as usize;
+                imports.push((Span::new(start, start + literal.len()), dir));
+            }
+        }
+        imports
+    }
+}
+
+impl SdkMirror {
+    pub fn expose_packages(
+        &mut self,
+        destination: &Path,
+        project: &str,
+        support: &str,
+        outputs: &mut BTreeMap<PathBuf, (usize, Emitted)>,
+    ) -> Result<()> {
+        let Some(view) = self.environment.remove("ODIN_ROOT") else {
+            return Ok(());
+        };
+        let root = self
+            .roots
+            .iter()
+            .find(|(_, v)| **v == view)
+            .map(|(root, _)| root)
+            .ok_or_else(|| Error::new("missing original SDK"))?;
+        let reader = PackageImports {
+            sdk: root,
+            runtime: &self.runtime,
+            support,
+        };
+        let mut affected = self
+            .changed
+            .iter()
+            .filter(|path| path.starts_with(root))
+            .filter_map(|path| path.parent().map(Path::to_owned))
+            .collect::<BTreeSet<_>>();
+        let mut work = affected.clone();
+        let mut clients = BTreeMap::<PathBuf, BTreeSet<PathBuf>>::new();
+        let mut imports = BTreeMap::new();
+        for (path, (_, file)) in outputs.iter() {
+            let original = path
+                .strip_prefix(&view)
+                .map(|p| root.join(p))
+                .unwrap_or_else(|_| path.clone());
+            let deps = reader.read(&file.text, original.parent().unwrap());
+            work.extend(deps.iter().map(|(_, dir)| dir.clone()));
+            imports.insert(path.clone(), deps);
+        }
+        let mut visited = BTreeSet::new();
+        let mut sources = BTreeMap::new();
+        while let Some(dir) = work.pop_first() {
+            if !visited.insert(dir.clone()) || !dir.is_dir() {
+                continue;
+            }
+            for entry in fs::read_dir(&dir)? {
+                let file = entry?.path();
+                if self.changed.contains(&file)
+                    || file.extension().is_none_or(|ext| ext != "odin")
+                    || file.starts_with(&self.runtime)
+                        && file.to_string_lossy().ends_with("_test.odin")
+                {
+                    continue;
+                }
+                let raw = fs::read_to_string(&file)?;
+                let deps = reader.read(&raw, &dir);
+                for (_, dep) in &deps {
+                    clients.entry(dep.clone()).or_default().insert(dir.clone());
+                    if !visited.contains(dep) {
+                        work.insert(dep.clone());
+                    }
+                }
+                sources.insert(file, (raw, deps));
+            }
+        }
+        work.clone_from(&affected);
+        while let Some(dir) = work.pop_first() {
+            for client in clients.get(&dir).into_iter().flatten() {
+                if affected.insert(client.clone()) {
+                    work.insert(client.clone());
+                }
+            }
+        }
+        let layout = sha256(&serde_json::to_vec(&(&affected, &self.changed))?);
+        let base = PathBuf::from(format!(".thor-sdk-standalone-{}", &layout[..12]));
+        let mut published = BTreeMap::new();
+        for dir in affected {
+            let relative = if let Ok(path) = dir.strip_prefix(&self.runtime) {
+                base.join("runtime").join(path)
+            } else {
+                base.join("odin").join(
+                    dir.strip_prefix(root)
+                        .map_err(|_| Error::new("SDK dependency outside installation"))?,
+                )
+            };
+            published.insert(dir, relative);
+        }
+        let replacement = |dep: &Path| {
+            published.get(dep).map(|dir| {
+                json!(format!(
+                    "{project}:{}",
+                    dir.to_string_lossy().replace('\\', "/")
+                ))
+                .to_string()
+            })
+        };
+        // Rewrite structured output through the usual mapped edit path so
+        // later diagnostics, breakpoints and nested witnesses keep their spans.
+        let mut files = BTreeMap::new();
+        for (path, (index, mut emitted)) in std::mem::take(outputs) {
+            let mut edits = vec![];
+            for (span, dep) in &imports[&path] {
+                let Some(text) = replacement(dep) else {
+                    continue;
+                };
+                let mut origin = emitted
+                    .lookup(span.start, span.end - span.start)
+                    .ok_or_else(|| Error::new("unmapped SDK import"))?;
+                origin.exact = false;
+                edits.push(crate::emit::MappedEdit {
+                    span: *span,
+                    text,
+                    origin,
+                });
+            }
+            if !edits.is_empty() {
+                emitted = emitted.rewrite(&edits).map_err(Error::new)?;
+            }
+            let output = match path.strip_prefix(&view) {
+                Ok(suffix) => destination.join(&base).join("odin").join(suffix),
+                Err(_) => path,
+            };
+            if files.insert(output, (index, emitted)).is_some() {
+                return Err(Error::new("standalone SDK output collision"));
+            }
+        }
+        *outputs = files;
+        self.links.retain(|path, _| !path.starts_with(&view));
+        for (file, (mut raw, deps)) in sources {
+            let Some(dir) = published.get(file.parent().unwrap()) else {
+                continue;
+            };
+            for (span, dep) in deps.iter().rev() {
+                if let Some(text) = replacement(dep) {
+                    raw.replace_range(span.start..span.end, &text);
+                }
+            }
+            self.replacements.insert(
+                destination.join(dir).join(file.file_name().unwrap()),
+                raw.into_bytes(),
+            );
+        }
+        Ok(())
+    }
+}
 
 #[derive(Default)]
 pub(super) struct SdkMirror {

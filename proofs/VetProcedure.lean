@@ -9,6 +9,35 @@ def select (f : State → Code) : Code where
   total s := (f s).total s
   sound s := (f s).sound s
 
+-- A checked identity transfer consumes one live whole generation. All
+-- aliases still refer to the retired generation, including deferred users.
+def handoff (dst arg : Nat) : Code where
+  run s r := r = (use s arg true (fun v => move s v dst)).map (·, Exit.fall)
+  check s k := match use s arg true (fun v => move s v dst) with
+    | some t => k t .fall
+    | none => false
+  total _ := ⟨_,rfl⟩
+  sound s k r ok trace := by
+    subst r
+    cases h : use s arg true (fun v => move s v dst) with
+    | none => simp [h] at ok
+    | some t => simpa [h,holds] using ok
+
+theorem transfer_checked {dst arg s k} (ok : (handoff dst arg).check s k) :
+    ∃ v, s.get arg = some v ∧ v.owner ∧ s.alive v.root ∧
+      (move s v dst).alive v.root = false ∧
+      (move s v dst).get dst = some ⟨s.live.length,true⟩ ∧
+      (move s v dst).alive s.live.length ∧ k (move s v dst) .fall := by
+  have found : (use s arg true (fun v => move s v dst)).isSome := by
+    cases h : use s arg true (fun v => move s v dst) with
+    | none => simp [handoff,h] at ok
+    | some => rfl
+  obtain ⟨v,get,live,owner⟩ := (use_exact ..).mp found
+  have own := owner rfl
+  obtain ⟨gone,slot,valid,_⟩ := move_expires_aliases s v dst own live
+  refine ⟨v,get,own,live,gone,by simpa [own] using slot,valid,?_⟩
+  simpa [handoff,use,get,VetOwnership.admit,own,live,guard] using ok
+
 -- Capture the result header at return, then revalidate it after defers.
 def result (x : Nat) := select fun s => match s.get x with
   | some v => finish (.ret (some v))

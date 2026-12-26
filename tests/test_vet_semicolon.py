@@ -8,7 +8,7 @@ import sys
 import unittest
 
 from tests import test_rust_compiler as native
-from thorlang.sourcemap import position
+from tests.oracles.sourcemap import position
 
 
 class SemicolonVetTests(unittest.TestCase):
@@ -16,7 +16,7 @@ class SemicolonVetTests(unittest.TestCase):
     setUp = native.RustCompilerTests.setUp
 
     def invoke(self, engine, *flags, command='vet', status=0, input=None):
-        compiler = native.PYTHON if engine == 'python' else native.RUST
+        compiler = native.RUST
         prefix = [sys.executable] if engine == 'python' else []
         result = subprocess.run([*prefix, str(compiler), command, str(self.app),
                                  '--output-dir', str(self.root/(engine+'-generated')), *flags],

@@ -9,7 +9,7 @@ use std::{
     collections::BTreeMap,
     fs,
     io::Write,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
@@ -327,10 +327,12 @@ pub(crate) fn remap_document(project: &Project, output: &str) -> Result<()> {
     let mut original_files = BTreeMap::new();
     for (index, file) in files.into_iter().enumerate() {
         let name = string(&data, file + 4)?;
-        if let Some((source, emitted)) = project.outputs.get(&PathBuf::from(&name)) {
+        let mapped = if let Some((_, (source, emitted))) = project.emitted_at(Path::new(&name)) {
             original_files.insert(index, (*source, emitted));
-        }
-        let mapped = project.remap_text(&name);
+            project.sources[*source].path.to_string_lossy().into_owned()
+        } else {
+            project.remap_text(&name)
+        };
         if mapped != name {
             set_string(&mut data, file + 4, &mapped)?;
         }

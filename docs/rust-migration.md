@@ -1,17 +1,9 @@
 # Rust migration: independent native compiler
 
-The independent Rust implementation now passes the current reference acceptance
-corpus on macOS arm64 and Ubuntu 24.04 arm64. Type resolution, purity, compile-time execution and result
-caching are connected to the normal commands. `thor` now launches the prebuilt
-Rust compiler. `thor-rust` selects the same implementation, and `thor-python`
-retains the reference compiler.
-
-The Rust compiler is maintained; the Python compiler is frozen at
-`python-reference-2026-11-21`. The [retirement report](python-retirement.md)
-describes the native gate and historical comparison mode. Native Windows
-validation remains deferred. Conservative analysis guards still fail explicitly
-with exit status `3`; retirement does not remove those correctness checks.
-The measurements below are historical checkpoints with their original limits.
+The `thor` and `thor-rust` launchers both use the native compiler.
+See the [retirement report](python-retirement.md) for the archived Python
+compiler. The measurements and commands below are historical checkpoints.
+Commands using `thor-python` require the archived checkout.
 
 The subsequent [compiler-efficiency follow-up](compiler-efficiency-2026-11.md)
 records the corpus-driven metadata, graph-allocation and import-frontier work,
@@ -22,8 +14,8 @@ records the later analysis reuse, scalar-call batching, permission hardening,
 native upstream comparisons and editor/debugger validation.
 
 The reference baseline is commit `ca2df99`, also tagged
-`rust-migration-baseline-2026-11-08`. The Python implementation remains in
-`thorlang/` and the `thor-python` launcher. The independent Rust crate is in
+`rust-migration-baseline-2026-11-08`. The Python implementation is archived at
+`python-reference-2026-11-21`. The independent Rust crate is in
 `rust/`. Build its release binary explicitly before using the native launchers.
 Unsupported syntax produces a native diagnostic or migration guard.
 
@@ -34,8 +26,6 @@ compile-time requests, wide finite pure call graphs and ordinary source errors
 that incorrectly appeared as migration limitations. It also covers a native fix
 for inferred pure results escaping freed scratch storage, including named result
 defaults. Each retained guard is listed with the analysis contract it protects.
-The default launcher stays native; the Python reference stays available as
-`thor-python`.
 
 ## Data layout and hardening pass, 2026-11-11
 
@@ -2086,7 +2076,9 @@ Both compilers accept separate `--output-dir` and `--cache-dir` paths. Rust's
 default generated directory is `.thor-rust-build/<source>`, so comparisons do not
 replace Python's `.thor-build` files. Build executables retain the current-directory
 folder name convention; use explicit `-out:` names when retaining both binaries.
-Parser cache entries use a separate checksummed `rust-parse-v1` namespace.
+The bounded store keeps raw parser packets under `parser-v2` and normalized
+syntax under `syntax-<revision>`. Both check the schema, parser context,
+source bytes and checksum before reuse. Older records cause a cold parse.
 Unmodified native runtime libraries stay in the main toolchain directory.
 
 ## Implemented infrastructure

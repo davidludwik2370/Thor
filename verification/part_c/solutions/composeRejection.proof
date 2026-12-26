@@ -1,0 +1,10 @@
+have first := l.refused a x h bad
+unfold pipeline
+cases hit : f a x <;> rw [hit] at first <;> try contradiction
+· rename_i y
+  have second := r.refused a y ⟨x,h,hit⟩ first.1
+  rw [Answer.thenDo]
+  cases sent : g a y <;> rw [sent] at second <;> try contradiction
+  · exact ⟨second.1,fun ds diag => first.2 ds (second.2 ds diag)⟩
+  · exact ⟨second.1,first.2 _ second.2⟩
+· exact first

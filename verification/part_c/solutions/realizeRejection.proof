@@ -1,0 +1,5 @@
+intro a x scope bad
+have e := base.refused a x scope bad
+cases hit : d.native a x <;> rw [hit] at e <;> try contradiction
+· exact False.elim (target.1 _ _ e.1)
+· exact ⟨_,rfl,e.1,e.2,errors _ _ _ e.2 e.1⟩

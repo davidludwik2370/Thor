@@ -129,13 +129,24 @@ init :: proc(t: ^Tokenizer, src: string, path: string, err: Error_Handler = defa
 @(private)
 offset_to_pos :: proc(t: ^Tokenizer, offset: int) -> Pos {
 	line := t.line_count
-	column := offset - t.line_offset + 1
+	start := t.line_offset
+	// A multiline diagnostic can refer back to its opening delimiter.
+	// Token positions on the current line retain the constant-time path.
+	if offset < start {
+		line, start = 1, 0
+		for i in 0..<offset {
+			if t.src[i] == '\n' {
+				line += 1
+				start = i+1
+			}
+		}
+	}
 
 	return Pos {
 		file = t.path,
 		offset = offset,
 		line = line,
-		column = column,
+		column = offset-start+1,
 	}
 }
 
@@ -153,6 +164,7 @@ error :: proc(t: ^Tokenizer, offset: int, msg: string, args: ..any) {
 	t.error_count += 1
 }
 
+// Lookahead can revisit a rune. Only advance_rune reports decoding errors.
 read_rune :: proc (t: ^Tokenizer, offset := 0) -> (rune, int) {
 	byte_offset := 0
 	for i := 0 ; i <= offset; i += 1 {
@@ -160,23 +172,14 @@ read_rune :: proc (t: ^Tokenizer, offset := 0) -> (rune, int) {
 			return 0, 0
 		}
 		r, w := rune(t.src[t.read_offset + byte_offset]), 1
-		switch {
-		case r == 0:
-			error(t, t.offset, "illegal character NUL")
-		case r >= utf8.RUNE_SELF:
+		if r >= utf8.RUNE_SELF {
 			r, w = utf8.decode_rune_in_string(t.src[t.read_offset+byte_offset:])
-			if r == utf8.RUNE_ERROR && w == 1 {
-				error(t, t.offset, "illegal UTF-8 encoding")
-			} else if r == utf8.RUNE_BOM && t.offset > 0 {
-				error(t, t.offset, "illegal byte order mark")
-			}
 		}
 		if i == offset {
 			return r,w
 		}
 		byte_offset += w
 	}
-	
 	return 0, 0
 }
 
@@ -188,6 +191,14 @@ advance_rune :: proc(t: ^Tokenizer) {
 			t.line_count += 1
 		}
 		r, w := read_rune(t)
+		switch {
+		case r == 0:
+			error(t, t.offset, "illegal character NUL")
+		case r == utf8.RUNE_ERROR && w == 1:
+			error(t, t.offset, "illegal UTF-8 encoding")
+		case r == utf8.RUNE_BOM && t.offset > 0:
+			error(t, t.offset, "illegal byte order mark")
+		}
 		t.read_offset += w
 		t.ch = r
 	} else {
@@ -255,42 +266,32 @@ is_digit :: proc(r: rune) -> bool {
 
 scan_comment :: proc(t: ^Tokenizer) -> string {
 	offset := t.offset-1
-	next := -1
-	general: {
-		if t.ch == '/' || t.ch == '!' { // // #! comments
+	// The caller already consumed the first slash or hash. Leave the
+	// terminating newline for the normal semicolon decision.
+	if t.ch == '/' || t.ch == '!' { // // and #!
+		advance_rune(t)
+		for t.ch != '\n' && t.ch >= 0 {
 			advance_rune(t)
-			for t.ch != '\n' && t.ch >= 0 {
-				advance_rune(t)
-			}
-
-			next = t.offset
-			if t.ch == '\n' {
-				next += 1
-			}
-			break general
 		}
-
-		/* style comment */
+	} else {
+		// Consume both characters of each delimiter. The star of a
+		// nested opener cannot also start a closer.
 		advance_rune(t)
 		nest := 1
-		for t.ch >= 0 && nest > 0 {
+		for nest > 0 && t.ch >= 0 {
 			ch := t.ch
 			advance_rune(t)
 			if ch == '/' && t.ch == '*' {
-				nest += 1
-			}
-
-			if ch == '*' && t.ch == '/' {
-				nest -= 1
 				advance_rune(t)
-				next = t.offset
-				if nest == 0 {
-					break general
-				}
+				nest += 1
+			} else if ch == '*' && t.ch == '/' {
+				advance_rune(t)
+				nest -= 1
 			}
 		}
-
-		error(t, offset, "comment not terminated")
+		if nest != 0 {
+			error(t, offset, "comment not terminated")
+		}
 	}
 
 	lit := t.src[offset : t.offset]
@@ -299,7 +300,6 @@ scan_comment :: proc(t: ^Tokenizer) -> string {
 	for len(lit) > 2 && lit[1] == '/' && lit[len(lit)-1] == '\r' {
 		lit = lit[:len(lit)-1]
 	}
-
 
 	return string(lit)
 }
@@ -921,29 +921,15 @@ scan :: proc(t: ^Tokenizer) -> Token {
 				}
 			}
 		case:
-			if ch != utf8.RUNE_BOM {
-				error(t, t.offset, "illegal character '%r': %d", ch, ch)
+			if ch != 0 && ch != utf8.RUNE_BOM && !(ch == utf8.RUNE_ERROR && t.offset-offset == 1) {
+				error(t, offset, "illegal character '%r': %d", ch, ch)
 			}
 			kind = .Invalid
 		}
 	}
 
 	if .Insert_Semicolon in t.flags {
-		#partial switch kind {
-		case .Invalid, .Comment:
-			// Preserve insert_semicolon info
-		case .Ident, .Context, .Typeid, .Break, .Continue, .Fallthrough, .Return,
-		     .Integer, .Float, .Imag, .Rune, .String, .Undef,
-		     .Question, .Pointer, .Close_Paren, .Close_Bracket, .Close_Brace,
-		     .Decrement, .Or_Return, .Or_Break, .Or_Continue:
-			/*fallthrough*/
-			t.insert_semicolon = true
-		case .Increment:
-			t.insert_semicolon = !t.thor
-		case:
-			t.insert_semicolon = false
-			break
-		}
+		t.insert_semicolon = next_semicolon(kind, t.thor, t.insert_semicolon)
 	}
 
 	if lit == "" {

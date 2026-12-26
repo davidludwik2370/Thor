@@ -4,12 +4,12 @@
 use super::*;
 use std::sync::OnceLock;
 
-const MAGIC: &[u8] = b"thor-syntax-1\0";
+use crate::frontend::record;
 
 pub(crate) fn revision() -> &'static str {
     static REVISION: OnceLock<String> = OnceLock::new();
     REVISION.get_or_init(|| sha256(concat!(
-        include_str!("ast.rs"), include_str!("astcache.rs"),
+        include_str!("ast.rs"), include_str!("astcache.rs"), include_str!("frontend_rules.rs"),
         include_str!("nodefields.rs"), include_str!("kind.rs"),
         include_str!("packed.rs"), include_str!("aststorage.rs")
     ).as_bytes()))
@@ -123,7 +123,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-pub(crate) fn write(source: &Source, key: &str) -> Vec<u8> {
+pub(crate) fn write(source: &Source, context: &[u8]) -> Vec<u8> {
     let _phase = crate::profile::span("parser.syntax_encode");
     let mut out = Writer::default();
     out.uint(source.nodes.len());
@@ -148,22 +148,18 @@ pub(crate) fn write(source: &Source, key: &str) -> Vec<u8> {
             .map(|span| [span.start,span.end]).collect::<Vec<_>>());
         info
     });
-    out.value(migration_info.as_ref().unwrap_or(&source.info)); out.text(&source.prefix);
-    out.uint(usize::from(source.excluded)); out.blob(&source.protocol_bytes());
+    out.value(migration_info.as_ref().unwrap_or(&source.info));
+    out.blob(&source.protocol_bytes());
     out.uint(source.protocol_overrides.len());
     for (id, fields) in &source.protocol_overrides {
         out.uint(id.0); out.optional(&fields.roles); out.optional(&fields.lists);
     }
-    let mut packet = Vec::with_capacity(MAGIC.len() + 128 + out.bytes.len());
-    packet.extend_from_slice(MAGIC); packet.extend_from_slice(key.as_bytes());
-    packet.extend_from_slice(sha256(&out.bytes).as_bytes()); packet.extend(out.bytes); packet
+    record::seal([revision().as_bytes(), context, source.raw.as_bytes()], &out.bytes)
 }
 
-pub(crate) fn read(path: PathBuf, raw: String, thor: bool, key: &str, packet: &[u8]) -> Option<Source> {
+pub(crate) fn read(path: PathBuf, raw: String, thor: bool, context: &[u8], packet: &[u8]) -> Option<Source> {
     let _phase = crate::profile::span("parser.syntax_decode");
-    let rest = packet.strip_prefix(MAGIC)?.strip_prefix(key.as_bytes())?;
-    let (digest, payload) = rest.split_at_checked(64)?;
-    if digest != sha256(payload).as_bytes() { return None; }
+    let payload = record::open([revision().as_bytes(), context, raw.as_bytes()], packet)?;
     let mut input = Reader { bytes: payload, strings: vec![] };
     let count = input.length()?;
     if count == 0 { return None; }
@@ -199,8 +195,6 @@ pub(crate) fn read(path: PathBuf, raw: String, thor: bool, key: &str, packet: &[
     }
     let info = input.value(0)?;
     if !info.is_object() { return None; }
-    let prefix = input.text()?.to_string();
-    let excluded = match input.byte()? { 0 => false, 1 => true, _ => return None };
     let protocol: Arc<[u8]> = input.blob()?.into();
     let n = input.length()?; let mut protocol_overrides = HashMap::with_capacity(n);
     for _ in 0..n {
@@ -212,27 +206,7 @@ pub(crate) fn read(path: PathBuf, raw: String, thor: bool, key: &str, packet: &[
     fields.finish(&mut nodes);
     storage::pack_children(&mut nodes);
     let by_span = storage::pack_spans(&nodes);
-    let mut edits = vec![];
-    for row in info["edits"].as_array().into_iter().flatten() {
-        let span = Span::new(row["start"].as_u64()? as usize, row["end"].as_u64()? as usize);
-        if !span.is_valid_for(&raw) { return None; }
-        edits.push(Edit { span, text: row["text"].as_str().unwrap_or("").into() });
-    }
-    let selections = serde_json::from_value(info["selections"].clone()).unwrap_or_default();
-    let comments = info["comments"].as_array().into_iter().flatten()
-        .filter_map(Span::from_wire).collect();
-    let mut line_starts = vec![0];
-    line_starts.extend(raw.bytes().enumerate().filter_map(|(i, b)| (b == b'\n').then_some(i + 1)));
-    let mut traversal = Vec::with_capacity(count); let mut subtree = vec![(0, 0); count];
-    let mut stack = vec![(NodeId(0), false)];
-    while let Some((id, leaving)) = stack.pop() {
-        if leaving { subtree[id.0].1 = traversal.len(); continue; }
-        subtree[id.0].0 = traversal.len(); traversal.push(id); stack.push((id, true));
-        stack.extend(nodes[id.0].children.iter().rev().map(|id| (*id, false)));
-    }
-    Some(Source { syntax: Arc::new(SourceSyntax { resource_calls: Default::default(), path, raw, nodes, names, selections, comments,
-        info, prefix, excluded, thor, protocol, protocol_compressed: false, migration_identifiers: None, protocol_overrides, line_starts, by_span, traversal, subtree }),
-        edits, shared_native: false, collection_roots: BTreeMap::new(), support_collection:"thor".into() })
+    Source::finish_packet(path, raw, thor, nodes, names, by_span, info, protocol, protocol_overrides).ok()
 }
 
 #[cfg(test)]
@@ -245,7 +219,7 @@ mod tests {
                 {"kind":"Literal","op":"integer","start":3,"end":4,"parent":0}],
             "features":[],"selections":[],"edits":[],"extension":[-2,1.25,"😀",true,null]
         }), true).unwrap();
-        let key = sha256(b"source identity"); let bytes = write(&source, &key);
+        let key = b"source identity".to_vec(); let bytes = write(&source, &key);
         let restored = read(source.path.clone(), source.raw.clone(), true, &key, &bytes).unwrap();
         if restored.frontend_info() != source.frontend_info() || restored.text(NodeId(1)) != "7"
             || restored.position(3) != source.position(3) || restored.nodes.len() != source.nodes.len() {
@@ -258,7 +232,8 @@ mod tests {
         }
         let mut corrupt = bytes.clone(); *corrupt.last_mut().unwrap() ^= 1;
         if read(source.path.clone(), source.raw.clone(), true, &key, &corrupt).is_some()
-            || read(source.path.clone(), source.raw.clone(), true, &sha256(b"other"), &bytes).is_some() {
+            || read(source.path.clone(), source.raw.clone(), true, b"other", &bytes).is_some()
+            || read(source.path.clone(), "é 8".into(), true, &key, &bytes).is_some() {
             panic!("changed syntax cache accepted");
         }
         // Structural validation is independent of the checksum.
@@ -268,5 +243,115 @@ mod tests {
         invalid = vec![5,255,255,255,255,255,255,255,255,255,127];
         let mut input = Reader { bytes: &invalid, strings: vec![] };
         if input.value(0).is_some() { panic!("unbounded cache allocation accepted"); }
+    }
+
+    #[test]
+    fn all_derived_fields_round_trip_with_equal_spans_and_duplicate_operands() {
+        let raw = "α\nx";
+        let path = PathBuf::from("/input.thor");
+        let packet = serde_json::json!({
+            "nodes":[
+                {"kind":"File","start":0,"end":4,"parent":-1},
+                {"kind":"Call","start":0,"end":4,"parent":0,
+                 "roles":{"callee":[0,2]},"lists":{"args":[[3,4],[0,2],[3,4]]}},
+                {"kind":"Ident","start":0,"end":2,"name":"α","parent":1},
+                {"kind":"Paren","start":3,"end":4,"parent":1,"roles":{"expr":[3,4]}},
+                {"kind":"Ident","start":3,"end":4,"parent":3,"name":"x","mutable":true}],
+            "features":[{"kind":"Run","start":0,"end":4}],
+            "comments":[[0,2]],"edits":[{"start":0,"end":2,"text":""},{"start":3,"end":3,"text":"λ"}],
+            "selections":[{"start":0,"end":4,"wildcard":false,"package_name":"_",
+                "path":"p","names":["α","x"],"positions":[{"offset":0},{"offset":3}]}],
+            "custom":{"array":[null,-99,true,false,"α","α",0.5]}
+        });
+        let source = Source::from_frontend(path.clone(), raw.into(), packet, true).unwrap();
+        let bytes = write(&source, b"request");
+        let cached = read(path, raw.into(), true, b"request", &bytes).unwrap();
+        let expected = source.frontend_info();
+        for src in [&source, &cached] {
+            let actual = src.frontend_info();
+            let operands = src.group(NodeId(1), "args");
+            let child = src.role(NodeId(3), "expr");
+            let resolved = src.role(NodeId(1), "expr");
+            if actual != expected || src.prefix != source.prefix || src.excluded
+                || operands != [NodeId(3), NodeId(2), NodeId(3)] || child != Some(NodeId(4))
+                || resolved != Some(NodeId(3)) || !src.nodes[4].mutable
+                || src.nodes[1].children.iter().copied().collect::<Vec<_>>() != [NodeId(2),NodeId(3)]
+                || src.comments != [Span::new(0, 2)] || src.edits.len() != 2
+                || src.edits[1].text != "λ" || src.edits[1].span != Span::new(3,3)
+                || src.selections[0].names != ["α","x"] || src.position(3) != (2,1)
+            {
+                panic!("syntax occurrence, metadata or selection lost on decoding");
+            }
+        }
+    }
+
+    #[test]
+    fn malformed_columns_fail_on_both_packet_paths() {
+        use serde_json::json;
+        let valid = json!({"nodes":[{"kind":"File","parent":-1,"start":0,"end":3}],
+            "comments":[],"edits":[],"features":[],"selections":[]});
+        for (key, bad) in [
+            ("comments",json!([[1,2]])), ("comments",json!([[0,2],null])),
+            ("do_tokens",json!([[0,2,3]])), ("immutables",json!([[2,1]])),
+            ("optional_semicolons",json!([[0,4]])), ("selection_tags",json!([[0,-1]])),
+            ("ro_parameters",json!([[1,0,2]])), ("mut_parameters",json!([[0,1,2]])),
+            ("scoped",json!([[2,3,2]])), ("declaration_separators",json!([[0,2]])),
+            ("auto_parameters",json!([[0,2,null]])),
+            ("edits",json!([{"start":0,"end":2}])), ("edits",json!({"start":0})),
+            ("edits",json!([{"start":0,"end":4,"text":"a"}])),
+            ("selections",json!([{}])), ("selections",json!(false)),
+            ("selections",json!([{"start":0,"end":3,"package_name":"","path":"p","wildcard":false,
+                "names":["a"],"positions":[{"offset":1}]}])),
+        ] {
+            let mut packet = valid.clone();
+            packet[key] = bad.clone();
+            let parsed = Source::from_frontend("/a.thor".into(), "éa".into(), packet, true);
+            if parsed.is_ok() { panic!("cold path accepted malformed {key}"); }
+            let mut source = Source::from_frontend("/a.thor".into(), "éa".into(), valid.clone(), true).unwrap();
+            Arc::get_mut(&mut source.syntax).unwrap().info[key] = bad;
+            let bytes = write(&source,b"context");
+            let cached = read(source.path.clone(),source.raw.clone(),true,b"context",&bytes);
+            if cached.is_some() { panic!("warm path accepted malformed {key}"); }
+        }
+    }
+
+    #[test]
+    fn missing_middle_operand_is_not_compacted_away() {
+        let parsed = Source::from_frontend("/call.thor".into(), "abc".into(), serde_json::json!({
+            "nodes":[{"kind":"File","parent":-1,"start":0,"end":3},
+                {"kind":"Call","parent":0,"start":0,"end":3,"lists":{"args":[[0,1],[1,2],[2,3]]}},
+                {"kind":"Ident","parent":1,"start":0,"end":1},
+                {"kind":"Ident","parent":1,"start":2,"end":3}]
+        }), true);
+        let error = parsed.unwrap_err().to_string();
+        if !error.contains("args at 1..2") { panic!("imprecise error: {error}"); }
+    }
+
+    #[test]
+    fn malformed_operand_lists_never_shorten_a_call() {
+        use serde_json::json;
+        for bad in [json!(false), json!(null), json!([[0,1],null,[0,1]]), json!([[-1,-1]]),
+                    json!([[0]]), json!([[0,1,2]]), json!([[0,"1"]])] {
+            let packet = json!({"nodes":[
+                {"kind":"File","parent":-1,"start":0,"end":3},
+                {"kind":"Call","parent":0,"start":0,"end":3,"lists":{"args":bad}},
+                {"kind":"Ident","parent":1,"start":0,"end":1}]});
+            let parsed = Source::from_frontend("/call.thor".into(),"abc".into(),packet,true);
+            if !parsed.unwrap_err().to_string().contains("args") { panic!("missing argument list name"); }
+        }
+    }
+
+    #[test]
+    fn dictionary_and_lengths_cross_varint_boundaries() {
+        let mut words: Vec<_> = (0..140).map(|i| format!("λ{i}")).collect();
+        words.push("θ".repeat(128));
+        let mut out = Writer::default();
+        for s in words.iter().chain(words.iter().rev()) { out.text(s); }
+        let mut input = Reader { bytes: &out.bytes, strings: vec![] };
+        for s in words.iter().chain(words.iter().rev()) {
+            let decoded = input.text().unwrap();
+            if decoded.as_ref() != s { panic!("wrong interned text"); }
+        }
+        if !input.bytes.is_empty() || input.strings.len() != words.len() { panic!("extra fields"); }
     }
 }

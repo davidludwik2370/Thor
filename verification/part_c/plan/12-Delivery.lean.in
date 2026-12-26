@@ -1,0 +1,124 @@
+-- D2-D4. These meanings and the published domain are set independently
+-- of the pipeline. Native is the complete invocation, not the checker or
+-- a chosen record. In particular there is no option to drop cache hits.
+structure Boundary where
+  thor : Language Input
+  odin : Language Target
+  admitted : Domain Input
+  native : Pass Input Target
+  originals : Platform → Input → Tree
+  appropriate : Platform → Input → Notice → Prop
+
+-- Bind the interpretation by equality, never by assuming correctness of
+-- the result. Instantiation also requires all the local machine proofs.
+structure Ground (d : Boundary) (c : Compiler) : Prop where
+  --@ D2 language.thor
+  source : c.source = d.thor
+  --@ D2 language.odin
+  target : c.odin = d.odin
+  --@ C6.1 domain.all
+  scope : c.allowed = d.admitted
+  --@ C7.4 implementation.run
+  shipped : c.ordinary = d.native
+  --@ C6.5 rejection.report
+  errors : ∀ p x ds, d.thor.diagnoses p x ds → ds ≠ [] → reported (d.originals p x) ds ∧
+    ∃ n ∈ ds, d.appropriate p x n
+  --@ D2 scope.inhabited
+  witness : ∃ a x i, d.admitted a x ∧ d.thor.valid a.platform x ∧ d.thor.permits a.platform x i
+  --@ D2 scope.rejection
+  rejection : ∃ a x, d.admitted a x ∧ d.thor.rejects a.platform x
+
+--! D2 proved
+theorem uniqueObservation {d : Boundary} {a : Attempt} {x : Input} {y : Target}
+    (proof : Preserves d.thor d.odin a.platform x y) (i : Context) (o : Observation)
+    (legal : d.thor.permits a.platform x i) (only : ∀ z, d.thor.observes a.platform x i z → z = o) :
+    ∀ z, d.odin.observes a.platform y i z ↔ z = o :=
+  ThorBoundary.deterministic proof.toRefines legal only
+
+--! D2 leaf
+theorem noEmptyBehavior {d : Boundary} {p : Platform} {x : Input} {y : Target}
+    (i : Context) (legal : d.thor.permits p x i)
+    (empty : ∀ z, ¬ d.odin.observes p y i z) : ¬ Preserves d.thor d.odin p x y := by
+  sorry
+
+def requestMeaning (d : Boundary) :
+    ThorBoundary.Meaning Input Attempt Context Public Observation where
+  valid := fun a x => d.admitted a x ∧ d.thor.valid a.platform x
+  permits := fun a => d.thor.permits a.platform
+  api := fun a => d.thor.api a.platform
+  observes := fun a => d.thor.observes a.platform
+
+def outputMeaning (d : Boundary) :
+    ThorBoundary.Meaning Target Attempt Context Public Observation where
+  valid := fun a => d.odin.valid a.platform
+  permits := fun a => d.odin.permits a.platform
+  api := fun a => d.odin.api a.platform
+  observes := fun a => d.odin.observes a.platform
+
+def delivered (d : Boundary) (a : Attempt) (x : Input) : Option Target × List Notice :=
+  match d.native a x with
+  | .done y => (some y,[])
+  | .refused ds => (none,ds)
+  | _ => (none,[])
+
+def CorrectFor (d : Boundary) :=
+  ThorBoundary.Correct (requestMeaning d) (outputMeaning d) (fun a x => (delivered d a x).1)
+
+def RefusesFor (d : Boundary) :=
+  ThorBoundary.Rejects (fun a x => d.admitted a x ∧ d.thor.rejects a.platform x)
+    (fun a => d.appropriate a.platform) (delivered d)
+
+def PreservesFor (d : Boundary) :=
+  ∀ a x, d.admitted a x → d.thor.valid a.platform x →
+    ∃ y, d.native a x = .done y ∧ Preserves d.thor d.odin a.platform x y ∧
+      d.thor.host a.platform x y.hostTrace ∧
+      ∀ i, d.thor.permits a.platform x i → ∀ o, d.thor.required a.platform x i o →
+        d.odin.observes a.platform y i o
+
+def ReportsFor (d : Boundary) :=
+  ∀ a x, d.admitted a x → d.thor.rejects a.platform x →
+    ∃ ds, d.native a x = .refused ds ∧ ds ≠ [] ∧ d.thor.diagnoses a.platform x ds ∧
+      reported (d.originals a.platform x) ds ∧ ∃ n ∈ ds, d.appropriate a.platform x n
+
+--! C6.2 leaf
+theorem realizeBehavior (d : Boundary) (base : Law d.admitted d.thor d.odin d.native)
+    (target : FinalLanguage d.odin) : PreservesFor d := by
+  sorry
+
+--! C6.4 leaf
+theorem realizeRejection (d : Boundary) (base : Law d.admitted d.thor d.odin d.native)
+    (target : FinalLanguage d.odin)
+    (errors : ∀ p x ds, d.thor.diagnoses p x ds → ds ≠ [] → reported (d.originals p x) ds ∧
+      ∃ n ∈ ds, d.appropriate p x n) : ReportsFor d := by
+  sorry
+
+--! D4 leaf
+theorem explicitCorrect (d : Boundary) (ok : PreservesFor d) : CorrectFor d := by
+  sorry
+
+--! D4 leaf
+theorem explicitRejects (d : Boundary) (bad : ReportsFor d) : RefusesFor d := by
+  sorry
+
+def Universal (d : Boundary) :=
+  CorrectFor d ∧ RefusesFor d ∧ PreservesFor d ∧ ReportsFor d
+
+--! D4 join allHistories realizeBehavior realizeRejection explicitCorrect explicitRejects
+theorem conditionalDelivery {d : Boundary} {c : Compiler} {i : Strategy c}
+    (g : Ground d c) (parts : Cases c i) : Universal d := by
+  have base := allHistories parts
+  have final := parts.final
+  rw [g.scope,g.source,g.target,g.shipped] at base
+  rw [g.target] at final
+  have valid := realizeBehavior d base final
+  have invalid := realizeRejection d base final g.errors
+  exact ⟨explicitCorrect d valid,explicitRejects d invalid,valid,invalid⟩
+
+-- The future release root must be a closed term of Universal with one
+-- reviewed constant for d. It cannot abstract over a Ground or Cases input.
+--! D5 join conditionalDelivery closeRegister
+theorem releasePrerequisites {d : Boundary} {c : Compiler} {i : Strategy c}
+    (g : Ground d c) (parts : Cases c i) (tickets : List Ticket)
+    {justifies : Ticket → Prop} (entries : List (Subtype justifies))
+    (ok : audit tickets entries = true) : Universal d ∧ ∀ t ∈ tickets, justifies t :=
+  ⟨conditionalDelivery g parts, closeRegister _ _ ok⟩

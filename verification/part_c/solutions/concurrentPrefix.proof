@@ -1,0 +1,10 @@
+induction before generalizing xs ys with
+| nil => exact ⟨0,0,Nat.zero_le _,Nat.zero_le _,rfl,.nil,ok⟩
+| cons t ts ih =>
+  cases ok with
+  | left h =>
+    obtain ⟨i,j,hi,hj,k,l,r⟩ := ih _ _ h
+    exact ⟨i+1,j,by simp; omega,hj,by simp; omega,.left l,r⟩
+  | right h =>
+    obtain ⟨i,j,hi,hj,k,l,r⟩ := ih _ _ h
+    exact ⟨i,j+1,hi,by simp; omega,by simp; omega,.right l,r⟩

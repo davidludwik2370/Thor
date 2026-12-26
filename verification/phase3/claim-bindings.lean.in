@@ -1,0 +1,126 @@
+import P3ClaimInventory
+import P3FinalShipped
+
+-- Inspect both definitions and their exact use in the public proposition.
+-- No proof worksheet is imported by this check.
+namespace ClaimInventory
+open Lean Production Production.Standard
+open Production.Standard.General.Spec
+open Production.Standard.Final
+open Production.Standard.Provision
+
+private def inputs : List (Name × String) := [
+  (``Final.Installation, "site tools machine"),
+  (``External.Site, "equipment baseline *width *installed provisioned *served"),
+  (``External.Equipment, "executable root profile"),
+  (``External.Tools, "native odin cargo"),
+  (``External.Machine, "State load current advance files stdout child"),
+  (``External.Transaction, "check finish"),
+  (``External.Limits, "number resource external"),
+  (``Shapes, "types row"),
+  (``Final.Semantics, "abi memory entry"),
+  (``Final.Values.ABI, "atom conversions machine layout tags scalars containers text tests strict buffer field project location locationType split callback service sort sorter form"),
+  (``Final.Signatures.Conversions, "literal extent convert fallback variadic features"),
+  (``Final.Storage.Memory, "pointerBytes decode address reserve scratch publish close"),
+  (``Final.Entry.Interface, "display layout arguments testType testInput testClose")]
+
+run_meta do
+  let env ← getEnv
+  checkFields (← dependencies env ``Final.Installation) inputs
+  -- Crossing into the definition of the *other* side, or assuming the
+  -- conclusion, would let compiler behavior become the source standard.
+  checkRoute ``reviewedSource [
+    ``Provision.binary, ``Final.Files.selected, ``Final.Files.bound, ``Final.Diagnostics.primary,
+    ``Final.Diagnostics.physical, ``Final.Diagnostics.preliminary, ``General.Source.Raw.SDK.bundle,
+    ``General.Source.Raw.assembled, ``Final.Interpretation.Bound, ``Final.shapes,
+    ``Final.Scopes.Here, ``Final.Scopes.Bound, ``Final.Scopes.Policies,
+    ``Final.Written.aligned, ``Final.Signatures.trials, ``Final.Signatures.callback,
+    ``Final.Signatures.table, ``Final.Signatures.activeHeader,
+    ``Final.Signatures.unresolvedAtDeclaration, ``Calculus.Procedure.unresolvedResults,
+    ``Final.Phase.Agenda, ``Final.Phase.demandAt,
+    ``General.Source.Raw.Check.Written.layouts, ``General.Source.Raw.Types.stepAt,
+    ``Final.Values.Fixed, ``Final.Values.bufferAt, ``Final.Storage.Bound,
+    ``Final.Execution.observed, ``Final.Activation.data, ``Final.Link.Required,
+    ``Final.Link.symbols, ``Final.Entry.Bound, ``Final.Diagnostics.Broken,
+    ``Final.Entry.selector, ``Final.Written.updateParts, ``Final.Files.adjacent,
+    ``Final.Diagnostics.duplicateIn, ``Final.Diagnostics.collision,
+    ``Calculus.Scheduled, ``Calculus.Linked, ``Calculus.FailureOf, ``Calculus.evaluatedValue]
+    [``Final.book, ``Final.Claim, ``Final.Coverage, ``Correct, ``Final.Installation, ``reviewedStation,
+     ``Revision.sources, ``Production.Native.evaluate, ``Process.Station, ``External.Tools]
+  checkRoute ``sourceFor [``reviewedSource, ``External.Tools.native]
+    [``reviewedStation, ``External.step, ``External.invoke, ``External.rust, ``External.read]
+  checkRoute ``reviewedStation [
+    ``External.registry, ``External.rust, ``Production.Native.buildArgs, ``External.step,
+    ``External.start, ``External.atLaunch, ``External.checks, ``External.snapshot, ``External.fileChange,
+    ``External.receipt, ``External.handoff, ``External.engine, ``External.parent,
+    ``External.read, ``External.invoke, ``External.transaction]
+    [``Final.Reading, ``Final.book, ``Final.Claim, ``Correct, ``reviewedSource, ``Calculus.Specification]
+  checkRoute ``External.read [``External.transaction, ``External.NativeCheck.program]
+    [``External.Transaction.finish, ``External.invoke]
+  checkRoute ``External.invoke [``External.transaction, ``Production.Launch.entry,
+    ``Start.select, ``Production.Surface.contents, ``External.Transaction.reply, ``External.limits]
+  checkRoute ``External.transaction [``External.Tools.odin, ``External.Tools.native, ``Provision.binary]
+  IO.println s!"B3 checked {inputs.length} installation and inherited records and both definitions."
+
+-- Reachability alone would also accept a conditional claim, a convenient
+-- witness or two different installations. Check the actual kernel body.
+run_meta do
+  let target ← getConstInfoDefn ``Final.Shipped
+  let i := mkBVar 0
+  let claim := mkApp2 (mkConst ``Final.Claim)
+    (mkApp (mkConst ``sourceFor) i) (mkApp (mkConst ``reviewedStation) i)
+  unless target.value == mkLambda `i .default (mkConst ``Final.Installation) claim do
+    throwError "Shipped must require Claim (sourceFor i) (reviewedStation i) directly"
+  IO.println "B4 checked the statement shape: both inputs use the same installation."
+
+-- B8. Check the actual service arguments. Merely reaching the right
+-- projections would also permit swapping in a second host or tool.
+private def expectedSource (i : Final.Installation) :=
+  reviewedSource i.tools.native
+
+private def expectedProcess (i : Final.Installation) : Process.Station where
+  depot := External.depot i.site
+  read := External.read i.tools
+  compiler := External.invoke i.tools
+  engine := External.engine i.machine
+  parent := External.parent i.machine
+  State := External.Cursor i.machine.State
+  rust := External.rust i.tools
+  start := External.start i.machine
+  step := External.step i.tools i.machine
+
+private def expectedEndpoint (i : Final.Installation) : Final.Endpoint :=
+  ⟨processStation i,i.site.provisioned,i.site.served⟩
+
+run_meta do
+  for (subjectName, referenceName) in [(``sourceFor, ``expectedSource),
+      (``processStation, ``expectedProcess), (``reviewedStation, ``expectedEndpoint)] do
+    let a ← getConstInfoDefn subjectName
+    let b ← getConstInfoDefn referenceName
+    -- Endpoint.baseline is a proposition. Lean gives each occurrence
+    -- its own auxiliary proof name. Compare both data arguments exactly
+    -- and let definitional equality handle only that last proof field.
+    let matchesData := if subjectName == ``reviewedStation then
+      a.value.isLambda && b.value.isLambda &&
+        a.value.bindingBody!.isApp && b.value.bindingBody!.isApp &&
+        a.value.bindingBody!.appFn! == b.value.bindingBody!.appFn!
+      else a.value == b.value
+    unless matchesData && (← Meta.isDefEq a.value b.value) do
+      throwError "Unexpected installation wiring in {subjectName}"
+  checkRoute ``External.rust [``Production.Native.buildArgs, ``External.Tools.cargo]
+    [``External.transaction, ``External.invoke, ``External.step]
+  checkRoute ``External.start [``External.Machine.load]
+    [``External.transaction, ``External.invoke]
+  checkRoute ``External.step [``External.Machine.files, ``External.Machine.current,
+    ``External.Machine.advance, ``External.atLaunch, ``External.sameRoots, ``External.checks,
+    ``External.snapshot, ``External.imageAt, ``External.receipt, ``External.handoff]
+    [``External.rust, ``External.invoke, ``External.read]
+  checkRoute ``External.engine [``External.Machine.load, ``External.Machine.child]
+    [``External.invoke, ``External.rust, ``External.step]
+  checkRoute ``External.parent [``External.Machine.advance, ``External.Machine.current]
+    [``External.invoke, ``External.rust, ``External.step]
+  checkRoute ``Final.Endpoint.tools [``Final.supplied, ``Final.resources, ``Final.Endpoint.provisioned]
+    [``Final.Claim, ``Final.Coverage, ``Final.book]
+  IO.println "B8 checked installation arguments, tool boundaries and machine observations."
+
+end ClaimInventory

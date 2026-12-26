@@ -1,0 +1,473 @@
+{
+  "steps": {
+    "C1.5a": {
+      "direction": "Use the original byte slices for both scans. Preserve BOM, hash-bang, tag order across nested trivia, tag failures, project alternatives, filename and test exclusions, package offset and attached docs. Replace all consecutive-only consumers together.",
+      "facts": [
+        "syntax.bytes",
+        "selection.guards",
+        "selection.files"
+      ],
+      "reference": "proofs/ThorC1ScanBoundary.lean",
+      "title": "Interleaved file headers"
+    },
+    "C1.5b": {
+      "direction": "Use cursor replayExact, observations and Surface.diagnostics. Derive all advances and peeks, compound operators, physical positions, insertion and EOF state from the actual token loop.",
+      "facts": [
+        "syntax.bytes",
+        "syntax.events"
+      ],
+      "reference": "proofs/ThorC15Cursor.lean",
+      "title": "Scanner transitions"
+    },
+    "C1.5c": {
+      "direction": "Use unitsExact and rejects. Include escapes, quotes, interpolation re-entry, invalid UTF-8 and ordering of committed diagnostics.",
+      "facts": [
+        "syntax.events",
+        "syntax.bytes"
+      ],
+      "reference": "proofs/ThorC15Digits.lean",
+      "title": "Literals and errors"
+    },
+    "C1.5d": {
+      "direction": "Map the recovered continuation test over operator contexts. Follow recursive calls through precedence, indexes, slices, types and ambiguous syntax.",
+      "facts": [
+        "syntax.arena",
+        "syntax.events"
+      ],
+      "reference": "proofs/ThorC15Parse.lean",
+      "title": "Expressions"
+    },
+    "C1.5e": {
+      "direction": "Induct over parser steps with an untouched suffix. Justify actual speculative edits, scopes, guards, rollback, commit, failures and resynchronization.",
+      "facts": [
+        "syntax.arena",
+        "syntax.edits"
+      ],
+      "reference": "proofs/ThorC1Files.lean",
+      "title": "Statements and recovery"
+    },
+    "C1.5f": {
+      "direction": "Induct on row lengths and payload together. Require both native encoders and decoders, exact lengths, roles, positions, edits and normalization, including malformed packets.",
+      "facts": [
+        "syntax.packet",
+        "syntax.edits"
+      ],
+      "reference": "proofs/ThorC1Files.lean",
+      "title": "Packet normalization"
+    },
+    "C1.5g": {
+      "direction": "Use physical selection on every ordered listing. Derive enabled packages, import paths, aliases, shadowing, guards, ordinals and all registration writes.",
+      "facts": [
+        "selection.files",
+        "selection.guards",
+        "binding.names"
+      ],
+      "reference": "proofs/ThorC1Input.lean",
+      "title": "Package registration"
+    },
+    "C1.5h": {
+      "direction": "Use ThorC15Driver.linked and lookup witnesses at the same file occurrence. Cover promotions, projections, collisions, misses, repeated uses and every fallback.",
+      "facts": [
+        "binding.names",
+        "printing.names"
+      ],
+      "reference": "proofs/ThorC15Driver.lean",
+      "title": "Name resolution"
+    },
+    "C1.5i": {
+      "direction": "Use ThorParsedGraph.exact. Prove overload selection, substitutions, defaults, captures and recursion for the same typed session without assuming success.",
+      "facts": [
+        "binding.calls",
+        "binding.callbacks",
+        "types.layout",
+        "types.values"
+      ],
+      "reference": "proofs/ThorParsedGraph.lean",
+      "title": "Reachable call graph"
+    },
+    "C1.5j": {
+      "direction": "Split the ordered decisions at the first problem. Connect actual checks on bodies and callers, including unchecked options. Unknown is no permission to proceed.",
+      "facts": [
+        "static.local",
+        "static.effects",
+        "static.contracts",
+        "static.diagnostics"
+      ],
+      "reference": "proofs/ThorParsedReview.lean",
+      "title": "Required checks"
+    },
+    "C1.6": {
+      "direction": "Join selection, actual packet, scope, graph and checks on one snapshot. Repeat the post-composition audit. Include refused paths, not just successful C1Driver model decisions.",
+      "facts": [
+        "selection.request",
+        "selection.sdk",
+        "dispatch.all",
+        "printing.text",
+        "intent.grammar"
+      ],
+      "reference": "proofs/ThorC1Driver.lean",
+      "title": "Frontend composition"
+    },
+    "C2.1": {
+      "direction": "Induct over ordered trials including handwritten, scalar, unchanged, skipped, delegated and fallback paths. Show that only genuine misses retry.",
+      "facts": [
+        "dispatch.all",
+        "dispatch.scalar",
+        "dispatch.local"
+      ],
+      "reference": "proofs/ThorParsedFast.lean",
+      "title": "Routing"
+    },
+    "C2.2": {
+      "direction": "Induct over nested schedules with arbitrary continuation. Prove real operand sites and activations, short circuit, elision, traps and exact order.",
+      "facts": [
+        "syntax.edits",
+        "dispatch.expressions"
+      ],
+      "reference": "proofs/ThorTranslation.lean",
+      "title": "Ordered evaluation"
+    },
+    "C2.3": {
+      "direction": "Induct over the write log with generalized store. Freeze destination and index evaluation before writes. Preserve overlapping ranges and generations.",
+      "facts": [
+        "dispatch.places",
+        "types.storage"
+      ],
+      "reference": "proofs/ThorAssignments.lean",
+      "title": "Assignment and aliases"
+    },
+    "C2.4": {
+      "direction": "Split the registered cleanup stack at each exit. Include named results, conditional defer, loops, labels, branch exits, early returns, traps and divergence.",
+      "facts": [
+        "dispatch.flow"
+      ],
+      "reference": "proofs/ThorParsedProgram.lean",
+      "title": "Control flow"
+    },
+    "C2.5": {
+      "direction": "Preserve concrete callee identity on all dispatch branches, argument order, recursion, defaults, ABI and callbacks with dynamic targets and environments.",
+      "facts": [
+        "dispatch.calls",
+        "binding.calls",
+        "binding.callbacks",
+        "types.layout",
+        "types.values"
+      ],
+      "reference": "proofs/ThorParsedGraph.lean",
+      "title": "Calls"
+    },
+    "C2.6": {
+      "direction": "Generalize over initial live cells. Prove legality separately from liveness, covering loans, nested aliases, generations, frees, pins and transferred owners.",
+      "facts": [
+        "runtime.ownership",
+        "types.storage"
+      ],
+      "reference": "proofs/ThorPermitOwners.lean",
+      "title": "Ownership"
+    },
+    "C2.7": {
+      "direction": "Induct on the ordered job list. Derive actual demands, resources, evaluation outcomes, skipped uses, serialization and result graph sharing per occurrence.",
+      "facts": [
+        "host.demand",
+        "host.execution",
+        "host.material"
+      ],
+      "reference": "proofs/ThorParsedHost.lean",
+      "title": "Compile-time work"
+    },
+    "C2.8": {
+      "direction": "Use one store and activation trace through each nested call, host job, write and cleanup. Compose progress and required outcomes as well as allowed behavior.",
+      "facts": [
+        "dispatch.all",
+        "intent.behavior"
+      ],
+      "reference": "proofs/ThorParsedTotal.lean",
+      "title": "Combined lowering"
+    },
+    "C3.1": {
+      "direction": "Split off the preceding byte pieces. Prove file order, token boundaries, scopes, name freshness, public names and origin mapping for the same lowered program.",
+      "facts": [
+        "printing.text",
+        "printing.names",
+        "printing.origins"
+      ],
+      "reference": "proofs/ThorC1Files.lean",
+      "title": "Emission"
+    },
+    "C3.2": {
+      "direction": "Prove unique lookup by filtering actual recovered definitions. Execute each body in the project store. Include collisions, dependencies, shadowing and overloads.",
+      "facts": [
+        "printing.names",
+        "runtime.libraries"
+      ],
+      "reference": "proofs/ThorHelperCode.lean",
+      "title": "Helpers"
+    },
+    "C3.3": {
+      "direction": "Use per-invocation library agreement and preserve job identities. Justify actual formats, strings, big numbers, collections and nonliteral materialization, including failures.",
+      "facts": [
+        "runtime.format",
+        "runtime.numeric",
+        "runtime.collections",
+        "runtime.libraries",
+        "host.material"
+      ],
+      "reference": "proofs/ThorParsedLibrary.lean",
+      "title": "Runtime packages"
+    },
+    "C3.4": {
+      "direction": "Compose the instruction series on the same state. Preserve borrowing, overlap, relocation, graph topology, cleanup and failure across runtime calls.",
+      "facts": [
+        "runtime.ownership",
+        "types.storage"
+      ],
+      "reference": "proofs/ThorParsedHeap.lean",
+      "title": "Storage interpretation"
+    },
+    "C3.5": {
+      "direction": "Induct over creation and join histories. Relate the pin projection to the whole shared state. Include partial start failures, ordering, visibility and final release.",
+      "facts": [
+        "workers.schedule",
+        "workers.shared"
+      ],
+      "reference": "proofs/ThorParsedTotal.lean",
+      "title": "Workers"
+    },
+    "C3.6": {
+      "direction": "Derive target validity and execution independently from the recovered files. Establish host traces and required outcomes and repeat the post-composition audit.",
+      "facts": [
+        "intent.behavior",
+        "printing.text"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Target composition"
+    },
+    "C4.1": {
+      "direction": "Split the probe on exact key and full dependency equality. Include namespace, target, flags, version, host inputs and collisions.",
+      "facts": [
+        "cache.front",
+        "cache.host"
+      ],
+      "reference": "proofs/ThorShipStore.lean",
+      "title": "Lookup identity"
+    },
+    "C4.2": {
+      "direction": "Use exactKey against every recorded resource or absence. Prove completeness of actual reads including selection and changed environment.",
+      "facts": [
+        "cache.front",
+        "cache.host",
+        "cache.storage"
+      ],
+      "reference": "proofs/ThorShipReads.lean",
+      "title": "Invalidation"
+    },
+    "C4.3": {
+      "direction": "Induct on the queries and use store validity for every fetch. Relate actual serialized values, errors and private-name choices.",
+      "facts": [
+        "cache.front",
+        "cache.host",
+        "host.demand",
+        "host.execution"
+      ],
+      "reference": "proofs/ThorShipStore.lean",
+      "title": "Cold and warm results"
+    },
+    "C4.4": {
+      "direction": "Induct on the observed prefix of an interleaving. Prove actual atomic visibility and decoding for replacements, interruption, eviction, stale data and restart.",
+      "facts": [
+        "cache.storage"
+      ],
+      "reference": "proofs/ThorShipStore.lean",
+      "title": "Publication"
+    },
+    "C4.5": {
+      "direction": "Induct on adaptive reads with a common continuation. Derive the native hot trace and cold interpretation independently. Include diagnostic streams and failed builds.",
+      "facts": [
+        "cache.front",
+        "cache.host",
+        "cache.storage"
+      ],
+      "reference": "proofs/ThorShipStore.lean",
+      "title": "All histories"
+    },
+    "C5.1": {
+      "direction": "Require explicit path, identity, snapshot, mutation, listing and error rules. Use observed for repeat reads. Never substitute an mtime for a dependency.",
+      "facts": [
+        "platform.environment",
+        "selection.request"
+      ],
+      "reference": "proofs/ThorShipReads.lean",
+      "title": "Read model"
+    },
+    "C5.2": {
+      "direction": "Use replacement and key uniqueness. Prove actual directory order, overlays, aliases, roots, transitive imports and conditional selection.",
+      "facts": [
+        "selection.files",
+        "selection.guards"
+      ],
+      "reference": "proofs/ThorFrontDiscovery.lean",
+      "title": "Discovery"
+    },
+    "C5.3": {
+      "direction": "Use the observation capture and replay. Include tool resolution, SDK bytes, target layout, environment precedence and effective options.",
+      "facts": [
+        "selection.sdk",
+        "selection.request"
+      ],
+      "reference": "proofs/ThorShipCall.lean",
+      "title": "Effective settings"
+    },
+    "C5.4": {
+      "direction": "Prove the native read driver constructs exactly this snapshot including negatives and failures. Recheck all B13 routes using physical inputs.",
+      "facts": [
+        "adapter.observations",
+        "selection.request",
+        "selection.files",
+        "selection.sdk"
+      ],
+      "reference": "proofs/ThorShipInput.lean",
+      "title": "Physical inputs"
+    },
+    "C6.1": {
+      "direction": "Use valid source and mandatory rejection independently of the compiler. Include all supported requests. Separate unsupported inputs, host preconditions and internal failures.",
+      "facts": [
+        "intent.grammar",
+        "intent.availability",
+        "dispatch.all"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Language domain"
+    },
+    "C6.2": {
+      "direction": "Compose successful exits across the reachable intermediate states and prove target runs exist on all source calls with the required effects.",
+      "facts": [
+        "intent.availability",
+        "intent.behavior"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Availability"
+    },
+    "C6.3": {
+      "direction": "Induct on a natural rank for each demanded machine execution, with no global bound. Include recursive parser work, host jobs, graph cycles and retries.",
+      "facts": [
+        "intent.availability"
+      ],
+      "reference": "proofs/ThorC1Driver.lean",
+      "title": "Termination"
+    },
+    "C6.4": {
+      "direction": "Transport diagnoses backwards through accepted prefixes. Derive refusals without artifacts. An internal error, divergence or empty report is insufficient.",
+      "facts": [
+        "static.local",
+        "static.effects",
+        "static.contracts"
+      ],
+      "reference": "proofs/ThorParsedReview.lean",
+      "title": "Mandatory rejection"
+    },
+    "C6.5": {
+      "direction": "Map every primary and secondary site into original byte ranges. Include synthetic command sources where appropriate. Preserve ordering, cause and nonempty message.",
+      "facts": [
+        "static.diagnostics",
+        "printing.origins"
+      ],
+      "reference": "proofs/ThorC1Files.lean",
+      "title": "Diagnostics"
+    },
+    "C7.1": {
+      "direction": "Use nodup keys and the exact ordered manifest. Prove native file identities, generated files, resource paths and overlays on every launch.",
+      "facts": [
+        "delivery.outputs",
+        "printing.text",
+        "printing.origins"
+      ],
+      "reference": "proofs/ThorShipPublish.lean",
+      "title": "Ordered payload"
+    },
+    "C7.2": {
+      "direction": "Use handoff and call expansion. Include verb, raw mode, environment, exact effective flags and the no-launch path.",
+      "facts": [
+        "delivery.handoff",
+        "dispatch.scalar"
+      ],
+      "reference": "proofs/ThorShipCall.lean",
+      "title": "Backend command"
+    },
+    "C7.3": {
+      "direction": "Induct over repeated toggles and prove the actual retry conditions. Preserve every other argument, output and diagnostic.",
+      "facts": [
+        "delivery.handoff"
+      ],
+      "reference": "proofs/ThorShipCall.lean",
+      "title": "Retries"
+    },
+    "C7.4": {
+      "direction": "Connect all five passes to ordinary native execution for every admissible request. Require production identity on errors, fallback and hit paths.",
+      "facts": [
+        "delivery.handoff",
+        "intent.behavior",
+        "adapter.observations"
+      ],
+      "reference": "proofs/ThorShipBoundary.lean",
+      "title": "Production composition"
+    },
+    "C7.5": {
+      "direction": "Reconcile every obligation and all cross-feature combinations with actual terms and premises. Recheck model exclusions and restore any missing coverage before D.",
+      "facts": [
+        "static.companions",
+        "audit.inventory"
+      ],
+      "reference": "proofs/ThorParsedTotal.lean",
+      "title": "Post-composition audit"
+    },
+    "D1": {
+      "direction": "Instantiate the ticket register with every obligation and companion. Compare the supported domain, required sources and cross-feature interactions independently.",
+      "facts": [
+        "static.companions",
+        "audit.inventory"
+      ],
+      "reference": "proofs/ThorParsedTotal.lean",
+      "title": "Scope audit"
+    },
+    "D2": {
+      "direction": "Ground both languages independently. Recheck contexts, states, required nondeterminism, divergence, traps and legal private choices. Construct valid and invalid witnesses.",
+      "facts": [
+        "native.operations",
+        "intent.grammar",
+        "intent.behavior"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Definition review"
+    },
+    "D3": {
+      "direction": "Freeze tool and host assumptions, generated inputs and all transitive dependencies. Reject extra axioms and opaque changes to proofs or scope.",
+      "facts": [
+        "adapter.observations",
+        "toolchain.execution",
+        "native.operations",
+        "logic.kernel",
+        "platform.environment"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Premise audit"
+    },
+    "D4": {
+      "direction": "Instantiate conditionalDelivery with reviewed closed production definitions and proofs of each field. Require a hypothesis-free theorem at that exact constant.",
+      "facts": [
+        "intent.availability",
+        "intent.behavior"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Unconditional delivery"
+    },
+    "D5": {
+      "direction": "Require the closed root, independent register and current term audits alongside the unchanged release checks. Rehearse stale inputs, missing and weaker proofs.",
+      "facts": [
+        "audit.inventory",
+        "logic.kernel"
+      ],
+      "reference": "proofs/ThorBoundary.lean",
+      "title": "Release enforcement"
+    }
+  }
+}

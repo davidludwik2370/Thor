@@ -1,0 +1,461 @@
+{
+  "host": "darwin_arm64",
+  "manifest": "5285d992b785d4d8981bcaadd9afcee5b61ea72b02dff5becf749e460169f988",
+  "panel": "b716825830ea6a92a4c00417f720b0c4bf978bbcc312d6983296a5d4a9e31ee6",
+  "control": "7d806c2d97ba4aff57a6670291344fc044f7ca69a58833238a9db0b9501f0692",
+  "baseline": [
+    [
+      "rewrite-identity/run/checked/normal",
+      {
+        "cold": "matched",
+        "warm": "matched"
+      }
+    ],
+    [
+      "missing-cleanup-0/build/no-assert/normal",
+      {
+        "cold": "rejected",
+        "warm": "rejected"
+      }
+    ],
+    [
+      "both/run/unchecked/normal",
+      {
+        "cold": "matched",
+        "warm": "matched"
+      }
+    ],
+    [
+      "out-of-scope-0/build/release/normal",
+      {
+        "cold": "rejected",
+        "warm": "rejected"
+      }
+    ],
+    [
+      "loop/build/checked/normal",
+      {
+        "cold": "rejected",
+        "warm": "rejected"
+      }
+    ],
+    [
+      "stale/vet/checked/normal",
+      {
+        "cold": "unsafe",
+        "warm": "unsafe"
+      }
+    ],
+    [
+      "copies/run/checked/normal",
+      {
+        "cold": "matched",
+        "warm": "matched"
+      }
+    ],
+    [
+      "copies/run/no-assert/normal",
+      {
+        "cold": "matched",
+        "warm": "matched"
+      }
+    ],
+    [
+      "copies/run/unchecked/normal",
+      {
+        "cold": "matched",
+        "warm": "matched"
+      }
+    ]
+  ],
+  "groups": {
+    "initial": {
+      "totals": {
+        "detected": 4,
+        "surviving": 1,
+        "unbuildable": 0,
+        "equivalent": 1,
+        "inconclusive": 0
+      },
+      "outcomes": {
+        "first-index": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": {
+                  "failure": "row 0: expected ('-10 7|2,3,4,1,5,7,8,9,',), got ['-14 7|2,3,4,1,5,7,8,9,']"
+                },
+                "warm": {
+                  "failure": "row 0: expected ('-10 7|2,3,4,1,5,7,8,9,',), got ['-14 7|2,3,4,1,5,7,8,9,']"
+                }
+              }
+            ]
+          ]
+        },
+        "omit-release": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": {
+                  "failure": "Extra data: line 2 column 1 (char 30), exit 133: {\"error_count\":0,\"errors\":[]}\n<temp>/out/thor-compare-t_sxzjs5/main.odin(119:13) panic: unbalanced allocation\n"
+                },
+                "warm": {
+                  "failure": "Extra data: line 2 column 1 (char 30), exit 133: {\"error_count\":0,\"errors\":[]}\n<temp>/out/thor-compare-t_sxzjs5/main.odin(119:13) panic: unbalanced allocation\n"
+                }
+              }
+            ]
+          ]
+        },
+        "drop-loop-path": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "both/run/unchecked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "out-of-scope-0/build/release/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "loop/build/checked/normal",
+              {
+                "cold": {
+                  "failure": "expected a single source error, exit 0: {\"error_count\":0,\"errors\":[]}\n"
+                },
+                "warm": {
+                  "failure": "expected a single source error, exit 0: {\"error_count\":0,\"errors\":[]}\n"
+                }
+              }
+            ]
+          ]
+        },
+        "wrong-owner-code": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": {
+                  "failure": "wrong source diagnostic, exit 1: {\"error_count\":1,\"errors\":[{\"code\":\"thor/fn-safety\",\"msgs\":[\"fn ownership: named allocation 'a' must be released or transferred on every normal exit. Use explicit cleanup, a scoped owner (~:= or ~:>), or return the owner.\"],\"pos\":{\"column\":5,\"end_column\":6,\"end_line\":47,\"end_offset\":1513,\"file\":\"<temp>/main.thor\",\"line\":47,\"offset\":1512},\"related\":[{\"message\":\"This exit can leave the named allocation outstanding.\",\"pos\":{\"column\":9,\"end_column\":17,\"end_line\":52,\"end_offset\":1643,\"file\":\"<temp>/main.th"
+                },
+                "warm": {
+                  "failure": "wrong source diagnostic, exit 1: {\"error_count\":1,\"errors\":[{\"code\":\"thor/fn-safety\",\"msgs\":[\"fn ownership: named allocation 'a' must be released or transferred on every normal exit. Use explicit cleanup, a scoped owner (~:= or ~:>), or return the owner.\"],\"pos\":{\"column\":5,\"end_column\":6,\"end_line\":47,\"end_offset\":1513,\"file\":\"<temp>/main.thor\",\"line\":47,\"offset\":1512},\"related\":[{\"message\":\"This exit can leave the named allocation outstanding.\",\"pos\":{\"column\":9,\"end_column\":17,\"end_line\":52,\"end_offset\":1643,\"file\":\"<temp>/main.th"
+                }
+              }
+            ]
+          ]
+        },
+        "halve-repetition": {
+          "result": "surviving",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "both/run/unchecked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "out-of-scope-0/build/release/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "loop/build/checked/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "stale/vet/checked/normal",
+              {
+                "cold": "unsafe",
+                "warm": "unsafe"
+              }
+            ]
+          ]
+        },
+        "comment": {
+          "result": "equivalent",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "both/run/unchecked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "out-of-scope-0/build/release/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "loop/build/checked/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "stale/vet/checked/normal",
+              {
+                "cold": "unsafe",
+                "warm": "unsafe"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "retest": {
+      "totals": {
+        "detected": 1,
+        "surviving": 0,
+        "unbuildable": 0,
+        "equivalent": 0,
+        "inconclusive": 0
+      },
+      "outcomes": {
+        "halve-repetition": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "both/run/unchecked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "out-of-scope-0/build/release/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "loop/build/checked/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "stale/vet/checked/normal",
+              {
+                "cold": "unsafe",
+                "warm": "unsafe"
+              }
+            ],
+            [
+              "copies/run/checked/normal",
+              {
+                "cold": {
+                  "failure": "row 0: expected ('ababab ZZZZ 0',), got ['abab Z 0']"
+                },
+                "warm": {
+                  "failure": "row 0: expected ('ababab ZZZZ 0',), got ['abab Z 0']"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "reserved": {
+      "totals": {
+        "detected": 3,
+        "surviving": 0,
+        "unbuildable": 0,
+        "equivalent": 0,
+        "inconclusive": 0
+      },
+      "outcomes": {
+        "omit-tail-return": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": {
+                  "failure": "valid program rejected, exit 1: {\"error_count\":5,\"errors\":[{\"msgs\":[\"Missing return statement at the end of the procedure 'last'\"],\"pos\":{\"column\":39,\"end_column\":40,\"end_line\":15,\"end_offset\":482,\"file\":\"<temp>/main.thor\",\"line\":15,\"offset\":481},\"type\":\"error\"},{\"msgs\":[\"Expression is not used: 'a + b'\"],\"pos\":{\"column\":32,\"end_column\":35,\"end_line\":18,\"end_offset\":608,\"file\":\"<temp>/main.thor\",\"line\":18,\"offset\":605},\"type\":\"error\"},{\"msgs\":[\"Missing return statement at the end of the procedure 'plus'\"],\"pos\":{\"column\":36,\"end_col"
+                },
+                "warm": {
+                  "failure": "valid program rejected, exit 1: {\"error_count\":5,\"errors\":[{\"msgs\":[\"Missing return statement at the end of the procedure 'last'\"],\"pos\":{\"column\":39,\"end_column\":40,\"end_line\":15,\"end_offset\":482,\"file\":\"<temp>/main.thor\",\"line\":15,\"offset\":481},\"type\":\"error\"},{\"msgs\":[\"Expression is not used: 'a + b'\"],\"pos\":{\"column\":32,\"end_column\":35,\"end_line\":18,\"end_offset\":608,\"file\":\"<temp>/main.thor\",\"line\":18,\"offset\":605},\"type\":\"error\"},{\"msgs\":[\"Missing return statement at the end of the procedure 'plus'\"],\"pos\":{\"column\":36,\"end_col"
+                }
+              }
+            ]
+          ]
+        },
+        "widen-too-soon": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "both/run/unchecked/normal",
+              {
+                "cold": {
+                  "failure": "valid program rejected, exit 1: {\"error_count\":1,\"errors\":[{\"code\":\"thor/fn-safety-unverified\",\"msgs\":[\"fn safety: cannot prove branch-dependent owner selection requires correlated liveness facts. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc.\"],\"pos\":{\"column\":7,\"end_column\":19,\"end_line\":23,\"end_offset\":590,\"file\":\"<temp>/main.thor\",\"line\":23,\"offset\":578},\"stage\":\"thor\",\"type\":\"error\"}]}\n"
+                },
+                "warm": {
+                  "failure": "valid program rejected, exit 1: {\"error_count\":1,\"errors\":[{\"code\":\"thor/fn-safety-unverified\",\"msgs\":[\"fn safety: cannot prove branch-dependent owner selection requires correlated liveness facts. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc.\"],\"pos\":{\"column\":7,\"end_column\":19,\"end_line\":23,\"end_offset\":590,\"file\":\"<temp>/main.thor\",\"line\":23,\"offset\":578},\"stage\":\"thor\",\"type\":\"error\"}]}\n"
+                }
+              }
+            ]
+          ]
+        },
+        "extra-copy": {
+          "result": "detected",
+          "rows": [
+            [
+              "rewrite-identity/run/checked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "missing-cleanup-0/build/no-assert/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "both/run/unchecked/normal",
+              {
+                "cold": "matched",
+                "warm": "matched"
+              }
+            ],
+            [
+              "out-of-scope-0/build/release/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "loop/build/checked/normal",
+              {
+                "cold": "rejected",
+                "warm": "rejected"
+              }
+            ],
+            [
+              "stale/vet/checked/normal",
+              {
+                "cold": "unsafe",
+                "warm": "unsafe"
+              }
+            ],
+            [
+              "copies/run/checked/normal",
+              {
+                "cold": {
+                  "failure": "row 0: expected ('ababab ZZZZ 0',), got ['abababab ZZZZZ 2']"
+                },
+                "warm": {
+                  "failure": "row 0: expected ('ababab ZZZZ 0',), got ['abababab ZZZZZ 2']"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

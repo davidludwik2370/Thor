@@ -129,7 +129,7 @@ fmt.println(math.sqrt(f64(9)))
 fmt.println("Has prefix:", strings.has_prefix("Thor", "Th"))
 ```
 
-`import "core:fmt" / print, println` selects both procedures and retains the `fmt` namespace. `import _ "core:math" / sqrt` imports only `sqrt` without a `math` namespace. `import * "core:strings"` brings in every public name and retains the `strings` namespace. Names are file-local, are not re-exported, and obey privacy and collision checks. Selected mutable package variables require their namespace; wildcard imports preserve live variable access.
+`import "core:fmt" / print, println` selects both procedures and retains the `fmt` namespace. `import _ "core:math" / sqrt` imports only `sqrt` without a `math` namespace. `import * "core:strings"` brings in every public name and retains the `strings` namespace. Names are file-local, are not re-exported, and obey privacy and collision checks. Both selected and wildcard imports refer to the original storage of public package variables. A write through either name is visible through the other.
 
 [Import rules](docs/language-guide.md#expressions-arrays-and-ranges).
 
@@ -1008,7 +1008,7 @@ fmt.println(result.value, result.valid)
 
 ### Dependent type-parameter defaults
 
-A compile-time type parameter can default to a type derived from earlier parameters. Here, `Result` is inferred from the callback’s results.
+A compile-time type parameter can default to `ti.result_type_of(...)` using earlier parameters. Here, `Result` is inferred from the callback’s results.
 
 **Thor**
 
@@ -1073,7 +1073,7 @@ fmt.println(len(values), NEXT)
 // 16 17
 ```
 
-There is no equivalent Odin language facility for executing these procedure calls as constants. Thor verifies dependencies and effects, executes native helpers, and caches contents-only results. Required work cannot silently fall back to runtime. Supported allocated results materialize independent runtime owners; constants use their documented borrowed-storage rules. Runtime bindings, including `:>`, are not automatically constant inputs. Debug builds leave optional calls at runtime; required constants and `#run` still evaluate. Evaluation currently uses the host target.
+There is no equivalent Odin language facility for executing these procedure calls as constants. Thor verifies dependencies and effects, executes native helpers, and caches contents-only results. Required work cannot silently fall back to runtime. Supported allocated results materialize independent runtime owners; constants use their documented borrowed-storage rules. Runtime bindings, including `:>`, are not automatically constant inputs. In the default mode, debug builds leave optional calls at runtime. Explicit `aggressive` and `override` modes still apply in debug builds. Required constants and `#run` still evaluate. Evaluation currently uses the host target.
 
 [Execution, caches and ownership](docs/language-guide.md#pure-functions-and-compile-time-execution).
 
@@ -1838,6 +1838,14 @@ Commands accept a package directory or a single file. Original sources are prese
 | `thor run . -- args` | Build and run, forwarding program arguments after `--`. |
 | `thor test .` | Build and run native `@(test)` procedures. |
 | `thor transpile .` | Emit the generated Odin tree for inspection. |
+| `thor verify-translation .` | [Check a supported project’s translation with Lean](docs/language-rules.md#checking-a-project). Developer command for a source checkout. |
+| `thor transpile . --certificate --output-dir OUT` | Save Odin, source maps and optional translation evidence in a dedicated output directory. |
+| `thor verify-translation . --certificate OUT` | [Replay saved evidence](docs/validation/translation-certificates.md#saved-control-certificates) against the original source with the parser and Lean. Coverage is experimental. |
+| `thor verify-translation . --typed --certificate OUT` | [Check a supported typed translation](docs/validation/translation-production.md) including generated helpers, cleanup and cached results. |
+| `thor verify-translation . --whole --json` | [Prove a supported host project’s translation](docs/validation/translation-input.md#check-a-whole-project) and check the same files with Odin. Opt-in, restricted language coverage. |
+| `thor verify-translation . --operands --json` | [Derive typed operands and check the emitted Odin](docs/validation/translation-input.md#check-a-package) for a restricted file or package. |
+| `thor verify-translation . --evaluation --json` | [Check evaluation order and stores](docs/validation/translation-input.md#check-evaluation-and-stores), [nested index helpers](docs/validation/translation-input.md#nested-expression-helpers), [nested control and cleanup](docs/validation/translation-input.md#check-structured-control), [scalar calls and callbacks](docs/validation/translation-input.md#check-scalar-calls), [storage across calls](docs/validation/translation-input.md#check-storage-across-calls), [ownership contracts](docs/validation/translation-input.md#check-ownership-contracts), [compile-time results](docs/validation/translation-input.md#check-compile-time-results) or [generated helpers](docs/validation/translation-input.md#check-generated-helpers) for supported files and packages. |
+| `thor verify-translation --artifacts --json .` | Check the emitted file inventory, local imports and source-map coverage. An `accounted` result leaves behavior unverified. |
 | `thor vet .` | Check conventions, contracts and memory findings. |
 | `thor migrate path/to/odin/project` | Create and validate a Thor copy of an Odin project. |
 | `thor publish .` | Produce a distributable application/archive. |
@@ -1870,7 +1878,7 @@ Plain `thor vet` reports **safe**, **unsafe** with a source trace from `main`, o
 3. Run `thor check`. A write through `.read(xs)` needs either a code change or `.write(xs)` if mutation was intended. A use after release needs the owner kept alive through the last use. An annotation cannot repair a broken lifetime.
 4. Rerun vet on the whole project. If a limit remains, isolate the operation in a smaller helper with explicit inputs and results. Keep checking cleanup separately. [Local suppressions](#local-vet-suppressions) hide advice and never count as proof.
 
-For single-file slice programs, [ownership certificates](docs/validation/vet-ownership.md#checking-one-program) can additionally check access, ownership transfer and cleanup with Lean. Ordinary builds need no Lean installation.
+For a subset of single-file programs, [ownership certificates](docs/validation/vet-ownership.md#checking-one-program) and [checked function proofs](docs/validation/vet-checked-functions.md) let Lean reread the source and check access, ownership and cleanup. Use `--infer-callbacks` for direct callback choices or `--check-odin` to compare supported memory operations with the transpiled output. Certificates include the source bytes. Ordinary builds need no Lean installation.
 
 See [what vet can verify and how to resolve gaps](docs/vet-capabilities.md), [vet checks and suppression policy](docs/compiler-guide.md#thor-vetting), [immutable advice](docs/immutable-vet.md) and [lifetime/ownership analysis](docs/lifetime-vet.md).
 
@@ -1908,7 +1916,7 @@ See the [editor guide](editors/vscode/README.md), [debugger guide](editors/vscod
 
 Thor is experimental; [platform validation](docs/validation/installer-compatibility-2026-11-26.md) records tested configurations and limits. Native `.odin` dependencies retain Odin semantics; `.thor` files add the documented extensions. Unsafe native operations and unverified foreign contracts remain outside any general safety guarantee. Compile-time execution currently runs on the host; cross-target evaluation has documented limits.
 
-Try the [commented tour](examples/demo/demo.thor) with `thor run examples/demo`. Feature-specific runnable programs live under [examples](examples). The [language guide](docs/language-guide.md), [language specification](docs/language-spec.md), [executable extension contracts](docs/extension-contracts.md), [attribute/directive inventory](docs/attributes-and-directives.md) and [compiler guide](docs/compiler-guide.md) provide detailed contracts and limits. The [transpiler coverage inventory](docs/transpiler-conformance.md) maps those rules to tests and describes what the bounded checks cover.
+Try the [commented tour](examples/demo/demo.thor) with `thor run examples/demo`. Feature-specific runnable programs live under [examples](examples). The [language guide](docs/language-guide.md), [language specification](docs/language-spec.md), [executable extension contracts](docs/extension-contracts.md), [attribute/directive inventory](docs/attributes-and-directives.md) and [compiler guide](docs/compiler-guide.md) provide detailed contracts and limits. The [language rules](docs/language-rules.md) and [machine-readable inventory](docs/semantics.json) link each extension to tests and record the scope of formal proofs. See [transpiler coverage](docs/transpiler-conformance.md) for the bounded checks.
 
 For compiler development:
 

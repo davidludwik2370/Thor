@@ -104,6 +104,47 @@ main::proc(){check::proc($kind:kinds.Kind){when kind==.first{value::int(kind);if
             result,_=self.call(mode=mode,cache=True,status=1)
             self.assertIn('#runtime',result.stderr)
 
+    def test_runtime_barrier_inside_an_optional_argument(self):
+        src=(Path(__file__).parent/'fixtures/composition/policy/main.thor').read_text()
+        self.write(src.replace('main ::', 'pass_through :: fn(x: int) -> int { held(x) }\nmain ::')
+                   .replace('fmt.println(a,b,c,d,e)', '''t := sq(sq(pass_through(1)))
+    u := sq(2 + held(3))
+    v := sq(x=held(4))
+    fmt.println(a,b,c,d,e,t,u,v)'''))
+        for mode in MODES:
+            for flags in ([], ['-disable-assert'], native.UNCHECKED):
+                with self.subTest(mode=mode,flags=flags):
+                    result,_=self.call(*flags,mode=mode)
+                    self.assertEqual(result.stdout.strip(),'16 16 36 16 16 16 36 25')
+
+    def test_forced_outer_evaluation_respects_inner_barrier(self):
+        src=(Path(__file__).parent/'fixtures/composition/policy/main.thor').read_text()
+        self.write(src.replace('b := sq(held(3))','b := #run sq(held(3))'))
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                if mode=='override':
+                    result,_=self.call(mode=mode)
+                    self.assertEqual(result.stdout.strip(),'16 16 36 16 16')
+                else:
+                    result,_=self.call(command='check',mode=mode,status=1)
+                    self.assertIn('#runtime',result.stderr)
+
+    def test_nested_run_witness_matches_on_a_scalar_cache_hit(self):
+        src=(Path(__file__).parent/'fixtures/composition/deep_policy/main.thor').read_text()
+        self.write(src)
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                outputs=[]
+                for cache in (False, True, True):
+                    proc,_=self.call(command='transpile',mode=mode,cache=cache)
+                    out=Path(proc.stdout.strip())/'main.odin'
+                    outputs.append(out.read_bytes())
+                self.assertEqual(outputs[0],outputs[1])
+                self.assertEqual(outputs[0],outputs[2])
+                self.assertIn(b')(1296)',outputs[0])
+                result,_=self.call(mode=mode,cache=True)
+                self.assertEqual(result.stdout.strip(),'1296 16 36 25')
+
     def test_explicit_runtime_in_required_context_is_only_removed_by_override(self):
         self.write('package main\nwork::fn(x:int)->int{return x+1}\nVALUE::#runtime work(7)\nmain::proc(){if VALUE!=8{panic("value")}}\n')
         for mode in MODES:

@@ -17,7 +17,7 @@ impl Lookahead {
             ..Self::default()
         }
     }
-    pub fn expand(&mut self, resolver: &Resolver<'_>, demands: &[ImportDemand]) {
+    pub fn expand(&mut self, resolver: &mut Resolver<'_>, demands: &[ImportDemand]) {
         if self.remaining == 0 {
             return;
         }

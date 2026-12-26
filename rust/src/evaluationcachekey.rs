@@ -21,9 +21,7 @@ pub(super) struct SourceKey {
 impl SourceKey {
     fn matches(&self, sources: &[Source]) -> bool {
         self.sources.len() == sources.len() && self.sources.iter().zip(sources).all(|(old, current)| {
-            old.shares_syntax(current) && old.path == current.path && old.thor == current.thor
-                && old.excluded == current.excluded && old.shared_native == current.shared_native
-                && old.collection_roots == current.collection_roots
+            crate::semantics::resolver_policy::same_source(old, current)
         }) && self.inputs.valid()
     }
 }
@@ -73,7 +71,7 @@ impl EvaluationCache {
         let resources = Self::resources(sources)?;
         let inventory = sources.iter().map(|source| json!([
             source.path, sha256(source.raw.as_bytes()), source.thor, source.excluded,
-            source.shared_native, source.collection_roots
+            source.shared_native, source.collection_roots, source.support_collection
         ])).collect::<Vec<_>>();
         let digest = sha256(&canonical(&json!([inventory, resources])));
         if !inputs.valid() { return None; }
@@ -86,7 +84,8 @@ impl EvaluationCache {
     }
     pub fn identity(&mut self, odin: &Path, root: &Path) -> Option<String> {
         let executable = crate::project::canonicalize(odin).ok()?;
-        if let Some(value) = self.identities.get(&executable) {
+        let installation = (executable.clone(), root.to_path_buf());
+        if let Some(value) = self.identities.get(&installation) {
             return Some(value.clone());
         }
         let query = |name| {
@@ -135,7 +134,7 @@ impl EvaluationCache {
             digest.extend(record?);
         }
         let identity = sha256(&digest);
-        self.identities.insert(executable, identity.clone());
+        self.identities.insert(installation, identity.clone());
         Some(identity)
     }
     pub fn resources(sources: &[Source]) -> Option<String> {

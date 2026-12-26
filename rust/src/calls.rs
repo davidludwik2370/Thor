@@ -104,13 +104,15 @@ impl Resolver<'_> {
         // requiring an empty inference stack discarded most complete plans.
         // Retain only a unique plan with fully known inputs/bindings. Partial,
         // ambiguous, recursively curtailed and unloaded-import plans take the
-        // existing planner path on their next use.
-        if plans.len() == 1 && !self.has_demanded_packages()
+        // existing planner path on their next use. Check for misses here,
+        // including any discovered while resolving argument types. A later
+        // independent miss does not invalidate a previously closed plan.
+        if plans.len() == 1 && self.cache_exportable()
             && context.values().all(Type::resolved)
             && plans[0].bindings.values().all(Type::resolved)
             && plans[0].arguments.iter().flatten()
                 .all(|arg|self.specialized_type(*arg,context).resolved())
-            && epoch == self.incomplete_plans.get() && !self.has_demanded_packages() {
+            && epoch == self.incomplete_plans.get() && self.cache_exportable() {
             if let Some(memo) = &mut self.metadata {
                 memo.calls.entry(call).or_default().insert(context.clone(),plans.clone());
                 crate::profile::count("resolver.call_plans_cached", 1);
@@ -330,25 +332,8 @@ impl Resolver<'_> {
                 ));
             }
         }
-        if plans.len() <= 1 {
-            return plans.into_iter().map(|(_, plan)| plan).collect();
-        }
-        let best = plans.iter().map(|(score, _)| *score).max();
-        // Mutually exclusive declarations are one native overload. A weaker
-        // match in the active arm cannot be shadowed by its inactive sibling.
-        let selected = plans
-            .iter()
-            .filter(|(score, _)| Some(*score) == best)
-            .map(|(_, plan)| self.checked_procedure_identity(plan.procedure))
-            .collect::<HashSet<_>>();
-        plans
-            .into_iter()
-            .filter(|(score, plan)| {
-                Some(*score) == best
-                    || selected.contains(&self.checked_procedure_identity(plan.procedure))
-            })
-            .map(|(_, plan)| plan)
-            .collect()
+        // Mutually exclusive arms of a checked declaration are one family.
+        overload_policy::rank(plans, |plan| self.checked_procedure_identity(plan.procedure))
     }
 
     /// Arguments in declaration order, including defaults and variadic groups.

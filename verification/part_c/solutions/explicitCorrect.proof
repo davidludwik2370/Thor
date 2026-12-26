@@ -1,0 +1,4 @@
+intro a x h
+obtain ⟨y,hit,pf,_,_⟩ := ok a x h.1 h.2
+refine ⟨y,?_,pf.valid,pf.interface_eq,pf.accepts,pf.progress,pf.allowed⟩
+simp [delivered,hit]

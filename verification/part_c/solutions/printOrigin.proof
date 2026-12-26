@@ -1,0 +1,9 @@
+induction ps generalizing n with
+| nil => simp [originAt]
+| cons p ps ih =>
+  rw [originAt,List.flatMap_cons,List.length_append]
+  split
+  · simp; omega
+  · rw [ih]
+    congr 1
+    exact propext (by omega)

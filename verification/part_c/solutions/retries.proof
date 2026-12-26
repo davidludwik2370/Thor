@@ -1,0 +1,7 @@
+induction n generalizing initial with
+| zero => exact ⟨rfl,rfl,rfl⟩
+| succ n ih =>
+  rw [Nat.repeat]
+  obtain ⟨prog,env,flags⟩ := ih initial
+  refine ⟨prog,env,Eq.trans ?_ flags⟩
+  simp [ThorShipCall.retry,List.filter_filter,Bool.and_comm]

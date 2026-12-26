@@ -1,0 +1,3 @@
+have hu := (ThorC15Digits.unitsExact ..).mp one
+have hv := (ThorC15Digits.unitsExact xs v p).mpr ((ThorC15Digits.unitsExact ..).mp two)
+exact ⟨Option.some.inj (one.symm.trans hv),hu⟩

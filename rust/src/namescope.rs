@@ -23,6 +23,9 @@ pub(super) struct NameIndex {
     pub package_for: Vec<usize>,
     pub packages: HashMap<PathBuf, usize>,
     pub members: Vec<Vec<usize>>,
+    // Inaccessible file locals are retained only for diagnostics. They
+    // must not mask a package declaration, promotion, or selected import.
+    pub file_locals: HashMap<String, Vec<usize>>,
     pub package_symbols: Vec<HashMap<String, Vec<usize>>>,
     pub imports: Vec<HashMap<String, Vec<String>>>,
     pub using: Vec<Vec<NodeId>>,
@@ -41,6 +44,7 @@ impl NameIndex {
             package_for: vec![],
             packages: HashMap::new(),
             members: vec![],
+            file_locals: HashMap::new(),
             package_symbols: vec![],
             imports: vec![],
             using: vec![],
@@ -80,7 +84,7 @@ impl NameIndex {
             let mut constant_requests: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
             for (n, node) in source.nodes.iter().enumerate() {
                 let id = NodeId(n);
-                if matches!(node.kind.as_str(), "ProcedureType" | "StructType") {
+                if matches!(node.kind.as_str(), "ProcedureType" | "StructType" | "UnionType") {
                     self.signatures.insert(Ref { file, node: id }, std::sync::OnceLock::new());
                 }
                 let parent = node.parent.map(|p| heads[p.0]).unwrap_or(NodeId(0));
@@ -130,7 +134,7 @@ impl NameIndex {
                     if let Ok(path) = crate::lower::unquote(&node.op) {
                         let explicit = source.names.get(node.name);
                         let namespace = if explicit.is_empty() {
-                            path.rsplit(['/', ':']).next().unwrap_or("")
+                            source.import_basename(&path)
                         } else {
                             explicit
                         };
@@ -188,6 +192,48 @@ mod tests {
                 {"kind":"Literal","start":6,"end":7,"parent":3}
             ],"features":[],"edits":[],"selections":[]
         }), true).unwrap()
+    }
+
+    #[test]
+    fn lexical_frames_match_parent_walk_after_extension_and_cache_restore() {
+        let mut nodes = vec![json!({"kind":"File","start":0,"end":1,"parent":-1})];
+        let tags = ["When", "CompileSwitch", "ForeignBlock", "Switch", "TypeSwitch",
+            "Range", "If", "For", "Procedure", "StructType", "UnionType", "ProcedureType", "Call"];
+        for tag in tags {
+            let i = nodes.len();
+            for (kind, parent) in [(tag, 0), ("Block", i), ("Case", i+1), ("Block", i+2),
+                ("Ident", i+3), ("Ident", i+1), ("Block", i), ("Ident", i+6)] {
+                nodes.push(json!({"kind":kind,"start":0,"end":1,"parent":parent}));
+            }
+        }
+        let cold = Source::from_frontend("/project/second.thor".into(), "x".into(),
+            json!({"nodes":nodes,"features":[],"edits":[],"selections":[]}), true).unwrap();
+        let bytes = crate::ast::cache::write(&cold, b"scopes");
+        let warm = crate::ast::cache::read(cold.path.clone(), cold.raw.clone(), true, b"scopes", &bytes).unwrap();
+        for restored in [cold, warm] {
+            let sources = [source("/project/first.thor"), restored];
+            let mut index = NameIndex::new(&sources[..1]);
+            index.append(&sources, 1);
+            let tree = &sources[1];
+            for i in 0..tree.nodes.len() {
+                let node = NodeId(i);
+                let expected = std::iter::once(node).chain(tree.ancestors(node)).filter(|id| {
+                    let n = tree.node(*id);
+                    let parent = n.parent.map(|p| tree.node(p));
+                    match n.kind.as_str() {
+                        "Block" => !matches!(parent.map(|p| p.kind.as_str()),
+                            Some("CompileSwitch" | "When" | "ForeignBlock")),
+                        "Case" => !parent.and_then(|p| p.parent)
+                            .is_some_and(|g| tree.node(g).kind == "CompileSwitch"),
+                        "File" | "Procedure" | "ProcedureType" | "StructType" | "UnionType" | "For" |
+                        "If" | "Range" | "Switch" | "TypeSwitch" => true,
+                        _ => false,
+                    }
+                }).collect::<Vec<_>>();
+                let actual = index.scopes(Ref { file: 1, node }).collect::<Vec<_>>();
+                assert_eq!(actual, expected);
+            }
+        }
     }
 
     #[test]

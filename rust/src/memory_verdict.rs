@@ -14,6 +14,8 @@ use std::collections::{HashMap, HashSet};
 mod certificate;
 #[path = "memory_decision.rs"]
 mod decision;
+#[path = "memory_evidence.rs"]
+mod evidence;
 #[path = "memory_execution.rs"]
 mod execution;
 #[path = "memory_ownership.rs"]
@@ -436,7 +438,7 @@ struct Coverage {
     closed_partitions: HashSet<Ref>,
     // None until a normal execution has actually allocated at this site.
     // One unreclaimed instance permanently prevents discharge.
-    reclaimed: HashMap<Ref, Option<bool>>,
+    reclaimed: evidence::Cleanup,
     map_leaks: std::collections::BTreeMap<Ref, MapLeak>,
     unreleased_numbers: std::collections::BTreeSet<Ref>,
     unreleased_maps: std::collections::BTreeSet<Ref>,
@@ -465,9 +467,10 @@ impl ContractSites {
         if self.checked.is_empty() || findings.is_empty() { return; }
         let r = project.resolver();
         let mut covered = proof_obligations(&r, findings).into_iter().filter(|o| {
-            !o.budget && o.callback.is_none()
-                && o.sites.iter().all(|s| self.checked.contains(s))
-                && o.allocation.is_none_or(|s| !self.incomplete_cleanup && self.allocated.contains(&s))
+            let sites = o.sites.iter().all(|s| self.checked.contains(s));
+            let owner = o.kind == decision::Kind::Owner && !self.incomplete_cleanup
+                && self.allocated.contains(&o.sites[0]);
+            decision::discharge(o.kind, false, sites, owner)
         }).map(|o| o.index).peekable();
         let mut i = 0;
         findings.retain(|_| {
@@ -479,33 +482,49 @@ impl ContractSites {
 }
 
 struct Obligation {
-    budget: bool,
+    kind: decision::Kind,
     index: usize,
+    // Nonempty. The first entry is the origin except for budget stops,
+    // which require all listed procedure roots.
     sites: Vec<Ref>,
-    allocation: Option<Ref>,
-    callback: Option<Ref>,
+}
+impl Obligation {
+    fn project_proved(&self, coverage: &Coverage) -> bool {
+        use decision::Kind;
+        let origin = self.sites[0];
+        let extra = match self.kind {
+            Kind::Lifetime => coverage.closed_partitions.contains(&origin),
+            Kind::Owner => coverage.reclaimed.released(origin),
+            Kind::Callback => !coverage.pending_callbacks.contains(&origin),
+            Kind::Budget => coverage.cleanup_complete,
+        };
+        let sites = self.sites.iter().all(|s| !coverage.pending.contains(s));
+        decision::discharge(self.kind, true, sites, extra)
+    }
 }
 fn proof_obligations(r: &Resolver<'_>, findings: &[Json]) -> Vec<Obligation> {
     if !findings.iter().any(|f| f.get("_proof_sites").is_some()) { return Vec::new(); }
     let files: HashMap<_,_> = r.sources.iter().enumerate().map(|(i,s)| (s.path.as_path(), i)).collect();
     findings.iter().enumerate().filter_map(|(i,f)| {
-        let leak = f["code"] == "thor/leak-unknown";
-        if (!leak && f["code"] != "thor/lifetime-unknown" && f["code"]!="thor/cleanup-incomplete") || f["certainty"] != "unverified" { return None; }
-        let evidence = f.get("_proof_sites")?;
-        let callback = evidence.get("pmap_callback");
-        let roots=evidence.get("cleanup_roots");
-        if f["code"]=="thor/cleanup-incomplete" && roots.is_none(){return None;}
-        let sites = roots.or(callback).unwrap_or(evidence).as_array()?;
-        if sites.is_empty() { return None; }
+        if f["certainty"] != "unverified" { return None; }
+        let (kind, sites) = evidence::classify(f["code"].as_str()?, f.get("_proof_sites")?)?;
         let refs = sites.iter().map(|site| {
+            if site.as_array()?.len() != 5 { return None; }
             let file = *files.get(std::path::Path::new(site[0].as_str()?))?;
             let node = NodeId(usize::try_from(site[1].as_u64()?).ok()?);
             let n = r.sources[file].nodes.get(node.0)?;
             (Some(n.span.start as u64) == site[2].as_u64() && Some(n.span.end as u64) == site[3].as_u64()
                 && Some(n.kind.as_str()) == site[4].as_str()).then_some(Ref {file,node})
         }).collect::<Option<Vec<_>>>()?;
-        Some(Obligation { budget:roots.is_some(), index: i, allocation: (leak && callback.is_none()).then(|| refs[0]),
-            callback: callback.map(|_| refs[0]), sites: refs })
+        // A checked site cannot retire a diagnostic for another operation.
+        // Budget stops are attached to the interrupt, not the listed roots.
+        if kind != decision::Kind::Budget {
+            let origin = &sites[0];
+            let pos = &f["pos"];
+            if pos["file"] != origin[0] || pos["offset"] != origin[2]
+                || pos["end_offset"] != origin[3] { return None; }
+        }
+        Some(Obligation { kind, index: i, sites: refs })
     }).collect()
 }
 
@@ -663,8 +682,13 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
     let mut literal_aggregates = HashSet::new();
     let mut packages = entry_root.into_iter().map(|p| p.to_path_buf()).collect::<Vec<_>>();
     let mut files_by_package = HashMap::<_, Vec<_>>::new();
+    let mut static_slices = HashSet::new();
     for (file, source) in project.sources.iter().enumerate() {
         if !source.excluded && !source.shared_native {
+            if source.thor && source.nodes.iter().any(|n| n.immutable) {
+                let sites = crate::lower::Lower::static_slice_values(file, &mut r);
+                static_slices.extend(sites.into_iter().map(|node| Ref { file, node }));
+            }
             if let Some(directory) = source.path.parent() {
                 files_by_package.entry(directory).or_default().push(file);
             }
@@ -856,15 +880,17 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
     let obligations = proof_obligations(&r, findings);
     let fresh_coverage = || Coverage {
         local: None,
-        audit_cleanup:obligations.iter().any(|o|o.budget),
+        audit_cleanup: obligations.iter().any(|o| o.kind == decision::Kind::Budget),
         cleanup_complete:false,
         closed_partitions: HashSet::new(),
-        pending_callbacks: obligations.iter().filter_map(|o| o.callback).collect(),
+        pending_callbacks: obligations.iter().filter(|o| o.kind == decision::Kind::Callback)
+            .map(|o| o.sites[0]).collect(),
         map_leaks: Default::default(),
         unreleased_numbers: Default::default(),
         unreleased_maps: Default::default(),
         pending: obligations.iter().flat_map(|o| o.sites.iter().copied()).collect(),
-        reclaimed: obligations.iter().filter_map(|o| o.allocation.map(|s| (s, None))).collect(),
+        reclaimed: evidence::Cleanup::track(obligations.iter().filter(|o| o.kind == decision::Kind::Owner)
+            .map(|o| o.sites[0])),
     };
     let mut coverage = fresh_coverage();
     let closed_start = main.len() == 1 && report.undetermined.is_empty();
@@ -907,6 +933,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
                 &r,
                 &procedures,
                 &literal_aggregates,
+                &static_slices,
                 &folded,
                 project.fn_safety_proofs.as_ref(),
                 &project.options,
@@ -978,7 +1005,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         // spent structural budget. This cannot change the safety verdict.
         if complete && closed_start && !scalar_checked
             && (!coverage.pending.is_empty() || !coverage.pending_callbacks.is_empty()
-                || coverage.reclaimed.values().any(Option::is_none))
+                || coverage.reclaimed.unseen().next().is_some())
             && claim::present(r.sources)
         {
             let mut all_arms = fresh_coverage();
@@ -986,8 +1013,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
             if ownership::verify(&r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None, startup.shared)
                 && all_arms.pending.is_subset(&coverage.pending)
                 && all_arms.pending_callbacks.is_subset(&coverage.pending_callbacks)
-                && coverage.reclaimed.iter().all(|(site, old)| *old != Some(true)
-                    || all_arms.reclaimed.get(site) == Some(&Some(true)))
+                && all_arms.reclaimed.preserves(&coverage.reclaimed)
             {
                 coverage = all_arms;
             }
@@ -1004,17 +1030,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         ).map(Box::new);
     }
     if report.verdict == "safe" && !obligations.is_empty() {
-        let mut covered = obligations.iter().filter(|o| decision::discharge(
-            report.verdict == "safe",
-            o.sites.iter().all(|s| !coverage.pending.contains(s))
-                // Only this exact lifetime operation can be independent of
-                // the caller. Never infer cleanup or coverage of its caller.
-                || (!o.budget && o.allocation.is_none() && o.callback.is_none()
-                    && o.sites.first().is_some_and(|s| coverage.closed_partitions.contains(s))),
-            !o.budget || coverage.cleanup_complete,
-            o.callback.is_none_or(|site| !coverage.pending_callbacks.contains(&site)),
-            o.allocation.is_none_or(|site| coverage.reclaimed.get(&site) == Some(&Some(true))),
-        ))
+        let mut covered = obligations.iter().filter(|o| o.project_proved(&coverage))
             .map(|o| o.index).peekable();
         let mut index = 0;
         findings.retain(|_| {
@@ -1108,15 +1124,13 @@ mod decision_tests {
     use super::decision;
     #[test]
     fn every_evidence_combination() {
-        for mask in 0..32 {
-            let [start, witness, complete, alternative, owner] =
-                [1,2,4,8,16].map(|bit| mask & bit != 0);
+        for mask in 0..16 {
+            let [start, witness, complete, alternative] =
+                [1,2,4,8].map(|bit| mask & bit != 0);
             let verdict = decision::verdict(start, witness, complete, alternative);
             assert_eq!(verdict == "unsafe", start && witness);
             assert_eq!(verdict == "safe", start && !witness && (complete || alternative));
             assert_eq!(verdict == "undetermined", !start || !(witness || complete || alternative));
-            let hide = decision::discharge(start, witness, complete, alternative, owner);
-            assert_eq!(hide, mask == 31);
         }
     }
 }

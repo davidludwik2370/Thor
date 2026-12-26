@@ -258,7 +258,4 @@ main::proc(){
         self.check('v:=[x for x in 0..<3];fmt.println(f"{v}")','-vet-cast',header='#+vet explicit-allocators\n')
         self.check('v:=[x for x in 0..<3];delete(v);fmt.println(f"done")','-vet-cast',header='#+vet explicit-allocators\n',fail='allocator')
 
-class PythonNativeFeatureVetTests(NativeFeatureVetTests):
-    compiler=base.PYTHON
-
 if __name__=='__main__':unittest.main()

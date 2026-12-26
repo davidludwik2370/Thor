@@ -120,7 +120,7 @@ rewrite::proc(data:rawptr,mode:runtime.Random_Generator_Mode,buffer:[]byte){
                            mutation+';context.random_generator=gen}',fail='ambient RNG')
 
     def test_catalog_handles_commented_declarations_without_indexing_literals(self):
-        from thorlang.native import declared_names
+        from tests.oracles.native import declared_names
         names=declared_names('/* fake::proc(){} /* nested */ */\ntext::`wrong: int`\na,\n β: int\nreal /* gap */ :: proc(){} // nope:int\n')
         self.assertTrue({'text','a','β','real'}<=names)
         self.assertTrue({'fake','wrong','nope'}.isdisjoint(names))

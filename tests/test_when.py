@@ -6,8 +6,8 @@ import tempfile
 import unittest
 
 from tests import test_thor as base
-from thorlang.compiler import Source
-from thorlang.driver import frontend_binary
+from tests.oracles.frontend import Source
+from tests.oracles.frontend import frontend_binary
 
 
 class NativeWhenTests(unittest.TestCase):

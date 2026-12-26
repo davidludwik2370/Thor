@@ -147,6 +147,72 @@ class ContractGuidance(unittest.TestCase):
                     self.assertEqual(excerpt(text, error), use)
                     self.assertEqual(excerpt(text, error['related'][0]), origin)
 
+    def test_stale_record_workers_distinguish_release_and_prior_transfer_from_conflicts(self):
+        for before, prior in (
+            ('delete(a)', 'delete(a)'),
+            ('delete(b)', 'delete(b)'),
+            ('first := w.spawn(payload, inspect)\n    result := w.join(first)', 'payload'),
+        ):
+            for op in ('read', 'write', 'spawn'):
+                after = 'received := w.join(job)' if op == 'spawn' else 'w.wait(job)'
+                text = f'''package main
+import w "thor:workers"
+Pair :: struct {{left, right: []int}}
+inspect :: proc(p: Pair) {{ _ = p.right[0] }}
+main :: proc() {{
+    a := make([]int, 1)
+    b := make([]int, 1)
+    payload := Pair{{a, b}}
+    {before}
+    job := w.{op}(payload, inspect)
+    {after}
+}}
+'''
+                for flags in ([], ['-disable-assert'], base.UNCHECKED):
+                    with self.subTest(before=before, op=op, flags=flags):
+                        packet = self.packet(text, 'build', 1, flags)
+                        issue = packet['errors'][0]
+                        self.assertIn('already released or moved', issue['msgs'][0])
+                        self.assertNotIn('conflicting workers', issue['msgs'][0])
+                        self.assertEqual(excerpt(text, issue), 'payload')
+                        self.assertEqual(issue['pos']['offset'], text.index('payload', text.index('job :=')))
+                        origin = issue['related'][0]
+                        self.assertEqual(excerpt(text, origin), prior)
+                        self.assertEqual(origin['pos']['offset'], text.index(before) + before.index(prior))
+
+    def test_worker_argument_distinguishes_conditional_transfer_from_invalid_view(self):
+        transfer = MOVE.split('main ::')[0]
+        borrow = SAMPLE.split('main ::')[0] + '''
+@(contract={.exclusive(xs)})
+access :: proc(xs: []int) { _ = xs[0] }
+'''
+        for helpers, source, operation, reason in (
+            (transfer, 'a', 'dst: []int; failed := put(&dst, a, true)', 'may have been released or moved'),
+            (borrow, 'suffix(a)', 'access(a)', 'invalidated view'),
+        ):
+            with self.subTest(reason=reason):
+                text = helpers.replace('package main', 'package main\nimport w "thor:workers"') + f'''
+Pair :: struct {{ left, right: []int }}
+inspect :: proc(p: Pair) {{ _ = p.right[0] }}
+main :: proc() {{
+    a := make([]int, 4)
+    b := make([]int, 1)
+    saved := {source}
+    payload := Pair{{saved, b}}
+    {operation}
+    job := w.read(payload, inspect)
+    w.wait(job)
+    delete(b)
+}}
+'''
+                packet = self.packet(text, 'check', 1)
+                issue = packet['errors'][0]
+                self.assertIn(reason, issue['msgs'][0])
+                self.assertNotIn('conflicting workers', issue['msgs'][0])
+                self.assertEqual(excerpt(text, issue), 'payload')
+                if helpers == transfer:
+                    self.assertEqual(excerpt(text, issue['related'][0]), 'put(&dst, a, true)')
+
     def test_trace_highlights_exact_access_with_tabs_and_crlf_and_respects_terse(self):
         src = 'package main\r\nmain :: proc() {\r\n\tdata := make([]int, 1)\r\n\tdelete(data)\r\n\t_ = data[0]\r\n}\r\n'
         packet = self.packet(src, status=3)

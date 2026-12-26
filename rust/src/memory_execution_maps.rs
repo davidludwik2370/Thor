@@ -487,9 +487,7 @@ impl Execution<'_, '_> {
         let map = &mut self.maps.tables[id];
         // This specific return has no fresh allocation. Stored row allocations
         // retain their own obligations even if the result is discarded.
-        if let Some(proof) = self.coverage.reclaimed.get_mut(&at) {
-            *proof = Some(true);
-        }
+        self.coverage.reclaimed.observe(at, true);
         let Some(val) = map.entries.remove(&key) else {
             return Ok((
                 match map.keys {
@@ -554,9 +552,7 @@ impl Execution<'_, '_> {
                     self.feasibility_gap.is_none(),
                 );
             }
-            if let Some(state) = self.coverage.reclaimed.get_mut(&map.site) {
-                *state = Some(state.unwrap_or(true) && (map.released || map.high_water == 0));
-            }
+            self.coverage.reclaimed.observe(map.site, map.released || map.high_water == 0);
         }
     }
 }

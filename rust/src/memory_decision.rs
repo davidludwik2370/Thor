@@ -19,39 +19,64 @@ pub(super) fn verdict(start: bool, witness: bool, complete: bool, alternative: b
         (true, true, true, true) => "unsafe",
     }
 }
-pub(super) fn discharge(proved: bool, sites: bool, budget: bool, callback: bool, owner: bool) -> bool {
-    match (proved, sites, budget, callback, owner) {
-        (false, false, false, false, false) => false,
-        (false, false, false, false, true) => false,
-        (false, false, false, true, false) => false,
-        (false, false, false, true, true) => false,
-        (false, false, true, false, false) => false,
-        (false, false, true, false, true) => false,
-        (false, false, true, true, false) => false,
-        (false, false, true, true, true) => false,
-        (false, true, false, false, false) => false,
-        (false, true, false, false, true) => false,
-        (false, true, false, true, false) => false,
-        (false, true, false, true, true) => false,
-        (false, true, true, false, false) => false,
-        (false, true, true, false, true) => false,
-        (false, true, true, true, false) => false,
-        (false, true, true, true, true) => false,
-        (true, false, false, false, false) => false,
-        (true, false, false, false, true) => false,
-        (true, false, false, true, false) => false,
-        (true, false, false, true, true) => false,
-        (true, false, true, false, false) => false,
-        (true, false, true, false, true) => false,
-        (true, false, true, true, false) => false,
-        (true, false, true, true, true) => false,
-        (true, true, false, false, false) => false,
-        (true, true, false, false, true) => false,
-        (true, true, false, true, false) => false,
-        (true, true, false, true, true) => false,
-        (true, true, true, false, false) => false,
-        (true, true, true, false, true) => false,
-        (true, true, true, true, false) => false,
-        (true, true, true, true, true) => true,
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind { Lifetime, Owner, Callback, Budget }
+pub(super) fn discharge(kind: Kind, project: bool, sites: bool, extra: bool) -> bool {
+    match (kind, project, sites, extra) {
+        (Kind::Lifetime, false, false, false) => false,
+        (Kind::Lifetime, false, false, true) => false,
+        (Kind::Lifetime, false, true, false) => true,
+        (Kind::Lifetime, false, true, true) => true,
+        (Kind::Lifetime, true, false, false) => false,
+        (Kind::Lifetime, true, false, true) => true,
+        (Kind::Lifetime, true, true, false) => true,
+        (Kind::Lifetime, true, true, true) => true,
+        (Kind::Owner, false, false, false) => false,
+        (Kind::Owner, false, false, true) => false,
+        (Kind::Owner, false, true, false) => false,
+        (Kind::Owner, false, true, true) => true,
+        (Kind::Owner, true, false, false) => false,
+        (Kind::Owner, true, false, true) => false,
+        (Kind::Owner, true, true, false) => false,
+        (Kind::Owner, true, true, true) => true,
+        (Kind::Callback, false, false, false) => false,
+        (Kind::Callback, false, false, true) => false,
+        (Kind::Callback, false, true, false) => false,
+        (Kind::Callback, false, true, true) => false,
+        (Kind::Callback, true, false, false) => false,
+        (Kind::Callback, true, false, true) => false,
+        (Kind::Callback, true, true, false) => false,
+        (Kind::Callback, true, true, true) => true,
+        (Kind::Budget, false, false, false) => false,
+        (Kind::Budget, false, false, true) => false,
+        (Kind::Budget, false, true, false) => false,
+        (Kind::Budget, false, true, true) => false,
+        (Kind::Budget, true, false, false) => false,
+        (Kind::Budget, true, false, true) => false,
+        (Kind::Budget, true, true, false) => false,
+        (Kind::Budget, true, true, true) => true,
+    }
+}
+pub(super) fn observe(old: Option<bool>, released: bool) -> Option<bool> {
+    match (old, released) {
+        (None, false) => Some(false),
+        (None, true) => Some(true),
+        (Some(false), false) => Some(false),
+        (Some(false), true) => Some(false),
+        (Some(true), false) => Some(false),
+        (Some(true), true) => Some(true),
+    }
+}
+pub(super) fn compatible(old: Option<bool>, next: Option<bool>) -> bool {
+    match (old, next) {
+        (None, None) => true,
+        (None, Some(false)) => true,
+        (None, Some(true)) => true,
+        (Some(false), None) => false,
+        (Some(false), Some(false)) => true,
+        (Some(false), Some(true)) => false,
+        (Some(true), None) => false,
+        (Some(true), Some(false)) => false,
+        (Some(true), Some(true)) => true,
     }
 }

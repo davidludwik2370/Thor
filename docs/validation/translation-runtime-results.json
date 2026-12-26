@@ -1,0 +1,465 @@
+{
+  "date": "2026-12-15",
+  "system": "macOS-15.6-arm64-arm-64bit",
+  "compiler_sha256": "cdcd6018df44d1c8a2e1b15275cb3466193cc906cf2c1832b0d7d9267091d91a",
+  "lean_model_sha256": "7eb184d98622208d5b77682fbaa4de4ac7fa84633e708e2891609587c3358abd",
+  "schema": "thor-control-v1",
+  "mode": "normal",
+  "profile": "checked",
+  "scope": "Fresh linked replay compared with saved control certificates. Both assume typed sources and the documented frontend and primitive contracts. No native backend or project safety claim.",
+  "fresh": {
+    "unsupported": 35,
+    "verified": 17,
+    "seconds": 104.091
+  },
+  "setup_seconds": 64.617,
+  "first": {
+    "verified": 17,
+    "unsupported": 35,
+    "emit_seconds": 8.718,
+    "replay_seconds": 115.599,
+    "batches": 51,
+    "hits": 156
+  },
+  "repeat": {
+    "verified": 17,
+    "unsupported": 35,
+    "emit_seconds": 11.793,
+    "replay_seconds": 29.219,
+    "batches": 0,
+    "hits": 467
+  },
+  "repeat_agreement": [
+    "verdict",
+    "evidence SHA-256",
+    "per-file accounting",
+    "interfaces",
+    "resolution"
+  ],
+  "shared_verified_agreement": [
+    "input and Odin SHA-256",
+    "per-file accounting",
+    "interfaces",
+    "resolution",
+    "workspace",
+    "buffer projection"
+  ],
+  "timings": "Corpus wall times during concurrent validation. Setup and Lean batch reuse affect replay times. Build and transpile timings are separate. Ten alternating pairs, first warm-up pair discarded. Cold and warm refer to Thor caches.",
+  "ordinary_build": {
+    "app": "examples/comptime_modes",
+    "baseline_sha256": "01128ce7ed2331262cfec9d29150e7102c52b26f636383195c6476c3092985b0",
+    "median_seconds": {
+      "cold": {
+        "before": 1.1002,
+        "after": 1.1141,
+        "pct": 1.27,
+        "paired_pct": -0.4
+      },
+      "warm": {
+        "before": 0.3112,
+        "after": 0.315,
+        "pct": 1.21,
+        "paired_pct": 2.8
+      }
+    }
+  },
+  "opt_in_transpile": {
+    "comparison": "same compiler with and without emission, identical Odin",
+    "median_seconds": {
+      "default_callbacks": {
+        "cold": {
+          "before": 0.0327,
+          "after": 0.0327,
+          "pct": -0.01,
+          "paired_pct": -0.0
+        },
+        "warm": {
+          "before": 0.0277,
+          "after": 0.0283,
+          "pct": 2.18,
+          "paired_pct": 3.44
+        }
+      },
+      "imports": {
+        "cold": {
+          "before": 0.0978,
+          "after": 0.0982,
+          "pct": 0.43,
+          "paired_pct": 0.37
+        },
+        "warm": {
+          "before": 0.0944,
+          "after": 0.094,
+          "pct": -0.41,
+          "paired_pct": -0.67
+        }
+      }
+    }
+  },
+  "runtime_scope": "Static basic regions are pinned per supported SDK configuration. Record-specific guards and operations are reconstructed from inputs. Lean checks the field operands. Library semantics, SDK input extraction and native implementations remain assumptions.",
+  "steps": 104,
+  "runtime_steps": 810,
+  "verified": {
+    "examples/big_runtime": {
+      "steps": 11,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1424
+    },
+    "examples/comptime_modes": {
+      "steps": 7,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1022
+    },
+    "examples/deepclone": {
+      "steps": 2,
+      "runtime_steps": 135,
+      "runtime": {
+        "basic/basic.thor": {
+          "fields": 93,
+          "method": "pinned regions and reconstructed record code",
+          "padded_layouts": 0,
+          "raw_unions": 0,
+          "steps": 121,
+          "theorem": "ThorCertificate.field_operands"
+        },
+        "intrinsics/intrinsics.thor": {
+          "method": "byte identity",
+          "steps": 2
+        },
+        "parallel/pmap.thor": {
+          "defaults": 4,
+          "method": "dependent defaults",
+          "steps": 12
+        }
+      },
+      "bytes": 16512
+    },
+    "examples/default_callbacks": {
+      "steps": 13,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1665
+    },
+    "examples/implicit_returns": {
+      "steps": 10,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1293
+    },
+    "examples/imports": {
+      "steps": 4,
+      "runtime_steps": 135,
+      "runtime": {
+        "basic/basic.thor": {
+          "fields": 171,
+          "method": "pinned regions and reconstructed record code",
+          "padded_layouts": 1,
+          "raw_unions": 0,
+          "steps": 121,
+          "theorem": "ThorCertificate.field_operands"
+        },
+        "intrinsics/intrinsics.thor": {
+          "method": "byte identity",
+          "steps": 2
+        },
+        "parallel/pmap.thor": {
+          "defaults": 4,
+          "method": "dependent defaults",
+          "steps": 12
+        }
+      },
+      "bytes": 16916
+    },
+    "examples/no_alloc": {
+      "steps": 4,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 699
+    },
+    "examples/no_alloc_io": {
+      "steps": 2,
+      "runtime_steps": 135,
+      "runtime": {
+        "basic/basic.thor": {
+          "fields": 648,
+          "method": "pinned regions and reconstructed record code",
+          "padded_layouts": 11,
+          "raw_unions": 14,
+          "steps": 121,
+          "theorem": "ThorCertificate.field_operands"
+        },
+        "intrinsics/intrinsics.thor": {
+          "method": "byte identity",
+          "steps": 2
+        },
+        "parallel/pmap.thor": {
+          "defaults": 4,
+          "method": "dependent defaults",
+          "steps": 12
+        }
+      },
+      "bytes": 16503
+    },
+    "examples/or-else-lists": {
+      "steps": 7,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1061
+    },
+    "examples/publish": {
+      "steps": 8,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1108
+    },
+    "examples/pure_callbacks": {
+      "steps": 7,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 1021
+    },
+    "examples/scoped_owners": {
+      "steps": 3,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 610
+    },
+    "examples/slice_access": {
+      "steps": 16,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 2006
+    },
+    "examples/string-repetition": {
+      "steps": 3,
+      "runtime_steps": 0,
+      "runtime": {},
+      "bytes": 632
+    },
+    "examples/switch_comparisons": {
+      "steps": 3,
+      "runtime_steps": 135,
+      "runtime": {
+        "basic/basic.thor": {
+          "fields": 166,
+          "method": "pinned regions and reconstructed record code",
+          "padded_layouts": 1,
+          "raw_unions": 0,
+          "steps": 121,
+          "theorem": "ThorCertificate.field_operands"
+        },
+        "intrinsics/intrinsics.thor": {
+          "method": "byte identity",
+          "steps": 2
+        },
+        "parallel/pmap.thor": {
+          "defaults": 4,
+          "method": "dependent defaults",
+          "steps": 12
+        }
+      },
+      "bytes": 16620
+    },
+    "local/big_num_demo": {
+      "steps": 3,
+      "runtime_steps": 135,
+      "runtime": {
+        "basic/basic.thor": {
+          "fields": 166,
+          "method": "pinned regions and reconstructed record code",
+          "padded_layouts": 1,
+          "raw_unions": 0,
+          "steps": 121,
+          "theorem": "ThorCertificate.field_operands"
+        },
+        "intrinsics/intrinsics.thor": {
+          "method": "byte identity",
+          "steps": 2
+        },
+        "parallel/pmap.thor": {
+          "defaults": 4,
+          "method": "dependent defaults",
+          "steps": 12
+        }
+      },
+      "bytes": 16723
+    },
+    "local/empty": {
+      "steps": 1,
+      "runtime_steps": 135,
+      "runtime": {
+        "basic/basic.thor": {
+          "fields": 166,
+          "method": "pinned regions and reconstructed record code",
+          "padded_layouts": 1,
+          "raw_unions": 0,
+          "steps": 121,
+          "theorem": "ThorCertificate.field_operands"
+        },
+        "intrinsics/intrinsics.thor": {
+          "method": "byte identity",
+          "steps": 2
+        },
+        "parallel/pmap.thor": {
+          "defaults": 4,
+          "method": "dependent defaults",
+          "steps": 12
+        }
+      },
+      "bytes": 16516
+    }
+  },
+  "unsupported": {
+    "examples/basic": {
+      "boundary": "demo.thor(21:15) unmodeled operator '['",
+      "fresh": "unsupported"
+    },
+    "examples/big_comptime": {
+      "boundary": "demo.thor(10:9) unsupported declaration for 'NEXT' after '::'",
+      "fresh": "unsupported"
+    },
+    "examples/big_integration": {
+      "boundary": "demo.thor(23:5) unmodeled operator '['",
+      "fresh": "unsupported"
+    },
+    "examples/big_numbers": {
+      "boundary": "demo.thor(86:5) unsupported shared expression 'switch'",
+      "fresh": "unsupported"
+    },
+    "examples/big_operators": {
+      "boundary": "demo.thor(18:5) expected distinct Integer slots and simple parallel values",
+      "fresh": "unsupported"
+    },
+    "examples/comprehensions": {
+      "boundary": "demo.thor(13:17) unsupported declaration for 'EVEN_SQUARES' after '::'",
+      "fresh": "unsupported"
+    },
+    "examples/demo": {
+      "boundary": "demo.thor(647:16) unsupported interpolation",
+      "fresh": "unsupported"
+    },
+    "examples/extrema": {
+      "boundary": "demo.thor(17:5) unmodeled operator '['",
+      "fresh": "unsupported"
+    },
+    "examples/native_run": {
+      "boundary": "demo.thor(25:9) expected a closed constant",
+      "fresh": "unsupported"
+    },
+    "examples/parallel": {
+      "boundary": "demo.thor(14:40) unmodeled operator '^'",
+      "fresh": "unsupported"
+    },
+    "examples/parameter_contracts": {
+      "boundary": "demo.thor(16:12) expected a closed constant",
+      "fresh": "unsupported"
+    },
+    "examples/pure_calls": {
+      "boundary": "demo.thor(16:1) expected procedure name, found '#'",
+      "fresh": "unsupported"
+    },
+    "examples/rust_migration": {
+      "boundary": "demo.thor(21:44) expected value, found 'pure'",
+      "fresh": "unsupported"
+    },
+    "examples/struct_arithmetic": {
+      "boundary": "demo.thor(11:9) unsupported declaration for 'BASE' after '::'",
+      "fresh": "unsupported"
+    },
+    "examples/switch-results": {
+      "boundary": "demo.thor(37:25) expected portable decimal integer, found '{'",
+      "fresh": "unsupported"
+    },
+    "local/15_puzzle": {
+      "boundary": "15_puzzle.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/Dijkstra": {
+      "boundary": "Dijkstra.thor(5:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/ascending_primes": {
+      "boundary": "ascending_primes.thor(14:5) expected a literal, binding, field or table constant",
+      "fresh": "unsupported"
+    },
+    "local/bin_tree": {
+      "boundary": "bin_tree.thor(12:16) unmodeled operator '{'",
+      "fresh": "unsupported"
+    },
+    "local/circles_on_dots": {
+      "boundary": "cricles_on_dots.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/double_bet": {
+      "boundary": "double_bet.thor(34:24) unmodeled operator '**'",
+      "fresh": "unsupported"
+    },
+    "local/hilo": {
+      "boundary": "hilo.thor(117:14) unmodeled operator '^'",
+      "fresh": "unsupported"
+    },
+    "local/hilo_test": {
+      "boundary": "hilo_test.thor(121:5) scoped immutable binding needs a cleanup witness",
+      "fresh": "unsupported"
+    },
+    "local/life": {
+      "boundary": "life.thor(4:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/md5": {
+      "boundary": "md5.thor(7:3) expected ::, found ':>'",
+      "fresh": "unsupported"
+    },
+    "local/othello": {
+      "boundary": "othello.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/poker": {
+      "boundary": "judge_test.thor(190:21) expected {, found '['",
+      "fresh": "unsupported"
+    },
+    "local/poker_pmap": {
+      "boundary": "judge_test.thor(189:22) unsupported shared expression 'switch'",
+      "fresh": "unsupported"
+    },
+    "local/pythagorean_tripples": {
+      "boundary": "pythagorean_tripples.thor(5:9) unsupported pure signature",
+      "fresh": "unsupported"
+    },
+    "local/react_time": {
+      "boundary": "react_time.thor(3:1) unsupported library selection from core:time",
+      "fresh": "unsupported"
+    },
+    "local/sandbox": {
+      "boundary": "sandbox.thor(4:1) unsupported library selection from thor:basic",
+      "fresh": "unsupported"
+    },
+    "local/sketch": {
+      "boundary": "sketch.thor(5:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/sudoku": {
+      "boundary": "sudoku.thor(3:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/tetris": {
+      "boundary": "tetris.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/triangle_solver": {
+      "boundary": "triangle_solver.thor(6:16) unsupported declaration for 'RAD_PER_DEG' after '::'",
+      "fresh": "unsupported"
+    }
+  },
+  "gained": [
+    "examples/deepclone",
+    "examples/default_callbacks",
+    "examples/imports",
+    "examples/no_alloc_io",
+    "examples/switch_comparisons",
+    "local/big_num_demo",
+    "local/empty"
+  ]
+}

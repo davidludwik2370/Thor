@@ -1,46 +1,34 @@
-"""Frozen compiler integrity and independent native test/build entry points."""
-import hashlib
-import json
+"""Production builds and test discovery are independent of the retired compiler."""
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from tests import test_rust_compiler as native
-from tools.check_python_reference import differences
-from tools.test_compiler import native_only
 
 
 class PythonRetirementTests(unittest.TestCase):
-    def test_frozen_source_manifest_matches(self):
-        self.assertEqual(differences(), [])
+    def test_legacy_compiler_removed(self):
+        for name in ('thor-python', 'thorlang/compiler.py', 'thorlang/driver.py'):
+            self.assertFalse((native.ROOT / name).exists(), name)
 
-    def test_manifest_detects_changes_additions_and_missing_sources(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
-            (root/'thorlang').mkdir();(root/'docs').mkdir()
-            source=root/'thorlang/reference.py';source.write_text('value = 1\n')
-            launcher=root/'thor-python';launcher.write_text('# historical\n')
-            recorded={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
-                      for p in (source,launcher)}
-            (root/'docs/python-reference-frozen.json').write_text(json.dumps({'sha256':recorded}))
-            self.assertEqual(differences(root),[])
-            source.write_text('value = 2\n');self.assertEqual(differences(root),['thorlang/reference.py'])
-            source.unlink();self.assertEqual(differences(root),['thorlang/reference.py'])
-            (root/'thorlang/new.py').write_text('')
-            self.assertEqual(differences(root),['thorlang/new.py','thorlang/reference.py'])
+    def test_test_discovery_is_native_only(self):
+        result = subprocess.run([sys.executable, 'tools/test_compiler.py', '--list', '--match',
+                                 'test_legacy_compiler_removed$'], cwd=native.ROOT, text=True,
+                                 capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        import json
+        inventory = json.loads(result.stdout)
+        self.assertEqual(inventory['archived'], [])
+        self.assertEqual(inventory['selected'], [__name__+'.PythonRetirementTests.test_legacy_compiler_removed'])
 
-    def test_reference_execution_is_explicit(self):
-        with patch.dict(os.environ,{'THOR_TEST_PYTHON_REFERENCE':'0'}):
-            self.assertEqual(native.compiler_engines(),('rust',))
-        with patch.dict(os.environ,{'THOR_TEST_PYTHON_REFERENCE':'1'}):
-            self.assertEqual(native.compiler_engines(),('python','rust'))
-        with native_only():
-            with self.assertRaisesRegex(RuntimeError,'frozen Python compiler'):
-                subprocess.Popen([str(native.PYTHON),'--version'])
+    def test_reference_mode_retired(self):
+        result = subprocess.run([sys.executable, 'tools/test_compiler.py', '--reference', '--list'],
+                                cwd=native.ROOT, text=True, capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('--reference', result.stderr)
 
     def test_runtime_preparation_does_not_import_the_python_compiler(self):
         with tempfile.TemporaryDirectory() as directory:

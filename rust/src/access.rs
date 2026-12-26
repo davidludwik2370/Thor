@@ -1,6 +1,11 @@
 //! Native sequence bounds, preserving storage identity and once-only operands.
 use super::*;
 
+#[path = "index_read.rs"]
+mod index_read;
+#[path = "index_policy.rs"]
+mod index_policy;
+
 impl Lower<'_, '_> {
     pub(super) fn checking_state(&self, id: NodeId, key: &str) -> i64 {
         for site in std::iter::once(id).chain(self.source.ancestors(id)) {
@@ -72,8 +77,12 @@ impl Lower<'_, '_> {
         }
         match typ {
             Type::Enum(_) => false,
-            Type::Scalar { name, .. } if name.starts_with('u') && !name.starts_with("u128") => {
-                false
+            Type::Scalar { name, .. } if name.starts_with('u') => {
+                // A call in an unsigned endpoint may rebind the base. Preserve
+                // the original header even when no signed adjustment is needed.
+                let effect = self.source.node(id).kind == "Call"
+                    || self.source.descendants(id).any(|n| self.source.node(n).kind == "Call");
+                index_policy::save_unsigned(name.starts_with("u128"), effect)
             }
             _ => true,
         }
@@ -113,21 +122,26 @@ impl Lower<'_, '_> {
         if self.address_nodes.contains(&id) {
             return true;
         }
+        let mut child = id;
         for parent in self.source.ancestors(id) {
-            if self.address_nodes.contains(&parent) {
-                return true;
-            }
+            let direct = child;
+            child = parent;
+            let forced = self.address_nodes.contains(&parent);
             if matches!(self.source.node(parent).kind.as_str(), "Index" | "Slice" | "Deref") {
                 if let Some(base) = self.source.role(parent, "expr") {
+                    // Only the base projects storage. A key or endpoint remains
+                    // a read even if an outer write needs the element address.
                     let typ = self.typ(base);
                     let mut shape = &typ;
                     while let Type::Nominal(_, inner) | Type::Soa(inner) | Type::SoaStorage(inner) = shape { shape = inner; }
-                    if matches!(shape, Type::Slice(_) | Type::Dynamic(_) | Type::Pointer(_)) {
-                        // Writing through a copied reference header leaves its
-                        // containing value unchanged.
-                        return false;
+                    let header = matches!(shape, Type::Slice(_) | Type::Dynamic(_) | Type::Pointer(_));
+                    if let Some(address) = index_policy::edge(base == direct, forced, header,
+                        self.source.node(parent).kind == "Slice") {
+                        return address;
                     }
                 }
+            } else if forced {
+                return true;
             }
             let node = self.source.node(parent);
             match node.kind.as_str() {
@@ -460,6 +474,14 @@ impl Lower<'_, '_> {
                 let addr=this.addressable(base)?;
                 let typ = this.typ(base);
                 let shape = typ.storage_shape();
+                // A slice value always saves a header, never an array borrow.
+                // Keep the type-only witness and capture machinery shared.
+                if index && !pointer && matches!(shape, Type::Slice(_)) {
+                    if let Some(bound) = bounds[0] {
+                        let len = this.native("len");
+                        return index_read::slice_read(this, id, base, bound, &p, &module, &len);
+                    }
+                }
                 let known_array = match shape {
                     Type::Array { .. } | Type::Fixed { .. } => Some(true),
                     Type::Slice(_) | Type::Dynamic(_) | Type::String { .. } => Some(false),
@@ -506,15 +528,14 @@ impl Lower<'_, '_> {
                         original,
                         this.g(if byref { ")\n" } else { "\n" }, base),
                     ] };
-                    for (i, bound) in bounds.iter().enumerate() {
-                        if let Some(bound) = bound {
-                            let rendered = this.render(*bound, None, false)?;
-                            code.extend([
-                                this.g(format!("{p}bound_{i} := "), *bound),
-                                rendered,
-                                this.g("\n", *bound),
-                            ]);
-                        }
+                    for &i in index_policy::operands(bounds[0].is_some(), bounds.get(1).is_some_and(Option::is_some)) {
+                        let bound = bounds[i].expect("scheduled sequence operand");
+                        let rendered = this.render(bound, None, false)?;
+                        code.extend([
+                            this.g(format!("{p}bound_{i} := "), bound),
+                            rendered,
+                            this.g("\n", bound),
+                        ]);
                     }
                     let mut normalized = vec![];
                     let mut native = vec![];
@@ -525,7 +546,8 @@ impl Lower<'_, '_> {
                         }
                         if let Some(bound) = bound {
                             normalized.push(this.gen(
-                                format!("{module}.normalize({len}({v}),{p}bound_{i},{},checked={})",this.source_location(*bound),this.checking_state(id,"bounds_check") != -1),
+                                index_policy::normalized(&module, &len, &v, &p, i, &this.source_location(*bound),
+                                    this.checking_state(id, "bounds_check") != -1),
                                 this.source.node(*bound).span,
                                 "sequence-bound",
                             ));

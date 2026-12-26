@@ -43,6 +43,7 @@ scratch_allocate :: proc(data:rawptr,mode:runtime.Allocator_Mode,size,alignment:
             }
             alloc_mode:=runtime.Allocator_Mode.Alloc if mode==.Resize else runtime.Allocator_Mode.Alloc_Non_Zeroed
             result,err:=state.backing.procedure(state.backing.data,alloc_mode,size,alignment,nil,0,loc)
+            if err==nil && raw_data(result)==nil {err=.Out_Of_Memory}
             if err!=nil {
                 if err!=.Mode_Not_Implemented {state.failed=true}
                 return nil,err
@@ -62,8 +63,10 @@ scratch_allocate :: proc(data:rawptr,mode:runtime.Allocator_Mode,size,alignment:
     case:
     }
     result,err:=state.backing.procedure(state.backing.data,mode,size,alignment,old_memory,old_size,loc)
-    if err!=nil && err!=.Mode_Not_Implemented &&
-       (mode==.Alloc || mode==.Alloc_Non_Zeroed || mode==.Resize || mode==.Resize_Non_Zeroed) {state.failed=true}
+    if mode==.Alloc || mode==.Alloc_Non_Zeroed || mode==.Resize || mode==.Resize_Non_Zeroed {
+        if size>0 && err==nil && raw_data(result)==nil {err=.Out_Of_Memory}
+        if err!=nil && err!=.Mode_Not_Implemented {state.failed=true}
+    }
     return result,err
 }
 

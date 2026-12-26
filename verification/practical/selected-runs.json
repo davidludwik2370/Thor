@@ -1,0 +1,666 @@
+{
+  "host": "darwin_arm64",
+  "compiler": "b229ecc3572459967fce9b0b67c47b602c55559e7acbb32ff5d19c89c5bf569b",
+  "release": "ad05b208d55061aebba6c41a2999638adf37707ac7e8b977ac9dbfb5f0a6ea20",
+  "proofs": "52ae0089755cbc2c23a131075edacd828fdbd98fafc980479031965556ea4016",
+  "comparisons": {
+    "2": {
+      "pairs": 36,
+      "plan": "b7dbe4a35edd7241ef3b2c7e36a2d3fe5cac904f7ff4698f75af889aa0b1c0dd",
+      "records": "279bdb025c02e646287076a13772aad6884b8f04bd6d8a4df82c9e060e277b4b"
+    },
+    "3": {
+      "pairs": 46,
+      "plan": "04a7a8951fc88f85d3c075a8d79e41c1b638053bb1b1a859b7b012d6322d1b0e",
+      "records": "567873bcfa40a0cebd5d26d36987dc80b3dff85ba865833afc0c71d5181f8720"
+    },
+    "4": {
+      "pairs": 95,
+      "plan": "e23d963372f4babd497245045c2e28f0bafcde3d11465f4eeb1f40e913bdd1f6",
+      "records": "e0d74b6fa68756c65b2a3160de52e297d09d1c8ec105377e0b7c189f283640f9"
+    },
+    "5": {
+      "pairs": 49,
+      "plan": "ff14ca5d0ecbc0d6254a5cbf1eb43486b365782400bf8a0501a35ce951a9958e",
+      "records": "2387d3ba8a36f7518490a159af403b09edea797658c40e6e063340cee550f1b0"
+    },
+    "6": {
+      "pairs": 62,
+      "plan": "b92ec9558e5b4569dddd589f7e0d4e1b439cc905bc8a44f2f1460f70721b337c",
+      "records": "cd80f85a0cd5f7ace09b6bc7a66e5fb5bf86634dee42e263ebcd490272d38269"
+    },
+    "7": {
+      "pairs": 26,
+      "plan": "ae0bcef9f736475732d29d068db7a609065424d87a7730fca519426afcd0019c",
+      "records": "662b53733b33c11bf921269fa2b429c265f8aaed7e53fd8d08f126e86c97d23c"
+    },
+    "8": {
+      "pairs": 43,
+      "plan": "5c91fc681cfd48f644decc2f8440bf6c7fa2f55f8162c64ce7bd9ddef34095f5",
+      "records": "73f8c877a080c2a7bce01687a80b867e1aec4c14d952a23fb0c7515277f05d70"
+    },
+    "9": {
+      "pairs": 18,
+      "plan": "feb98618d2a14ccbe916f22f662a98f373f5073cdfeed5183ec6c8ae3fa18507",
+      "records": "aba3950c4efa264b4f50f87a85943fc4f89f6d04193a50bc0d1d74099b972b89"
+    }
+  },
+  "direct": {
+    "asset": [
+      [
+        "normal",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "normal",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "normal",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "normal",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "normal",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "normal",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "normal",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "normal",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "normal",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "normal",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "normal",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "normal",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "required",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "required",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "required",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "required",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "required",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "required",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "required",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "required",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "required",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "required",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "required",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "required",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "aggressive",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "aggressive",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "aggressive",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "aggressive",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "aggressive",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "aggressive",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "aggressive",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "aggressive",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "aggressive",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "aggressive",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "aggressive",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "aggressive",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "override",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "override",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "override",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "override",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "override",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "override",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "override",
+        8,
+        "build",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "override",
+        8,
+        "run",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "override",
+        8,
+        "transpile",
+        "24 2548 2548 [77, 2549] [2548, 2549]"
+      ],
+      [
+        "override",
+        5,
+        "build",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "override",
+        5,
+        "run",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ],
+      [
+        "override",
+        5,
+        "transpile",
+        "15 1630 1630 [77, 1631] [1630, 1631]"
+      ]
+    ],
+    "cache": [
+      [
+        "cold",
+        "checked",
+        6,
+        1
+      ],
+      [
+        "warm",
+        "checked",
+        6,
+        1
+      ],
+      [
+        "pending-old",
+        "checked",
+        6,
+        1
+      ],
+      [
+        "pending-only",
+        "checked",
+        6,
+        1
+      ],
+      [
+        "truncated",
+        "checked",
+        6,
+        1
+      ],
+      [
+        "source",
+        "checked",
+        7,
+        2
+      ],
+      [
+        "misplaced",
+        "checked",
+        6,
+        2
+      ],
+      [
+        "dependency",
+        "checked",
+        11,
+        3
+      ],
+      [
+        "dependency-warm",
+        "checked",
+        11,
+        3
+      ],
+      [
+        "options",
+        "no-assert",
+        11,
+        4
+      ],
+      [
+        "options-warm",
+        "no-assert",
+        11,
+        4
+      ],
+      [
+        "options",
+        "unchecked",
+        11,
+        5
+      ],
+      [
+        "options-warm",
+        "unchecked",
+        11,
+        5
+      ],
+      [
+        "rejected",
+        "checked",
+        "check",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "debug",
+        "check",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "no-assert",
+        "check",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "checked",
+        "build",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "debug",
+        "build",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "no-assert",
+        "build",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "release",
+        "build",
+        4,
+        36
+      ],
+      [
+        "rejected",
+        "unchecked",
+        "build",
+        4,
+        36
+      ],
+      [
+        "restored",
+        "checked",
+        6,
+        5
+      ]
+    ],
+    "delivery": [
+      [
+        "checked",
+        23,
+        "3 two words --apply\n",
+        1
+      ],
+      [
+        "no-assert",
+        23,
+        "3 two words --apply\n",
+        1
+      ],
+      [
+        "unchecked",
+        23,
+        "3 two words --apply\n",
+        1
+      ],
+      [
+        false,
+        0,
+        false,
+        "3\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        false,
+        1,
+        false,
+        "3\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        false,
+        2,
+        true,
+        "7\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        false,
+        3,
+        true,
+        "7\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        false,
+        4,
+        false,
+        "3\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        true,
+        0,
+        true,
+        "7\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        true,
+        1,
+        true,
+        "7\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        true,
+        2,
+        false,
+        "3\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        true,
+        3,
+        false,
+        "3\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ],
+      [
+        true,
+        4,
+        true,
+        "7\n",
+        "17683bdf4a7557e1e038f190f38931a4391d32804f602a85469487aad3360da5"
+      ]
+    ]
+  },
+  "reserved": {
+    "rows": {
+      "next-bound": {
+        "clean": [
+          [
+            0,
+            "1212 12 3 [1, 3, 17, 11]\nababababab ababababab 0 0 0\nπ*π*π*π*π*π*π* true\n"
+          ],
+          [
+            0,
+            "1212 12 3 [1, 3, 17, 11]\nababababab ababababab 0 0 0\nπ*π*π*π*π*π*π* true\n"
+          ]
+        ],
+        "altered": [
+          [
+            0,
+            "1212 11 17 [1, 3, 17, 11]\nababababab ababababab 0 0 0\nπ*π*π*π*π*π*π* true\n"
+          ],
+          [
+            0,
+            "1212 11 17 [1, 3, 17, 11]\nababababab ababababab 0 0 0\nπ*π*π*π*π*π*π* true\n"
+          ]
+        ]
+      },
+      "omit-low-bit": {
+        "clean": [
+          [
+            0,
+            "1212 12 3 [1, 3, 17, 11]\nababababab ababababab 0 0 0\nπ*π*π*π*π*π*π* true\n"
+          ],
+          [
+            0,
+            "1212 12 3 [1, 3, 17, 11]\nababababab ababababab 0 0 0\nπ*π*π*π*π*π*π* true\n"
+          ]
+        ],
+        "altered": [
+          [
+            0,
+            "1212 12 3 [1, 3, 17, 11]\nabababab abababab 0 0 0\nπ*π*π*π*π*π* true\n"
+          ],
+          [
+            0,
+            "1212 12 3 [1, 3, 17, 11]\nabababab abababab 0 0 0\nπ*π*π*π*π*π* true\n"
+          ]
+        ]
+      },
+      "reverse-child": {
+        "clean": [
+          [
+            23,
+            "3 two words --apply\n"
+          ],
+          [
+            23,
+            "3 two words --apply\n"
+          ]
+        ],
+        "altered": [
+          [
+            23,
+            "3 --apply two words\n"
+          ],
+          [
+            23,
+            "3 --apply two words\n"
+          ]
+        ]
+      },
+      "shell-code": {
+        "clean": [
+          [
+            23,
+            "3 two words --apply\n"
+          ],
+          [
+            23,
+            "3 two words --apply\n"
+          ]
+        ],
+        "altered": [
+          [
+            24,
+            "3 two words --apply\n"
+          ],
+          [
+            24,
+            "3 two words --apply\n"
+          ]
+        ]
+      }
+    },
+    "plan": "19dda1c2a09ba504e48e09ffd7632ed57e94e8a19c70f0a69391b291518f24fb",
+    "host": "darwin_arm64"
+  }
+}

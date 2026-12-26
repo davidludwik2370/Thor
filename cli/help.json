@@ -6,6 +6,11 @@
       "source": false
     },
     {
+      "name": "verify-translation",
+      "description": "Check a supported project translation with Lean (developer command)",
+      "source": false
+    },
+    {
       "name": "migrate",
       "description": "Copy an Odin project or translate compiler commands",
       "source": false
@@ -87,6 +92,12 @@
     }
   ],
   "sections": [
+    {
+      "commands": [
+        "verify-translation"
+      ],
+      "text": "Translation verification requires a source checkout, Python 3 and Lean 4 (see .github/workflows/translation.yml for the tested toolchain).\n  --typed            Replay a saved --certificate with the typed production checker (normal checked host)\n  --whole            Require the whole-project proof and check those exact inputs with Odin\n  --certificate DIR  Check saved translation evidence against the original project\n  --comptime=MODE    normal, required, aggressive or override\n  --json             Print machine-readable results\n  --odin PATH        Compare an existing Odin file or output directory\nExit codes are 0 for success, 1 for mismatch, 2 for incomplete coverage and 3 for malformed evidence or tool errors. With --whole or --typed, resource exhaustion returns 4.\n"
+    },
     {
       "commands": [
         "migrate"

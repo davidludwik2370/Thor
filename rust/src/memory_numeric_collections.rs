@@ -360,8 +360,7 @@ impl Check<'_, '_> {
         let col = &mut self.numeric_collections[i];
         col.through = at;
         let credit = |coverage: &mut Coverage, site: Ref| {
-            if let Some(v @ None) = coverage.reclaimed.get_mut(&site) {
-                *v = Some(true);
+            if coverage.reclaimed.observe(site, true) {
                 coverage.checked(site);
             }
         };
@@ -387,9 +386,7 @@ impl Check<'_, '_> {
         }
         for &(decl, site) in &self.collection_results {
             if self.number_cleanups.contains(&decl) {
-                if let Some(v @ None) = self.coverage.reclaimed.get_mut(&site) {
-                    *v = Some(true);
-                }
+                self.coverage.reclaimed.observe(site, true);
             } else {
                 self.coverage.unreleased_numbers.insert(site);
             }

@@ -3,6 +3,7 @@ mod help;
 use serde_json::json;
 use std::{env, path::PathBuf};
 use thor_compiler::{
+    cli::{self, driver::{self, Route}},
     diagnostic::{Error, Result},
     project::{absolute, Options, Project},
     VERSION,
@@ -30,17 +31,22 @@ fn entry() -> i32 {
         libc::signal(libc::SIGTERM, terminate as *const () as libc::sighandler_t);
     }
     let args: Vec<String> = env::args().skip(1).collect();
-    let compiler_args = args
-        .iter()
-        .take_while(|arg| arg.as_str() != "--")
-        .cloned()
-        .collect::<Vec<_>>();
-    let json_output = compiler_args
-        .iter()
-        .any(|arg| matches!(arg.as_str(), "-json-errors" | "--diagnostic-format=json"))
-        || compiler_args
-            .windows(2)
-            .any(|args| args == ["--diagnostic-format", "json"]);
+    let json_output = cli::heads(&args).any(|(i, arg)| {
+        matches!(arg, "-json-errors" | "--diagnostic-format=json")
+            || arg == "--diagnostic-format"
+                && args.get(i + 1).is_some_and(|value| value == "json")
+    });
+    // Retain only actual overlay paths for rendering diagnostics. A path
+    // passed as another option's value or a program argument is opaque.
+    let overlays: Vec<_> = cli::heads(&args).filter_map(|(i, arg)| {
+        if arg == "--overlay" {
+            args.get(i + 1).filter(|v| v.as_str() != "--").cloned()
+        } else {
+            arg.strip_prefix("--overlay=").map(str::to_string)
+        }
+    }).collect();
+    let terse = cli::heads(&args).any(|(_, arg)| arg == "-terse-errors");
+    let unix_positions = cli::heads(&args).any(|(_, arg)| arg == "-error-pos-style:unix");
     let result = run(args);
     #[cfg(unix)]
     if thor_compiler::project::evaluation_cancelled() {
@@ -70,10 +76,9 @@ fn entry() -> i32 {
                 );
             } else {
                 for error in errors {
-                    let overlay=compiler_args.iter().find_map(|arg|arg.strip_prefix("--overlay="))
-                        .or_else(||compiler_args.windows(2).find(|args|args[0]=="--overlay").map(|args|args[1].as_str()));
-                    let raw=overlay.and_then(|path|thor_compiler::diagnostic::overlay_source(&error,std::path::Path::new(path)));
-                    eprintln!("{}",thor_compiler::diagnostic::text(&error,raw.as_deref(),compiler_args.iter().any(|arg|arg=="-terse-errors"),compiler_args.iter().any(|arg|arg=="-error-pos-style:unix")));
+                    let raw = overlays.iter().rev().find_map(|path|
+                        thor_compiler::diagnostic::overlay_source(&error, std::path::Path::new(path)));
+                    eprintln!("{}", thor_compiler::diagnostic::text(&error, raw.as_deref(), terse, unix_positions));
                 }
             }
             i32::from(exit_status)
@@ -97,11 +102,7 @@ fn parse_run_timeout(value: &str) -> Result<std::time::Duration> {
 
 fn run(mut args: Vec<String>) -> Result<i32> {
     let setup = thor_compiler::profile::span("command.setup");
-    if args
-        .iter()
-        .take_while(|arg| arg.as_str() != "--")
-        .any(|arg| arg == "--version")
-    {
+    if cli::heads(&args).any(|(_, arg)| arg == "--version") {
         println!("Thor {VERSION}");
         return Ok(0);
     }
@@ -113,8 +114,7 @@ fn run(mut args: Vec<String>) -> Result<i32> {
                 "status": "maintained",
                 "complete": false,
                 "python_fallback": false,
-                "reference_command": "thor-python",
-                "reference_status": "frozen",
+                "reference_status": "archived",
                 "reference_tag": "python-reference-2026-11-21",
                 "parallel_lowering": false,
                 "parallel_work": {
@@ -173,6 +173,30 @@ fn run(mut args: Vec<String>) -> Result<i32> {
         return Ok(0);
     }
     if let Some(status) = help::dispatch(&args)? { return Ok(status); }
+    if args[0] == "verify-translation" {
+        // Optional developer tooling. A source checkout supplies the driver
+        // and models. A staged development build can carry them alongside it.
+        let root = thor_compiler::cli::root()?;
+        let exe = env::current_exe()?;
+        let tool_error = |msg: String| {
+            let mut error = Error::new(msg);
+            error.exit_status = 3;
+            error
+        };
+        let script = "tools/verify_translation.py";
+        let driver = [root.join(script), exe.with_file_name("thor-verification").join(script)]
+            .into_iter().find(|p| p.is_file())
+            .ok_or_else(|| tool_error("Translation proofs require the Thor source checkout, Python 3 and Lean. Run ./thor verify-translation there.".into()))?;
+        let python = if cfg!(windows) { "python" } else { "python3" };
+        let status = std::process::Command::new(python)
+            .arg("-E").arg("-s").arg(driver)
+            .arg("--project").arg("--compiler").arg(&exe)
+            .args(&args[1..])
+            .env("THOR_ROOT", root)
+            .status()
+            .map_err(|err| tool_error(format!("Cannot start translation verification with {python}: {err}")))?;
+        return Ok(status.code().unwrap_or(3));
+    }
     if let Some(status) = thor_compiler::cli::early(&args)? { return Ok(status); }
     if args.first().is_some_and(|arg| arg == "migrate") {
         return thor_compiler::migrate::main(&args[1..], &thor_compiler::cli::root()?);
@@ -181,46 +205,10 @@ fn run(mut args: Vec<String>) -> Result<i32> {
         return thor_compiler::project_template::main(&args[1..], &thor_compiler::cli::root()?);
     }
     let command = args.remove(0);
-    if !thor_compiler::cli::source_command(&command) {
+    let Some(route) = driver::route(&command) else {
         return Err(Error::usage(format!("unknown command '{command}'")));
-    }
-    let mut skip = false;
-    let mut source = None;
-    for (index, argument) in args.iter().enumerate() {
-        if skip {
-            skip = false;
-            continue;
-        }
-        if argument == "--" {
-            break;
-        }
-        if matches!(
-            argument.as_str(),
-            "--output-dir"
-                | "--cache-dir"
-                | "--odin"
-                | "--diagnostic-format"
-                | "--overlay"
-                | "--run-timeout"
-                | "--comptime"
-                | "--track-allocations"
-                | "--app-name"
-                | "--app-id"
-                | "--app-version"
-                | "--app-icon"
-                | "--app-type"
-                | "--app-resource"
-                | "--app-library"
-                | "--publish-dir"
-        ) {
-            skip = true;
-            continue;
-        }
-        if !argument.starts_with('-') {
-            source = Some(index);
-            break;
-        }
-    }
+    };
+    let source = cli::heads(&args).find_map(|(i, word)| (!word.starts_with('-')).then_some(i));
     let entry = source.map_or_else(|| PathBuf::from("."), |index| PathBuf::from(args.remove(index)));
     let mut options = Options {
         odin_compatible: false,
@@ -254,37 +242,26 @@ fn run(mut args: Vec<String>) -> Result<i32> {
     };
     let mut publishing = thor_compiler::publishing::Options::default();
     let mut packaging_options = false;
+    let mut certificate = false;
+    let mut record_inputs = false;
     let mut unverified_requested = false;
-    let mut expanded = vec![];
-    let mut runtime_arguments = false;
-    for argument in args {
-        runtime_arguments |= argument == "--";
-        if let Some((flag, value)) = argument.split_once('=').filter(|_| !runtime_arguments) {
-            if matches!(
-                flag,
-                "--output-dir"
-                    | "--cache-dir"
-                    | "--odin"
-                    | "--diagnostic-format"
-                    | "--overlay"
-                    | "--run-timeout"
-                    | "--comptime"
-                    | "--fn-safety"
-                    | "--track-allocations"
-                    | "--app-name"
-                    | "--app-id"
-                    | "--app-version"
-                    | "--app-icon"
-                    | "--app-type"
-                    | "--app-resource"
-                    | "--app-library"
-                    | "--publish-dir"
-            ) {
-                expanded.extend([flag.to_string(), value.to_string()]);
-                continue;
-            }
+    if let Some(end) = args.iter().position(|arg| arg == "--") {
+        options.args = args.split_off(end + 1);
+        args.pop();
+    }
+    // Expand only heads. A literal operand such as "--app-name=demo"
+    // or an equals-form value of "--" must be consumed exactly once.
+    let mut expanded = Vec::with_capacity(args.len());
+    let mut words = args.into_iter();
+    while let Some(word) = words.next() {
+        if let Some((flag, value)) = word.split_once('=').filter(|(f,_)| driver::takes_value(f)) {
+            expanded.extend([flag.to_owned(), value.to_owned()]);
+        } else if driver::takes_value(&word) {
+            expanded.push(word);
+            expanded.extend(words.next());
+        } else {
+            expanded.push(word);
         }
-        expanded.push(argument);
     }
     let mut args = expanded.into_iter();
     while let Some(argument) = args.next() {
@@ -311,10 +288,6 @@ fn run(mut args: Vec<String>) -> Result<i32> {
                     "--publish-dir" => publishing.directory = Some(PathBuf::from(value)),
                     _ => unreachable!(),
                 }
-            }
-            "--" => {
-                options.args = args.collect();
-                break;
             }
             "--output-dir" => {
                 options.output =
@@ -368,6 +341,8 @@ fn run(mut args: Vec<String>) -> Result<i32> {
             "--apply" => options.vet_apply = true,
             "--ask" => options.vet_ask = true,
             "--source-maps" => options.maps = true,
+            "--certificate" => certificate = true,
+            "--record-inputs" => record_inputs = true,
             "--editor-info" => options.editor_info = true,
             "--native-policy-only" => options.native_policy_only = true,
             "--track-allocations" => {
@@ -475,16 +450,36 @@ fn run(mut args: Vec<String>) -> Result<i32> {
         return Err(Error::usage("The internal native policy request requires check or build."));
     }
     thor_compiler::cli::normalize(&mut options)?;
+    if record_inputs && route != Route::Ast {
+        return Err(Error::usage("--record-inputs requires thor ast"));
+    }
+    if certificate && (route != Route::Transpile || !options.overlays.is_empty()
+        || options.odin_compatible || !options.flags.is_empty() || options.tracking != "auto"
+        || options.editor_info || options.no_sanitize || !options.args.is_empty()) {
+        return Err(Error::usage("--certificate requires thor transpile on saved sources with default host flags"));
+    }
     if let Some(status) = thor_compiler::cli::query(&options)? { return Ok(status); }
     thor_compiler::cli::resolve_entry(&mut options)?;
     drop(setup);
-    if options.command == "publish" {
+    if route == Route::Publish {
         return thor_compiler::publishing::run(options, publishing);
     }
     let preparing = std::time::Instant::now();
-    let mut project = thor_compiler::profile::Owned::with_cleanup("project.teardown", Project::new(options)?, Project::release);
+    let loaded = match Project::start(options)? {
+        thor_compiler::project::Prepared::Built(status) => return Ok(status),
+        thor_compiler::project::Prepared::General(project) => project,
+    };
+    let mut project = thor_compiler::profile::Owned::with_cleanup("project.teardown", loaded, Project::release);
+    project.emit_certificate = certificate;
     project.timings.insert("preparation", preparing.elapsed().as_secs_f64());
-    if project.options.command == "ast" {
+    if route == Route::Ast {
+        if record_inputs {
+            // Include the SDK declarations that contribute to generic record
+            // operations, without lowering, evaluating or executing the input.
+            project.inspect_record_inputs()?;
+            println!("{}", record_declarations(&project));
+            return Ok(0);
+        }
         let sources: Vec<_> = project
             .sources
             .iter()
@@ -512,10 +507,51 @@ fn run(mut args: Vec<String>) -> Result<i32> {
         Err(error) => return Err(error),
     };
     project.timings.insert("lowering", lowering.elapsed().as_secs_f64());
-    if project.options.command == "transpile" {
+    if route == Route::Transpile {
         println!("{}", target.display());
         Ok(0)
     } else {
         project.compile(&target)
     }
+}
+
+/// Raw record declarations for the detached checker. Supply source facts,
+/// never the emitter's computed field set or generated code.
+fn record_declarations(project: &Project) -> serde_json::Value {
+    use thor_compiler::ast::NodeId;
+
+    let mut units = Vec::new();
+    for source in &project.sources {
+        let mut records = Vec::new();
+        for (i, node) in source.nodes.iter().enumerate() {
+            if node.kind != "StructType" {
+                continue;
+            }
+            let Some(fields) = source.role(NodeId(i), "fields") else {
+                continue;
+            };
+            let mut members = Vec::new();
+            for &child in source.node(fields).children.iter() {
+                let field = source.node(child);
+                if field.kind != "Field" {
+                    continue;
+                }
+                for &name in source.group(child, "names") {
+                    members.push(json!([
+                        source.text(name),
+                        field.data["using_field"] == true,
+                        field.data["subtype_field"] == true,
+                        field.data["field_tag"].as_str().unwrap_or("")
+                    ]));
+                }
+            }
+            records.push(json!({
+                "union": node.op == "raw_union",
+                "flags": node.data["struct_flags"].as_str().unwrap_or(""),
+                "members": members,
+            }));
+        }
+        units.push(json!({"path": source.path, "records": records}));
+    }
+    json!({"version": 1, "sources": units})
 }

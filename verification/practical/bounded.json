@@ -1,0 +1,1090 @@
+{
+  "plan": "d934399a7f3cc4b8dcb91abd0cb6293a915494dd6fe159f76b94d0d3dcd83acf",
+  "compiler": "b229ecc3572459967fce9b0b67c47b602c55559e7acbb32ff5d19c89c5bf569b",
+  "host": "darwin_arm64",
+  "record_digest": "1b0790844b7fe9a108f059e3f03534fdf557716947382d919a9ea30f785df879",
+  "pairs": 380,
+  "cells": {
+    "read-early-direct-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-direct-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-direct-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-direct-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-argument-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-argument-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-argument-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-generic-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-generic-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-generic-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-early-selected-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-early-selected-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-early-selected-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-direct-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-direct-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-argument-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-argument-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-generic-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-generic-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-explicit/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-explicit/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/release/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/release/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "read-joined-selected-defer/build/checked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/checked/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/debug/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/debug/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/no-assert/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/no-assert/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/release/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/release/normal/warm": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/unchecked/normal/cold": {
+      "rejected": 48
+    },
+    "read-joined-selected-defer/build/unchecked/normal/warm": {
+      "rejected": 48
+    },
+    "transfer-early/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "transfer-early/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "transfer-early/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "transfer-early/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "transfer-early/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "transfer-early/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "transfer-early/run/release/normal/cold": {
+      "matched": 16
+    },
+    "transfer-early/run/release/normal/warm": {
+      "matched": 16
+    },
+    "transfer-early/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "transfer-early/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "transfer-early/build/checked/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-early/build/checked/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-early/build/debug/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-early/build/debug/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-early/build/no-assert/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-early/build/no-assert/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-early/build/release/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-early/build/release/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-early/build/unchecked/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-early/build/unchecked/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-joined/run/checked/normal/cold": {
+      "matched": 16
+    },
+    "transfer-joined/run/checked/normal/warm": {
+      "matched": 16
+    },
+    "transfer-joined/run/debug/normal/cold": {
+      "matched": 16
+    },
+    "transfer-joined/run/debug/normal/warm": {
+      "matched": 16
+    },
+    "transfer-joined/run/no-assert/normal/cold": {
+      "matched": 16
+    },
+    "transfer-joined/run/no-assert/normal/warm": {
+      "matched": 16
+    },
+    "transfer-joined/run/release/normal/cold": {
+      "matched": 16
+    },
+    "transfer-joined/run/release/normal/warm": {
+      "matched": 16
+    },
+    "transfer-joined/run/unchecked/normal/cold": {
+      "matched": 16
+    },
+    "transfer-joined/run/unchecked/normal/warm": {
+      "matched": 16
+    },
+    "transfer-joined/build/checked/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-joined/build/checked/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-joined/build/debug/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-joined/build/debug/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-joined/build/no-assert/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-joined/build/no-assert/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-joined/build/release/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-joined/build/release/normal/warm": {
+      "rejected": 84
+    },
+    "transfer-joined/build/unchecked/normal/cold": {
+      "rejected": 84
+    },
+    "transfer-joined/build/unchecked/normal/warm": {
+      "rejected": 84
+    }
+  },
+  "failures": []
+}

@@ -15,7 +15,6 @@ from tests.native_paths import rust_binary
 from tests.test_thor import runtime_flags
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = ROOT / 'thor-python'
 RUST = rust_binary()
 UNCHECKED = ['-o:speed', '-disable-assert', '-no-bounds-check', '-no-type-assert']
 
@@ -28,20 +27,16 @@ def using_prebuilt_compiler(binary):
     return True
 
 
-def reference_enabled():
-    return os.environ.get('THOR_TEST_PYTHON_REFERENCE') == '1'
-
-
 def compiler_engines():
-    return ('python','rust') if reference_enabled() else ('rust',)
+    return ('rust',)
 
 
 def compiler_variants():
-    return tuple((engine,PYTHON if engine=='python' else RUST) for engine in compiler_engines())
+    return (('rust', RUST),)
 
 
-def compiler_paths(primary, reference=PYTHON):
-    return (primary,reference) if reference_enabled() else (primary,)
+def compiler_paths(primary):
+    return (primary,)
 
 
 class RustCompilerTests(unittest.TestCase):
@@ -66,9 +61,9 @@ class RustCompilerTests(unittest.TestCase):
         self.source = self.app/'main.thor'
 
     def invoke(self, engine, command='run', flags=(), directory=False, args=(), env=None):
-        if engine == 'python' and not reference_enabled():
-            raise RuntimeError('Python compiler comparisons are archival; set THOR_TEST_PYTHON_REFERENCE=1 explicitly.')
-        compiler = PYTHON if engine == 'python' else RUST
+        if engine != 'rust':
+            raise ValueError(f'Unknown compiler: {engine}')
+        compiler = RUST
         argv = [str(compiler), command, str(self.app if directory else self.source),
                 '--output-dir', str(self.root/engine), '--cache-dir', str(self.root/'cache'),
                 *runtime_flags(flags)]
@@ -85,20 +80,14 @@ class RustCompilerTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content,newline='')
         before = {p:p.read_bytes() for p in self.app.rglob('*') if p.is_file()}
-        reference = self.invoke('python', command, flags, directory, args) if reference_enabled() else None
         rust = self.invoke('rust', command, flags, directory, args)
         details = f'Rust:\n{rust.stdout}{rust.stderr}'
-        if reference is not None:
-            details += f'\nFrozen Python reference:\n{reference.stdout}{reference.stderr}'
-            self.assertEqual(rust.returncode, reference.returncode, details)
         self.assertNotEqual(rust.returncode, 3, details)
         if fail:
             self.assertNotEqual(rust.returncode, 0, details)
             self.assertIn(fail, rust.stdout+rust.stderr)
-            if reference is not None:self.assertIn(fail, reference.stdout+reference.stderr)
         else:
             self.assertEqual(rust.returncode, 0, details)
-            if reference is not None:self.assertEqual(rust.stdout, reference.stdout, details)
             if expected is not None:
                 self.assertEqual(rust.stdout.rstrip('\n'), expected)
             elif command == 'transpile':
@@ -718,9 +707,6 @@ release::proc(text:string){}
         self.assertEqual(rust_errors[0]['pos']['line'],before.count('\n')+1)
         self.assertEqual(rust_errors[0]['pos']['column'],len(before.rsplit('\n',1)[-1].encode('utf-16-le'))//2+1)
         self.assertIn('int',' '.join(rust_errors[0]['msgs']))
-        if reference_enabled():
-            reference=self.invoke('python',command='check',flags=['-json-errors'])
-            self.assertEqual(rust_errors[0],json.loads(reference.stderr)['errors'][0])
 
     def test_source_map_partition_and_lookup_matches_python_consumer(self):
         self.source.write_text(self.program('values:=[1,2]; _=values'))
@@ -728,7 +714,7 @@ release::proc(text:string){}
         self.assertEqual(result.returncode, 0, result.stderr)
         output = Path(result.stdout.strip())
         mapping = json.loads(Path(str(output)+'.map.json').read_text())
-        from thorlang.sourcemap import SourceMap
+        from tests.oracles.sourcemap import SourceMap
         consumer = SourceMap(mapping['segments'], mapping['expansions'], mapping['regions'])
         cursor = 0
         for first, last, source, start, end, kind, exact in mapping['segments']:
@@ -753,7 +739,7 @@ release::proc(text:string){}
         second = self.invoke('rust', command='check')
         self.assertEqual(second.returncode, 0, second.stderr)
         for file in cache_files:
-            self.assertTrue(file.read_bytes().startswith(b'thor-syntax-1'))
+            self.assertTrue(file.read_bytes().startswith(b'thor-syntax-2'))
 
     def test_native_selected_mutable_branch_is_supported(self):
         self.compare(self.program('T::int;when T==int {value:=1} else {value :> 1};value=2;_=value'),command='check',flags=['-json-errors'])
@@ -766,12 +752,12 @@ release::proc(text:string){}
                 packet=json.loads(result.stderr)
                 self.assertEqual(packet['error_count'],0)
 
-    def test_capabilities_describe_the_maintained_compiler_and_frozen_reference(self):
+    def test_capabilities_distinguish_live_compiler_and_archived_tag(self):
         result = subprocess.run([str(RUST), '--capabilities'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         packet = json.loads(result.stdout)
         self.assertEqual(packet['status'], 'maintained')
-        self.assertEqual(packet['reference_status'], 'frozen')
+        self.assertEqual(packet['reference_status'], 'archived')
         self.assertFalse(packet['complete'])
         self.assertFalse(packet['python_fallback'])
         self.assertFalse(packet['parallel_lowering'])
@@ -781,8 +767,8 @@ release::proc(text:string){}
         self.assertNotIn('wildcard imports', packet['pending'])
 
     def test_frontend_ast_protocol_matches_reference_on_cross_feature_sources(self):
-        from thorlang.compiler import Source
-        from thorlang.driver import frontend_binary
+        from tests.oracles.frontend import Source
+        from tests.oracles.frontend import frontend_binary
         frontend, _ = frontend_binary(os.environ.get('THOR_ODIN', 'odin'))
         paths = [ROOT/name for name in ['demo/main.thor', 'examples/comprehensions/demo.thor',
                                        'examples/slice_access/demo.thor'] if (ROOT/name).is_file()]

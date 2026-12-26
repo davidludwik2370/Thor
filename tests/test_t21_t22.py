@@ -8,28 +8,15 @@ import subprocess
 import tempfile
 import unittest
 
-from tests import test_thor as base
-from thorlang.cache import EvaluationCache
+from tests import test_thor as base, test_rust_evaluation_cache as native_cache
+from tests.oracles.cache import EvaluationCache
 from tests.native_paths import native_test_compiler
 from tests.cache_paths import entries
 
 
 class CacheStorageTests(unittest.TestCase):
-    def test_python_default_collection_flags_have_stable_order(self):
-        from thorlang.driver import Project
-        project=Project.__new__(Project)
-        project.entry=Path('/source')
-        project.file_entry=False
-        project.native_policy_checked=False
-        project.flags=['-o:speed','-collection:user=/original']
-        project.collections={'user':Path('/original'),'thor':Path('/runtime')}
-        project.default_collections={'thor','__thor_runtime'}
-        project.support_collection='__thor_runtime'
-        project.backend_collections={'user':Path('/mapped'),'thor':Path('/runtime'),'__thor_runtime':Path('/runtime')}
-        project.sources={}
-        flags=project.odin_flags()
-        self.assertEqual(flags,['-o:speed','-collection:user=/mapped',
-            '-collection:__thor_runtime=/runtime','-collection:thor=/runtime'])
+    setUpClass = classmethod(native_cache.RustEvaluationCacheTests.setUpClass.__func__)
+    requests = native_cache.RustEvaluationCacheTests.requests
 
     def setUp(self):
         temporary=tempfile.TemporaryDirectory(prefix='thor-cache-test-')
@@ -67,7 +54,13 @@ class CacheStorageTests(unittest.TestCase):
         stdlib=library/'math.odin';stdlib.write_text('package math\n')
         runtime=support/'runtime/pure.odin';runtime.write_text('package pure\n')
         compiler=native_test_compiler(toolchain,'identity',sdk=str(toolchain))
-        def identity():return EvaluationCache(self.root).identity(str(compiler),support)
+        def identity():
+            op = dict(op='identity', odin=str(compiler), root=str(support))
+            packet = self.requests([dict(directory=str(self.root/'cache'), operations=[op])])[0]
+            result = packet['answers'][0]
+            self.assertIsInstance(result, str)
+            self.assertEqual(len(result), 64)
+            return result
         before=identity();stdlib.write_text('package math\nPI::3\n')
         self.assertNotEqual(before,identity())
         before=identity();runtime.write_text('package pure\nSCHEMA::2\n')

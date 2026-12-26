@@ -1,0 +1,106 @@
+open ThorInput (Bytes Tokens Token word)
+open ThorC1ScanBoundary.Prologue (Events collectTags fold)
+open ThorFrontParse (commentTail blockTail)
+open ThorFrontDiscovery (Image Entry)
+open ThorPackage (Config FileTags)
+
+-- Preserve physical offsets across both scans. 'Located' fixes occurrence
+-- multiplicity, order, original spelling and the first package token.
+def Located (raw : Bytes) (base : Nat) (xs : Events) : Prop :=
+  (word "package").isPrefixOf (raw.drop (xs.packageAt-base)) ∧
+  base ≤ xs.packageAt ∧ xs.packageAt ≤ base + raw.length ∧
+  (∀ t ∈ xs.tags, base ≤ t.pos ∧ t.pos + t.text.length ≤ xs.packageAt ∧
+    t.text = (raw.drop (t.pos-base)).take t.text.length ∧
+    (word "#+").isPrefixOf t.text) ∧
+  xs.tags.Pairwise (fun a b => a.pos + a.text.length ≤ b.pos) ∧
+  (∀ c ∈ xs.comments, base ≤ c.1 ∧ c.1 < c.2 ∧ c.2 ≤ xs.packageAt ∧
+    commentTail (raw.drop (c.1-base)) = some (raw.drop (c.2-base))) ∧
+  xs.comments.Pairwise (fun a b => a.2 ≤ b.1) ∧
+  ∀ c ∈ xs.comments, ∀ t ∈ xs.tags, t.pos + t.text.length ≤ c.1 ∨ c.2 ≤ t.pos
+
+--! C1.5a leaf
+theorem blockSuffix (cs rest : Bytes) (n : Nat) (ok : blockTail n cs = some rest) :
+    cs.drop (cs.length-rest.length) = rest := by
+  sorry
+
+--! C1.5a leaf blockSuffix
+theorem commentSuffix (cs rest : Bytes) (ok : commentTail cs = some rest) :
+    cs.drop (cs.length-rest.length) = rest ∧ rest.length < cs.length := by
+  sorry
+
+--! C1.5a leaf commentSuffix
+theorem tagLocations (fuel pos : Nat) (raw : Bytes) (events : Events)
+    (scan : collectTags (true,true) fuel raw pos = some events) : Located raw pos events := by
+  sorry
+
+--! C1.5a leaf
+theorem dropInitial (raw : Bytes) (i : Nat) (h : i ≤ raw.length) (data : Events)
+    (ok : Located (raw.drop i) i data) : Located raw 0 data := by
+  sorry
+
+--! C1.5a join tagLocations dropInitial
+theorem headerRecovery (cfg : Config) (testing : Bool) (raw : Bytes) (xs : Events) (tags : FileTags)
+    (ok : ThorC1ScanBoundary.Prologue.read cfg testing raw = some (xs,tags)) :
+    Located raw 0 xs ∧ tags.offset = xs.packageAt ∧ tags.lines = xs.tags.map Token.text := by
+  obtain ⟨lines,atEnd,_⟩ := ThorC1ScanBoundary.Prologue.original ok
+  simp only [ThorC1ScanBoundary.Prologue.read,ThorC1ScanBoundary.Prologue.decoded,bind,Option.bind_some,
+    Option.bind_eq_some_iff,pure,Option.some.injEq,Prod.mk.injEq] at ok
+  obtain ⟨events,scanned,_,_,result,_,rfl,rfl⟩ := ok
+  have fit : ThorFrontLex.bomWidth raw ≤ raw.length := by
+    unfold ThorFrontLex.bomWidth
+    split <;> simp
+  exact ⟨dropInitial raw _ fit _ (tagLocations _ _ _ _ scanned),atEnd,lines⟩
+
+-- Test mode only relaxes the test guard. Project-name alternatives remain
+-- disjunctive while all other enabled flags are conjunctive.
+def acceptsTags (rs : List ThorPackage.Tag) :=
+  rs.all (·.enabled) && ((rs.filterMap (·.project)).isEmpty || (rs.filterMap (·.project)).any id)
+
+--! C1.5a leaf
+theorem allTags (cfg : Config) (testing : Bool) (stop : Nat) (ts : Tokens) :
+    (fold cfg testing stop ts).map FileTags.active =
+      (ts.mapM fun t => ThorPackage.tagRule cfg testing t.text).map acceptsTags := by
+  sorry
+
+-- Both decisions come from the same bytes. The physical file predicate
+-- precedes header scanning. No body diagnostics on the excluded path.
+def listedName (cfg : Config) (e : Entry) :=
+  !e.name.startsWith "." && ThorPackage.fileEnabled cfg
+    ⟨word e.dir,word ((e.name.dropEnd 5).toString.toLower),e.name.endsWith ".odin",e.raw,true⟩
+
+def choose (cfg : Config) (testing : Bool) (e : Entry) : Option Bool := do
+  unless listedName cfg e do return false
+  return (← ThorC1ScanBoundary.Prologue.read cfg testing e.raw).2.active
+
+--! C1.5a join headerRecovery allTags
+theorem selection (cfg : Config) (testing : Bool) (e : Entry) (active : choose cfg testing e = some true) :
+    listedName cfg e ∧ ∃ xs tags rs, ThorC1ScanBoundary.Prologue.read cfg testing e.raw = some (xs,tags) ∧
+      Located e.raw 0 xs ∧ tags.offset = xs.packageAt ∧
+      xs.tags.mapM (fun t => ThorPackage.tagRule cfg testing t.text) = some rs ∧ acceptsTags rs = true := by
+  cases named : listedName cfg e <;> simp [choose,named] at active
+  obtain ⟨⟨xs,tags⟩,seen,hactive⟩ := Option.bind_eq_some_iff.mp active
+  have yes : tags.active = true := Option.some.inj hactive
+  obtain ⟨atFile,shift,_⟩ := headerRecovery cfg testing e.raw xs tags seen
+  have h := allTags cfg testing xs.packageAt xs.tags
+  simp only [ThorC1ScanBoundary.Prologue.read,ThorC1ScanBoundary.Prologue.decoded,bind,Option.bind_some,
+    Option.bind_eq_some_iff,pure,Option.some.injEq,Prod.mk.injEq] at seen
+  obtain ⟨data,scanned,_,valid,ans,folded,eq,rfl⟩ := seen
+  subst data
+  rw [folded,Option.map_some,yes] at h
+  obtain ⟨rs,hit,done⟩ := Option.map_eq_some_iff.mp h.symm
+  refine ⟨rfl,xs,ans,rs,?_,atFile,shift,hit,done⟩
+  simp only [ThorC1ScanBoundary.Prologue.read,ThorC1ScanBoundary.Prologue.decoded,bind,Option.bind_some,
+    Option.bind_eq_some_iff,pure,Option.some.injEq,Prod.mk.injEq]
+  exact ⟨_,scanned,_,valid,_,folded,rfl,rfl⟩
+
+-- A downstream proof on consecutive tags alone cannot discharge selection.
+--! C1.5a proved
+theorem separation :
+    let input := fun b => Entry.mk "demo" "x.thor" (ThorC1ScanBoundary.Prologue.sample b)
+    let cfg := ThorC1ScanBoundary.Prologue.target
+    choose cfg false (input true) = some false ∧ choose cfg false (input false) = some true ∧
+    choose cfg true (input true) = some true ∧ choose cfg true (input false) = some true ∧
+    ¬ ∃ f : Option FileTags → Option Bool, ∀ b, f (ThorFrontGrammar.readFileTags cfg false (input b).raw) =
+      (ThorC1ScanBoundary.Prologue.read cfg false (input b).raw).map (fun r => r.2.active) := by
+  refine ⟨?_,?_,?_,?_,fun ⟨f,h⟩ => ThorC1ScanBoundary.Prologue.requiresEvents f h⟩ <;>
+    simp only [choose,ThorC1ScanBoundary.Prologue.read,ThorC1ScanBoundary.Prologue.decoded] <;> decide +kernel

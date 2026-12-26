@@ -26,6 +26,46 @@ class ImmutableHighlightingTLSTests(unittest.TestCase):
             self.assertEqual(bool(token[2] & readonly), immutable, fragment)
             self.assertEqual(bool(token[2] & comptime), constant, fragment)
 
+    def test_builtin_result_type_does_not_recolor_a_user_binding(self):
+        text = '''package main
+Card :: struct { num: int }
+highest_pair :: proc() -> (pair: [2]Card, indx: Maybe(int)) { return }
+saved :> Maybe(int)(2)
+inspect :: proc(input: Maybe(int)) {
+    pair, index :> highest_pair()
+    switch {
+    case index != nil:
+        _ = pair[:]
+        _ = index
+    }
+    { index := Maybe(int)(1); _ = index }
+    _ = index
+    _ = saved
+    _ = input
+    _ = len(pair)
+}
+main :: proc() { inspect(nil) }
+'''
+        client, path = self.open(text, compiler=False)
+        legend = client.capabilities['semanticTokensProvider']['legend']['tokenModifiers']
+        readonly = 1 << legend.index('readonly')
+        library = 1 << legend.index('defaultLibrary')
+        spans = self.semantic_spans(client, path, text)
+        def flags(name):
+            return [bits & (readonly | library) for _, _, _, word, bits in spans if word == name]
+        self.assertEqual(flags('pair'), [0, readonly, readonly, readonly])
+        self.assertEqual(flags('index'), [readonly] * 3 + [0, 0, readonly])
+        self.assertEqual(flags('saved'), [readonly] * 2)
+        self.assertEqual(flags('input'), [readonly] * 2)
+        self.assertEqual(flags('indx'), [0])
+        for name in ('Maybe', 'len'):
+            self.assertTrue(flags(name))
+            self.assertTrue(all(bits & library for bits in flags(name)), name)
+        for word in ('index :>', 'index !='):
+            hover = self.hover(client, path, text, word)
+            self.assertIn('index: Maybe(int) // immutable storage', hover['contents']['value'])
+        client.diagnostic(path.as_uri(), empty=True)
+
     def test_using_preserves_nested_slice_storage_without_freezing_parameter_targets(self):
         text = '''package main
 Leaf::struct{value:int}

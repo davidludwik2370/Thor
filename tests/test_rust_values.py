@@ -1,6 +1,6 @@
 """Native contents reconstruction matches Python and survives unchecked Odin builds."""
 import json,random,shutil,subprocess,tempfile,unittest
-from thorlang import values
+from tests.oracles import values
 from pathlib import Path
 from tests.native_paths import rust_binary
 ROOT=Path(__file__).resolve().parents[1]

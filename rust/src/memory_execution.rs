@@ -112,6 +112,10 @@ pub(super) struct Execution<'a, 's> {
     r: &'a Resolver<'s>,
     procedures: &'a HashMap<Ref, Ref>,
     literal_aggregates: &'a HashSet<Ref>,
+    static_slices: &'a HashSet<Ref>,
+    // Identity belongs to this execution. Never reuse an allocation ID
+    // from a different path, or use the spelling of a local as its key.
+    static_backings: HashMap<Ref, usize>,
     folded: &'a values::Folded,
     proofs: Option<&'a crate::fnsafety::Proofs>,
     allocations: Vec<Allocation>,
@@ -143,6 +147,7 @@ impl<'a, 's> Execution<'a, 's> {
         r: &'a Resolver<'s>,
         procedures: &'a HashMap<Ref, Ref>,
         literal_aggregates: &'a HashSet<Ref>,
+        static_slices: &'a HashSet<Ref>,
         folded: &'a values::Folded,
         proofs: Option<&'a crate::fnsafety::Proofs>,
         options: &crate::project::Options,
@@ -155,6 +160,8 @@ impl<'a, 's> Execution<'a, 's> {
             r,
             procedures,
             literal_aggregates,
+            static_slices,
+            static_backings: HashMap::new(),
             folded,
             proofs,
             decisions: decisions.into_iter(),
@@ -695,7 +702,9 @@ impl<'a, 's> Execution<'a, 's> {
                             && plain_local_attributes(src,a.node) && crate::scoped::names(src,a.node).is_empty()
                             && src.node(a.node).data["using_field"] != true {
                             if let Some(value)=self.fixed_local(*name,ty,expr.first().copied(),frame,depth+1)? {
-                                if let Value::Slice { id, .. } = value { literal_backings.push(id); }
+                                if let Value::Slice { id, .. } = value {
+                                    if !self.is_static_backing(id) { literal_backings.push(id); }
+                                }
                                 locals.push(self.text(*name).into());
                                 frame.insert(self.text(*name).into(),value);
                                 continue;
@@ -965,6 +974,7 @@ impl<'a, 's> Execution<'a, 's> {
                             if matches!(value,Value::Int(_)|Value::UnknownInt) {continue;}
                             return Err(self.gap(a,"A scalar row cannot store this reference."));
                         };
+                        self.require_writable(lhs[0], id)?;
                         if self.allocations[id].elements == values::Elements::Strings && matches!(value, Value::Text) {
                             // Only immutable process text, literals and zero
                             // strings have this tag. No releasable payload.
@@ -1275,6 +1285,10 @@ impl<'a, 's> Execution<'a, 's> {
         let Value::Slice { id, start, len } = value else {
             return Err(self.gap(a, "Cannot identify the allocation passed to cleanup."));
         };
+        if self.is_static_backing(id) {
+            return Err(Stop::Violation(Event::at(self.r, a,
+                "Cannot delete a view of static slice data. Its backing belongs to the program.")));
+        }
         if self.allocations[id].local {
             if len == 0 || self.arenas.ambient.is_some() {
                 return Err(self.gap(a,"Releasing this local view requires a separate allocator contract."));

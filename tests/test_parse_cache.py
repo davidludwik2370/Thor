@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from thorlang import parsecache
+from tests.oracles import parsecache
 
 
 class ParseCacheTests(unittest.TestCase):

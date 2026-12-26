@@ -520,6 +520,7 @@ impl Execution<'_, '_> {
             return Err(self.gap(stmt,"A callback writes through a borrow in an expression with unproved evaluation order."));
         }
         if let Some(index) = slot {
+            self.require_writable(lhs, id)?;
             let kind = self.allocations[id].elements;
             if kind != values::Elements::Integers {
                 // A reference binding denotes the outer slot. Recheck the

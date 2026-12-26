@@ -1,0 +1,59 @@
+import Sufficiency
+import P3ClaimInventory
+
+namespace Production.Standard.Final.Audit.Inventory
+open Lean ClaimInventory Boundary Boundary.Contracts Boundary.Correspondence
+set_option autoImplicit false
+
+-- Strip the enclosing record parameters and its self binder. Otherwise
+-- every field would appear to rely on the entire record, including itself.
+private def uses (body : Expr) : MetaM (List String) := do
+  let env ← getEnv
+  let names := body.getUsedConstants.toList.filter fun name =>
+    match env.getModuleIdxFor? name with
+    | none => false
+    | some idx => ![`Init,`Lean,`Std].contains env.header.moduleNames[idx.toNat]!.getRoot
+  return (names.map toString).mergeSort
+
+private def fields (record : Name) (params : Nat) (label : String) :
+    MetaM (List (String × List String)) := do
+  let names := getStructureFields (← getEnv) record
+  names.toList.mapM fun field => do
+    let c ← getConstInfo (record ++ field)
+    Meta.forallBoundedTelescope c.type (some (params + 1)) fun _ goal => do
+      unless ← Meta.isProp goal do throwError "Unexpected witness {field}"
+      return (label ++ "." ++ field.toString,← uses goal)
+
+-- Check the type as well as the presence of a theorem with this name.
+example : ∀ r, ProductionStatement r → Guarantee r.deployment r.rust r.odin := sufficient
+
+run_meta do
+  let env ← getEnv
+  let mut modules : NameSet := {}
+  for root in [``ProductionStatement,``Guarantee] do
+    for name in (← dependencies env root).toList do
+      let some idx := env.getModuleIdxFor? name | throwError "Unindexed input {name}"
+      modules := modules.insert env.header.moduleNames[idx.toNat]!
+  IO.println ("audit modules " ++ (toJson (modules.toList.map toString).mergeSort).compress)
+  let obs ← getConstInfoDefn ``Observer
+  let domain ← getConstInfoDefn ``OrdinaryDomain
+  let rows := [("observer",← uses obs.value)] ++
+    (← fields ``Live 1 "live") ++ (← fields ``Correspondence.Link 3 "link") ++
+    [("ordinaryDomain",← uses domain.value)] ++
+    (← fields ``Coverage 2 "coverage") ++ (← fields ``Correct 2 "commands")
+  IO.println ("audit inputs " ++ (toJson rows).compress)
+  checkRoute ``Guarantee [``Scope.Entry,``Schedule.Fair,``AtSource,``Commands,``Examples,
+    ``OriginalReport,``OdinAccepts,``Outcomes,``Verdict,``Client.Exit,``Vetting.Failure,
+    ``Vetting.Safe,``BuildAtReturn,``EditsAtReturn,``Revision.sources,``Deployment.arguments,
+    ``Laws,``Live,``reviewedSource,``Result,``Contracts.Runs,``External.imageAt]
+    [``ProductionStatement,``Claim,``Coverage,``Correct,``Correspondence.Link,``Emission,``Returned,
+      ``Final.book,``Editing.Policy,``Standard.Preserved,``Standard.Output]
+  checkRoute ``Returned [``Contracts.Runs,``start,``Frame.after,``Retained,``External.imageAt,
+     ``External.bytesAt,``Native.Record.sourceWrites,``Corrections.revised,``Native.Record.published]
+    [``Final.book,``reviewedSource,``Native.evaluate,``Claim,``Correct]
+  checkRoute ``ProductionStatement [``Returned,``Retained,``Deployment.issue,``Emission]
+  for field in [``Observer,``services,``Laws,``Live,``Scope.Entry] do
+    checkRoute field [] [``ProductionStatement,``Correct,``Claim,``Coverage,``Final.book,
+      ``reviewedSource,``Native.evaluate,``Returned,``Revision.sources]
+
+end Production.Standard.Final.Audit.Inventory

@@ -45,16 +45,21 @@ properties.
 ## Machine-checked subset
 
 The optional [function certificate](validation/vet-checked-functions.md)
-checks an acyclic graph of pure functions over integers, bytes and slices.
-It covers concrete generic instances and finite sets of first-order callbacks.
+checks a normalized acyclic graph of pure functions over integers, bytes and
+slices. It covers concrete generic instances and finite sets of first-order
+callbacks. The source reader can reduce a [restricted scalar loop or tail
+countdown](validation/vet-checked-functions.md) to the graph
+under separate repetition theorems.
 For the normalized operations, Lean proves that every accepted path respects
 the caller's storage and releases every local owner except a whole returned
 result. This includes overlapping inputs, early returns and reverse-order
 cleanup. Each helper may borrow its arguments and transfer a fresh result.
 The converse holds for graphs satisfying the same obligations within the
 certificate budget. The proof assumes accurate extraction and lowering.
-An input callback must belong to the specified target set. Recursion,
-general loops and unknown callback targets remain outside this proof.
+An input callback must belong to the target set supplied or established by
+`--infer-callbacks`. General recursion, loops that change ownership and unknown
+callback targets remain outside this proof. The separate `--check-odin` option
+checks a smaller subset against normalized emitted Odin.
 
 ## Unchecked builds
 

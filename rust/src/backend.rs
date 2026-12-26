@@ -97,14 +97,13 @@ impl Project {
                     remaining.push(error.clone());
                     continue;
                 };
-                let Some((_, emitted)) = self
-                    .outputs
-                    .get(&file)
-                    .filter(|_| file.starts_with(&self.destination))
+                let Some((key, (_, emitted))) = self.emitted_at(&file)
+                    .filter(|(key, _)| key.starts_with(&self.destination))
                 else {
                     remaining.push(error.clone());
                     continue;
                 };
+                let file = key.clone();
                 if !files.contains_key(&file) {
                     let mut frontend = self.frontend.clone();
                     frontend.cache_dir = None;

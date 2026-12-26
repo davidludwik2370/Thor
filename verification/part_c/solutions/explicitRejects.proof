@@ -1,0 +1,4 @@
+intro a x h
+obtain ⟨ds,hit,_,_,_,n,mem,appropriate⟩ := bad a x h.1 h.2
+simp only [delivered,hit]
+exact ⟨True.intro,n,mem,appropriate⟩

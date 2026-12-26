@@ -6,9 +6,6 @@ import subprocess
 import tempfile
 import unittest
 
-from thorlang.driver import Project, frontend_binary
-from thorlang.evaluation import Evaluator
-from thorlang.compiler import ThorError
 from tests.native_paths import rust_binary, EXE_SUFFIX
 from tests import test_rust_compiler as native
 
@@ -23,9 +20,8 @@ class RustSchedulingTests(unittest.TestCase):
         if build.returncode:
             raise RuntimeError(build.stdout+build.stderr)
         cls.binary=rust_binary('scheduling_protocol', example=True)
-        cls.frontend=frontend_binary('odin')[0]
 
-    def compare(self, text, flags=None, files=None, fail=None, reference_failure=None, output=None, reference_specialized_gap=None, values=None):
+    def compare(self, text, flags=None, files=None, fail=None, output=None, specialized=None, values=None):
         flags=['-debug'] if flags is None else flags
         with tempfile.TemporaryDirectory(prefix='thor-scheduling-') as directory:
             entry=Path(directory).resolve()/'main.thor'
@@ -34,35 +30,16 @@ class RustSchedulingTests(unittest.TestCase):
                 path=entry.parent/name
                 path.parent.mkdir(parents=True,exist_ok=True)
                 path.write_text(content)
-            reference_error=None
-            if native.reference_enabled():
-                project=Project(entry,self.frontend,flags,cache_frontend=False)
-                evaluator=Evaluator(project,'odin')
-                try:
-                    evaluator.evaluate_all()
-                except ThorError as error:
-                    reference_error=error
             arguments=[str(self.binary),str(entry),*flags]
             if output is not None:
                 arguments.append('emit='+str(entry.parent/'generated'))
             result=subprocess.run(arguments,capture_output=True,text=True,timeout=120)
             if fail:
-                if native.reference_enabled():
-                    self.assertIsNotNone(reference_error)
-                    self.assertIn(fail,str(reference_error)+'\n'+str(reference_error.diagnostics))
                 self.assertNotEqual(result.returncode,0,result.stdout)
                 packet=json.loads(result.stderr)
                 self.assertIn(fail,packet['message']+'\n'+str(packet['diagnostics']),result.stderr)
                 self.assertFalse(packet['unsupported'],result.stderr)
                 return
-            if reference_failure and native.reference_enabled():
-                self.assertIsNotNone(reference_error)
-                self.assertIn(reference_failure,str(reference_error)+'\n'+str(reference_error.diagnostics))
-                self.assertEqual(result.returncode,0,result.stderr)
-                if output is None:
-                    return json.loads(result.stdout)['results']
-            else:
-                self.assertIsNone(reference_error,str(reference_error))
             self.assertEqual(result.returncode,0,result.stderr)
             if values is not None:
                 actual_values=[data for _,data in json.loads(result.stdout)['results']]
@@ -77,37 +54,12 @@ class RustSchedulingTests(unittest.TestCase):
                 run=subprocess.run([str(executable)],capture_output=True,text=True,timeout=10)
                 self.assertEqual(run.returncode,0,run.stderr)
                 self.assertEqual(run.stdout,output)
-            if not native.reference_enabled():
-                packet=json.loads(result.stdout)
-                self.assertIsInstance(packet['results'],list)
-                if reference_specialized_gap is not None:
-                    values=(reference_specialized_gap['rust'] if isinstance(reference_specialized_gap,dict)
-                            else reference_specialized_gap)
-                    self.assertEqual(sorted([item[1] for item in packet.get('specialized',[])],key=str),
-                                     sorted(values,key=str))
-                return packet['results']
-            expected=[[[str(node.source.path),node.kind,node.start,node.end],data]
-                      for (node,fingerprint),data in evaluator.results.items() if not fingerprint]
-            actual=json.loads(result.stdout)['results']
-            if reference_failure and reference_specialized_gap is None:
-                return actual
-            specialized=[[[str(node.source.path),node.kind,node.start,node.end],data]
-                         for (node,fingerprint),data in evaluator.results.items() if fingerprint]
-            actual_specialized=json.loads(result.stdout).get('specialized',[])
-            if reference_specialized_gap is not None:
-                expected_reference=[]
-                native_values=reference_specialized_gap
-                if isinstance(reference_specialized_gap,dict):
-                    expected_reference=reference_specialized_gap['reference']
-                    native_values=reference_specialized_gap['rust']
-                self.assertEqual(sorted([item[1] for item in specialized],key=str),sorted(expected_reference,key=str))
-                runs=[node for source in project.sources.values() for node in source.nodes if node.kind=='Run']
-                self.assertEqual(len(runs),1)
-                node=runs[0]
-                specialized=[[[str(node.source.path),node.kind,node.start,node.end],value] for value in native_values]
-            self.assertEqual(sorted(actual_specialized,key=str),sorted(specialized,key=str))
-            self.assertEqual(sorted(actual,key=str),sorted(expected,key=str))
-            return actual
+            packet=json.loads(result.stdout)
+            self.assertIsInstance(packet['results'],list)
+            if specialized is not None:
+                self.assertEqual(sorted([item[1] for item in packet.get('specialized',[])], key=str),
+                                 sorted(specialized, key=str))
+            return packet['results']
 
     def program(self,body,prefix=''):
         return 'package main\n'+prefix+'\nmain::proc(){'+body+'}\n'
@@ -181,7 +133,7 @@ class RustSchedulingTests(unittest.TestCase):
         self.compare(self.program('fmt.println(generic(Kind.one),generic(Kind.two))',
             'import "core:fmt"\nKind::enum{one,two}\nwork::proc(k:Kind)->int{return int(k)+1}\n'
             'generic::proc($K:Kind)->int{return #run work(K)}'),output='1 2\n',
-            reference_specialized_gap=[{'kind':'integer','value':'1'},{'kind':'integer','value':'2'}])
+            specialized=[{'kind':'integer','value':'1'},{'kind':'integer','value':'2'}])
 
     def test_imported_generic_request_retains_its_original_package(self):
         self.compare(self.program('fmt.println(lib.generic(int,3),lib.generic(i16,5))',
@@ -206,10 +158,7 @@ class RustSchedulingTests(unittest.TestCase):
         self.compare(self.program('_=#run work(#run leaf())','leaf::proc()->int{return 3}\nwork::proc(x:int)->int{return x*2}'),values=[{'kind':'integer','value':'3'},{'kind':'integer','value':'6'}])
 
     def test_dependency_constant_request_is_evaluated_first(self):
-        results=self.compare(self.program('_=#run work()', 'VALUE::#run leaf()\nleaf::proc()->int{return 4}\nwork::proc()->int{return VALUE+2}'),
-                             reference_failure="Expected a procedure type for 'type_proc_return_type'")
-        # Python adds its helper-only generic parameter to leaf(), invalidating
-        # the already materialized value's original signature witness.
+        results=self.compare(self.program('_=#run work()', 'VALUE::#run leaf()\nleaf::proc()->int{return 4}\nwork::proc()->int{return VALUE+2}'))
         self.assertEqual(sorted(data['value'] for _,data in results),['4','6'])
 
     def test_requests_inside_a_retained_helper_are_evaluated_first(self):

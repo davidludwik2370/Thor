@@ -190,7 +190,7 @@ impl Check<'_, '_> {
             }
             for ((&name, &slot), &node) in names.iter().zip(slots).zip(s.group(result, "args")) {
                 let v = Ref { node, ..at };
-                if let Some(credit @ None) = self.coverage.reclaimed.get_mut(&v) {
+                if self.coverage.reclaimed.contains_key(&v) {
                     let discarded = slot == Slot::DiscardedSet
                         && s.text(name) == "_"
                         && s.node(node).kind == "Compound";
@@ -199,7 +199,7 @@ impl Check<'_, '_> {
                         && released.is_some()
                         && self.r.symbol(Ref { node: name, ..at }) == released;
                     if discarded || kept {
-                        *credit = Some(true);
+                        self.coverage.reclaimed.observe(v, true);
                     }
                 }
             }

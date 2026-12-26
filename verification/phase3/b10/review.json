@@ -1,0 +1,20 @@
+{
+  "inputs": {
+    "audit/review.json": "83d58199703b23c777bf4ba5d0645f851f7f5738d444a35c384f0a50f8a36ed5",
+    "audit/trust.md": "e2a3f299bfffd65e3ad73be2772b787c38116db84ccbe38d978381db213d7bcd",
+    "b10/HandoffCases.lean": "151a01059584374e37efa0a71cd3c99268294f618fb3edc5bde440e4f088f097",
+    "b10/HostRust.lean": "384bbe90e07ce50d83109e725bfeb54175b243e7354d5846b6681628570c9a76",
+    "b10/HostRustCases.lean": "58d02c9cb8f32f986f73cf19f563abfcc020fb8b3ade4b7917afb6dd3f63fd39",
+    "b10/InheritedOdin.lean": "616cb2a9c5910d05e31637cdc14d2936e5694d3ea929338966e92da85552571e",
+    "b10/OdinCases.lean": "b4b347340d0889064a319402e5d2faa4823c471ae00e633a5bd0ac9a1a2e9d90",
+    "b10/ProductionBinding.lean": "0804f0dce266cc61ce29fec74868b29e31968d022ec2e894224b9ac81345b814",
+    "b10/ProofHandoff.lean": "e9e5242adac176c245ddcd0986436d48e1db06b7416bac55ea24a70bf4579a19",
+    "b10/TargetOdin.lean": "ad88c92a90409a5c46f0dbb8470e7cb1d4a39d42c45cdb712a47ae7ee88afdfe",
+    "b10/audit.lean.in": "c77072c387409e62f72d7cf0e5c85e4ed73dca8c624708bb512bd6db53cce703",
+    "production-inventory.json": "2851efa680e3d23d32e21b33c4572870154831529e13650f5e76f21d16e26b68",
+    "production-signature.lean.in": "486b919c34ee68727cb26d0255f3d92de3213625eafa910a7b3200917f73179c",
+    "production-theorem.lean.in": "9005ef984cfd27f9856c90810e9baf875239e1b0fdf5d0ee3fae4136cffe95fb"
+  },
+  "schema": 1,
+  "status": "conditional"
+}

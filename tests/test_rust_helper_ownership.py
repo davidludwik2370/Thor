@@ -160,12 +160,6 @@ work::fn(input:string)->int{local:=strings.clone(input);n:=len(local);delete(loc
 import "core:strings"
 work::fn(input:string)->int{local:=strings.clone(input);n:=len(local);delete(local);return n}
 '''))
-        if native.reference_enabled():
-            reference=self.invoke('python',flags=native.UNCHECKED)
-        if native.reference_enabled():
-            self.assertEqual(reference.returncode,1,reference.stderr)
-        if native.reference_enabled():
-            self.assertIn('No parameter named',reference.stderr)
         result=self.invoke('rust',flags=native.UNCHECKED+['--track-allocations=basic'])
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertEqual(result.stdout,'')

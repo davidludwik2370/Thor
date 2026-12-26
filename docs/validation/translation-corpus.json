@@ -1,0 +1,2400 @@
+{
+  "date": "2026-12-15",
+  "scope": "ThorLink.project under shared resolution, primitive and runtime assumptions. Separate paired resolution and closed buffer checks. The optional vet projection concerns the linked entry only. A structural pass does not imply translation or safety.",
+  "platform": "macOS-15.6-arm64-arm-64bit",
+  "compiler_sha256": "ab5fd39078ac9197e5121f80b9ff654a60dcb444439bcaa1f5110c2e4bade91d",
+  "proof_sources_sha256": "1a5a73f850d165da3d92b8aa00720ac587334f7adfc81582c6eee76cf0e33536",
+  "setup_seconds": 72.149,
+  "structure_seconds": 18.348,
+  "ordinary_build": {
+    "example": "comptime_modes",
+    "median_seconds": {
+      "cold": 1.3649,
+      "warm": 0.3809
+    },
+    "method": "Five pairs of fresh and reused Thor caches during other validation. No performance comparison implied.",
+    "baseline": "Prior ordinary compile measurements, not repeated for this proof-only change."
+  },
+  "runs": [
+    {
+      "iteration": 1,
+      "comptime": "normal",
+      "seconds": 113.21,
+      "scripts_checked": 51,
+      "scripts_reused": 0,
+      "goals_checked": 212,
+      "goals_reused": 156,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 1,
+      "comptime": "required",
+      "seconds": 102.795,
+      "scripts_checked": 34,
+      "scripts_reused": 0,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 1,
+      "comptime": "aggressive",
+      "seconds": 93.977,
+      "scripts_checked": 34,
+      "scripts_reused": 0,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 1,
+      "comptime": "override",
+      "seconds": 101.482,
+      "scripts_checked": 34,
+      "scripts_reused": 0,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 2,
+      "comptime": "normal",
+      "seconds": 26.304,
+      "scripts_checked": 0,
+      "scripts_reused": 34,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 2,
+      "comptime": "required",
+      "seconds": 26.709,
+      "scripts_checked": 0,
+      "scripts_reused": 34,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 2,
+      "comptime": "aggressive",
+      "seconds": 25.496,
+      "scripts_checked": 0,
+      "scripts_reused": 34,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    },
+    {
+      "iteration": 2,
+      "comptime": "override",
+      "seconds": 25.964,
+      "scripts_checked": 0,
+      "scripts_reused": 34,
+      "goals_checked": 0,
+      "goals_reused": 433,
+      "verdicts": {
+        "unsupported": 35,
+        "verified": 17
+      }
+    }
+  ],
+  "projects": [
+    {
+      "project": "examples/basic",
+      "active_files": 1,
+      "bytes": 8529,
+      "tree_nodes": 990,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(21:15) unmodeled operator '['",
+      "artifacts": {
+        "files": 1,
+        "bytes": 16507,
+        "copied_bytes": 8463,
+        "intervals": 244,
+        "operations": {
+          "open": 40,
+          "copy": 910,
+          "synthetic": 2,
+          "mapped": 38
+        }
+      }
+    },
+    {
+      "project": "examples/big_comptime",
+      "active_files": 1,
+      "bytes": 1705,
+      "tree_nodes": 190,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(10:9) unsupported declaration for 'NEXT' after '::'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 37386,
+        "copied_bytes": 1487,
+        "intervals": 482,
+        "operations": {
+          "open": 21,
+          "copy": 84,
+          "mapped": 82,
+          "synthetic": 3
+        }
+      }
+    },
+    {
+      "project": "examples/big_integration",
+      "active_files": 1,
+      "bytes": 2196,
+      "tree_nodes": 281,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(23:5) unmodeled operator '['",
+      "artifacts": {
+        "files": 1,
+        "bytes": 17977,
+        "copied_bytes": 1993,
+        "intervals": 368,
+        "operations": {
+          "open": 42,
+          "copy": 171,
+          "mapped": 66,
+          "synthetic": 2
+        }
+      }
+    },
+    {
+      "project": "examples/big_numbers",
+      "active_files": 1,
+      "bytes": 4150,
+      "tree_nodes": 385,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(86:5) unsupported shared expression 'switch'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 10624,
+        "copied_bytes": 3633,
+        "intervals": 322,
+        "operations": {
+          "open": 41,
+          "copy": 240,
+          "synthetic": 4,
+          "mapped": 100
+        }
+      }
+    },
+    {
+      "project": "examples/big_operators",
+      "active_files": 1,
+      "bytes": 2671,
+      "tree_nodes": 306,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(18:5) expected distinct Integer slots and simple parallel values",
+      "artifacts": {
+        "files": 1,
+        "bytes": 86142,
+        "copied_bytes": 2687,
+        "intervals": 1346,
+        "operations": {
+          "mapped": 140,
+          "copy": 165,
+          "synthetic": 1
+        }
+      }
+    },
+    {
+      "project": "examples/big_runtime",
+      "active_files": 1,
+      "bytes": 2978,
+      "tree_nodes": 323,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 12,
+        "roles": 4,
+        "bindings": 18,
+        "runtime_edges": 32,
+        "evidence_sha256": {
+          "normal": "f45b0df2e54b88d458afd41b983841b5eb8bae208981c97bd112c5a8f47d52a1",
+          "required": "b8dec86b7660676c80379d473af3258f7889e2ba7032d1a46c5f6a54789a35f0",
+          "aggressive": "315b9635969089c0dfd8221c99d3eb22b0604b1cef864425cdd1d6b70a9afec5",
+          "override": "572fdcbcd4b0b45b18f5813b914987231310610334759d7f4c67bedc7c5250a0"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 4709,
+        "copied_bytes": 2978,
+        "intervals": 44,
+        "operations": {
+          "open": 13,
+          "copy": 298,
+          "synthetic": 1,
+          "mapped": 11
+        }
+      }
+    },
+    {
+      "project": "examples/comprehensions",
+      "active_files": 1,
+      "bytes": 4315,
+      "tree_nodes": 696,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(13:17) unsupported declaration for 'EVEN_SQUARES' after '::'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 22866,
+        "copied_bytes": 4105,
+        "intervals": 577,
+        "operations": {
+          "open": 37,
+          "copy": 475,
+          "mapped": 135,
+          "synthetic": 49
+        }
+      }
+    },
+    {
+      "project": "examples/comptime_modes",
+      "active_files": 1,
+      "bytes": 1062,
+      "tree_nodes": 149,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 7,
+        "roles": 8,
+        "bindings": 4,
+        "runtime_edges": 11,
+        "evidence_sha256": {
+          "normal": "c5eda34d729c380e0cbaa7e2ed84ebd66a5351374a4d74ae54c838da33b0fd65",
+          "required": "4995e62f9e579cce88f17fb06fd62749fe6ace49d4a5d047281e194d656895ff",
+          "aggressive": "6ee127d88f3290decb7313d467f32fd8bbbd5ac225b13f4121b2062033c758b8",
+          "override": "ae5cf73992e78001bf036167e9c3b24e33d99ba91891362be588a2f6790027a9"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 11467,
+        "copied_bytes": 1008,
+        "intervals": 28,
+        "operations": {
+          "open": 11,
+          "copy": 116,
+          "mapped": 18,
+          "synthetic": 4
+        }
+      }
+    },
+    {
+      "project": "examples/deepclone",
+      "active_files": 1,
+      "bytes": 2885,
+      "tree_nodes": 317,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 34,
+        "roles": 2,
+        "bindings": 12,
+        "runtime_edges": 106,
+        "evidence_sha256": {
+          "normal": "8b0804408a4fa1a20379649c6cd06632c48828d8e069cb769d348f8c2bcfcf47",
+          "required": "f346573203876944bff413300257d551c4f0abcb705b4e0b5403884e4487d2a7",
+          "aggressive": "f586541f3e9a0de9b9ee53a3f4529173b9b7ee43c944086ef63011084e42fba9",
+          "override": "b5fe14db8a11e366edba8dd108000fdf189a92ad55e96d8e67c1b006588fd55d"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 4260,
+        "copied_bytes": 2803,
+        "intervals": 48,
+        "operations": {
+          "open": 13,
+          "copy": 294,
+          "synthetic": 1,
+          "mapped": 9
+        }
+      }
+    },
+    {
+      "project": "examples/default_callbacks",
+      "active_files": 1,
+      "bytes": 2250,
+      "tree_nodes": 307,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 4,
+        "roles": 2,
+        "bindings": 11,
+        "runtime_edges": 0,
+        "evidence_sha256": {
+          "normal": "6bdb95b59cc05249d33d98afbf096b7af5ccaf7587a372138596baa94f37b401",
+          "required": "a09a9fef34d0687fc489aca1c6e7db7a319a0b9e16f22d5ef2fe494452ca1517",
+          "aggressive": "b2dc373c680d80f5a570a2b276457f1cbdaea29320152f7b9a1b77899cfac059",
+          "override": "010c444b6f0c7182d95798ca9eb4be3b795c34fd3596902dbbe389fc9f30a2df"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 2473,
+        "copied_bytes": 2266,
+        "intervals": 19,
+        "operations": {
+          "open": 10,
+          "copy": 292,
+          "mapped": 4,
+          "synthetic": 1
+        }
+      }
+    },
+    {
+      "project": "examples/demo",
+      "active_files": 5,
+      "bytes": 72714,
+      "tree_nodes": 7963,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(647:16) unsupported interpolation",
+      "artifacts": {
+        "files": 5,
+        "bytes": 1345129,
+        "copied_bytes": 68156,
+        "intervals": 11981,
+        "operations": {
+          "mapped": 2499,
+          "copy": 5327,
+          "synthetic": 125,
+          "open": 12
+        }
+      }
+    },
+    {
+      "project": "examples/extrema",
+      "active_files": 1,
+      "bytes": 2520,
+      "tree_nodes": 344,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(17:5) unmodeled operator '['",
+      "artifacts": {
+        "files": 1,
+        "bytes": 8672,
+        "copied_bytes": 2433,
+        "intervals": 151,
+        "operations": {
+          "open": 30,
+          "copy": 269,
+          "mapped": 44,
+          "synthetic": 1
+        }
+      }
+    },
+    {
+      "project": "examples/implicit_returns",
+      "active_files": 1,
+      "bytes": 595,
+      "tree_nodes": 157,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 7,
+        "roles": 9,
+        "bindings": 3,
+        "runtime_edges": 11,
+        "evidence_sha256": {
+          "normal": "dc699825217dd166e12c88aabcd0734d912dc4f533d5ba65b147b4f08e36437a",
+          "required": "a817154f65e3519d6ee38159dbdedc4de330098365a5919b9f5d1816e012d9c4",
+          "aggressive": "2140dca290e11b28231033a6055a9cefc156af4e19bbaf583d75c6ad5b259430",
+          "override": "75e14837b00cebc23d8be13418c5c285ce654689aced7e30cc8b95883a90cbc9"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 148965,
+        "copied_bytes": 526,
+        "intervals": 129,
+        "operations": {
+          "open": 10,
+          "copy": 117,
+          "mapped": 27,
+          "synthetic": 3
+        }
+      }
+    },
+    {
+      "project": "examples/imports",
+      "active_files": 2,
+      "bytes": 1984,
+      "tree_nodes": 137,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 34,
+        "roles": 2,
+        "bindings": 8,
+        "runtime_edges": 106,
+        "evidence_sha256": {
+          "normal": "dc6784ea24ce7e8e62938dc557fe035d8e89316d151b95d2264a353101e32456",
+          "required": "d6daed069817221946f9d9aead634a9ba784b333e720eb2183315e1c8d5f370f",
+          "aggressive": "db54ae3bc2a431aa06c77ae82f65211b77a9f74ed0827c664de619fff85d05cb",
+          "override": "b8bf0b04d03978ba6c412bd159efda092ba2ee078fd2fa8d6e9dc832e6f578b9"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 2,
+        "bytes": 3356,
+        "copied_bytes": 1894,
+        "intervals": 47,
+        "operations": {
+          "open": 23,
+          "copy": 104,
+          "synthetic": 2,
+          "mapped": 8
+        }
+      }
+    },
+    {
+      "project": "examples/native_run",
+      "active_files": 2,
+      "bytes": 3153,
+      "tree_nodes": 317,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(25:9) expected a closed constant",
+      "artifacts": {
+        "files": 2,
+        "bytes": 6685,
+        "copied_bytes": 2928,
+        "intervals": 42,
+        "operations": {
+          "open": 15,
+          "copy": 232,
+          "mapped": 59,
+          "synthetic": 11
+        }
+      }
+    },
+    {
+      "project": "examples/no_alloc",
+      "active_files": 1,
+      "bytes": 599,
+      "tree_nodes": 74,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 6,
+        "roles": 7,
+        "bindings": 1,
+        "runtime_edges": 11,
+        "evidence_sha256": {
+          "normal": "c273dd73a0a5d7363f7d3fa879714c162d00f4c1cd1958c8ddd7974f3a6b1dc2",
+          "required": "c06a045aada7b9603929e2be4425c0ef20e0f941be62737b23d3c77f3bcfa7ad",
+          "aggressive": "155edd05dad3770a452100065d9c3223b144f8e0ffa0b8c22fc80360fba00f38",
+          "override": "455a47b5c997e4ec31e96be4c33f72e00c0ccdf71490c426bf9bbee4e313c210"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 10609,
+        "copied_bytes": 570,
+        "intervals": 27,
+        "operations": {
+          "open": 8,
+          "copy": 61,
+          "mapped": 4,
+          "synthetic": 1
+        }
+      },
+      "named_results": [
+        {
+          "file": "demo.thor",
+          "procedure": "sum",
+          "byte": 225,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "result"
+          ],
+          "copy": "fixed"
+        }
+      ]
+    },
+    {
+      "project": "examples/no_alloc_io",
+      "active_files": 1,
+      "bytes": 450,
+      "tree_nodes": 63,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 34,
+        "roles": 4,
+        "bindings": 10,
+        "runtime_edges": 106,
+        "evidence_sha256": {
+          "normal": "4e394ba8556562dce6fb514e843d8689f0272a0abf84269e0e9d9f34f19c2312",
+          "required": "13d0ac1f4a3dfd2c784aa85252afa9afe577e00642b57755e8370cd07274f19b",
+          "aggressive": "523cfd0b0c698ad473df66636daa585e70152ea7967e668428d7114035625b1a",
+          "override": "99ddabed051c8062f089d00de5215b3e5ff9ce559aef10e92adfceff72548dc4"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 1664,
+        "copied_bytes": 421,
+        "intervals": 39,
+        "operations": {
+          "open": 10,
+          "copy": 50,
+          "synthetic": 1,
+          "mapped": 2
+        }
+      }
+    },
+    {
+      "project": "examples/or-else-lists",
+      "active_files": 1,
+      "bytes": 1205,
+      "tree_nodes": 220,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 4,
+        "roles": 2,
+        "bindings": 8,
+        "runtime_edges": 0,
+        "evidence_sha256": {
+          "normal": "d4449e01b3381ebb7b9616ec05a9b0927180aa0fa4a2fef546623892edcaf59e",
+          "required": "f6ccb3bad268c688bc8bfc6acdef95858efe14254ab2b939066fe422f6bb9a37",
+          "aggressive": "ac9dfc3afa0db92ee6aec7477f717a1a5ae5c391d1cd9907f41039c4896f22f9",
+          "override": "82e7a583d5c6fa9b72a83745b6eda8c6acf2a8d1d96d969abf411d528b4c131a"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 2274,
+        "copied_bytes": 1234,
+        "intervals": 75,
+        "operations": {
+          "open": 17,
+          "copy": 185,
+          "synthetic": 8,
+          "mapped": 10
+        }
+      }
+    },
+    {
+      "project": "examples/parallel",
+      "active_files": 1,
+      "bytes": 2153,
+      "tree_nodes": 455,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(14:40) unmodeled operator '^'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 2121458,
+        "copied_bytes": 2601,
+        "intervals": 794,
+        "operations": {
+          "mapped": 78,
+          "copy": 373,
+          "synthetic": 4
+        }
+      },
+      "named_results": [
+        {
+          "file": "demo.thor",
+          "procedure": "calculate",
+          "byte": 98,
+          "status": "unsupported",
+          "detail": "layout needs a closed type, found variable"
+        }
+      ]
+    },
+    {
+      "project": "examples/parameter_contracts",
+      "active_files": 1,
+      "bytes": 2062,
+      "tree_nodes": 282,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(16:12) expected a closed constant",
+      "artifacts": {
+        "files": 1,
+        "bytes": 15352,
+        "copied_bytes": 2019,
+        "intervals": 112,
+        "operations": {
+          "open": 48,
+          "copy": 213,
+          "mapped": 17,
+          "synthetic": 4
+        }
+      }
+    },
+    {
+      "project": "examples/publish",
+      "active_files": 1,
+      "bytes": 1369,
+      "tree_nodes": 127,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 20,
+        "roles": 7,
+        "bindings": 9,
+        "runtime_edges": 60,
+        "evidence_sha256": {
+          "normal": "b47afb1b78e885ab8388dc46df533e1a2dcb92a8734266f17073a6fe3a22998d",
+          "required": "83df41362f67f12e0f76ae35b0f4ed7d87eff4a0b3c3303c749a37c14c5504e0",
+          "aggressive": "e10fa46ff16363d0ddd577b222cac3aaef6342ee95bdc8cd815b25bf81f131cb",
+          "override": "d0b4b82160b8909d2ded67ef5a57aa52fce99fc27311b900ca5a5b2aebb17d52"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 40265,
+        "copied_bytes": 1323,
+        "intervals": 62,
+        "operations": {
+          "open": 9,
+          "copy": 103,
+          "mapped": 12,
+          "synthetic": 3
+        }
+      }
+    },
+    {
+      "project": "examples/pure_callbacks",
+      "active_files": 1,
+      "bytes": 527,
+      "tree_nodes": 123,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 7,
+        "roles": 10,
+        "bindings": 2,
+        "runtime_edges": 11,
+        "evidence_sha256": {
+          "normal": "cc07c075b3e7b5d0e83dc38df36f46f5baabaaf8d96ea69518720d8ba6f2cb51",
+          "required": "f721eb42a9e8e7c53ebf2c87bcf12a6a2668c956b4c84b8ffffe00b4a1656c5c",
+          "aggressive": "2dbb398dc236363e85fc645c678128e4db2acdc154debe87c0abcf0cf417a4e6",
+          "override": "de2008d30c03b267750c95a7dbc70a48d0e1419efb35d1f85bf8055e8db24c2a"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 274961,
+        "copied_bytes": 539,
+        "intervals": 95,
+        "operations": {
+          "mapped": 27,
+          "copy": 94,
+          "synthetic": 2
+        }
+      }
+    },
+    {
+      "project": "examples/pure_calls",
+      "active_files": 1,
+      "bytes": 2964,
+      "tree_nodes": 376,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(16:1) expected procedure name, found '#'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 23140,
+        "copied_bytes": 3093,
+        "intervals": 255,
+        "operations": {
+          "open": 19,
+          "copy": 309,
+          "mapped": 46,
+          "synthetic": 2
+        }
+      }
+    },
+    {
+      "project": "examples/rust_migration",
+      "active_files": 1,
+      "bytes": 3435,
+      "tree_nodes": 667,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(21:44) expected value, found 'pure'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 544953,
+        "copied_bytes": 3391,
+        "intervals": 762,
+        "operations": {
+          "mapped": 146,
+          "copy": 510,
+          "synthetic": 11
+        }
+      }
+    },
+    {
+      "project": "examples/scoped_owners",
+      "active_files": 1,
+      "bytes": 561,
+      "tree_nodes": 94,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 15,
+        "roles": 6,
+        "bindings": 5,
+        "runtime_edges": 40,
+        "evidence_sha256": {
+          "normal": "65f9828494f40e60bb291d8d20861625927ced76eb1a1776ecdd256705ab7ce8",
+          "required": "f62b8d9b642591c8e0d3686dc269ad6739db001f4ae1b2be723c4a035f6f90bc",
+          "aggressive": "0a7c307c90219afe7a6bf2858fd17976763aadc6a6d58c7ff9955e31053694ec",
+          "override": "fc2f95fc3f70a7e27a02f368975f81f80a6e46f3a2129d58a94e0938d443b272"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 3245,
+        "copied_bytes": 550,
+        "intervals": 84,
+        "operations": {
+          "open": 12,
+          "copy": 69,
+          "synthetic": 5,
+          "mapped": 8
+        }
+      }
+    },
+    {
+      "project": "examples/slice_access",
+      "active_files": 1,
+      "bytes": 4557,
+      "tree_nodes": 576,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 9,
+        "roles": 5,
+        "bindings": 11,
+        "runtime_edges": 11,
+        "evidence_sha256": {
+          "normal": "e3da40d358dd39db867ce6ce9f15d5096f036a0085fde353c1d614d1dc84607b",
+          "required": "8c660984d0543ea07d3e792261ba56f318407b081cee5d07d1444d8239b9910d",
+          "aggressive": "8a20460dab13b3dcbb07a80d599f86bec1809bb214d11ce6b7e8b85802c43e7d",
+          "override": "ee03f90ef94e0ce6a01981f712779d060b68cdff31d43626f22073de74636248"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 8567,
+        "copied_bytes": 4502,
+        "intervals": 157,
+        "operations": {
+          "open": 40,
+          "copy": 506,
+          "mapped": 23,
+          "synthetic": 7
+        }
+      }
+    },
+    {
+      "project": "examples/string-repetition",
+      "active_files": 1,
+      "bytes": 1176,
+      "tree_nodes": 133,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 3,
+        "roles": 2,
+        "bindings": 4,
+        "runtime_edges": 0,
+        "evidence_sha256": {
+          "normal": "4dd2ff49894d14e967d02916b1c5f3b5e2d2663965bc95206afd95d51eab4abe",
+          "required": "72c8a73ccb831fdbacd396560ae21b589e10357a95cbc98ce1cd4356618f5a32",
+          "aggressive": "82950c8000f452acb091f2b4a9f890fb361e0ad076c02e479f3ce00d96867eb6",
+          "override": "cdf94099a6b54f1e7914b4e4906d2d01fe1329a47199eb6a3278dc9c0771f2d4"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 207626,
+        "copied_bytes": 1091,
+        "intervals": 29,
+        "operations": {
+          "open": 23,
+          "copy": 82,
+          "mapped": 27,
+          "synthetic": 1
+        }
+      }
+    },
+    {
+      "project": "examples/struct_arithmetic",
+      "active_files": 1,
+      "bytes": 1570,
+      "tree_nodes": 279,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(11:9) unsupported declaration for 'BASE' after '::'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 23027,
+        "copied_bytes": 1504,
+        "intervals": 125,
+        "operations": {
+          "open": 11,
+          "copy": 237,
+          "mapped": 29,
+          "synthetic": 2
+        }
+      }
+    },
+    {
+      "project": "examples/switch-results",
+      "active_files": 1,
+      "bytes": 2719,
+      "tree_nodes": 340,
+      "translation": "unsupported",
+      "first_obligation": "demo.thor(37:25) expected portable decimal integer, found '{'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 12365,
+        "copied_bytes": 2344,
+        "intervals": 412,
+        "operations": {
+          "open": 17,
+          "copy": 264,
+          "mapped": 34,
+          "synthetic": 25
+        }
+      }
+    },
+    {
+      "project": "examples/switch_comparisons",
+      "active_files": 1,
+      "bytes": 660,
+      "tree_nodes": 106,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 37,
+        "roles": 13,
+        "bindings": 3,
+        "runtime_edges": 110,
+        "evidence_sha256": {
+          "normal": "f52d4d5b3c3c642bbd479fb2223a60e95a55054fee32336a11fdd5a60d66545c",
+          "required": "7cf442ed5d935d69ae686d837b7f0d5be324a8e82e6f5a6e6c73017fb1b5c34c",
+          "aggressive": "1b36a95c635a6e5a242c10707123346f6fbc049a4a7f935e222b28cbb174e975",
+          "override": "7a5f7c76cc4b9c005e9b5858ea239fd37e16e38dbb9ee51d3160e7de36a622b7"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 15747,
+        "copied_bytes": 421,
+        "intervals": 224,
+        "operations": {
+          "open": 10,
+          "copy": 67,
+          "mapped": 22,
+          "synthetic": 7
+        }
+      }
+    },
+    {
+      "project": "local/15_puzzle",
+      "active_files": 1,
+      "bytes": 13751,
+      "tree_nodes": 3137,
+      "translation": "unsupported",
+      "first_obligation": "15_puzzle.thor(2:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 52683,
+        "copied_bytes": 13711,
+        "intervals": 756,
+        "operations": {
+          "open": 149,
+          "copy": 2921,
+          "mapped": 65,
+          "synthetic": 2
+        }
+      },
+      "named_results": [
+        {
+          "file": "15_puzzle.thor",
+          "procedure": "findValue",
+          "byte": 1046,
+          "status": "layout-only",
+          "returns": 2,
+          "bare": 0,
+          "results": [
+            "coord"
+          ]
+        },
+        {
+          "file": "15_puzzle.thor",
+          "procedure": "move",
+          "byte": 3066,
+          "status": "boundary-checked",
+          "returns": 3,
+          "bare": 2,
+          "results": [
+            "ok"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "15_puzzle.thor",
+          "procedure": "validBoard",
+          "byte": 4081,
+          "status": "layout-only",
+          "returns": 2,
+          "bare": 0,
+          "results": [
+            "valid"
+          ]
+        },
+        {
+          "file": "15_puzzle.thor",
+          "procedure": "findZeroActive",
+          "byte": 4790,
+          "status": "boundary-checked",
+          "returns": 3,
+          "bare": 3,
+          "results": [
+            "x0",
+            "y0",
+            "xa",
+            "ya"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "15_puzzle.thor",
+          "procedure": "checkSolved",
+          "byte": 9370,
+          "status": "layout-only",
+          "returns": 1,
+          "bare": 0,
+          "results": [
+            "solved"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/Dijkstra",
+      "active_files": 1,
+      "bytes": 8866,
+      "tree_nodes": 2150,
+      "translation": "unsupported",
+      "first_obligation": "Dijkstra.thor(5:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 87741,
+        "copied_bytes": 9353,
+        "intervals": 2147,
+        "operations": {
+          "open": 147,
+          "copy": 1838,
+          "synthetic": 3,
+          "mapped": 162
+        }
+      },
+      "named_results": [
+        {
+          "file": "Dijkstra.thor",
+          "procedure": "pickStartEnd",
+          "byte": 1303,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "start",
+            "end"
+          ],
+          "copy": "fixed"
+        }
+      ]
+    },
+    {
+      "project": "local/ascending_primes",
+      "active_files": 1,
+      "bytes": 975,
+      "tree_nodes": 213,
+      "translation": "unsupported",
+      "first_obligation": "ascending_primes.thor(14:5) expected a literal, binding, field or table constant",
+      "artifacts": {
+        "files": 1,
+        "bytes": 78564,
+        "copied_bytes": 1000,
+        "intervals": 156,
+        "operations": {
+          "open": 13,
+          "copy": 150,
+          "mapped": 47,
+          "synthetic": 3
+        }
+      },
+      "named_results": [
+        {
+          "file": "ascending_primes.thor",
+          "procedure": "ascendingNums",
+          "byte": 187,
+          "status": "layout-only",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "nums"
+          ]
+        },
+        {
+          "file": "ascending_primes.thor",
+          "procedure": "ascending",
+          "byte": 239,
+          "status": "layout-only",
+          "returns": 2,
+          "bare": 2,
+          "results": [
+            "nums"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/big_num_demo",
+      "active_files": 1,
+      "bytes": 267,
+      "tree_nodes": 50,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 36,
+        "roles": 5,
+        "bindings": 3,
+        "runtime_edges": 107,
+        "evidence_sha256": {
+          "normal": "c954ab87ba95ac47771b54405b9db5e5feeed368034c1796bc7055dfb66876e4",
+          "required": "bdc571a9cf4b4cb0ec5ba4e566e13eb77b7b949eecb6e509b2f9930a4328d256",
+          "aggressive": "2682b84229b66878854089531c167e5aed62ca0a7b5e765a98d94c7676df3638",
+          "override": "7aca60dda3445f4c5c011d471ade68e3cea6d0c251bc8c6a04865ff9d45c8078"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 5015,
+        "copied_bytes": 200,
+        "intervals": 115,
+        "operations": {
+          "open": 10,
+          "copy": 23,
+          "synthetic": 2,
+          "mapped": 15
+        }
+      }
+    },
+    {
+      "project": "local/bin_tree",
+      "active_files": 1,
+      "bytes": 5740,
+      "tree_nodes": 897,
+      "translation": "unsupported",
+      "first_obligation": "bin_tree.thor(12:16) unmodeled operator '{'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 34542,
+        "copied_bytes": 5753,
+        "intervals": 602,
+        "operations": {
+          "open": 81,
+          "copy": 776,
+          "mapped": 39,
+          "synthetic": 1
+        }
+      },
+      "named_results": [
+        {
+          "file": "bin_tree.thor",
+          "procedure": "attach_node",
+          "byte": 181,
+          "status": "boundary-checked",
+          "returns": 4,
+          "bare": 3,
+          "results": [
+            "ok"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "bin_tree.thor",
+          "procedure": "attach_rune",
+          "byte": 643,
+          "status": "layout-only",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "child",
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/circles_on_dots",
+      "active_files": 1,
+      "bytes": 7808,
+      "tree_nodes": 1457,
+      "translation": "unsupported",
+      "first_obligation": "cricles_on_dots.thor(2:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 36016,
+        "copied_bytes": 7677,
+        "intervals": 254,
+        "operations": {
+          "open": 124,
+          "copy": 1275,
+          "mapped": 54,
+          "synthetic": 4
+        }
+      }
+    },
+    {
+      "project": "local/double_bet",
+      "active_files": 1,
+      "bytes": 1414,
+      "tree_nodes": 183,
+      "translation": "unsupported",
+      "first_obligation": "double_bet.thor(34:24) unmodeled operator '**'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 23447,
+        "copied_bytes": 1345,
+        "intervals": 430,
+        "operations": {
+          "open": 15,
+          "copy": 120,
+          "synthetic": 10,
+          "mapped": 38
+        }
+      }
+    },
+    {
+      "project": "local/empty",
+      "active_files": 1,
+      "bytes": 79,
+      "tree_nodes": 12,
+      "translation": "verified",
+      "interfaces": {
+        "packages": 34,
+        "roles": 2,
+        "bindings": 1,
+        "runtime_edges": 106,
+        "evidence_sha256": {
+          "normal": "8654864e17eebb21f3303398c33aa3b8a51d6f5b654e0ff853b2c86bdf0d7dc1",
+          "required": "5ae10f18b09217b2e0ccd7ff738d435d17dc12298cf037e76bda4671e2c9d023",
+          "aggressive": "cb485a3327c98b8b2ac537616a17bac86a3769f6eb4b91fc9f3caeef42087a6e",
+          "override": "c9d9e02b4e435d74abec3e2474cc96105eafbb5ca0bb223605398cad6f6f6bd9"
+        }
+      },
+      "resolution": "checked",
+      "buffers": "pending",
+      "vet_projection": "pending",
+      "artifacts": {
+        "files": 1,
+        "bytes": 374,
+        "copied_bytes": 61,
+        "intervals": 10,
+        "operations": {
+          "open": 7,
+          "copy": 3,
+          "synthetic": 1,
+          "mapped": 1
+        }
+      }
+    },
+    {
+      "project": "local/hilo",
+      "active_files": 1,
+      "bytes": 3898,
+      "tree_nodes": 606,
+      "translation": "unsupported",
+      "first_obligation": "hilo.thor(117:14) unmodeled operator '^'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 19087,
+        "copied_bytes": 3855,
+        "intervals": 217,
+        "operations": {
+          "open": 28,
+          "copy": 542,
+          "mapped": 34,
+          "synthetic": 2
+        }
+      },
+      "named_results": [
+        {
+          "file": "hilo.thor",
+          "procedure": "new_board",
+          "byte": 465,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "board"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "hilo.thor",
+          "procedure": "find_best_guess",
+          "byte": 629,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "best_guess_index",
+            "dir"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "hilo.thor",
+          "procedure": "find_best_guess_counting",
+          "byte": 1181,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "best_guess_index",
+            "dir"
+          ],
+          "copy": "fixed"
+        }
+      ],
+      "matched_extracted_procedures": {
+        "find_best_guess": {
+          "source": "702ef2c258750877937d347f8601b7594ca996067c728170b4764b5d972c96e1",
+          "generated": "bb00f1ad87714041ccaace68424e8af9f7ed8fec2963b8db8d110f7ae60651a8"
+        },
+        "find_best_guess_counting": {
+          "source": "59b78afeb0b236d870ba154bb69b329646d44733660fff819203acb337f8188d",
+          "generated": "3d55ef12ea0db316f3c2061029a33f1ed96b5745f2dbf9911bda0c2f2ed1cbcd"
+        },
+        "new_board": {
+          "source": "3040966e4ddc6aba9af7c95db8e1ce8105fb5e537bde687b1fdc2ab1d1803959",
+          "generated": "3040966e4ddc6aba9af7c95db8e1ce8105fb5e537bde687b1fdc2ab1d1803959"
+        },
+        "print_board": {
+          "source": "8abc821d0ffc6b74406abf2462f4bb22df79f52fdf12d53b513c00bb90a7c0a6",
+          "generated": "8abc821d0ffc6b74406abf2462f4bb22df79f52fdf12d53b513c00bb90a7c0a6"
+        },
+        "reset_shuffled": {
+          "source": "6673dbc6b46a44a5ac7384093ee35f56cd82f99597e331aa1641c5dbfc69f67e",
+          "generated": "6673dbc6b46a44a5ac7384093ee35f56cd82f99597e331aa1641c5dbfc69f67e"
+        },
+        "simulate_game": {
+          "source": "c1b43277d2b8e41756a6185505d3ee839aca23af0f209b13ddab4f60aae57f83",
+          "generated": "49e99cdb24b2520301ab05f77c3e3f2004338e74564c2fba7d47590a39141dab"
+        }
+      }
+    },
+    {
+      "project": "local/hilo_test",
+      "active_files": 1,
+      "bytes": 3211,
+      "tree_nodes": 412,
+      "translation": "unsupported",
+      "first_obligation": "hilo_test.thor(121:5) scoped immutable binding needs a cleanup witness",
+      "artifacts": {
+        "files": 1,
+        "bytes": 26060,
+        "copied_bytes": 3166,
+        "intervals": 397,
+        "operations": {
+          "open": 45,
+          "copy": 314,
+          "mapped": 45,
+          "synthetic": 8
+        }
+      },
+      "named_results": [
+        {
+          "file": "hilo_test.thor",
+          "procedure": "new_board",
+          "byte": 420,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "board"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "hilo_test.thor",
+          "procedure": "find_best_guess",
+          "byte": 584,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "best_guess_index",
+            "dir"
+          ],
+          "copy": "fixed"
+        },
+        {
+          "file": "hilo_test.thor",
+          "procedure": "simulate_batch",
+          "byte": 2635,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "wins"
+          ],
+          "copy": "fixed"
+        }
+      ],
+      "matched_extracted_procedures": {
+        "find_best_guess": {
+          "source": "a11a9d952d62811b0cf372330ef06f73ce8745e1f55d7f020f2cb6f9aeee3105",
+          "generated": "efe988fae16e527c962e7fe500c655146cf1eddc2a2097e16a7acbf9452cd09b"
+        },
+        "new_board": {
+          "source": "3040966e4ddc6aba9af7c95db8e1ce8105fb5e537bde687b1fdc2ab1d1803959",
+          "generated": "3040966e4ddc6aba9af7c95db8e1ce8105fb5e537bde687b1fdc2ab1d1803959"
+        },
+        "print_board": {
+          "source": "92c364fc92d89ecfc77b45429b50b7a1a79f2547fe1a23f1238950c15aae8759",
+          "generated": "ded64725b27d276866bba6a2f7f4f393c1ba13c02650d9e14b5dd50ba96c4a44"
+        },
+        "reset_shuffled": {
+          "source": "6673dbc6b46a44a5ac7384093ee35f56cd82f99597e331aa1641c5dbfc69f67e",
+          "generated": "6673dbc6b46a44a5ac7384093ee35f56cd82f99597e331aa1641c5dbfc69f67e"
+        },
+        "simulate_batch": {
+          "source": "a06382a145cffd497465fa1d1e8a52587ba6d097bcdd36cce159c56954ac4e52",
+          "generated": "a06382a145cffd497465fa1d1e8a52587ba6d097bcdd36cce159c56954ac4e52"
+        },
+        "simulate_game": {
+          "source": "c1b43277d2b8e41756a6185505d3ee839aca23af0f209b13ddab4f60aae57f83",
+          "generated": "c159eed90716fc601a4b1f8184eee02f6e220baddf73449d08d36c92a343f11a"
+        }
+      }
+    },
+    {
+      "project": "local/life",
+      "active_files": 1,
+      "bytes": 6073,
+      "tree_nodes": 1067,
+      "translation": "unsupported",
+      "first_obligation": "life.thor(4:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 546024,
+        "copied_bytes": 6193,
+        "intervals": 901,
+        "operations": {
+          "mapped": 101,
+          "copy": 964,
+          "synthetic": 2
+        }
+      }
+    },
+    {
+      "project": "local/md5",
+      "active_files": 1,
+      "bytes": 4431,
+      "tree_nodes": 715,
+      "translation": "unsupported",
+      "first_obligation": "md5.thor(7:3) expected ::, found ':>'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 9814,
+        "copied_bytes": 4286,
+        "intervals": 263,
+        "operations": {
+          "open": 40,
+          "copy": 599,
+          "mapped": 70,
+          "synthetic": 6
+        }
+      },
+      "named_results": [
+        {
+          "file": "md5.thor",
+          "procedure": "read_all",
+          "byte": 1235,
+          "status": "unsupported",
+          "detail": "no local type declaration for core:os::Error"
+        }
+      ]
+    },
+    {
+      "project": "local/othello",
+      "active_files": 1,
+      "bytes": 5412,
+      "tree_nodes": 1136,
+      "translation": "unsupported",
+      "first_obligation": "othello.thor(2:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 46341,
+        "copied_bytes": 5611,
+        "intervals": 1148,
+        "operations": {
+          "open": 84,
+          "copy": 966,
+          "mapped": 83,
+          "synthetic": 3
+        }
+      },
+      "named_results": [
+        {
+          "file": "othello.thor",
+          "procedure": "tryPlacingPiece",
+          "byte": 899,
+          "status": "boundary-checked",
+          "returns": 3,
+          "bare": 3,
+          "results": [
+            "success"
+          ],
+          "copy": "fixed"
+        }
+      ]
+    },
+    {
+      "project": "local/poker",
+      "active_files": 4,
+      "bytes": 130235,
+      "tree_nodes": 15295,
+      "translation": "unsupported",
+      "first_obligation": "judge_test.thor(190:21) expected {, found '['",
+      "artifacts": {
+        "files": 4,
+        "bytes": 954427,
+        "copied_bytes": 130527,
+        "intervals": 3999,
+        "operations": {
+          "mapped": 701,
+          "copy": 14242,
+          "synthetic": 3,
+          "open": 349
+        }
+      },
+      "named_results": [
+        {
+          "file": "judge_test.thor",
+          "procedure": "test_judge_parse",
+          "byte": 22892,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "common",
+            "players",
+            "expected"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "judge_test.thor",
+          "procedure": "test_judge_reference",
+          "byte": 23690,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "winners",
+            "scores"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "judge_test.thor",
+          "procedure": "test_judge_winner_mask",
+          "byte": 24314,
+          "status": "layout-only",
+          "returns": 4,
+          "bare": 0,
+          "results": [
+            "mask",
+            "valid"
+          ]
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "reverse",
+          "byte": 869,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "rev"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "new_deck",
+          "byte": 989,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "deck"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "new_deal",
+          "byte": 1201,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "common",
+            "hands"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "highest_pair",
+          "byte": 1757,
+          "status": "unsupported",
+          "detail": "source byte 1815, unknown declaration 'Maybe'"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "ace_as_14",
+          "byte": 2255,
+          "status": "layout-only",
+          "returns": 1,
+          "bare": 0,
+          "results": [
+            "a14"
+          ]
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "find_best_hand",
+          "byte": 3003,
+          "status": "unsupported",
+          "detail": "field needs type inference"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "judge",
+          "byte": 7832,
+          "status": "boundary-checked",
+          "returns": 2,
+          "bare": 2,
+          "results": [
+            "winners"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker_test.thor",
+          "procedure": "test_find_with_both_ace_values",
+          "byte": 21521,
+          "status": "layout-only",
+          "returns": 3,
+          "bare": 0,
+          "results": [
+            "best",
+            "rank",
+            "source"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/poker_pmap",
+      "active_files": 4,
+      "bytes": 131397,
+      "tree_nodes": 15283,
+      "translation": "unsupported",
+      "first_obligation": "judge_test.thor(189:22) unsupported shared expression 'switch'",
+      "artifacts": {
+        "files": 4,
+        "bytes": 1213833,
+        "copied_bytes": 131386,
+        "intervals": 4364,
+        "operations": {
+          "mapped": 838,
+          "copy": 14019,
+          "synthetic": 4,
+          "open": 422
+        }
+      },
+      "named_results": [
+        {
+          "file": "judge_test.thor",
+          "procedure": "test_judge_parse",
+          "byte": 23998,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "common",
+            "players",
+            "expected"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "judge_test.thor",
+          "procedure": "test_judge_reference",
+          "byte": 24807,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "winners",
+            "scores"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "judge_test.thor",
+          "procedure": "test_judge_winner_mask",
+          "byte": 25431,
+          "status": "layout-only",
+          "returns": 4,
+          "bare": 0,
+          "results": [
+            "mask",
+            "valid"
+          ]
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "reverse",
+          "byte": 924,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "rev"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "new_deck",
+          "byte": 1044,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "deck"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "new_deal",
+          "byte": 1256,
+          "status": "boundary-checked",
+          "returns": 1,
+          "bare": 1,
+          "results": [
+            "common",
+            "hands"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "highest_pair",
+          "byte": 1812,
+          "status": "unsupported",
+          "detail": "source byte 1870, unknown declaration 'Maybe'"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "ace_as_14",
+          "byte": 2308,
+          "status": "layout-only",
+          "returns": 1,
+          "bare": 0,
+          "results": [
+            "a14"
+          ]
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "find_best_hand",
+          "byte": 3056,
+          "status": "unsupported",
+          "detail": "field needs type inference"
+        },
+        {
+          "file": "poker.thor",
+          "procedure": "judge",
+          "byte": 7885,
+          "status": "boundary-checked",
+          "returns": 2,
+          "bare": 2,
+          "results": [
+            "winners"
+          ],
+          "copy": "inline-prefix"
+        },
+        {
+          "file": "poker_test.thor",
+          "procedure": "test_find_with_both_ace_values",
+          "byte": 21513,
+          "status": "layout-only",
+          "returns": 3,
+          "bare": 0,
+          "results": [
+            "best",
+            "rank",
+            "source"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/pythagorean_tripples",
+      "active_files": 1,
+      "bytes": 674,
+      "tree_nodes": 184,
+      "translation": "unsupported",
+      "first_obligation": "pythagorean_tripples.thor(5:9) unsupported pure signature",
+      "artifacts": {
+        "files": 1,
+        "bytes": 12075,
+        "copied_bytes": 652,
+        "intervals": 47,
+        "operations": {
+          "open": 22,
+          "copy": 153,
+          "mapped": 8,
+          "synthetic": 1
+        }
+      }
+    },
+    {
+      "project": "local/react_time",
+      "active_files": 1,
+      "bytes": 3073,
+      "tree_nodes": 387,
+      "translation": "unsupported",
+      "first_obligation": "react_time.thor(3:1) unsupported library selection from core:time",
+      "artifacts": {
+        "files": 1,
+        "bytes": 7891,
+        "copied_bytes": 2342,
+        "intervals": 135,
+        "operations": {
+          "open": 102,
+          "copy": 232,
+          "mapped": 51,
+          "synthetic": 2
+        }
+      }
+    },
+    {
+      "project": "local/sandbox",
+      "active_files": 1,
+      "bytes": 3694,
+      "tree_nodes": 530,
+      "translation": "unsupported",
+      "first_obligation": "sandbox.thor(4:1) unsupported library selection from thor:basic",
+      "artifacts": {
+        "files": 1,
+        "bytes": 29842,
+        "copied_bytes": 3126,
+        "intervals": 564,
+        "operations": {
+          "open": 103,
+          "copy": 347,
+          "mapped": 73,
+          "synthetic": 7
+        }
+      },
+      "named_results": [
+        {
+          "file": "sandbox.thor",
+          "procedure": "randi8_old",
+          "byte": 107,
+          "status": "layout-only",
+          "returns": 1,
+          "bare": 0,
+          "results": [
+            "n"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/sketch",
+      "active_files": 1,
+      "bytes": 13456,
+      "tree_nodes": 1824,
+      "translation": "unsupported",
+      "first_obligation": "sketch.thor(5:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 25339,
+        "copied_bytes": 13306,
+        "intervals": 477,
+        "operations": {
+          "open": 128,
+          "copy": 1652,
+          "mapped": 43,
+          "synthetic": 1
+        }
+      },
+      "named_results": [
+        {
+          "file": "sketch.thor",
+          "procedure": "palette_color_at_mouse",
+          "byte": 2975,
+          "status": "unsupported",
+          "detail": "source byte 3067, unknown declaration 'Color'"
+        }
+      ]
+    },
+    {
+      "project": "local/sudoku",
+      "active_files": 1,
+      "bytes": 17926,
+      "tree_nodes": 2599,
+      "translation": "unsupported",
+      "first_obligation": "sudoku.thor(3:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 324467,
+        "copied_bytes": 17984,
+        "intervals": 1596,
+        "operations": {
+          "mapped": 254,
+          "copy": 2343,
+          "synthetic": 2
+        }
+      },
+      "named_results": [
+        {
+          "file": "sudoku.thor",
+          "procedure": "value_was_decided",
+          "byte": 5081,
+          "status": "layout-only",
+          "returns": 2,
+          "bare": 0,
+          "results": [
+            "value",
+            "decided"
+          ]
+        },
+        {
+          "file": "sudoku.thor",
+          "procedure": "solve",
+          "byte": 10818,
+          "status": "layout-only",
+          "returns": 4,
+          "bare": 0,
+          "results": [
+            "solved",
+            "possible"
+          ]
+        }
+      ]
+    },
+    {
+      "project": "local/tetris",
+      "active_files": 1,
+      "bytes": 8289,
+      "tree_nodes": 1726,
+      "translation": "unsupported",
+      "first_obligation": "tetris.thor(2:1) import outside the supported package model: vendor:raylib",
+      "artifacts": {
+        "files": 1,
+        "bytes": 27113,
+        "copied_bytes": 8357,
+        "intervals": 589,
+        "operations": {
+          "open": 91,
+          "copy": 1599,
+          "mapped": 35,
+          "synthetic": 1
+        }
+      },
+      "named_results": [
+        {
+          "file": "tetris.thor",
+          "procedure": "setPiece",
+          "byte": 3367,
+          "status": "boundary-checked",
+          "returns": 2,
+          "bare": 1,
+          "results": [
+            "pieceSet",
+            "shadowOffset"
+          ],
+          "copy": "fixed"
+        }
+      ]
+    },
+    {
+      "project": "local/triangle_solver",
+      "active_files": 1,
+      "bytes": 7062,
+      "tree_nodes": 1403,
+      "translation": "unsupported",
+      "first_obligation": "triangle_solver.thor(6:16) unsupported declaration for 'RAD_PER_DEG' after '::'",
+      "artifacts": {
+        "files": 1,
+        "bytes": 16227,
+        "copied_bytes": 6113,
+        "intervals": 644,
+        "operations": {
+          "open": 19,
+          "copy": 1186,
+          "mapped": 176,
+          "synthetic": 22
+        }
+      }
+    }
+  ],
+  "interfaces": {
+    "schema": 2,
+    "trees": {
+      "base": {
+        "members": 50,
+        "sources_sha256": "e382839a9906a7d22766282ce8278d3e89a8e7844b89af9ba85ed5ea5a3e7daf",
+        "status": "trusted"
+      },
+      "core": {
+        "members": 1289,
+        "sources_sha256": "f92a7e46bd9cfabb9debabacf08f485c01d8ff373e87be608dd1614588f5f3b9",
+        "status": "trusted"
+      },
+      "runtime": {
+        "members": 59,
+        "sources_sha256": "8b693cc1df471a05a4ebdee797392583cd1a8ad32f2c0e17e2d033a4006e18bc",
+        "status": "trusted"
+      }
+    },
+    "verified_rows": 136,
+    "repeats_identical": true,
+    "scope": "The kernel checks ordered imports and trusted application groups. Host source identities and declared external behavior are assumptions."
+  },
+  "artifacts": {
+    "scope": "ThorWorkspace.compose and ThorWorkspace.complete check local dependency graphs and application interval coverage. Accounting does not imply semantic equivalence. Host collection and byte decoding are assumed.",
+    "host_default": {
+      "files": 64,
+      "bytes": 8609393,
+      "copied_bytes": 508967,
+      "intervals": 38891,
+      "operations": {
+        "open": 2521,
+        "copy": 58481,
+        "synthetic": 383,
+        "mapped": 6658
+      }
+    },
+    "operation_key": {
+      "copy": "contained by an exact copy segment",
+      "mapped": "contained by a single non-exact segment only",
+      "open": "spans multiple segments or lacks a covering segment",
+      "synthetic": "zero-width source node"
+    },
+    "extra_profiles": [
+      {
+        "profile": "debug",
+        "comptime": "normal",
+        "accounted": 52
+      },
+      {
+        "profile": "release",
+        "comptime": "required",
+        "accounted": 52
+      },
+      {
+        "profile": "no-assert",
+        "comptime": "aggressive",
+        "accounted": 52
+      },
+      {
+        "profile": "unchecked",
+        "comptime": "override",
+        "accounted": 52
+      }
+    ],
+    "requires_native_on_other_targets": [
+      "examples/big_comptime",
+      "examples/comprehensions",
+      "examples/comptime_modes",
+      "examples/demo",
+      "examples/extrema",
+      "examples/implicit_returns",
+      "examples/native_run",
+      "examples/parallel",
+      "examples/parameter_contracts",
+      "examples/publish",
+      "examples/pure_callbacks",
+      "examples/pure_calls",
+      "examples/struct_arithmetic",
+      "local/ascending_primes",
+      "local/circles_on_dots",
+      "local/poker_pmap",
+      "local/sandbox"
+    ],
+    "target_scope": "Local target selection and emission only, checked profile and normal mode. Native Linux evidence is recorded separately.",
+    "targets": [
+      {
+        "target": "darwin_arm64",
+        "accounted": 52,
+        "native_required": 0
+      },
+      {
+        "target": "darwin_amd64",
+        "accounted": 35,
+        "native_required": 17
+      },
+      {
+        "target": "linux_arm64",
+        "accounted": 35,
+        "native_required": 17
+      },
+      {
+        "target": "linux_amd64",
+        "accounted": 35,
+        "native_required": 17
+      },
+      {
+        "target": "windows_arm64",
+        "accounted": 35,
+        "native_required": 17
+      },
+      {
+        "target": "windows_amd64",
+        "accounted": 35,
+        "native_required": 17
+      }
+    ],
+    "profile_scope": "Host default graphs and partitions rerun locally. Extra profiles and target selection from the preceding run of the same compiler."
+  },
+  "coverage": {
+    "scope": "Whole-project verdicts. Counts of syntax nodes and bytes describe the size of the selected projects only. In particular, the counts are not theorems about each subexpression.",
+    "linked": {
+      "projects": 17,
+      "files": 18,
+      "source_bytes": 23204,
+      "tree_nodes": 2968,
+      "same_source_and_normal_output_hashes": true
+    },
+    "corpus": {
+      "projects": 52,
+      "files": 64,
+      "source_bytes": 517445,
+      "tree_nodes": 68043
+    }
+  },
+  "cross_host": {
+    "hosts": [
+      "Darwin-arm64",
+      "Linux-aarch64"
+    ],
+    "projects": 52,
+    "repetitions": 2,
+    "per_mode": {
+      "normal": {
+        "unsupported": 37,
+        "verified": 15
+      },
+      "required": {
+        "unsupported": 37,
+        "verified": 15
+      },
+      "aggressive": {
+        "unsupported": 37,
+        "verified": 15
+      },
+      "override": {
+        "unsupported": 37,
+        "verified": 15
+      }
+    },
+    "scope": "Verified rows agree on selected input hashes, contracts and verdicts. Unsupported rows agree on status only. No backend equivalence is inferred.",
+    "baseline": "Earlier 15-project ARM64 comparison before local constants and collection iteration. No Linux rerun in this pass."
+  },
+  "linux_arm64": {
+    "scope": "Ubuntu 24.04 ARM64 VM. Native compiler, extraction and execution with generated proof scripts checked by Lean on macOS ARM64. The artifact counts cover graph and output interval checks only.",
+    "compiler_sha256": "a803a9e15116466bd7c83520cc99bd1cffa071ba221056a8fe5bd591c26bda91",
+    "profiles": [
+      {
+        "profile": "checked",
+        "files": 64,
+        "bytes": 9323191,
+        "intervals": 38891,
+        "outputs_sha256": "63b74fcbf005fa0cf006ebd4ee31eedb662f20723e831e94e2be445d3747bf01"
+      },
+      {
+        "profile": "debug",
+        "files": 64,
+        "bytes": 9074870,
+        "intervals": 38872,
+        "outputs_sha256": "e34650d240b6997695203fd1b4f31579fed9a2f26ee9221af68cf6fbda2e0005"
+      },
+      {
+        "profile": "no-assert",
+        "files": 64,
+        "bytes": 9323191,
+        "intervals": 38891,
+        "outputs_sha256": "63b74fcbf005fa0cf006ebd4ee31eedb662f20723e831e94e2be445d3747bf01"
+      },
+      {
+        "profile": "release",
+        "files": 64,
+        "bytes": 9323191,
+        "intervals": 38891,
+        "outputs_sha256": "63b74fcbf005fa0cf006ebd4ee31eedb662f20723e831e94e2be445d3747bf01"
+      },
+      {
+        "profile": "unchecked",
+        "files": 64,
+        "bytes": 9323191,
+        "intervals": 38891,
+        "outputs_sha256": "63b74fcbf005fa0cf006ebd4ee31eedb662f20723e831e94e2be445d3747bf01"
+      }
+    ],
+    "linked_replay": {
+      "scripts": 135,
+      "kernel_inputs_sha256": "213036339a0064804d636d0269e046f96cf8f1f4ab931c62a5da46ece06303e9",
+      "goals": 204,
+      "same_normal_output_hashes": true,
+      "repeats_used_cached_proofs": true
+    },
+    "deep_diamond_profiles": [
+      "checked",
+      "debug",
+      "no-assert",
+      "release",
+      "unchecked"
+    ],
+    "baseline": "Earlier 15-project ARM64 comparison before local constants and collection iteration. No Linux rerun in this pass."
+  },
+  "native_execution": {
+    "scope": "Normal compile-time mode. Ran all 30 examples and local/empty on each ARM64 system in all five profiles. Compared exit codes, stderr and stdout. Only or-else-lists reports the host CPU count, normalized after checking a positive number. This is execution evidence, not a proof.",
+    "profiles": {
+      "checked": [],
+      "debug": [
+        "-debug"
+      ],
+      "no-assert": [
+        "-disable-assert"
+      ],
+      "release": [
+        "-o:speed"
+      ],
+      "unchecked": [
+        "-o:speed",
+        "-disable-assert",
+        "-no-bounds-check",
+        "-no-type-assert"
+      ]
+    },
+    "runs_per_host": 155,
+    "matching_normalized_outputs": 155,
+    "normalized_sha256": "59f140d2f6855c3e76d3c87fa189bb9f375ef96dfa1288d93fadb9edfbed55a0",
+    "rosetta": {
+      "scope": "Intel macOS output under Rosetta on Apple silicon. All 30 examples and local/empty in all five profiles. No native Intel host.",
+      "matched": 90,
+      "requires_native": [
+        "big_comptime",
+        "comprehensions",
+        "comptime_modes",
+        "demo",
+        "extrema",
+        "implicit_returns",
+        "native_run",
+        "parallel",
+        "parameter_contracts",
+        "publish",
+        "pure_callbacks",
+        "pure_calls",
+        "struct_arithmetic"
+      ]
+    },
+    "additional_macos_runs": {
+      "modes": [
+        "required",
+        "aggressive",
+        "override"
+      ],
+      "profile": "checked",
+      "matched_normal_stdout": 93
+    },
+    "baseline": "Earlier 15-project ARM64 comparison before local constants and collection iteration. No Linux rerun in this pass."
+  },
+  "native_local": {
+    "scope": "Native macOS ARM64. Compared both outputs with independent expected bytes in five profiles, including all 1,000 Fibonacci values and their separators.",
+    "checks": [
+      {
+        "example": "big_num_demo",
+        "profile": "checked",
+        "bytes": 151615,
+        "sha256": "16a4af27cb41172c50d164bee634a3effc273915674758fc7304ee45b7884dd5"
+      },
+      {
+        "example": "big_num_demo",
+        "profile": "debug",
+        "bytes": 151615,
+        "sha256": "16a4af27cb41172c50d164bee634a3effc273915674758fc7304ee45b7884dd5"
+      },
+      {
+        "example": "big_num_demo",
+        "profile": "no-assert",
+        "bytes": 151615,
+        "sha256": "16a4af27cb41172c50d164bee634a3effc273915674758fc7304ee45b7884dd5"
+      },
+      {
+        "example": "big_num_demo",
+        "profile": "release",
+        "bytes": 151615,
+        "sha256": "16a4af27cb41172c50d164bee634a3effc273915674758fc7304ee45b7884dd5"
+      },
+      {
+        "example": "big_num_demo",
+        "profile": "unchecked",
+        "bytes": 151615,
+        "sha256": "16a4af27cb41172c50d164bee634a3effc273915674758fc7304ee45b7884dd5"
+      },
+      {
+        "example": "switch_comparisons",
+        "profile": "checked",
+        "bytes": 103,
+        "sha256": "502cec3810fa2f3736cbbbda5bb77a5591288e83a831f0eb598fdfb993172f5f"
+      },
+      {
+        "example": "switch_comparisons",
+        "profile": "debug",
+        "bytes": 103,
+        "sha256": "502cec3810fa2f3736cbbbda5bb77a5591288e83a831f0eb598fdfb993172f5f"
+      },
+      {
+        "example": "switch_comparisons",
+        "profile": "no-assert",
+        "bytes": 103,
+        "sha256": "502cec3810fa2f3736cbbbda5bb77a5591288e83a831f0eb598fdfb993172f5f"
+      },
+      {
+        "example": "switch_comparisons",
+        "profile": "release",
+        "bytes": 103,
+        "sha256": "502cec3810fa2f3736cbbbda5bb77a5591288e83a831f0eb598fdfb993172f5f"
+      },
+      {
+        "example": "switch_comparisons",
+        "profile": "unchecked",
+        "bytes": 103,
+        "sha256": "502cec3810fa2f3736cbbbda5bb77a5591288e83a831f0eb598fdfb993172f5f"
+      }
+    ],
+    "baseline": "Earlier macOS checks before named aggregate returns. The new native fixtures are recorded separately."
+  },
+  "named_results": {
+    "mode": "normal",
+    "profile": "checked",
+    "scope": "Named result components of single-name procedure declarations. Boundary checks cover type, order, layout, correspondence of return sites and the logical copy of named values at bare returns under equal incoming slots. Inline buffers include the live prefix. No reachability, expression, body, scheduling or whole-project claim.",
+    "layout_only": "Names and types with closed field layouts only. Does not establish the copy of storage or return sites.",
+    "projects_examined": 52,
+    "projects_with_sites": 16,
+    "projects_with_checked_boundary": 10,
+    "source_and_output_hashes_match_host_accounting": true,
+    "procedures": {
+      "boundary-checked": 25,
+      "unsupported": 7,
+      "layout-only": 15
+    },
+    "copy_models": {
+      "fixed": 13,
+      "inline-prefix": 12
+    },
+    "bare_returns_checked": 34,
+    "explicit_return_arities_checked": 3,
+    "extracted_scope": "Independent prefix programs with reduced entry points. Procedure text from identifier to end of body matches the original applications. Generated text was compared with the private helper prefix and exact diagnostic source file path substituted. SHA-256 digests cover the original full program spans before substitution. No claim about the rest of the application.",
+    "regressions": {
+      "profiles": [
+        "checked",
+        "debug",
+        "no-assert",
+        "release",
+        "unchecked"
+      ],
+      "programs": 10,
+      "mutations_rejected_by_kernel": 41,
+      "tests": [
+        "tests.test_translation_workspace.Workspace.test_named_results_native",
+        "tests.test_translation_workspace.Workspace.test_named_results",
+        "tests.test_translation_workspace.Workspace.test_named_result_boundaries",
+        "tests.test_translation_workspace.Workspace.test_result_inventory",
+        "tests.test_translation_workspace.Workspace.test_inline_result_copy",
+        "tests.test_translation_workspace.Workspace.test_shadowed_result_slot"
+      ]
+    }
+  }
+}

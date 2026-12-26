@@ -1,0 +1,11 @@
+dsimp only
+constructor
+· induction before with
+  | nil => simp [originAt,fit]
+  | cons q qs ih =>
+    simp only [List.flatMap_cons,List.length_append,List.cons_append,originAt]
+    rw [ite_eq_right (by omega),show q.raw.length + (qs.flatMap Piece.raw).length + n - q.raw.length =
+      (qs.flatMap Piece.raw).length + n by omega]
+    exact ih
+· rw [List.flatMap_append,List.getElem?_append_right (Nat.le_add_right ..),
+    Nat.add_sub_cancel_left,List.flatMap_cons,List.getElem?_append_left fit]

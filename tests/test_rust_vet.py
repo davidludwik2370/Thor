@@ -4,7 +4,7 @@ import os
 import subprocess
 import unittest
 from unittest.mock import patch
-from tests import test_vet as reference
+from tests import vet_cases as reference
 from tests import test_rust_compiler as native
 
 class RustVetTests(unittest.TestCase):
@@ -248,11 +248,6 @@ main::proc(){
         rust=self.invoke('-json-errors','--editor-info')
         actual=json.loads(rust.stderr)['errors']
         self.assertTrue(actual,rust.stderr)
-        if native.reference_enabled():
-            reference=subprocess.run([str(native.PYTHON),'vet',str(self.app),'-json-errors',
-                '--output-dir',str(self.root/'python')],capture_output=True,text=True,cwd=self.root,timeout=90)
-            self.assertEqual(reference.returncode,0,reference.stdout+reference.stderr)
-            self.assertEqual(actual,json.loads(reference.stderr)['errors'])
         self.assertEqual(self.source.read_text(),text)
         # Standalone validation also exercises the hash/byte-offset consumer.
         result=self.invoke('--apply')

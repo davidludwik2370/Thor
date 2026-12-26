@@ -19,6 +19,16 @@ worker_count :: proc(count, requested: int, loc: runtime.Source_Code_Location) -
     return min(count,max(1,workers))
 }
 
+// Some allocators report refusal as (nil, nil). A missing work or task
+// array must take the same fallback as an explicit allocation error.
+@(private)
+allocate_rows :: proc($T:typeid, count:int, allocator:runtime.Allocator) -> ([]T, runtime.Allocator_Error) {
+    if count<0 || count>max(int)/max(1,size_of(T)) {return nil,.Out_Of_Memory}
+    rows,err:=make([]T,count,allocator)
+    if err==nil && len(rows)!=count {return nil,.Out_Of_Memory}
+    return rows,err
+}
+
 @(private)
 run_chunks :: proc(work: []$W, run: proc(^W), allocator, worker_allocator: runtime.Allocator) {
     if len(work)==0 {return}
@@ -50,7 +60,7 @@ run_chunks :: proc(work: []$W, run: proc(^W), allocator, worker_allocator: runti
             task.run(task.work)
         }
         if len(work)==1 {run(&work[0]);return}
-        tasks,err:=make([]Task,len(work)-1,allocator)
+        tasks,err:=allocate_rows(Task,len(work)-1,allocator)
         if err!=nil {
             // Scheduling storage is optional; mapping still works serially.
             for &item in work {run(&item)}
@@ -97,7 +107,7 @@ _map_values :: proc(jobs: []$J, calculate: $F, $R: typeid, requested: int,
     allocator, worker_allocator: runtime.Allocator, loc: runtime.Source_Code_Location, $spread:bool,$is_static:bool,$known:$C,
 ) -> []R {
     workers:=worker_count(len(jobs),requested,loc)
-    result,err:=make([]R,len(jobs),allocator)
+    result,err:=allocate_rows(R,len(jobs),allocator)
     if err!=nil {panic("pmap: could not allocate the output slice",loc)}
     if workers==0 {return result}
     Work :: struct {jobs: []J, result: []R, calculate: F, start,end: int}
@@ -106,7 +116,7 @@ _map_values :: proc(jobs: []$J, calculate: $F, $R: typeid, requested: int,
             work.result[i]=call_value(work.calculate,work.jobs[i],R,spread,is_static,known)
         }
     }
-    work,work_error:=make([]Work,workers,allocator)
+    work,work_error:=allocate_rows(Work,workers,allocator)
     if work_error!=nil {
         saved:=context.allocator;context.allocator=worker_allocator
         depth+=1
@@ -150,7 +160,7 @@ _map_actions :: proc(jobs: []$J, calculate: $F, requested: int,
     run :: proc(work: ^Work) {for i in work.start..<work.end {
         call_action(work.calculate,work.jobs[i],spread,is_static,known)
     }}
-    work,err:=make([]Work,workers,allocator)
+    work,err:=allocate_rows(Work,workers,allocator)
     if err!=nil {
         saved:=context.allocator;context.allocator=worker_allocator
         depth+=1

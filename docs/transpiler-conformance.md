@@ -1,5 +1,10 @@
 # Transpiler conformance inventory
 
+Start with the [language rules](language-rules.md). Each stable rule ID in
+[semantics.json](semantics.json) names individual executable tests, with optional
+finite domains and scoped Lean claims. Run `python3 tools/check_semantics.py`
+to check coverage and document consistency, or add `--run` to execute the cases.
+
 This inventory follows a program from Thor source to its observable behavior. The [feature index](../README.md#thor-extensions) also has executable examples. A passing example establishes its particular result. The table identifies stronger checks where available and the dimensions those checks leave open.
 
 [ThorLower](../proofs/ThorLower.lean) proves that lowering a model of
@@ -9,6 +14,28 @@ compare real executions with both a separate reference and the Lean model.
 They cover four expression shapes and all 32 Boolean inputs per shape, with
 a comparison switch, optional fallback and nested cleanup. The general
 theorem covers the model. The link to emitted Odin is tested on these cases.
+
+The [translation validator](language-rules.md#checking-an-expression-translation)
+checks actual Odin for integer intervals, subscripts, slices and comparison
+switches, plus selected [additional passes](language-rules.md#checking-additional-passes)
+through compile-time execution. The [initial tests](../tests/test_translation_sites.py)
+and [cross-feature tests](../tests/test_translation_passes.py) exercise
+deliberately incorrect translations. The proofs apply to the normalized
+operations. Replaying a file does not imply that every statement in it has
+a formal model. Consult each rule's evidence for the exact scope.
+
+For a [closed single-file program](language-rules.md#checking-a-complete-program),
+`--program` checks the complete normalized source and Odin streams against a
+common typed derivation. The [program tests](../tests/test_translation_program.py)
+include a reordered comparison that still compiles and prints a different
+answer. The [model review](validation/translation-model.md) records which
+assumptions remain at the boundary.
+
+[Project verification](language-rules.md#checking-a-project) extends replay
+to exact file sets and imports. The [composition suite](../tests/test_translation_composition.py)
+checks actual compiler output, independent runtime observations and negative
+kernel propositions. The [workflow](../.github/workflows/translation.yml)
+rechecks both the proofs and their executable examples.
 
 | Language or compiler surface | What supplies the verdict | Limit of that evidence |
 | --- | --- | --- |

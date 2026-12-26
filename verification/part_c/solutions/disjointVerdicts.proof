@@ -1,0 +1,5 @@
+intro bad
+obtain ⟨y,hit⟩ := h.available a x inScope ok
+have e := h.refused a x inScope bad
+rw [hit] at e
+exact noTargetErrors _ _ e.1

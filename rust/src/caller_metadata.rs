@@ -155,6 +155,61 @@ fn conversion(
             }
         }
     }
+    // Odin resolves a procedure group against the destination signature.
+    // The group itself has no single procedure type to compare. Check every
+    // viable member, keeping the diagnostic on the source conversion.
+    if let Some(signature) = procedure(expected) {
+        if let Some(group) = fixed_procedure(resolver, actual)
+            .filter(|r| resolver.sources[r.file].node(r.node).kind == "ProcedureGroup")
+        {
+            let field_types = |r: &mut Resolver<'_>, role: &str| {
+                r.fields(signature, role)
+                    .into_iter()
+                    .map(|(_, t)| {
+                        t.map(|t| r.specialized_type(t, bindings))
+                            .unwrap_or(Type::Unknown)
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let inputs = field_types(resolver, "params");
+            let outputs = field_types(resolver, "results");
+            for target in resolver.candidates(group) {
+                let source = &resolver.sources[target.file];
+                if source.node(target.node).kind != "Procedure" {
+                    continue;
+                }
+                let Some(node) = source.role(target.node, "type") else {
+                    continue;
+                };
+                let sig = Ref { node, ..target };
+                let mut captures = bindings.clone();
+                captures.extend(resolver.parameter_bindings(sig, &inputs));
+                if ![("params", &inputs), ("results", &outputs)]
+                    .iter()
+                    .all(|(role, types)| {
+                        let fields = resolver.fields(sig, role);
+                        fields.len() == types.len()
+                            && fields.into_iter().zip(types.iter()).all(|((_, t), ty)| {
+                                t.is_none_or(|t| resolver.shape_matches(t, ty, &captures))
+                            })
+                    })
+                {
+                    continue;
+                }
+                let member = resolver.callable_type(sig, &captures);
+                compare_types(
+                    resolver,
+                    expected,
+                    &member,
+                    actual,
+                    permissions,
+                    true,
+                    &mut std::collections::HashSet::new(),
+                )?;
+            }
+            return Ok(());
+        }
+    }
     let actual_type = resolver.specialized_type(actual, bindings);
     compare_types(
         resolver,
@@ -166,6 +221,7 @@ fn conversion(
         &mut std::collections::HashSet::new(),
     )
 }
+
 fn compare_types(
     resolver: &mut Resolver<'_>,
     expected: &Type,
@@ -222,11 +278,7 @@ fn compare_types(
                     });
                 if !direct
                     || !inspectable
-                    || !fixed_procedure_value(
-                        resolver,
-                        actual,
-                        &mut std::collections::HashSet::new(),
-                    )
+                    || fixed_procedure(resolver, actual).is_none()
                     || !facts.verified_parameters.contains(&Ref {
                         file: actual_signature.file,
                         node: actual_name,
@@ -236,8 +288,14 @@ fn compare_types(
                         node: actual_name,
                     })
                 {
-                    return Err(Error::at(&resolver.sources[actual.file],resolver.sources[actual.file].node(actual.node).span,
-                        "A #ro callback parameter requires a procedure that preserves read-only slice access; this procedure may mutate or expose that input."));
+                    let mut error = Error::at(&resolver.sources[actual.file],resolver.sources[actual.file].node(actual.node).span,
+                        "A #ro callback parameter requires a procedure that preserves read-only slice access; this procedure may mutate or expose that input.");
+                    let declaration = Error::at(actual_source, actual_source.node(actual_name).span, "");
+                    error.diagnostics[0]["related"] = serde_json::json!([{
+                        "pos": declaration.diagnostics[0]["pos"],
+                        "message": "This callback parameter must preserve read-only access."
+                    }]);
+                    return Err(error);
                 }
             }
         }
@@ -668,37 +726,26 @@ pub(crate) fn in_default(source: &Source, node: NodeId) -> bool {
 /// Only immutable, resolved procedure values can establish a reader proof for
 /// an otherwise unannotated callback type. Mutable procedure variables cannot
 /// inherit the effects of their initializer.
-fn fixed_procedure_value(
-    resolver: &Resolver<'_>,
-    mut value: Ref,
-    seen: &mut std::collections::HashSet<Ref>,
-) -> bool {
-    if !seen.insert(value) {
-        return false;
+fn fixed_procedure(resolver: &Resolver<'_>, mut value: Ref) -> Option<Ref> {
+    let mut seen = std::collections::HashSet::new();
+    while seen.insert(value) {
+        let source = &resolver.sources[value.file];
+        match source.node(value.node).kind.as_str() {
+            "Procedure" | "ProcedureGroup" => return Some(value),
+            "Paren" | "AutoCast" | "Runtime" => value.node = source.role(value.node, "expr")?,
+            _ => {
+                let symbol = &resolver.symbols[resolver.symbol(value)?];
+                if symbol.parameter || symbol.result || !symbol.constant && !symbol.immutable {
+                    return None;
+                }
+                value = Ref {
+                    file: symbol.reference.file,
+                    node: symbol.value?,
+                };
+            }
+        }
     }
-    let source = &resolver.sources[value.file];
-    if matches!(source.node(value.node).kind.as_str(), "Paren" | "AutoCast") {
-        return source
-            .role(value.node, "expr")
-            .is_some_and(|node| fixed_procedure_value(resolver, Ref { node, ..value }, seen));
-    }
-    if source.node(value.node).kind == "Procedure" {
-        return true;
-    }
-    let Some(symbol) = resolver.symbol(value).map(|id| &resolver.symbols[id]) else {
-        return false;
-    };
-    if symbol.parameter || symbol.result || !symbol.constant && !symbol.immutable {
-        return false;
-    }
-    let Some(node) = symbol.value else {
-        return false;
-    };
-    value = Ref {
-        file: symbol.reference.file,
-        node,
-    };
-    fixed_procedure_value(resolver, value, seen)
+    None
 }
 
 fn collect_readers(
@@ -719,8 +766,12 @@ fn collect_readers(
         if !params(source, signature.node)
             .iter()
             .any(|(name, _)| is_ro(source, *name))
-            || !fixed_procedure_value(resolver, actual, &mut std::collections::HashSet::new())
         {
+            return;
+        }
+        let Some(fixed) = fixed_procedure(resolver, actual) else { return; };
+        if resolver.sources[fixed.file].node(fixed.node).kind == "ProcedureGroup" {
+            targets.extend(resolver.candidates(fixed));
             return;
         }
         if let Some(signature) = resolver.signature(actual) {

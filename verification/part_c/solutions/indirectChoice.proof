@@ -1,0 +1,3 @@
+obtain ⟨xs,eq,_,good⟩ := ok
+cases eq
+exact good _ (by simp)

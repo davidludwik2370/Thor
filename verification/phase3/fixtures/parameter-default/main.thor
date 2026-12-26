@@ -1,0 +1,6 @@
+package main
+import "core:fmt"
+size :: proc(a: [2]int, scale: int = 2) -> int {
+    return (a[0] + a[1]) * scale
+}
+main :: proc() { fmt.println(size([1, 2])) }

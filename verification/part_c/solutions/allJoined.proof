@@ -1,0 +1,13 @@
+induction slots generalizing s with
+| nil =>
+  have empty := List.Perm.nil_eq perm
+  simp [runWorker,guard,started,← empty]
+| cons x xs ih =>
+  have mem : x ∈ s.pins := perm.mem_iff.mp (by simp)
+  have left := perm.erase x
+  rw [List.erase_cons_head] at left
+  rw [List.map_cons,List.cons_append,List.foldlM_cons]
+  have hit : runWorker s (.join x) = some {s with pins := s.pins.erase x} := by
+    simp [runWorker,guard,mem,started]
+  rw [hit]
+  exact ih _ (unique.erase _) started left

@@ -10,8 +10,8 @@ import tempfile
 import unittest
 
 from tests.native_paths import thor_launcher
-from thorlang.compiler import Source
-from thorlang.driver import frontend_binary
+from tests.oracles.frontend import Source
+from tests.oracles.frontend import frontend_binary
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -104,7 +104,7 @@ class AssertionHygieneTests(unittest.TestCase):
         self.assertEqual(issues, [])
 
     def test_python_toolchain_assertions_have_no_mutating_expressions(self):
-        for directory in ['thorlang', 'tools']:
+        for directory in ['tests/oracles', 'tools']:
             for path in sorted((ROOT/directory).glob('*.py')):
                 with self.subTest(path=path.relative_to(ROOT)):
                     self.assertEqual(python_issues(ast.parse(path.read_text())), [])
@@ -189,30 +189,6 @@ main::proc(){
                     unchecked = subprocess.run([str(binary), *args], capture_output=True, timeout=30)
                     self.assertEqual(unchecked.returncode, ordinary.returncode, str(path))
                     self.assertEqual(json.loads(unchecked.stdout), json.loads(ordinary.stdout), str(path))
-
-    def test_python_optimized_compiler_preserves_build_and_program_work(self):
-        with tempfile.TemporaryDirectory(prefix='thor-python-noassert-') as directory:
-            root = Path(directory)
-            source = root/'main.thor'
-            source.write_text('''package main
-import "core:fmt"
-square::fn(n:int)->int{return n*n}
-ANSWER::#run square(7)
-main::proc(){
- width:=6;values:=[10,20,30]
- text:=f"value {ANSWER:0{width}d} {values[-1]}"
- fmt.println(text);delete(text)
-}
-''')
-            for options in [[], ['-O']]:
-                with self.subTest(python_options=options):
-                    result = subprocess.run([sys.executable, *options, str(ROOT/'thor-python'), 'run', str(source),
-                                             '--output-dir', str(root/('optimized' if options else 'normal')),
-                                             '-o:speed', '-disable-assert', '-no-bounds-check', '-no-type-assert'],
-                                            capture_output=True, text=True, timeout=60)
-                    self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-                    self.assertEqual(result.stdout.strip(), 'value 000049 30')
-
 
 if __name__ == '__main__':
     unittest.main()

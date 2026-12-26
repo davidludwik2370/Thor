@@ -1,0 +1,192 @@
+-- A concrete pass may loop internally. No fixed fuel is assumed. The
+-- implementation must account for every transition, including syntax
+-- recovery, cache misses, retries, host failures and intentional delegation.
+inductive Move (S Y : Type) where
+  | next (s : S)
+  | halt (answer : Answer Y)
+
+structure Machine (X Y K : Type) where
+  State : Type
+  enter : Attempt → X → State
+  kind : State → K
+  step : Attempt → State → Move State Y
+
+inductive Runs {X Y K : Type} (m : Machine X Y K) (a : Attempt) :
+    m.State → Answer Y → Prop where
+  | halt {s y} : m.step a s = .halt y → Runs m a s y
+  | next {s t y} : m.step a s = .next t → Runs m a t y → Runs m a s y
+
+--! C6.3 leaf
+theorem runUnique {X Y K : Type} (m : Machine X Y K) (a : Attempt) (s : m.State)
+    (x y : Answer Y) (hx : Runs m a s x) (hy : Runs m a s y) : x = y := by
+  sorry
+
+noncomputable def execute {X Y K : Type} (m : Machine X Y K) : Pass X Y := by
+  classical
+  exact fun a x => if h : ∃ y, Runs m a (m.enter a x) y then Classical.choose h else .diverged
+
+--! C6.3 join runUnique
+theorem reached {X Y K : Type} {m : Machine X Y K} {a : Attempt} {x : X}
+    {y : Answer Y} (ok : Runs m a (m.enter a x) y) : execute m a x = y := by
+  unfold execute
+  rw [dite_eq_left (show ∃ z, Runs m a (m.enter a x) z from ⟨y,ok⟩)]
+  exact runUnique m a _ _ y (Classical.choose_spec _) ok
+
+-- Compile-time work and evaluation can be arbitrarily deep. An invariant
+-- and variant are proof data, not branches or counters of the compiler.
+structure Induction {X Y K : Type} (m : Machine X Y K) where
+  holds : Attempt → X → m.State → Prop
+  height : Attempt → X → m.State → Nat
+
+def ExitOK {X Y : Type} (s : Language X) (t : Language Y) (c : Platform) (x : X) :
+    Answer Y → Prop
+  | .done y => (s.valid c x → Preserves s t c x y) ∧
+      (s.rejects c x → t.rejects c y ∧ ∀ ds, t.diagnoses c y ds → s.diagnoses c x ds)
+  | .refused ds => ¬ s.valid c x ∧ ds ≠ [] ∧ s.diagnoses c x ds
+  | _ => False
+
+def demanded {X : Type} (p : Domain X) (s : Language X) (a : Attempt) (x : X) :=
+  p a x ∧ (s.valid a.platform x ∨ s.rejects a.platform x)
+
+def Starts {X Y K : Type} (m : Machine X Y K) (p : Domain X)
+    (s : Language X) (i : Induction m) :=
+  ∀ a x, demanded p s a x → i.holds a x (m.enter a x)
+
+-- The proof split is on the production program counter. No totality
+-- premise on the emitted text, permitted inputs or chosen route.
+def Local {X Y K : Type} (m : Machine X Y K) (p : Domain X) (s : Language X)
+    (t : Language Y) (i : Induction m) (k : K) :=
+  ∀ a x state, demanded p s a x → i.holds a x state → m.kind state = k →
+    match m.step a state with
+    | .next next => i.holds a x next ∧ i.height a x next < i.height a x state
+    | .halt y => ExitOK s t a.platform x y
+
+--! C6.3 leaf
+theorem descend {X Y K : Type} (m : Machine X Y K) (p : Domain X) (s : Language X)
+    (t : Language Y) (i : Induction m) (rules : ∀ k, Local m p s t i k)
+    (a : Attempt) (x : X) (h : demanded p s a x) (n : Nat) (q : m.State)
+    (init : i.holds a x q) (bound : i.height a x q ≤ n) :
+    ∃ y, Runs m a q y ∧ ExitOK s t a.platform x y := by
+  sorry
+
+--! C6.1 leaf
+theorem classifyExit {X Y : Type} {p : Domain X} {s : Language X} {t : Language Y}
+    {f : Pass X Y} (out : ∀ a x, demanded p s a x → ExitOK s t a.platform x (f a x)) :
+    Law p s t f := by
+  sorry
+
+--! C6.3 join classifyExit descend reached
+theorem byCases {X Y K : Type} {m : Machine X Y K} {p : Domain X} {s : Language X}
+    {t : Language Y} {i : Induction m} (start : Starts m p s i)
+    (rules : ∀ k, Local m p s t i k) : Law p s t (execute m) := by
+  apply classifyExit
+  intro a x h
+  obtain ⟨_,ran,ends⟩ := descend m p s t i rules a x h _ _ (start a x h) (Nat.le_refl _)
+  rw [reached ran]
+  exact ends
+
+-- Artifacts, in order. Include order-sensitive slots and duplicates.
+structure Snapshot where
+  image : Image
+  root : String
+  flags : List String
+  observations : ThorShipReads.Trace
+  boundsPerFile : List (String × Bool)
+  sdk : Tree
+  resources : Tree
+
+structure Binding where
+  useSite : Site
+  role : String
+  declaration : Site
+  specialization : List (String × Value)
+  conversions : List Layout
+  permissions : List (Site × String)
+
+structure Typed where
+  snapshot : Snapshot
+  packets : List (Entry × ThorFrontParse.Packet)
+  active : List Site
+  bindings : List Binding
+  graph : List (Binding × List Binding)
+  layouts : List Layout
+
+inductive Path where
+  | direct | scalar | delegated | retained | generated
+  deriving DecidableEq
+
+structure Piece where
+  path : Path
+  file : String
+  range : Nat × Nat
+  origin : Site
+  binding : Option Binding
+  raw : Bytes
+
+structure Lowered where
+  pieces : List Piece
+  arguments : List String
+  dependencies : ThorShipReads.Trace
+  hostTrace : List Effect
+  helpers : List (String × Bytes)
+
+structure Bundle where
+  files : Tree
+  flags : List String
+  resources : Tree
+  origins : List (Site × Site)
+  hostTrace : List Effect
+
+inductive Selection where
+  | replies | files | toolchain | assemble
+inductive Front where
+  | header | scanner | literal | expression | statement | packet
+  | register | lookup | specialize | mandatory
+inductive Rewrite where
+  | dispatch | operand | place | control | call | ownership | host | nested
+inductive Emit where
+  | print | helper | library | storage | worker | finish
+inductive Send where
+  | files | command | retry
+
+-- A single pipeline, including all fallback paths, with independently
+-- typed cuts. The concrete definitions of the five machines are an
+-- interpretation obligation. A record of successful comparisons cannot
+-- implement this interface.
+structure Compiler where
+  source : Language Input
+  snapshot : Language Snapshot
+  typed : Language Typed
+  lowered : Language Lowered
+  bundle : Language Bundle
+  odin : Language Target
+  load : Machine Input Snapshot Selection
+  inspect : Machine Snapshot Typed Front
+  lower : Machine Typed Lowered Rewrite
+  emit : Machine Lowered Bundle Emit
+  send : Machine Bundle Target Send
+  resource : Platform → Input → Prop
+  schedule : Attempt → Prop
+  ordinary : Pass Input Target
+
+def Compiler.allowed (c : Compiler) : Domain Input :=
+  fun a x => c.resource a.platform x ∧ c.schedule a
+
+def Compiler.loaded (c : Compiler) := afterPass c.allowed (execute c.load)
+def Compiler.checked (c : Compiler) := afterPass c.loaded (execute c.inspect)
+def Compiler.planned (c : Compiler) := afterPass c.checked (execute c.lower)
+def Compiler.written (c : Compiler) := afterPass c.planned (execute c.emit)
+
+noncomputable def Compiler.fresh (c : Compiler) : Pass Input Target :=
+  pipeline (execute c.load) (pipeline (execute c.inspect)
+    (pipeline (execute c.lower) (pipeline (execute c.emit) (execute c.send))))
+
+--! C7.4 join chain
+theorem composeFresh (c : Compiler)
+    (load : Law c.allowed c.source c.snapshot (execute c.load))
+    (inspect : Law c.loaded c.snapshot c.typed (execute c.inspect))
+    (lower : Law c.checked c.typed c.lowered (execute c.lower))
+    (emit : Law c.planned c.lowered c.bundle (execute c.emit))
+    (send : Law c.written c.bundle c.odin (execute c.send)) :
+    Law c.allowed c.source c.odin c.fresh :=
+  chain load (chain inspect (chain lower (chain emit send)))

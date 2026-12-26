@@ -183,6 +183,7 @@ impl Proof<'_, '_, '_> {
             return None;
         };
         let mut worker = Proof {
+            checked_fns: None,
             r: self.r,
             procedures: self.procedures,
             shapes: self.shapes,

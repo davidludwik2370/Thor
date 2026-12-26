@@ -5,14 +5,35 @@ import backend "core:math/big"
 import "core:fmt"
 import "core:strings"
 
+// The builder can return a short write, even when an allocator has
+// declined storage without an explicit error. Never publish a prefix.
+@(private="file")
+format_write :: proc(b:^strings.Builder, text:string) {
+    if strings.write_string(b,text)!=len(text) {panic("format allocation failed")}
+}
+
+@(private="file")
+format_byte :: proc(b:^strings.Builder, x:byte) {
+    if strings.write_byte(b,x)!=1 {panic("format allocation failed")}
+}
+
+@(private="file")
+format_copy :: proc(src:string, allocator:=context.allocator)->string {
+    text,err:=strings.clone(src,allocator)
+    if err!=nil || len(text)!=len(src) {panic("format allocation failed")}
+    return text
+}
+
 // Caller owns the returned magnitude. Sign/prefix/padding are handled by format.
 format_radix :: proc(value:Integer, radix:int, upper:bool, allocator:=context.allocator)->string {
-    if is_zero(value) {return strings.clone("0",allocator)}
-    assert(radix>=2 && radix<=16)
+    if radix<2 || radix>16 {panic("invalid format radix")}
+    if is_zero(value) {return format_copy("0",allocator)}
     source:=value._value; source.sign=.Zero_or_Positive
-    assert(source.used<=(max(int)-1)/(size_of(backend.DIGIT)*8),"format size overflow")
+    if source.used>(max(int)-1)/(size_of(backend.DIGIT)*8) {panic("format size overflow")}
     size:=source.used*size_of(backend.DIGIT)*8+1
-    buffer:=make([]u8,size,allocator);defer delete(buffer,allocator)
+    buffer,alloc_err:=make([]u8,size,allocator)
+    if alloc_err!=nil || len(buffer)!=size {panic("format allocation failed")}
+    defer delete(buffer,allocator)
     written,err:=backend.int_itoa_raw(&source,i8(radix),buffer,size)
     check(backend_error(err),#location())
     start:=0
@@ -21,7 +42,7 @@ format_radix :: proc(value:Integer, radix:int, upper:bool, allocator:=context.al
         if upper {if c>='a'&&c<='f'{c-=32}}
         else {if c>='A'&&c<='F'{c+=32}}
     }
-    return strings.clone(string(buffer[start:written]),allocator)
+    return format_copy(string(buffer[start:written]),allocator)
 }
 
 is_negative :: proc "contextless"(value:$T)->bool where T==Integer || T==Rational {
@@ -78,15 +99,15 @@ format_round :: proc(n,d:Integer,places:int)->Integer {
 @(private="package")
 format_fixed_digits :: proc(b:^strings.Builder,digits:string,places:int) {
     if places<=0 {
-        strings.write_string(b,digits)
-        for _ in 0..<-places {strings.write_byte(b,'0')}
+        format_write(b,digits)
+        for _ in 0..<-places {format_byte(b,'0')}
     } else if len(digits)>places {
-        strings.write_string(b,digits[:len(digits)-places])
-        strings.write_byte(b,'.');strings.write_string(b,digits[len(digits)-places:])
+        format_write(b,digits[:len(digits)-places])
+        format_byte(b,'.');format_write(b,digits[len(digits)-places:])
     } else {
-        strings.write_string(b,"0.")
-        for _ in 0..<places-len(digits) {strings.write_byte(b,'0')}
-        strings.write_string(b,digits)
+        format_write(b,"0.")
+        for _ in 0..<places-len(digits) {format_byte(b,'0')}
+        format_write(b,digits)
     }
 }
 
@@ -102,12 +123,13 @@ format_decimal :: proc(value:$T,verb:rune,precision:int=-1,allocator:=context.al
     if verb=='%' {hundred:=from_integer(100);defer destroy(&hundred);next:=binary(n,hundred,"*");destroy(&n);n=next}
     p:=precision
     if p<0 {p=6 if verb=='e'||verb=='E' else 3}
-    assert(p<max(int)-400,"format precision overflow")
+    if p>=max(int)-400 {panic("format precision overflow")}
     k:=0
     if !is_zero(n) {k=format_exponent(n,d)}
     scientific:=verb=='e'||verb=='E'
     general:=verb=='g'||verb=='G'
     places:=p
+    if (scientific || general) && k<0 && p>max(int)+k {panic("format precision overflow")}
     if scientific {places=p-k}
     if general {
         // Bare Integer g is exact, using Odin's shortest-style threshold.
@@ -126,18 +148,19 @@ format_decimal :: proc(value:$T,verb:rune,precision:int=-1,allocator:=context.al
         if general {scientific=k< -4 || k>=(6 if precision<0 else p)}
     }
     b:strings.Builder;strings.builder_init(&b);defer strings.builder_destroy(&b)
-    if negative {strings.write_byte(&b,'-')}
+    if negative {format_byte(&b,'-')}
     if scientific {
-        strings.write_byte(&b,digits[0])
+        format_byte(&b,digits[0])
         rest:=digits[1:]
         if !general && len(rest)<p {
-            strings.write_byte(&b,'.');strings.write_string(&b,rest)
-            for _ in len(rest)..<p {strings.write_byte(&b,'0')}
+            format_byte(&b,'.');format_write(&b,rest)
+            for _ in len(rest)..<p {format_byte(&b,'0')}
         }
         if general {for len(rest)>0 && rest[len(rest)-1]=='0' {rest=rest[:len(rest)-1]}}
-        if len(rest)>0 && (general || len(rest)>=p) {strings.write_byte(&b,'.');strings.write_string(&b,rest)}
-        strings.write_byte(&b,'E' if verb=='E'||verb=='G' else 'e')
-        fmt.sbprintf(&b,"%s%02d","-" if k<0 else "+",abs(k))
+        if len(rest)>0 && (general || len(rest)>=p) {format_byte(&b,'.');format_write(&b,rest)}
+        format_byte(&b,'E' if verb=='E'||verb=='G' else 'e')
+        exp:[32]u8 // Sign and base-ten digits of a native exponent.
+        format_write(&b,fmt.bprintf(exp[:],"%s%02d","-" if k<0 else "+",abs(k)))
     } else {
         format_fixed_digits(&b,digits,places)
         if general && places>0 {
@@ -145,6 +168,6 @@ format_decimal :: proc(value:$T,verb:rune,precision:int=-1,allocator:=context.al
             if len(b.buf)>0 && b.buf[len(b.buf)-1]=='.' {pop(&b.buf)}
         }
     }
-    if verb=='%' {strings.write_byte(&b,'%')}
-    return strings.clone(strings.to_string(b))
+    if verb=='%' {format_byte(&b,'%')}
+    return format_copy(strings.to_string(b),allocator)
 }

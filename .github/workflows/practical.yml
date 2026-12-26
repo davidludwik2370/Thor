@@ -1,0 +1,65 @@
+name: Practical translation checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  practical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      THOR_TEST_PREBUILT: '1'
+      PLAN: ${{ github.event_name == 'pull_request' && 'fast' || 'release' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select the reviewed Odin revision
+        id: sdk
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          profile = json.loads(Path('rust/data/noalloc-io-sdk.json').read_text())
+          revision = profile.get('revision') or profile['reviewed_sdk_revision']
+          if not re.fullmatch(r'[0-9a-f]{40}', revision):
+              raise ValueError('Expected a pinned Odin revision')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('revision=' + revision, file=f)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: odin-lang/Odin
+          ref: ${{ steps.sdk.outputs.revision }}
+          path: .ci-odin
+          lfs: true
+          persist-credentials: false
+      - name: Build the reviewed SDK and current compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm-18-dev clang-18
+          LLVM_CONFIG=llvm-config-18 make -C .ci-odin release
+          echo "$GITHUB_WORKSPACE/.ci-odin" >> "$GITHUB_PATH"
+          python3 tools/build_compiler.py
+      - name: Check generators, oracles, reporting and saved regressions
+        run: |
+          python3 -m unittest tests.test_generated_programs tests.test_practical_comparisons \
+            tests.test_practical_rewrites tests.test_practical_bounds tests.test_practical_mutations \
+            tests.test_practical_replay tests.test_practical_selected.ProofInventory \
+            tests.test_assertion_hygiene
+      - name: Run the selected campaign
+        run: python3 -u -m verification.practical.validate "$PLAN" "$RUNNER_TEMP/practical" --jobs 3
+      - name: Retain only the current reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: practical-${{ env.PLAN }}
+          path: |
+            ${{ runner.temp }}/practical/*.json
+            ${{ runner.temp }}/practical/*.jsonl
+          retention-days: 14
+          if-no-files-found: warn

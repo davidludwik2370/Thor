@@ -11,6 +11,8 @@ use std::{
     path::PathBuf,
     sync::Arc,
 };
+#[path = "frontend_rules.rs"]
+pub(crate) mod frontend_rules;
 #[path = "nodefields.rs"]
 mod nodefields;
 pub use nodefields::NodeFields;
@@ -62,8 +64,8 @@ impl Span {
     pub fn from_wire(value: &Value) -> Option<Self> {
         let xs = value.as_array()?;
         Some(Self::new(
-            xs.first()?.as_u64()? as usize,
-            xs.get(1)?.as_u64()? as usize,
+            usize::try_from(xs.first()?.as_u64()?).ok()?,
+            usize::try_from(xs.get(1)?.as_u64()?).ok()?,
         ))
     }
     pub fn len(self) -> usize {
@@ -318,7 +320,7 @@ impl Source {
                 return Err(Error::new(format!("invalid AST byte span {start}..{end}")));
             }
             let parent = row.parent.unwrap_or(-1);
-            if parent >= i as i64 {
+            if parent >= i as i64 || parent < -1 || (i > 0 && parent == -1) {
                 return Err(Error::new("invalid AST parent order"));
             }
             for (key, value) in [("roles", row.roles.take()), ("lists", row.lists.take())] {
@@ -363,21 +365,11 @@ impl Source {
             let start = feature["start"].as_u64().unwrap_or(0) as usize;
             let end = feature["end"].as_u64().unwrap_or(0) as usize;
             let kind = feature["kind"].as_str().unwrap_or("");
-            let candidates = by_span
-                .get(&Span::new(start, end))
-                .unwrap_or_default();
-            if let Some(id) = candidates.iter().copied().find(|id| {
-                let k = nodes[id.0].kind.as_str();
-                if kind == "PureFunctionType" {
-                    k == "ProcedureType"
-                } else if kind == "ImplicitReturn" {
-                    k == "Return"
-                } else if kind == "ComprehensionBody" {
-                    k == "Procedure"
-                } else {
-                    matches!(k, "Call" | "Switch" | "Procedure")
-                }
-            }) {
+            // Feature rows can share an extent with a wrapper or a different
+            // feature. The producer's grammar determines the underlying tag.
+            let Some(target) = frontend_rules::target(kind) else { continue };
+            let candidates = by_span.get(&Span::new(start, end)).unwrap_or_default();
+            if let Some(id) = candidates.iter().copied().find(|id| nodes[id.0].kind == target) {
                 if matches!(kind, "PureFunction" | "PureFunctionType") {
                     metadata[id.0][if kind == "PureFunctionType" { "pure_type" } else { "pure" }] = Value::Bool(true);
                 } else if kind == "ImplicitReturn" {
@@ -472,14 +464,25 @@ impl Source {
             }
             for (name, value) in row["lists"].as_object().into_iter().flatten() {
                 let start = fields.items.len();
+                // Known lists contain only ordered operands. Preserve unknown
+                // extension metadata verbatim, projecting its resolvable spans.
+                let operands = operand_list(name);
+                if operands && !value.is_array() {
+                    return Err(Error::new(format!("invalid AST list {name}")));
+                }
                 for item in value.as_array().into_iter().flatten() {
-                    if let Some(span) = Span::from_wire(item) {
-                        if !span.is_valid_for(&raw) {
-                            return Err(Error::new("invalid AST list span"));
-                        }
-                        if let Some(id) = resolve_span(&nodes, &by_span, span, NodeId(i)) {
-                            fields.items.push(id);
-                        }
+                    let Some(span) = Span::from_wire(item) else {
+                        if !operands { continue; }
+                        return Err(Error::new(format!("invalid AST list span for {name}")));
+                    };
+                    if !span.is_valid_for(&raw) || (operands && item.as_array().is_none_or(|a| a.len() != 2)) {
+                        return Err(Error::new(format!("invalid AST list span for {name}")));
+                    }
+                    match resolve_span(&nodes, &by_span, span, NodeId(i)) {
+                        Some(id) => fields.items.push(id),
+                        None if operands => return Err(Error::new(format!(
+                            "missing AST list element {name} at {}..{}", span.start, span.end))),
+                        None => {}
                     }
                 }
                 fields.lists.push((intern_field(&mut field_names, name), start..fields.items.len()));
@@ -578,29 +581,70 @@ impl Source {
         // Keep core wire fields as compact bytes for explicit protocol output.
         // Semantic passes use the typed identity and extension metadata above.
         info["nodes"] = Value::Null;
+        Self::finish_packet(path, raw, thor, nodes, names, by_span, info, packet.into(), protocol_overrides)
+    }
+
+    // A first parse, a raw packet hit and a normalized arena hit must agree
+    // on every derived field. Recompute path-sensitive and traversal data
+    // here rather than persisting a second copy.
+    fn finish_packet(
+        path: PathBuf, raw: String, thor: bool, nodes: Vec<Node>, names: Names,
+        by_span: SpanIndex, info: Value, protocol: Arc<[u8]>,
+        protocol_overrides: HashMap<NodeId, WireOverrides>,
+    ) -> Result<Self> {
+        let column = |key: &str| -> Result<&[Value]> {
+            match &info[key] {
+                Value::Null => Ok(&[]),
+                Value::Array(xs) => Ok(xs),
+                _ => Err(Error::new(format!("invalid frontend {key} column"))),
+            }
+        };
         let mut edits = vec![];
-        for value in info["edits"].as_array().into_iter().flatten() {
-            let start = value["start"]
-                .as_u64()
-                .ok_or_else(|| Error::new("invalid edit start"))? as usize;
-            let end = value["end"]
-                .as_u64()
-                .ok_or_else(|| Error::new("invalid edit end"))? as usize;
-            if !Span::new(start, end).is_valid_for(&raw) {
+        for value in column("edits")? {
+            let offset = |key: &str| value[key].as_u64().and_then(|x| usize::try_from(x).ok())
+                .ok_or_else(|| Error::new(format!("invalid edit {key}")));
+            let span = Span::new(offset("start")?, offset("end")?);
+            if !span.is_valid_for(&raw) {
                 return Err(Error::new("invalid edit span"));
             }
-            edits.push(Edit {
-                span: Span::new(start, end),
-                text: value["text"].as_str().unwrap_or("").into(),
-            });
+            let text = value["text"].as_str().ok_or_else(|| Error::new("invalid edit text"))?;
+            edits.push(Edit { span, text: text.into() });
         }
-        let selections = serde_json::from_value(info["selections"].clone()).unwrap_or_default();
-        let comments = info["comments"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Span::from_wire)
-            .collect();
+        let mut selections = Vec::new();
+        for value in column("selections")? {
+            let selection: Selection = serde_json::from_value(value.clone())?;
+            if !Span::new(selection.start, selection.end).is_valid_for(&raw)
+                || (!selection.positions.is_empty() && selection.positions.len() != selection.names.len())
+            {
+                return Err(Error::new("invalid import selection"));
+            }
+            for position in &selection.positions {
+                let offset = position["offset"].as_u64().and_then(|x| usize::try_from(x).ok());
+                if !offset.is_some_and(|i| (selection.start..selection.end).contains(&i) && raw.is_char_boundary(i)) {
+                    return Err(Error::new("invalid import selection position"));
+                }
+            }
+            selections.push(selection);
+        }
+        // Position pairs and anchored spans share their last two columns.
+        // A name may precede or follow its marker (e.g. #ro precedes it).
+        let mut comments = Vec::new();
+        for key in ["comments", "do_tokens", "immutables", "optional_semicolons", "selection_tags",
+                    "scoped", "mut_parameters", "ro_parameters", "auto_parameters", "declaration_separators"] {
+            let anchored = matches!(key, "scoped" | "mut_parameters" | "ro_parameters"
+                | "auto_parameters" | "declaration_separators");
+            for value in column(key)? {
+                let invalid = || Error::new(format!("invalid frontend {key} position"));
+                let row = value.as_array().filter(|xs| xs.len() == 2 + usize::from(anchored))
+                    .ok_or_else(invalid)?;
+                let at = |index: usize| row[index].as_u64().and_then(|x| usize::try_from(x).ok())
+                    .filter(|&i| raw.is_char_boundary(i)).ok_or_else(invalid);
+                if anchored { at(0)?; }
+                let span = Span::new(at(row.len()-2)?, at(row.len()-1)?);
+                if span.start > span.end { return Err(invalid()); }
+                if key == "comments" { comments.push(span); }
+            }
+        }
         let mut prefix = format!(
             "__thor_{}_",
             &sha256(path.to_string_lossy().as_bytes())[..12]
@@ -646,7 +690,7 @@ impl Source {
             prefix,
             excluded,
             thor,
-            protocol: Arc::from(packet),
+            protocol,
             protocol_compressed: false,
             migration_identifiers: None,
             protocol_overrides,
@@ -796,6 +840,10 @@ fn intern_field(names: &mut HashSet<Arc<str>>, name: &str) -> Arc<str> {
     names.insert(key.clone());
     key
 }
+fn operand_list(name: &str) -> bool {
+    matches!(name, "args" | "attributes" | "bindings" | "body" | "elems" | "fields"
+        | "lhs" | "members" | "names" | "paths" | "rhs" | "types" | "values" | "variants" | "where")
+}
 fn is_descendant(nodes: &[Node], id: NodeId, ancestor: NodeId) -> bool {
     let mut parent = nodes[id.0].parent;
     while let Some(id) = parent {
@@ -820,10 +868,60 @@ fn resolve_span(
         .copied()
 }
 
+impl Source {
+    /// The implicit namespace is the final directory, even for "pkg/.",
+    /// "pkg/" and "pkg/child/..". A bare ".." consumes a directory of
+    /// the source path. A collection never falls back to that path.
+    pub(crate) fn import_basename<'a>(&'a self, path: &'a str) -> &'a str {
+        let collection = path.split_once(':');
+        let relative = collection.map_or(path, |(_, suffix)| suffix);
+        let mut parents = 0;
+        for component in relative.rsplit('/') {
+            match component {
+                "" | "." => {}
+                ".." => parents += 1,
+                _ if parents > 0 => parents -= 1,
+                _ => return component,
+            }
+        }
+        if relative.starts_with('/') || relative.is_empty() {
+            return "";
+        }
+        let base = match collection {
+            Some((name, _)) => self.collection_roots.get(name).map(PathBuf::as_path),
+            None => self.path.parent(),
+        };
+        base.and_then(|dir| dir.ancestors().nth(parents))
+            .and_then(|dir| dir.file_name())
+            .and_then(|name| name.to_str())
+            .unwrap_or_default()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn implicit_imports_use_surviving_directories() {
+        let mut src = Source::from_frontend(
+            PathBuf::from("/tree/app/cli/main.thor"),
+            String::new(),
+            json!({"nodes":[],"edits":[],"features":[],"selections":[]}),
+            true,
+        ).unwrap();
+        src.collection_roots.insert("set".into(), PathBuf::from("/elsewhere/tools"));
+        for (path, expected) in [
+            ("set:.", "tools"), ("set:../", "elsewhere"), ("set:child/..", "tools"),
+            ("../", "app"), ("../../.", "tree"), ("../util/../", "app"),
+            ("./", "cli"), ("../foo/bar/..", "foo"), ("lib:codec/.", "codec"),
+            ("lib:../", ""), ("", ""), ("/", ""), ("../../../../", ""),
+        ] {
+            let name = src.import_basename(path);
+            assert_eq!(name, expected, "{path}");
+        }
+    }
+
     fn parsed(raw: &str, nodes: Value) -> Result<Source> {
         Source::from_frontend(
             PathBuf::from("/example.thor"),
@@ -832,6 +930,43 @@ mod tests {
             true,
         )
     }
+    #[test]
+    fn equal_span_features_select_only_their_grammar_production() {
+        // Same interval, independent roles. Neither insertion order nor an
+        // earlier procedure wrapper should redirect a Run or switch overlay.
+        for reverse in [false, true] {
+            let mut features = vec![
+                json!({"kind":"Run","start":0,"end":2}),
+                json!({"kind":"PureFunction","start":0,"end":2}),
+                json!({"kind":"CompileSwitch","start":0,"end":2,"selector":[1,2]}),
+                json!({"kind":"ImplicitReturn","start":0,"end":2}),
+            ];
+            if reverse { features.reverse(); }
+            let tree = Source::from_frontend("/roles.thor".into(), "xy".into(), json!({
+                "nodes":[
+                    {"kind":"File","start":0,"end":2,"parent":-1},
+                    {"kind":"Procedure","start":0,"end":2,"parent":0},
+                    {"kind":"Return","start":0,"end":2,"parent":1},
+                    {"kind":"Switch","start":0,"end":2,"parent":2},
+                    {"kind":"Ident","start":1,"end":2,"parent":3,"name":"y"},
+                    {"kind":"Call","start":0,"end":2,"parent":3,"lists":{"args":[[1,2]]}},
+                    {"kind":"Ident","start":1,"end":2,"parent":5,"name":"y"}
+                ],"features":features,"edits":[],"selections":[]
+            }), true).unwrap();
+            let packet = cache::write(&tree, b"overlay");
+            let restored = cache::read(tree.path.clone(), tree.raw.clone(), true, b"overlay", &packet).unwrap();
+            for src in [&tree, &restored] {
+                assert_eq!(src.node(NodeId(1)).kind, "Procedure");
+                assert_eq!(src.node(NodeId(1)).data["pure"], true);
+                assert_eq!(src.node(NodeId(2)).data["implicit_return"], true);
+                assert_eq!(src.node(NodeId(3)).kind, "CompileSwitch");
+                assert_eq!(src.node(NodeId(5)).kind, "Run");
+                assert_eq!(src.role(NodeId(3), "selector"), Some(NodeId(4)));
+                assert_eq!(src.role(NodeId(5), "expr"), Some(NodeId(6)));
+            }
+        }
+    }
+
     #[test]
     fn compact_migration_syntax_preserves_wire_output_semantics_and_cache_roundtrips() {
         let rows = (0..200).map(|index| json!({"kind":if index==0 {"File"} else {"Ident"},
@@ -845,8 +980,8 @@ mod tests {
         let compact = Source::from_migration_bytes("/example.odin".into(),"x".into(),&packet).unwrap();
         let original_info = ordinary.frontend_info();
         let compact_info = compact.frontend_info();
-        let cached = cache::write(&compact,"migration");
-        let restored = cache::read(compact.path.clone(),compact.raw.clone(),false,"migration",&cached).unwrap();
+        let cached = cache::write(&compact,b"migration");
+        let restored = cache::read(compact.path.clone(),compact.raw.clone(),false,b"migration",&cached).unwrap();
         let restored_info = restored.frontend_info();
         if !compact.protocol_compressed || compact.protocol.len() >= packet.len()/4
             || original_info != compact_info || compact_info != restored_info {
@@ -887,8 +1022,8 @@ mod tests {
           "features":[{"kind":"SwitchExpr","start":0,"end":1,"partial":false}],"edits":[],"selections":[]}"#;
         let source = Source::from_frontend_bytes("/spans.thor".into(), "x".into(), packet, true).unwrap();
         let wire = source.frontend_info();
-        let cache = cache::write(&source, "sparse");
-        let warm = cache::read(source.path.clone(), source.raw.clone(), true, "sparse", &cache).unwrap();
+        let cache = cache::write(&source, b"sparse");
+        let warm = cache::read(source.path.clone(), source.raw.clone(), true, b"sparse", &cache).unwrap();
         for view in [&source, &warm] {
             let ext = &view.node(NodeId(3)).data;
             if view.node(NodeId(0)).data.0.is_some()

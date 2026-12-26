@@ -1,0 +1,24 @@
+induction ops generalizing s with
+| nil => cases done; simp [ok,start]
+| cons op ops ih =>
+  obtain ⟨u,step,tail⟩ := Option.bind_eq_some_iff.mp done
+  by_cases free : op = .free
+  · subst op
+    simp [runWorker,start,guard,Option.bind_eq_some_iff] at step
+    obtain ⟨empty,rfl⟩ := step
+    cases ops with
+    | nil => cases tail; simp [empty]
+    | cons => cases tail
+  have keep : u.pins.Nodup ∧ u.released = false := by
+    cases op with
+    | free => contradiction
+    | start i b =>
+      cases b <;> simp [runWorker,start,guard,Option.bind_eq_some_iff] at step <;> grind [List.nodup_cons]
+    | join i =>
+      simp [runWorker,start,guard,Option.bind_eq_some_iff] at step
+      obtain ⟨_,rfl⟩ := step
+      exact ⟨ok.erase _,rfl⟩
+  obtain ⟨nd,h⟩ := ih u keep.1 keep.2 tail
+  refine ⟨nd,fun released => ?_⟩
+  obtain ⟨empty,before,rfl⟩ := h released
+  exact ⟨empty,op::before,rfl⟩

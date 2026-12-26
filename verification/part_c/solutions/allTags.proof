@@ -1,0 +1,18 @@
+let parse := fun t : Token => ThorPackage.tagRule cfg testing t.text
+have spec (xs : Tokens) :
+    (fold cfg testing stop xs).map (fun t => (t.enabled,t.projects)) =
+    (xs.mapM parse).map (fun rs => (rs.all (·.enabled),rs.filterMap (·.project))) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [fold,List.mapM_cons]
+    unfold parse at *
+    cases e : ThorPackage.tagRule cfg testing x.text with
+    | none => rfl
+    | some r =>
+      cases f : fold cfg testing stop xs <;>
+        cases g : List.mapM (fun t : Token => ThorPackage.tagRule cfg testing t.text) xs <;>
+        simp [f,g,ThorPackage.prependTag] at ih ⊢
+      cases k : r.project <;> simp [List.filterMap, k, ih]
+exact congrArg (Option.map (fun p => p.1 && (p.2.isEmpty || p.2.any id))) (spec ts) |>
+  fun eq => by rw [Option.map_map, Option.map_map] at eq; exact eq

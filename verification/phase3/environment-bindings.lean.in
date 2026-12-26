@@ -1,0 +1,116 @@
+import P3ClaimInventory
+import P3FinalEnvironment
+
+namespace ClaimInventory.Environment
+open Lean Production Production.Standard Production.Standard.Final
+open Production.Standard.Final.Boundary
+open Production.Standard.Provision.Process
+open PartC (Platform Attempt Input)
+
+-- These are reduction and wiring checks only. No instance of the
+-- compiler claim or externally trusted law is assumed here.
+#guard encode [("z/δ.rs","é\r\n"),("a.rs","\x00")] ==
+  [("z/δ.rs",[195,169,13,10]),("a.rs",[0])]
+#guard encode [("a",""),("a","x")] == [("a",[]),("a",[120])]
+#guard Native.buildArgs ==
+  ["build","--release","--locked","--offline","--manifest-path","rust/Cargo.toml"]
+
+private def lookup : Native.Lookup := ⟨[],"file",(.parser,"key"),fun _ => none⟩
+private def invocation : External.Signal := .invoke ("odin",["build","."],[])
+private def spawn : External.Signal := .spawn ⟨"/p","/",[],[],true,true⟩
+#guard accepts (.cache lookup (some [3])) (.cache (some [3]))
+#guard accepts (.cache lookup none) (.cache none)
+#guard !(accepts (.cache lookup none) .next)
+#guard accepts invocation (.tool none) && !(accepts invocation (.cache none))
+#guard accepts spawn (.wait (.exited 7)) && accepts spawn (.wait .abnormal)
+#guard !(accepts spawn .next) && accepts .issue .next
+#guard !(accepts (.exit 1) .next) && !(accepts (.fault "stop") .next)
+
+-- Compare projections after reducing the real station adapters. Check
+-- the physical launch argument order independently of Native.initial.
+private def expectedInstallation (w : World) : Final.Installation :=
+  ⟨w.site, ⟨w.native, w.odin, fun k files flags => w.cargo k (encode files) flags⟩,
+    Boundary.machine w.host⟩
+private def expectedEquipment (w : World) :=
+  (reviewedStation (expectedInstallation w)).tools.equipment
+
+private def actualBuild (w : World) (p : Platform) :=
+  (reviewedStation (installation w)).tools.processor.build p Revision.sources Native.buildArgs
+private def expectedBuild (w : World) (p : Platform) :=
+  (w.cargo (Provision.kit p) (encode Revision.sources) Native.buildArgs).map Provision.Artifact.bytes
+
+private def actualBoot (w : World) (a : Attempt) (x : Input) (image : Provision.Artifact) :=
+  boot w.host (Native.initial Revision.sources a x image.bytes)
+private def expectedBoot (w : World) (a : Attempt) (x : Input) (image : Provision.Artifact) :=
+  w.host.launch image.bytes (encode Revision.sources) a x
+
+private def actualStep (w : World) (j : Native.Invocation) (reply : External.Resume) :=
+  let h := (installation w).machine
+  let q := h.load (.compiler j)
+  (h.files q,h.stdout q,h.current q,h.advance q reply)
+private def expectedStep (w : World) (j : Native.Invocation) (reply : External.Resume) :=
+  let q := (boot w.host j).2
+  let v := w.host.view
+  (v.files q,v.stdout q,v.current q,v.resume q reply)
+
+private def actualChild (w : World) :=
+  (processStation (installation w)).engine.runs
+private def expectedChild (w : World) (p : Platform) (b : Native.Binary) (ctx : PartC.Context) :=
+  Observed w.host.motion (w.host.application p b ctx)
+
+-- Check the obligations themselves as well as the inputs of the station.
+-- Comparing only reachability would miss an equality of an image with itself.
+private def mustBuild (_rust : Rust) (w : World) :=
+  ∀ p, p = w.site.baseline ∨ (∃ profile, equipment w p profile) →
+    ∃ image, w.cargo (Provision.kit p) (encode Revision.sources) Native.buildArgs = some image
+private def mustLoad (_rust : Rust) (w : World) :=
+  ∀ (a : Attempt) x i image, Schedule.Fair a.choices →
+    Scope.Entry (equipment w) a.platform x i →
+    w.cargo (Provision.kit a.platform) (encode Revision.sources) Native.buildArgs = some image →
+    (expectedBoot w a x image).1 = some image.bytes
+private def mustInterpret (rust : Rust) (w : World) :=
+  ∀ (a : Attempt) x i, Schedule.Fair a.choices →
+    Scope.Entry (equipment w) a.platform x i →
+    ∃ q, rust.start (Provision.kit a.platform) (encode Revision.sources) Native.buildArgs a x = some q
+
+private def mustObserve (rust : Rust) (w : World) :=
+  ∀ (a : Attempt) x i image q, Schedule.Fair a.choices →
+    Scope.Entry (equipment w) a.platform x i →
+    w.cargo (Provision.kit a.platform) (encode Revision.sources) Native.buildArgs = some image →
+    rust.start (Provision.kit a.platform) (encode Revision.sources) Native.buildArgs a x = some q →
+    SameProcess rust.view w.host.view q (expectedBoot w a x image).2
+
+run_meta do
+  let env ← getEnv
+  checkFields (← dependencies env ``Contact) [
+    (``Contact, "*built *loaded *defined *observed"),
+    (``World, "site native odin cargo host"),
+    (``Rust, "view start"),
+    (``Host, "view launch application motion"),
+    (``ProcessView, "State files stdout current resume")]
+  let forbidden := [``Shipped, ``Claim, ``Coverage, ``Correct, ``Final.book, ``reviewedSource]
+  checkRoute ``Contact [``Scope.Entry, ``Schedule.Fair, ``Native.initial, ``Native.buildArgs,
+    ``Revision.sources, ``Boundary.build, ``boot, ``Rust.start, ``External.Site.baseline]
+    (forbidden ++ [``OdinLaw])
+  checkRoute ``SameProcess [``accepts, ``ProcessView.files, ``ProcessView.current,
+    ``ProcessView.stdout, ``ProcessView.resume]
+    (forbidden ++ [``Contact, ``Revision.sources, ``Native.initial])
+  checkRoute ``OdinLaw [``External.transaction, ``External.Transaction.finish,
+    ``External.Transaction.reply, ``Driver.Return.product, ``Host.application, ``Host.motion,
+    ``Observed, ``Production.Program.behavior, ``Production.Program.requiredChoices]
+    (forbidden ++ [``Contact, ``Revision.sources, ``Native.initial])
+  for (field, expected) in [(``Contact.built,``mustBuild), (``Contact.loaded,``mustLoad),
+      (``Contact.defined,``mustInterpret), (``Contact.observed,``mustObserve)] do
+    let info ← getConstInfo field
+    Meta.forallBoundedTelescope info.type (some 3) fun xs goal => do
+      unless ← Meta.isDefEq goal (mkApp2 (mkConst expected) xs[0]! xs[1]!) do
+        throwError "Wrong revision duty in {field}"
+  for (actual, expected) in [(``Boundary.installation, ``expectedInstallation),
+      (``equipment, ``expectedEquipment), (``actualBuild, ``expectedBuild), (``actualBoot, ``expectedBoot),
+      (``actualStep, ``expectedStep), (``actualChild, ``expectedChild)] do
+    let a ← getConstInfoDefn actual
+    let b ← getConstInfoDefn expected
+    unless ← Meta.isDefEq a.value b.value do throwError "Wrong physical inputs in {actual}"
+  IO.println "B9.1 checked environment, revision, boot, process observations and child execution."
+
+end ClaimInventory.Environment

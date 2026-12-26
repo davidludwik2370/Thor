@@ -1,5 +1,7 @@
 //! Source-preserving native emitter with explicit guards for known migration
 //! gaps. Differential acceptance, not compilation alone, establishes parity.
+#[path = "render_plan.rs"]
+mod render_plan;
 use crate::{
     ast::{NodeId, Source, Span},
     diagnostic::{Error, Result},
@@ -8,6 +10,8 @@ use crate::{
 };
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap, HashSet};
+#[path = "capture_plan.rs"]
+mod capture_plan;
 #[path = "bigintegration.rs"]
 mod bigintegration;
 #[path = "bigconstants.rs"]
@@ -183,8 +187,10 @@ pub struct Lower<'a, 'r> {
     helpers: BTreeMap<(NodeId, String, String), Code>,
     prefix: String,
     checked_mode: bool,
+    certificate: bool,
     callback_guards: HashSet<NodeId>,
     pub override_runtime: bool,
+    pub standalone_locals: bool,
     pub odin_sequence_bounds: bool,
     checked_targets: BTreeMap<NodeId, Vec<Ref>>,
     emitting_variants: HashSet<NodeId>,
@@ -273,7 +279,7 @@ impl<'a, 'r> Lower<'a, 'r> {
         (static_values, this.fstring_plans)
     }
     pub fn new(file: usize, resolver: &'r mut Resolver<'a>) -> Result<Self> {
-        Self::new_with_view(file, resolver, None)
+        Self::new_with_view(file, resolver, None, false)
     }
     fn unprepared(file:usize,resolver:&'r mut Resolver<'a>,evaluation:Option<crate::evaluation::FileView>)->Self{
         let source = &resolver.sources[file];
@@ -292,8 +298,10 @@ impl<'a, 'r> Lower<'a, 'r> {
             helpers: BTreeMap::new(),
             prefix: source.prefix.clone(),
             checked_mode: false,
+            certificate: false,
             callback_guards: HashSet::new(),
             override_runtime: false,
+            standalone_locals: false,
             odin_sequence_bounds: source.uses_odin_bounds(),
             checked_targets: BTreeMap::new(),
             emitting_variants: HashSet::new(),
@@ -370,8 +378,12 @@ impl<'a, 'r> Lower<'a, 'r> {
         file: usize,
         resolver: &'r mut Resolver<'a>,
         evaluation: Option<crate::evaluation::FileView>,
+        certificate: bool,
     ) -> Result<Self> {
         let mut this=Self::unprepared(file,resolver,evaluation);
+        // Default callbacks are rendered during preparation. Their bodies
+        // need the same evidence as declarations rendered later in the file.
+        this.certificate = certificate;
         let source=this.source;
         for edit in &source.edits {
             this.edits
@@ -433,12 +445,12 @@ impl<'a, 'r> Lower<'a, 'r> {
             let declaration = node
                 .parent
                 .filter(|decl| self.source.node(*decl).kind == "Declaration");
-            let attributes = declaration
-                .into_iter()
-                .flat_map(|decl| self.source.group(decl, "attributes"))
-                .map(|attr| self.source.text(*attr))
-                .collect::<Vec<_>>();
-            if attributes.iter().any(|attr| attr.contains("naked")) {
+            let has_attribute = |key: &str| {
+                declaration.is_some_and(|decl| {
+                    crate::memory::attributes(self.source, decl).any(|(name, _)| name == key)
+                })
+            };
+            if has_attribute("naked") {
                 continue;
             }
             let main = entry
@@ -470,11 +482,7 @@ impl<'a, 'r> Lower<'a, 'r> {
                 );
                 self.body_prologues.entry(body).or_default().push(prologue);
             }
-            if memory.address
-                && !attributes
-                    .iter()
-                    .any(|attr| attr.contains("no_sanitize_address"))
-            {
+            if memory.address && !has_attribute("no_sanitize_address") {
                 self.meta = true;
                 let prologue = self.gen(
                     format!(
@@ -846,25 +854,8 @@ impl<'a, 'r> Lower<'a, 'r> {
                     }
                     let source = &self.resolver.sources[symbol.reference.file];
                     if source.path.parent() != directory.as_deref()
-                        || source.info["private"] == true
+                        || !self.resolver.exported_declaration(symbol.reference)
                     {
-                        continue;
-                    }
-                    let decl = symbol.reference.node;
-                    if source
-                        .group(decl, "attributes")
-                        .iter()
-                        .any(|attribute| source.text(*attribute).contains("private"))
-                    {
-                        continue;
-                    }
-                    if source.ancestors(decl).any(|ancestor| {
-                        source.node(ancestor).kind == "ForeignBlock"
-                            && source
-                                .group(ancestor, "attributes")
-                                .iter()
-                                .any(|attr| source.text(*attr).contains("private"))
-                    }) {
                         continue;
                     }
                     names.insert(symbol.name.clone());
@@ -877,7 +868,7 @@ impl<'a, 'r> Lower<'a, 'r> {
                 names.retain(|name| view.aliases.contains(name));
             }
             let mut namespace = if selection.package_name.is_empty() {
-                path.rsplit(['/', ':']).next().unwrap_or("").to_string()
+                s.import_basename(&path).to_string()
             } else {
                 selection.package_name.clone()
             };
@@ -894,7 +885,7 @@ impl<'a, 'r> Lower<'a, 'r> {
                 }
             }
             let alias = format!("{}import_{}", self.prefix, self.modules.len());
-            self.modules.insert(alias.clone(), path);
+            self.modules.insert(alias.clone(), path.clone());
             for (i, name) in names.iter().enumerate() {
                 let start = selection
                     .positions
@@ -917,7 +908,17 @@ impl<'a, 'r> Lower<'a, 'r> {
                     // Explicit selections are checked even when unused. A
                     // wildcard can contain declarations in inactive when arms.
                     let name_key = format!("validate_import_{start}");
-                    let body=format!("\n@(private=\"file\", init)\n{}{name_key} :: proc \"contextless\" () {{ checked :: {alias}.{name} }}\n",self.prefix);
+                    // A public variable is live storage, not a constant. Check
+                    // its type without reading it or copying it at startup.
+                    let site = Ref { file: self.file, node: NodeId(0) };
+                    let variable = self.resolver.package_symbol(site, &path, name)
+                        .is_some_and(|id| !self.resolver.symbols[id].constant);
+                    let check = if variable {
+                        format!("{}({alias}.{name})", self.native("type_of"))
+                    } else {
+                        format!("{alias}.{name}")
+                    };
+                    let body=format!("\n@(private=\"file\", init)\n{}{name_key} :: proc \"contextless\" () {{ checked :: {check} }}\n",self.prefix);
                     self.helpers.insert(
                         (NodeId(0), self.prefix.clone(), name_key),
                         self.gen(body, span, "import"),
@@ -1076,10 +1077,26 @@ impl<'a, 'r> Lower<'a, 'r> {
                 self.scoped_argument_busy.remove(&id);
                 let mut code=rendered?;
                 let module=self.module("scoped");
-                for allocator in allocators {code=Code::concat([self.g(format!("{module}.capture_allocator({allocator}, "),id),code,self.g(")",id)]);}
+                for allocator in allocators {
+                    code = Code::concat([
+                        self.g(crate::local_plan::capture(&module, &allocator), id),
+                        code,
+                        self.g(crate::local_plan::CLOSE, id),
+                    ]);
+                }
                 return Ok(code);
             }
         }
+        let scoped_outer=self.has_scoped && self.source.node(id).kind=="Declaration" && self.querying==0 && !crate::scoped::names(self.source,id).is_empty() && self.scoped_declaration_busy.insert(id);
+        let (scoped_captures, scoped_replacements) = if scoped_outer {
+            match self.scoped_captures(id) {
+                Ok(captures) => captures,
+                Err(error) => {
+                    self.scoped_declaration_busy.remove(&id);
+                    return Err(error);
+                }
+            }
+        } else { (vec![], vec![]) };
         let old = self.checked_mode;
         // A user procedure is not a closure. Only compiler expression helpers
         // receive the initializer's allocator slots as explicit parameters.
@@ -1088,12 +1105,10 @@ impl<'a, 'r> Lower<'a, 'r> {
             self.checked_mode =
                 self.source.node(id).data["pure"] == true || self.emitting_variants.contains(&id);
         }
-        let scoped_outer=self.has_scoped && self.source.node(id).kind=="Declaration" && self.querying==0 && !crate::scoped::names(self.source,id).is_empty() && self.scoped_declaration_busy.insert(id);
-        let (scoped_captures,scoped_replacements) = if scoped_outer {self.scoped_captures(id)?} else {(vec![],vec![])};
         let frame_start=self.scoped_frames.len();
         if scoped_outer {
             for name in crate::scoped::names(self.source,id) {
-                let allocator=format!("{}scope_allocator_{}",self.prefix,name.0);
+                let allocator=crate::local_plan::allocator(&self.prefix, name.0);
                 if self.scoped_arguments.values().any(|args|args.contains(&allocator)) {self.scoped_frames.push(allocator);}
             }
         }
@@ -1139,253 +1154,309 @@ impl<'a, 'r> Lower<'a, 'r> {
                     .into_iter()
                     .map(|guard| self.render_storage_guard(guard))
                     .collect::<Result<Vec<_>>>()?;
-                return Ok(Code::concat(
-                    guards.into_iter().chain(std::iter::once(code)),
-                ));
+                return Ok(Code::concat(guards.into_iter().chain(std::iter::once(code))));
             }
+        }
+        if constant && node.parent.is_some_and(|p| self.source.group(p, "where").contains(&id)) {
+            code = code.region(&self.source.path, node.span, "where-clause");
+        }
+        if self.certificate && self.querying == 0 {
+            let rule = match node.kind.as_str() {
+                "Procedure" if node.data["pure"] == true => "fn",
+                "Procedure" => "proc",
+                "Return" if node.data["implicit_return"] == true => "tail",
+                "Return" if self.source.group(id, "values").is_empty() => "bare",
+                "Return" => "explicit",
+                "Defer" => "defer",
+                _ => return Ok(code),
+            };
+            code = code.witness(id, rule);
         }
         Ok(code)
     }
 
     fn render_inner(&mut self, id: NodeId, expected: Option<Hint>, constant: bool) -> Result<Code> {
-        if self.source.node(id).kind == "Runtime" {
-            if self.override_runtime { return self.render(self.role(id,"expr")?,expected,constant); }
-            if self.evaluation.is_some() {
-                return Ok(self.error_token(id,"#runtime cannot be executed at compile time, including through #run."));
-            }
-            if constant {
-                return Ok(self.error_token(id,"#runtime cannot be used where a compile-time value is required."));
-            }
-            return self.render(self.role(id, "expr")?, expected, false);
-        }
-        if self.source.thor && self.source.node(id).kind == "Attribute"
-            && self.source.node(id).parent.is_some_and(|parent| matches!(self.source.node(parent).kind.as_str(),"Declaration"|"Import"))
-        {
-            let mut removed = crate::unused_attributes::elements(self.source, id);
-            removed.extend(crate::vet_attributes::elements(self.source,id));
-            removed.extend(crate::memory_verdict::claim::elements(self.source,id));
-            removed.extend(crate::noalloc::elements(self.source,id));
-            if !removed.is_empty() {
-                let mut parts = vec![];
-                for element in self.source.group(id, "elems") {
-                    if removed.contains(element) { continue; }
-                    parts.push(self.g(if parts.is_empty() { "@(" } else { ", " }, id));
-                    parts.push(self.render(*element, None, true)?);
-                }
-                if !parts.is_empty() { parts.push(self.g(")", id)); }
-                return Ok(Code::concat(parts));
-            }
-        }
-        if self.source.node(id).kind == "Ident" && self.source.node(id).parent.is_some_and(|parent| self.source.node(parent).kind == "Attribute"
-            || self.source.node(parent).kind == "FieldValue" && self.source.role(parent, "field") == Some(id)
-                && self.source.ancestors(parent).any(|owner| self.source.node(owner).kind == "Attribute")) {
-            return Ok(self.copy(self.source.node(id).span));
-        }
-        if self.source.node(id).parent.is_some_and(|parent| {
-            self.source.node(parent).kind == "Call"
-                && self.source.role(parent, "callee").is_some_and(|callee| self.source.text(callee) == "#config")
-                && self.source.group(parent, "args").first() == Some(&id)
-        }) {
-            return Ok(self.copy(self.source.node(id).span));
-        }
-        if self.resource_argument(id) && self.source.node(id).kind!="Literal" && self.resource_busy.insert(id) {
-            let code=self.render_inner(id,expected,constant);
-            self.resource_busy.remove(&id);
-            return code.map(|code|self.original_resource(id,code));
-        }
-        if let Some(message) = self.blocked.get(&id).cloned() {
-            return Ok(self.error_token(id, &message));
-        }
-        if let Some(code) = self.logical.replacements.get(&id) {
-            return Ok(code.clone());
-        }
-        if let Some(code) = self.switch_replacements.get(&id) {
-            return Ok(code.clone());
-        }
-        if self.querying > 0 && !self.comp_witness_sites.is_empty() && self.comp_witness_sites.remove(&id) {
-            let witness = self.comp_witness(id);
-            self.comp_witness_sites.insert(id);
-            if let Some(code) = witness? { return Ok(code); }
-        }
-        if self.source.node(id).kind=="Call" {
-            if let Some(code)=self.result_query(id)? {return Ok(code);}
-        }
-        if !self.evaluated_busy.contains(&id) {
-            if self.specialized.contains_key(&id) {
-                self.evaluated_busy.insert(id);
-                let result = self.specialized_result(id, expected, constant);
-                self.evaluated_busy.remove(&id);
-                return result.map(|code| code.expansion(&self.source.path, self.source.node(id).span));
-            }
-            if self.evaluation_scheduled
-                && self.source.node(id).kind == "Run"
-                && self.generic_evaluation(id)
-                && !self.evaluated.contains_key(&id)
-                && !self.evaluation_skips.contains_key(&id)
-            {
-                return Ok(self.unbound_evaluation(id));
-            }
-            if let Some(unchecked) = self.evaluation_skips.get(&id).copied() {
-                self.evaluated_busy.insert(id);
-                let result = self.evaluation_skipped(id, unchecked);
-                self.evaluated_busy.remove(&id);
-                return result;
-            }
-            if let Some(value) = self.evaluated.get(&id).cloned() {
-                self.evaluated_busy.insert(id);
-                let result = self.evaluation_result(id, &value, constant);
-                self.evaluated_busy.remove(&id);
-                return result.map(|code| code.expansion(&self.source.path, self.source.node(id).span));
-            }
-        }
-        if let Some(code)=self.source_directive(id) {return Ok(code);}
-        if self.checked_mode {
-            if let Some(name) = self.pure_ignored.get(&id) {
-                return Ok(self.g(name, id));
-            }
-        }
         let node = self.source.node(id);
         let kind = node.kind.clone();
-        if kind=="FallbackList" {return self.fallback_list(id,constant);}
-        if kind=="Binary"&&matches!(node.op.as_str(),"in"|"not_in"){
-            let mut interval=self.role(id,"right")?;
-            while self.source.node(interval).kind=="Paren"{interval=self.role(interval,"expr")?;}
-            if self.source.node(interval).kind=="Binary"&&matches!(self.source.node(interval).op.as_str(),".."|"..<"|"..="){
-                return self.interval_membership(id,interval,constant);
+        render_plan::early! { kind.as_str(), node.op.as_str(), self.source.thor;
+            runtime {
+                // Erase the evaluation barrier only after enforcing diagnostics attached to the argument itself.
+                if let Some(message) = self.blocked.get(&id).cloned() { return Ok(self.error_token(id, &message)); }
+                if let Some(code) = self.switch_replacements.get(&id) { return Ok(code.clone()); }
+                if self.override_runtime { return self.render(self.role(id,"expr")?,expected,constant); }
+                if self.evaluation.is_some() {
+                    return Ok(self.error_token(id,"#runtime cannot be executed at compile time, including through #run."));
+                }
+                if constant { return Ok(self.error_token(id,"#runtime cannot be used where a compile-time value is required.")); }
+                return self.render(self.role(id, "expr")?, expected, false);
             }
-        }
-        if let Some(code)=self.pure_big_storage(id,expected.clone(),constant)?{return Ok(code);}
-        if let Some(code)=self.pure_memory_call(id)?{return Ok(code);}
-        if self.checked_mode
-            && kind == "ExpressionStatement"
-            && !self.pure_panic_busy.contains(&id)
-            && node
-                .parent
-                .is_some_and(|parent| self.source.node(parent).kind == "Block")
-            && self.source.role(id, "expr").is_some_and(|call| {
-                self.source.node(call).kind == "Call"
-                    && crate::purity::builtin_call(
-                        self.resolver,
-                        Ref {
-                            file: self.file,
-                            node: call,
-                        },
-                    )
-                    .as_deref()
-                        == Some("panic")
-            })
-        {
-            self.pure_panic_busy.insert(id);
-            if let Some(parent) = node.parent {
-                self.convert_do(parent);
+            attributes {
+                if self.source.node(id).parent.is_some_and(|parent| matches!(self.source.node(parent).kind.as_str(),"Declaration"|"Import")) {
+                    let mut removed = crate::unused_attributes::elements(self.source, id);
+                    removed.extend(crate::vet_attributes::elements(self.source,id));
+                    removed.extend(crate::memory_verdict::claim::elements(self.source,id));
+                    removed.extend(crate::noalloc::elements(self.source,id));
+                    if !removed.is_empty() {
+                        let mut parts = vec![];
+                        for element in self.source.group(id, "elems") {
+                            if removed.contains(element) { continue; }
+                            parts.push(self.g(if parts.is_empty() { "@(" } else { ", " }, id));
+                            parts.push(self.render(*element, None, true)?);
+                        }
+                        if !parts.is_empty() { parts.push(self.g(")", id)); }
+                        return Ok(Code::concat(parts));
+                    }
+                }
             }
-            let statement = self.render_inner(id, expected, constant);
-            self.pure_panic_busy.remove(&id);
-            return Ok(Code::concat([self.g("{", id), statement?, self.g("}", id)]));
-        }
-        if self.checked_mode && self.querying == 0 {
-            if kind == "Block" && self.pure_conditional.contains_key(&id) {
+            attribute_name {
+                if self.source.node(id).parent.is_some_and(|parent| self.source.node(parent).kind == "Attribute"
+                    || self.source.node(parent).kind == "FieldValue" && self.source.role(parent, "field") == Some(id)
+                        && self.source.ancestors(parent).any(|owner| self.source.node(owner).kind == "Attribute")) {
+                    return Ok(self.copy(self.source.node(id).span));
+                }
+            }
+            config_key {
+                if self.source.node(id).parent.is_some_and(|parent| {
+                    self.source.node(parent).kind == "Call"
+                        && self.source.role(parent, "callee").is_some_and(|callee| self.source.text(callee) == "#config")
+                        && self.source.group(parent, "args").first() == Some(&id)
+                }) {
+                    return Ok(self.copy(self.source.node(id).span));
+                }
+            }
+            resource {
+                if self.resource_argument(id) && self.source.node(id).kind!="Literal" && self.resource_busy.insert(id) {
+                    let code=self.render_inner(id,expected,constant);
+                    self.resource_busy.remove(&id);
+                    return code.map(|code|self.original_resource(id,code));
+                }
+            }
+            blocked {
+                if let Some(message) = self.blocked.get(&id).cloned() {
+                    return Ok(self.error_token(id, &message));
+                }
+            }
+            logical {
+                if let Some(code) = self.logical.replacements.get(&id) {
+                    return Ok(code.clone());
+                }
+            }
+            switch_substitution {
+                if let Some(code) = self.switch_replacements.get(&id) {
+                    return Ok(code.clone());
+                }
+            }
+            witness {
+                if self.querying > 0 && !self.comp_witness_sites.is_empty() && self.comp_witness_sites.remove(&id) {
+                    let witness = self.comp_witness(id);
+                    self.comp_witness_sites.insert(id);
+                    if let Some(code) = witness? { return Ok(code); }
+                }
+            }
+            result_query {
+                if let Some(code)=self.result_query(id)? {return Ok(code);}
+            }
+            evaluated {
+                if !self.evaluated_busy.contains(&id) {
+                    if self.specialized.contains_key(&id) {
+                        self.evaluated_busy.insert(id);
+                        let result = self.specialized_result(id, expected, constant);
+                        self.evaluated_busy.remove(&id);
+                        return result.map(|code| code.expansion(&self.source.path, self.source.node(id).span));
+                    }
+                    if self.evaluation_scheduled
+                        && self.source.node(id).kind == "Run"
+                        && self.generic_evaluation(id)
+                        && !self.evaluated.contains_key(&id)
+                        && !self.evaluation_skips.contains_key(&id)
+                    {
+                        return Ok(self.unbound_evaluation(id));
+                    }
+                    if let Some(unchecked) = self.evaluation_skips.get(&id).copied() {
+                        self.evaluated_busy.insert(id);
+                        let result = self.evaluation_skipped(id, unchecked);
+                        self.evaluated_busy.remove(&id);
+                        return result;
+                    }
+                    if let Some(value) = self.evaluated.get(&id).cloned() {
+                        self.evaluated_busy.insert(id);
+                        let result = self.evaluation_result(id, &value, constant);
+                        self.evaluated_busy.remove(&id);
+                        return result.map(|code| code.expansion(&self.source.path, self.source.node(id).span));
+                    }
+                }
+            }
+            source_directive {
+                if let Some(code)=self.source_directive(id) {return Ok(code);}
+            }
+            discard {
+                if self.checked_mode {
+                    if let Some(name) = self.pure_ignored.get(&id) {
+                        return Ok(self.g(name, id));
+                    }
+                }
+            }
+            fallback_list {
+                return self.fallback_list(id,constant);
+            }
+            interval {
+                let mut interval=self.role(id,"right")?;
+                while self.source.node(interval).kind=="Paren"{interval=self.role(interval,"expr")?;}
+                if self.source.node(interval).kind=="Binary"&&matches!(self.source.node(interval).op.as_str(),".."|"..<"|"..="){
+                    return self.interval_membership(id,interval,constant);
+                }
+            }
+            big_storage {
+                if let Some(code)=self.pure_big_storage(id,expected.clone(),constant)?{return Ok(code);}
+            }
+            pure_memory {
+                if let Some(code)=self.pure_memory_call(id)?{return Ok(code);}
+            }
+            panic_statement {
+                if self.checked_mode
+                    && !self.pure_panic_busy.contains(&id)
+                    && node
+                        .parent
+                        .is_some_and(|parent| self.source.node(parent).kind == "Block")
+                    && self.source.role(id, "expr").is_some_and(|call| {
+                        self.source.node(call).kind == "Call"
+                            && crate::purity::builtin_call(
+                                self.resolver,
+                                Ref {
+                                    file: self.file,
+                                    node: call,
+                                },
+                            )
+                            .as_deref()
+                                == Some("panic")
+                    })
+                {
+                    self.pure_panic_busy.insert(id);
+                    if let Some(parent) = node.parent {
+                        self.convert_do(parent);
+                    }
+                    let statement = self.render_inner(id, expected, constant);
+                    self.pure_panic_busy.remove(&id);
+                    return Ok(Code::concat([self.g("{", id), statement?, self.g("}", id)]));
+                }
+            }
+            conditional {
+                if self.checked_mode && self.querying == 0 {
+                    if kind == "Block" && self.pure_conditional.contains_key(&id) {
+                        if let Some(code) = self.ownership_body(id)? {
+                            return Ok(code);
+                        }
+                    }
+                    if let Some(message) = self.pure_conditional.remove(&id) {
+                        let token = format!(
+                            "{}conditional_pure_error_{}_end",
+                            self.source.prefix, node.span.start
+                        );
+                        self.errors.insert(token.clone(), message.clone());
+                        let result = if kind == "Declaration" {
+                            self.render_inner(id, expected, constant).map(|code| {
+                                Code::concat([code, self.g(format!("\n#panic({})\n", json!(token)), id)])
+                            })
+                        } else if kind == "Block" {
+                            Ok(self.g(format!("{{#panic({})}}", json!(token)), id))
+                        } else {
+                            Ok(self.g(token, id))
+                        };
+                        self.pure_conditional.insert(id, message);
+                        return result;
+                    }
+                }
+            }
+            auto_cast {
+                if self.checked_mode && self.querying == 0 {
+                    return self.pure_auto_cast(id, expected, constant);
+                }
+            }
+            local_type {
+                if self.checked_mode && !self.pure_local_busy.contains(&id) {
+                    if let Some(code) = self.pure_local_type(id, expected.clone(), constant)? {
+                        return Ok(code);
+                    }
+                }
+            }
+            conversion {
+                if self.checked_mode && self.querying == 0 && !self.pure_conversion_busy.contains(&id) {
+                    if kind == "Cast" && node.op == "transmute" {
+                        if let Some(code) = self.pure_transmute(id, constant)? {
+                            return Ok(code);
+                        }
+                    }
+                    if let Some(code) = self.pure_conversion(id, expected.clone(), constant)? {
+                        return Ok(code);
+                    }
+                }
+            }
+            operands {
+                if self.checked_mode && self.querying == 0 && !self.pure_operand_busy.contains(&id) {
+                    if let Some(code) = self.pure_operands(id, expected.clone(), constant)? {
+                        return Ok(code);
+                    }
+                }
+            }
+            procedure_name {
+                if self.source.names.get(node.name) == "procedure" {
+                    if let Some(proc) = self
+                        .source
+                        .ancestors(id)
+                        .find(|node| self.source.node(*node).kind == "Procedure")
+                        .filter(|node| self.emitting_variants.contains(node))
+                    {
+                        return Ok(self.g(self.checked_procedure_literal(proc), id));
+                    }
+                }
+            }
+            block {
                 if let Some(code) = self.ownership_body(id)? {
                     return Ok(code);
                 }
+                if self.checked_mode {
+                    if let Some((proc, message)) = node.parent.and_then(|proc| {
+                        self.borrowing
+                            .contracts
+                            .get(&self.reference(proc))
+                            .map(|message| (proc, message.clone()))
+                    }) {
+                        let token = format!("{}pure_contract_{}_end", self.source.prefix, proc.0);
+                        self.errors.insert(token.clone(), message);
+                        self.pure_error_sites
+                            .insert(token.clone(), self.reference(proc));
+                        if self.source.raw.as_bytes()[node.span.start] != b'{' {
+                            self.convert_do(id);
+                        }
+                        return Ok(self.g(format!("{{#panic({})}}", json!(token)), proc));
+                    }
+                }
+                if let Some(owner) = node
+                    .parent
+                    .filter(|owner| self.pure_owned.contains(owner) && !self.pure_busy.contains(owner))
+                {
+                    if self.source.role(owner, "body") == Some(id) {
+                        return self.pure_body(owner, id);
+                    }
+                }
             }
-            if let Some(message) = self.pure_conditional.remove(&id) {
-                let token = format!(
-                    "{}conditional_pure_error_{}_end",
-                    self.source.prefix, node.span.start
-                );
-                self.errors.insert(token.clone(), message.clone());
-                let result = if kind == "Declaration" {
-                    self.render_inner(id, expected, constant).map(|code| {
-                        Code::concat([code, self.g(format!("\n#panic({})\n", json!(token)), id)])
-                    })
-                } else if kind == "Block" {
-                    Ok(self.g(format!("{{#panic({})}}", json!(token)), id))
-                } else {
-                    Ok(self.g(token, id))
-                };
-                self.pure_conditional.insert(id, message);
-                return result;
-            }
-        }
-        if kind == "AutoCast" && self.checked_mode && self.querying == 0 {
-            return self.pure_auto_cast(id, expected, constant);
-        }
-
-        if self.checked_mode && !self.pure_local_busy.contains(&id) {
-            if let Some(code) = self.pure_local_type(id, expected.clone(), constant)? {
-                return Ok(code);
-            }
-        }
-        if self.checked_mode && self.querying == 0 && !self.pure_conversion_busy.contains(&id) {
-            if kind == "Cast" && node.op == "transmute" {
-                if let Some(code) = self.pure_transmute(id, constant)? {
+            signature {
+                if let Some(code) = self.ownership_signature(id)? {
                     return Ok(code);
                 }
             }
-            if let Some(code) = self.pure_conversion(id, expected.clone(), constant)? {
-                return Ok(code);
+            field {
+                if let Some(code)=self.result_query_field(id)? {return Ok(code);}
+                if let Some(code) = self.pure_result_field(id)? {
+                    return Ok(code);
+                }
             }
-        }
-        if self.checked_mode && self.querying == 0 && !self.pure_operand_busy.contains(&id) {
-            if let Some(code) = self.pure_operands(id, expected.clone(), constant)? {
-                return Ok(code);
-            }
-        }
-        if kind == "Directive" && self.source.names.get(node.name) == "procedure" {
-            if let Some(proc) = self
-                .source
-                .ancestors(id)
-                .find(|node| self.source.node(*node).kind == "Procedure")
-                .filter(|node| self.emitting_variants.contains(node))
-            {
-                return Ok(self.g(self.checked_procedure_literal(proc), id));
-            }
-        }
-        if kind == "Block" {
-            if let Some(code) = self.ownership_body(id)? {
-                return Ok(code);
-            }
-            if self.checked_mode {
-                if let Some((proc, message)) = node.parent.and_then(|proc| {
-                    self.borrowing
-                        .contracts
-                        .get(&self.reference(proc))
-                        .map(|message| (proc, message.clone()))
-                }) {
-                    let token = format!("{}pure_contract_{}_end", self.source.prefix, proc.0);
-                    self.errors.insert(token.clone(), message);
-                    self.pure_error_sites
-                        .insert(token.clone(), self.reference(proc));
-                    if self.source.raw.as_bytes()[node.span.start] != b'{' {
-                        self.convert_do(id);
+            format_scope {
+                if !constant && self.querying == 0 && !self.fstring_busy.contains(&id) {
+                    if let Some(targets) = self.fstring_plans.get(&id).cloned() {
+                        return self.fstring_expression(id, expected, targets);
                     }
-                    return Ok(self.g(format!("{{#panic({})}}", json!(token)), proc));
                 }
-            }
-            if let Some(owner) = node
-                .parent
-                .filter(|owner| self.pure_owned.contains(owner) && !self.pure_busy.contains(owner))
-            {
-                if self.source.role(owner, "body") == Some(id) {
-                    return self.pure_body(owner, id);
-                }
-            }
-        }
-        if kind == "ProcedureType" {
-            if let Some(code) = self.ownership_signature(id)? {
-                return Ok(code);
-            }
-        }
-        if kind == "Field" {
-            if let Some(code)=self.result_query_field(id)? {return Ok(code);}
-            if let Some(code) = self.pure_result_field(id)? {
-                return Ok(code);
-            }
-        }
-        if !constant && self.querying == 0 && !self.fstring_busy.contains(&id) {
-            if let Some(targets) = self.fstring_plans.get(&id).cloned() {
-                return self.fstring_expression(id, expected, targets);
             }
         }
         // Let Odin diagnose indexing a type in the original assignment. Value
@@ -1396,230 +1467,245 @@ impl<'a, 'r> Lower<'a, 'r> {
                     .chain(self.source.descendants(*lhs))
                     .any(|operand| self.index_uses_type_operand(operand))
             });
-        if !native_type_operand {
-            if let Some(code) = self.struct_math(id, expected.clone(), constant)? { return Ok(code); }
-            if let Some(code) = self.big_expression(id, expected.clone(), constant)? {
-                return Ok(code);
+        render_plan::typed! { kind.as_str(), node.op.as_str(), self.source.thor, native_type_operand;
+            struct_math {
+                if let Some(code) = self.struct_math(id, expected.clone(), constant)? { return Ok(code); }
             }
-        }
-        if self.source.thor && !native_type_operand {
-            if kind == "Assignment" && node.op == "**=" {
+            big {
+                if let Some(code) = self.big_expression(id, expected.clone(), constant)? {
+                    return Ok(code);
+                }
+            }
+            power_assignment {
                 return self.power_assignment(id);
             }
-            if let Some(code) = self.temporary_expression(id, constant)? { return Ok(code); }
-        }
-        if kind == "Return" {
-            if node.data["implicit_return"]==true {
-                if let [value]=self.source.group(id,"values") {
-                    if self.diverging(*value) {
-                        // A terminating call has no return value. Keep it in a
-                        // nested scope: Odin otherwise rejects the enclosing
-                        // fn's generated defers as unreachable.
-                        let call=self.render(*value,None,constant)?;
-                        return Ok(Code::concat([self.g("{",id),call,self.g("}",id)]));
-                    }
-                }
+            temporary {
+                if let Some(code) = self.temporary_expression(id, constant)? { return Ok(code); }
             }
-            if let Some(code) = self.pure_return(id, constant)? {
-                return Ok(code);
-            }
-        }
-        if !native_type_operand && matches!(kind.as_str(), "Declaration" | "Assignment" | "Return") {
-            if let Some(code) = self.switch_statement(id, constant)? {
-                return Ok(code);
-            }
-        }
-        if matches!(kind.as_str(), "SwitchExpr" | "CompileSwitchExpr") {
-            return self.switch_expression(id, vec![expected], constant);
-        }
-        if kind == "Switch" {
-            if let Some(code) = self.comparison_switch_statement(id)? {return Ok(code);}
-        }
-        if kind == "CompileSwitch" {
-            return self.compile_switch(id);
-        }
-        if kind == "Comprehension" {
-            return self.comprehension(id, expected, constant);
-        }
-        if kind == "Call" {
-            if let Some(code)=self.result_default_call(id,constant)? {return Ok(code);}
-            if let Some(code) = self.extrema(id, constant)? {
-                return Ok(code);
-            }
-        }
-        if self.source.thor && kind == "Assignment" && !native_type_operand {
-            if let Some(code) = self.access_assignment(id, constant)? {
-                return Ok(code);
-            }
-        }
-        if kind == "Range" {
-            if let Some(code) = self.typed_loop(id)? {
-                return Ok(code);
-            }
-        }
-        if kind == "Procedure" && !self.fstring_frames.is_empty() {
-            let frames = std::mem::take(&mut self.fstring_frames);
-            let code = self.render(id, expected, constant);
-            self.fstring_frames = frames;
-            return code;
-        }
-        if kind == "Call" && self.checked_mode && self.querying == 0 {
-            if let Some(code) = self.checked_call(id, constant)? {
-                return Ok(code);
-            }
-        }
-        if kind == "Interpolation" {
-            let code = self.interpolation(id)?;
-            if self.querying == 0 {
-                if let Some((pointer, _)) = self
-                    .fstring_frames
-                    .iter()
-                    .rev()
-                    .find(|(_, targets)| targets.contains(&id))
-                {
-                    let pointer = pointer.clone();
-                    let module = self.module("temporaries");
-                    return Ok(Code::concat([
-                        self.g(format!("{module}.capture({pointer},"), id),
-                        code,
-                        self.g(")", id),
-                    ]));
-                }
-            }
-            return Ok(code);
-        }
-        if kind == "OrElse" {
-            if let Some(fallback) = self.source.role(id, "y") {
-                let operand = self.unparen(fallback);
-                if self.source.node(operand).kind == "Call" && !self.diverging(operand) {
-                    let mut optional = false;
-                    if let Some(signature) = self.resolver.call_signature(self.reference(operand)) {
-                        let source = &self.resolver.sources[signature.file];
-                        let data = &source.node(signature.node).data;
-                        optional = data["optional_ok"] == true || data["optional_allocator_error"] == true;
-                        if self.resolver.fields(signature, "results").len() == 2
-                            && optional
-                            && !crate::fallbacks::count(self.resolver, self.reference(self.role(id, "x")?))
-                                .is_some_and(|n| n > 2)
-                        {
-                            let left = self.render(self.role(id, "x")?, expected.clone(), constant)?;
-                            let right = self.render(fallback, expected, constant)?;
-                            self.default = true;
-                            return Ok(Code::concat([
-                                self.g("(", id),
-                                left,
-                                self.g(format!(" or_else {}default_value(", self.prefix), id),
-                                right,
-                                self.g("))", id),
-                            ]));
+            return_values {
+                if node.data["implicit_return"]==true {
+                    if let [value]=self.source.group(id,"values") {
+                        if self.diverging(*value) {
+                            // A terminating call has no return value. Keep it in a
+                            // nested scope: Odin otherwise rejects the enclosing
+                            // fn's generated defers as unreachable.
+                            let call=self.render(*value,None,constant)?;
+                            return Ok(Code::concat([self.g("{",id),call,self.g("}",id)]));
                         }
                     }
-                    // Odin can drop mixed-type results when a fallback is a
-                    // direct multi-result call. Packing and expanding it keeps
-                    // the same values and lazy evaluation without allocation.
-                    if !optional && crate::fallbacks::count(self.resolver, self.reference(operand))
-                        .is_some_and(|n| n > 1)
+                }
+                if let Some(code) = self.pure_return(id, constant)? {
+                    return Ok(code);
+                }
+            }
+            switch_binding {
+                if let Some(code) = self.switch_statement(id, constant)? {
+                    return Ok(code);
+                }
+            }
+            switch_value {
+                return self.switch_expression(id, vec![expected], constant);
+            }
+            switch_statement {
+                if let Some(code) = self.comparison_switch_statement(id)? {return Ok(code);}
+            }
+            compile_switch {
+                return self.compile_switch(id);
+            }
+            comprehension {
+                return self.comprehension(id, expected, constant);
+            }
+            default_call {
+                if let Some(code)=self.result_default_call(id,constant)? {return Ok(code);}
+            }
+            extrema {
+                if let Some(code) = self.extrema(id, constant)? {
+                    return Ok(code);
+                }
+            }
+            write {
+                if let Some(code) = self.access_assignment(id, constant)? {
+                    return Ok(code);
+                }
+            }
+            typed_loop {
+                if let Some(code) = self.typed_loop(id)? {
+                    return Ok(code);
+                }
+            }
+            format_frame {
+                if !self.fstring_frames.is_empty() {
+                    let frames = std::mem::take(&mut self.fstring_frames);
+                    let code = self.render(id, expected, constant);
+                    self.fstring_frames = frames;
+                    return code;
+                }
+            }
+            checked_call {
+                if self.checked_mode && self.querying == 0 {
+                    if let Some(code) = self.checked_call(id, constant)? {
+                        return Ok(code);
+                    }
+                }
+            }
+            interpolation {
+                let code = self.interpolation(id)?;
+                if self.querying == 0 {
+                    if let Some((pointer, _)) = self
+                        .fstring_frames
+                        .iter()
+                        .rev()
+                        .find(|(_, targets)| targets.contains(&id))
                     {
-                        let left = self.render(self.role(id, "x")?, expected.clone(), constant)?;
-                        let right = self.render(fallback, expected, constant)?;
-                        let expand = self.native("expand_values");
-                        let compress = self.native("compress_values");
+                        let pointer = pointer.clone();
+                        let module = self.module("temporaries");
                         return Ok(Code::concat([
-                            self.g("(", id), left,
-                            self.g(format!(" or_else {expand}({compress}("), id),
-                            right, self.g(")))", id),
+                            self.g(format!("{module}.capture({pointer},"), id),
+                            code,
+                            self.g(")", id),
                         ]));
                     }
                 }
+                return Ok(code);
             }
-        }
-        if kind == "Ident" {
-            if let Some(symbol) = self.capture_variable(id) {
-                for captures in self.captures.iter().rev() {
-                    if let Some(capture) = captures.get(&symbol) {
-                        return Ok(capture.value.at_use(&self.source.path, node.span));
-                    }
-                }
-            }
-            if let Some(target) = self.selected.get(self.source.text(id)).filter(|_| {
-                self.resolver
-                    .lookup(self.reference(id), self.source.text(id))
-                    .is_none()
-            }) {
-                let parent = node.parent;
-                let binding = parent.is_some_and(|p| {
-                    let parent = self.source.node(p);
-                    matches!(
-                        parent.kind.as_str(),
-                        "ImplicitSelector" | "EnumType" | "PolyType"
-                    ) || matches!(parent.kind.as_str(), "Selector" | "FieldValue")
-                        && self.source.role(p, "field") == Some(id)
-                        || matches!(parent.kind.as_str(), "Declaration" | "Field" | "Range")
-                            && self.source.group(p, "names").contains(&id)
-                });
-                if !binding {
-                    return Ok(self
-                        .g(target.clone(), id)
-                        .expansion(&self.source.path, node.span));
-                }
-            }
-        }
-        if kind == "Range" {
-            if let Some(code) = self.range_iteration(id)? { return Ok(code); }
-        }
-        if let Some(code) = self.set_expression(id, constant)? {
-            return Ok(code);
-        }
-        if kind == "Compound" && self.is_array(id) {
-            return self.array(id, expected, None, constant);
-        }
-        if kind == "Binary" {
-            match node.op.as_str() {
-                "in" | "not_in" => return self.membership(id, constant),
-                "++" => return self.concatenate(id, expected),
-                "**" => return self.power(id, constant),
-                "*" => {
-                    let a = self.role(id, "left")?;
-                    let b = self.role(id, "right")?;
-                    if self.typ(a).is_string() || self.typ(b).is_string() {
-                        return self.repeat(id, a, b);
-                    }
-                }
-                _ => {}
-            }
-        }
-        if kind == "OrPanic" {
-            return self.or_panic(id);
-        }
-        if kind == "Call" {
-            let callee = self.role(id, "callee")?;
-            if self.source.node(callee).kind == "Selector" {
-                let base = self.role(callee, "expr")?;
-                let field = self.role(callee, "field")?;
-                let namespace = self.source.text(base);
-                let format_import = self.source.nodes.iter().any(|node| {
-                    node.kind == "Import"
-                        && unquote(&node.op).ok().as_deref() == Some("thor:format")
-                        && (self.source.names.get(node.name) == namespace
-                            || self.source.names.get(node.name).is_empty() && namespace == "format")
-                });
-                if format_import
-                    && self.source.text(field) == "group_integer"
-                    && self.resolver.symbol(self.reference(base)).is_none()
-                {
-                    if let Some(arg) = self.source.group(id, "args").first() {
-                        if matches!(self.typ(*arg),Type::Scalar{name,..} if name.starts_with('f')) {
-                            return Ok(
-                                self.error_token(id, "Integer grouping requires an integer value.")
-                            );
+            or_else {
+                if let Some(fallback) = self.source.role(id, "y") {
+                    let operand = self.unparen(fallback);
+                    if self.source.node(operand).kind == "Call" && !self.diverging(operand) {
+                        let mut optional = false;
+                        if let Some(signature) = self.resolver.call_signature(self.reference(operand)) {
+                            let source = &self.resolver.sources[signature.file];
+                            let data = &source.node(signature.node).data;
+                            optional = data["optional_ok"] == true || data["optional_allocator_error"] == true;
+                            if self.resolver.fields(signature, "results").len() == 2
+                                && optional
+                                && !crate::fallbacks::count(self.resolver, self.reference(self.role(id, "x")?))
+                                    .is_some_and(|n| n > 2)
+                            {
+                                let left = self.render(self.role(id, "x")?, expected.clone(), constant)?;
+                                let right = self.render(fallback, expected, constant)?;
+                                self.default = true;
+                                return Ok(Code::concat([
+                                    self.g("(", id),
+                                    left,
+                                    self.g(format!(" or_else {}default_value(", self.prefix), id),
+                                    right,
+                                    self.g("))", id),
+                                ]));
+                            }
+                        }
+                        // Odin can drop mixed-type results when a fallback is a
+                        // direct multi-result call. Packing and expanding it keeps
+                        // the same values and lazy evaluation without allocation.
+                        if !optional && crate::fallbacks::count(self.resolver, self.reference(operand))
+                            .is_some_and(|n| n > 1)
+                        {
+                            let left = self.render(self.role(id, "x")?, expected.clone(), constant)?;
+                            let right = self.render(fallback, expected, constant)?;
+                            let expand = self.native("expand_values");
+                            let compress = self.native("compress_values");
+                            return Ok(Code::concat([
+                                self.g("(", id), left,
+                                self.g(format!(" or_else {expand}({compress}("), id),
+                                right, self.g(")))", id),
+                            ]));
                         }
                     }
                 }
             }
-        }
-        if self.source.thor && matches!(kind.as_str(), "Index" | "Slice") {
-            if let Some(code) = self.access(id, constant)? {
-                return Ok(code);
+            identifier {
+                if let Some(symbol) = self.capture_variable(id) {
+                    for captures in self.captures.iter().rev() {
+                        if let Some(capture) = captures.get(&symbol) {
+                            return Ok(capture.value.at_use(&self.source.path, node.span));
+                        }
+                    }
+                }
+                if let Some(target) = self.selected.get(self.source.text(id)).filter(|_| {
+                    self.resolver
+                        .lookup(self.reference(id), self.source.text(id))
+                        .is_none()
+                }) {
+                    let parent = node.parent;
+                    let binding = parent.is_some_and(|p| {
+                        let parent = self.source.node(p);
+                        matches!(
+                            parent.kind.as_str(),
+                            "ImplicitSelector" | "EnumType" | "PolyType"
+                        ) || matches!(parent.kind.as_str(), "Selector" | "FieldValue")
+                            && self.source.role(p, "field") == Some(id)
+                            || matches!(parent.kind.as_str(), "Declaration" | "Field" | "Range")
+                                && self.source.group(p, "names").contains(&id)
+                    });
+                    if !binding {
+                        return Ok(self
+                            .g(target.clone(), id)
+                            .expansion(&self.source.path, node.span));
+                    }
+                }
+            }
+            iterate {
+                if let Some(code) = self.range_iteration(id)? { return Ok(code); }
+            }
+            set {
+                if let Some(code) = self.set_expression(id, constant)? {
+                    return Ok(code);
+                }
+            }
+            array {
+                if self.is_array(id) {
+                    return self.array(id, expected, None, constant);
+                }
+            }
+            membership {
+                return self.membership(id, constant);
+            }
+            concatenate {
+                return self.concatenate(id, expected);
+            }
+            power {
+                return self.power(id, constant);
+            }
+            repeat {
+                let a = self.role(id, "left")?;
+                let b = self.role(id, "right")?;
+                if self.typ(a).is_string() || self.typ(b).is_string() {
+                    return self.repeat(id, a, b);
+                }
+            }
+            or_panic {
+                return self.or_panic(id);
+            }
+            grouping {
+                let callee = self.role(id, "callee")?;
+                if self.source.node(callee).kind == "Selector" {
+                    let base = self.role(callee, "expr")?;
+                    let field = self.role(callee, "field")?;
+                    let namespace = self.source.text(base);
+                    let format_import = self.source.nodes.iter().any(|node| {
+                        node.kind == "Import"
+                            && unquote(&node.op).ok().as_deref() == Some("thor:format")
+                            && (self.source.names.get(node.name) == namespace
+                                || self.source.names.get(node.name).is_empty() && namespace == "format")
+                    });
+                    if format_import
+                        && self.source.text(field) == "group_integer"
+                        && self.resolver.symbol(self.reference(base)).is_none()
+                    {
+                        if let Some(arg) = self.source.group(id, "args").first() {
+                            if matches!(self.typ(*arg),Type::Scalar{name,..} if name.starts_with('f')) {
+                                return Ok(
+                                    self.error_token(id, "Integer grouping requires an integer value.")
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            access {
+                if let Some(code) = self.access(id, constant)? {
+                    return Ok(code);
+                }
             }
         }
         let readonly_data = if kind == "Declaration" { self.readonly_data(id) } else { None };
@@ -1730,12 +1816,14 @@ impl<'a, 'r> Lower<'a, 'r> {
         }
         if kind == "Block" {
             let mut helpers = self.body_prologues.get(&id).cloned().unwrap_or_default();
-            if node.children.len() == 1 && self.source.node(node.children[0]).kind == "Declaration"
-                && crate::unused_attributes::marked(self.source, node.children[0])
-            {
-                // Avoid Odin's sole-unused-declaration warning without reading
-                // the value or retaining any unused runtime declarations.
-                helpers.push(self.g("\n_ = 0\n", node.children[0]));
+            // Odin diagnoses a declaration that stands alone in a control
+            // block. A discard of a constant keeps the initializer and its
+            // cleanup in place, even for a type or a grouped declaration.
+            // Never read the declared value just to silence a warning.
+            // Checked commands still collect that warning from Odin unless
+            // the original binding explicitly opted out.
+            if let Some(padding) = self.local_padding(id) {
+                helpers.push(padding);
             }
             helpers.extend(
                 self.storage_block_guards
@@ -1971,7 +2059,7 @@ impl<'a, 'r> Lower<'a, 'r> {
                             self.meta = true;
                             let target = self.render(callee, None, false)?;
                             let type_of = self.native("type_of");
-                            let code = Code::concat([
+                            let mut code = Code::concat([
                                 self.g(
                                     format!(
                                         "#type {}meta.type_proc_parameter_type({type_of}(",
@@ -1982,11 +2070,23 @@ impl<'a, 'r> Lower<'a, 'r> {
                                 target,
                                 self.g(format!("), {index})"), id),
                             ]);
+                            let mut semantic = self.resolver.specialized_type(*annotation, &Default::default());
+                            // A positional argument to ..T is one T. Only a
+                            // named pack or a spread receives the slice type.
+                            if unit.node(annotation.node).kind == "Ellipsis"
+                                && self.source.node(*arg).kind != "FieldValue"
+                                && !node.spans.get("ellipsis").is_some_and(|s| self.source.node(*arg).span.start >= s.end)
+                            {
+                                let Some(element) = semantic.element().cloned() else { continue; };
+                                if matches!(&element, Type::Scalar {name, ..} if name == "any") {continue;}
+                                semantic = element;
+                                code = Code::concat([self.g(format!("{}meta.type_elem_type(", self.prefix), id),code,self.g(")",id)]);
+                            }
                             overrides.insert(
                                 *arg,
                                 (
                                     Some(Hint {constant_literal:false,
-                                        semantic: Some(self.resolver.specialized_type(*annotation, &Default::default())),
+                                        semantic: Some(semantic),
                                         code,
                                         element_only: false,
                                         plain_array: false,
@@ -2328,6 +2428,108 @@ impl<'a, 'r> Lower<'a, 'r> {
         ])
         .expansion(&self.source.path, self.source.node(id).span))
     }
+    // The exponent can be constant even when the base is not. Defer the
+    // common type to Odin so a generic body can still specialize to a float.
+    fn checked_exponent(&mut self, id: NodeId, rhs: NodeId, typ: &Code, value: Code) -> Code {
+        if self.querying != 0 || self.evaluation_skips.contains_key(&id) {
+            return value;
+        }
+        // Inspect only constant syntax. An ordinary variable, including a
+        // runtime immutable binding, must retain the runtime check.
+        let mut pending = vec![rhs];
+        while let Some(expr) = pending.pop() {
+            let r = self.reference(expr);
+            if self.resolver.evaluated.contains_key(&r) {
+                continue;
+            }
+            let node = self.source.node(expr);
+            match node.kind.as_str() {
+                "Literal" => {}
+                "Ident" | "Selector"
+                    if self.resolver.symbol(r).is_some_and(|index| {
+                        let symbol = &self.resolver.symbols[index];
+                        symbol.constant && !symbol.immutable
+                            || symbol.parameter
+                                && self.resolver.sources[symbol.reference.file]
+                                    .text(symbol.name_node)
+                                    .starts_with('$')
+                    }) => {}
+                "Paren" | "Cast" | "AutoCast" | "Unary"
+                    if !matches!(node.op.as_str(), "&" | "**") =>
+                {
+                    let Some(inner) = self.source.role(expr, "expr") else {
+                        return value;
+                    };
+                    pending.push(inner);
+                }
+                "Binary"
+                    if matches!(
+                        node.op.as_str(),
+                        "+" | "-" | "*" | "/" | "%" | "%%" | "<<" | ">>" | "|" | "&" | "~" | "&~"
+                    ) =>
+                {
+                    pending.extend(self.source.role(expr, "left"));
+                    pending.extend(self.source.role(expr, "right"));
+                }
+                "Call"
+                    if self.source.role(expr, "callee").is_some_and(|c| {
+                        self.source.node(c).kind == "Directive" && self.source.text(c) == "#config"
+                    }) => {}
+                "Call"
+                    if self
+                        .source
+                        .role(expr, "callee")
+                        .is_some_and(|c| self.resolver.denotes_type(self.reference(c)))
+                        && self.source.group(expr, "args").len() == 1 =>
+                {
+                    pending.push(self.source.group(expr, "args")[0])
+                }
+                _ => return value,
+            }
+        }
+        if self
+            .resolver
+            .constant_int(self.reference(rhs))
+            .is_some_and(|n| n >= 0)
+        {
+            return value;
+        }
+        for owner in self.source.ancestors(id) {
+            if self.source.node(owner).kind == "Procedure" {
+                break;
+            }
+            if crate::resulttypes::is_query(self.resolver, self.reference(owner))
+                || self.source.role(owner, "callee").is_some_and(|callee| {
+                    let name = self.source.text(callee);
+                    matches!(
+                        name,
+                        "type_of"
+                            | "size_of"
+                            | "align_of"
+                            | "offset_of"
+                            | "typeid_of"
+                            | "type_info_of"
+                    ) && self.resolver.native_builtin(self.reference(callee), name)
+                })
+            {
+                return value;
+            }
+        }
+        self.meta = true;
+        let error = self.error_token(id, "Integer power requires a nonnegative exponent; use floating-point operands for negative powers.");
+        Code::concat([
+            self.g("(", id),
+            error,
+            self.g(format!(" when {}meta.type_is_integer(", self.prefix), id),
+            typ.clone(),
+            self.g(") && (", id),
+            value.clone(),
+            self.g(") < 0 else (", id),
+            value,
+            self.g("))", id),
+        ])
+    }
+
     fn power_assignment(&mut self, id: NodeId) -> Result<Code> {
         let lhs = self.source.group(id, "lhs").to_vec();
         let rhs = self.source.group(id, "rhs").to_vec();
@@ -2354,7 +2556,9 @@ impl<'a, 'r> Lower<'a, 'r> {
                 element_only: false,
                 plain_array: false,
             };
+            let typ = hint.code.clone();
             let value = this.render(rhs[0], Some(hint), false)?;
+            let value = this.checked_exponent(id, rhs[0], &typ, value);
             let module = this.module("numeric");
             code.extend([
                 this.g(format!("{right}:{type_of}({target})="), rhs[0]),
@@ -2382,6 +2586,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             b.clone(),
             self.g(")))", id),
         ]).region(&self.source.path,self.source.node(id).span,"power-type");
+        let b = self.checked_exponent(id, right, &typ, b);
         if constant {
             if let Some(exponent) = self.resolver.constant_int(self.reference(right))
                 .filter(|exponent| (0..=128).contains(exponent))
@@ -2645,41 +2850,29 @@ impl<'a, 'r> Lower<'a, 'r> {
         let node = self.source.node(id);
         let span = node.span;
         let owner = self.helper_scope(id);
-        let variant = if self.querying > 0 {
-            if self.fstring_frames.is_empty() { "_query" } else { "_query_temporary" }
-        } else if self.fstring_frames.is_empty() {
-            ""
-        } else {
-            "_temporary"
-        };
-        let name = format!(
-            "{}{flavor}_{}_{}{variant}",
-            self.prefix, span.start, span.end
+        let name = capture_plan::name(
+            &self.prefix, flavor, span.start, span.end, self.querying > 0,
+            !self.fstring_frames.is_empty(),
         );
         let key = (owner, self.prefix.clone(), name.clone());
-        let mut variables = vec![];
-        let mut seen = HashSet::new();
-        for child in std::iter::once(id).chain(self.source.descendants(id)) {
-            let Some(symbol)=self.capture_variable(child) else {continue;};
-            let sym=&self.resolver.symbols[symbol];
-            let source=&self.resolver.sources[sym.reference.file];
-            if span.contains(source.node(sym.reference.node).span) {continue;}
-            if seen.insert(symbol) {
-                variables.push((symbol, child));
+        let uses = std::iter::once(id).chain(self.source.descendants(id)).filter_map(|child| {
+            let symbol = self.capture_variable(child)?;
+            let sym = &self.resolver.symbols[symbol];
+            let source = &self.resolver.sources[sym.reference.file];
+            if span.contains(source.node(sym.reference.node).span) {
+                return None;
             }
-        }
+            Some((symbol, child))
+        });
+        let variables = capture_plan::collect(uses);
         let mut params = vec![];
         let mut args = vec![];
         let mut aliases = HashMap::new();
         for (i, (symbol, child)) in variables.iter().enumerate() {
             let byref=self.reference_capture(*symbol);
-            let parameter = format!("{}capture_{i}", self.prefix);
-            // Infer the complete capture type. Native SOA row references
-            // support dereferencing but do not match an ordinary ^$T.
-            params.push(format!(
-                "{parameter}: ${}Capture_{i}",
-                self.prefix
-            ));
+            let parameter = capture_plan::parameter(&self.prefix, i);
+            // Include the complete capture type, even for SOA row references.
+            params.push(capture_plan::declaration(&self.prefix, i, &parameter));
             let reference = self.captures.iter().rev()
                 .find_map(|scope| scope.get(symbol))
                 .and_then(|capture| capture.reference.clone());
@@ -2704,7 +2897,7 @@ impl<'a, 'r> Lower<'a, 'r> {
                 *symbol,
                 Capture {
                     value: self.g(
-                        format!("({parameter}{})", if byref { "^" } else { "" }),
+                        capture_plan::alias(&parameter, byref),
                         *child,
                     ),
                     reference: byref.then(|| self.g(&parameter, *child)),

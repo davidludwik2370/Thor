@@ -58,6 +58,22 @@ component from an immutable vector, including a foreign procedure's result,
 produces an ordinary numeric value. Components that contain slices retain their
 read-only permissions; writing a component through a read-only slice is rejected.
 
+The checker tracks array elements together. Replacing `a.x.items` cannot
+make `a.y.items` writable. This can also cause a later write through
+`a.x.items` to be rejected. To make the replacement explicit, update a local
+copy of the record and store it back. With the `Row` type above, this leaves
+the other component's slice untouched.
+
+```odin
+source :> Row{1, []int{7}}
+a := [2]Row{source, source}
+row := a.x
+row.items = []int{2}
+row.items[0] = 5
+a.x = row
+// a.x.items[0] is 5 and a.y.items[0] is 7.
+```
+
 This extension applies to slices. Existing standalone pointer, map, Set and
 dynamic-array rules remain in force. A pointer stored inside a protected slice
 can still modify its pointee; the stored pointer value itself cannot be replaced.
@@ -152,10 +168,16 @@ parentheses, forwarded returns, argument expansion and `or_else`/`or_panic`
 unwrapping. A Boolean or allocator-error status is an independent scalar value;
 copying that status does not copy the accompanying slice's restriction.
 
-Declared `fn` results retain their existing deep-copy guarantee. Returning an
-input slice from a `fn` produces independent owned storage, so the result can be
-mutable even when the input is a read-only view. An ordinary `proc` returning
-the same slice preserves its caller's access permission.
+A `fn` borrows its slice inputs. It cannot return an input slice or a view
+of one. Allocate the result explicitly or forward a proven owned result.
+For example, with `import "core:slice"` a function can return a writable copy.
+
+```odin
+copy_tail :: fn(values: []int) -> []int { return slice.clone(values[1:]) }
+```
+
+An ordinary `proc` can return the view directly. It preserves its caller's
+access permission.
 
 ```odin
 tail :: proc(values: []int) -> []int { return values[1:] }

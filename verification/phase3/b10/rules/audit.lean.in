@@ -1,0 +1,171 @@
+import CargoBoundaryCases
+import CargoRevisionCases
+import CargoReview
+import RustPrefixCases
+import RustScriptCases
+import RustMachineCases
+import RustPathCases
+import RustBuildCases
+import RustRevisionScript
+import RustBuildReview
+import RustModuleCases
+import RustCrateRevision
+import RustStaticCases
+import RustStaticRequests
+import ArtifactCases
+import RustCallCases
+import RustEffectCases
+import RustCallBindingCases
+import OdinModeCases
+import P3ClaimInventory
+
+namespace Production.Standard.Final.Binding.CargoPilot
+open Lean ClaimInventory Boundary Boundary.Correspondence
+set_option autoImplicit false
+
+-- A rule must inspect the independent inputs. The concrete model and
+-- compiler are only allowed in downstream consistency proofs and controls.
+run_meta do
+  checkRoute ``Rule [``simple,``judgment,``Independent.Cargo.select,``Independent.Cargo.classify,
+    ``Independent.Cargo.read,``RustOps.prepare,``RustOps.accepted,``RustOps.execution,``exitTrace]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources]
+  checkRoute ``PackageOps.project [``PackageOps.inputs,``PackageOps.expansion,
+    ``Independent.Cargo.Inputs.plan,``Independent.Cargo.Inputs.parse,``Independent.Cargo.Inputs.parseLock,
+    ``Independent.Cargo.Inputs.releaseFlags,
+    ``Independent.Cargo.Inputs.bindRoot,``Independent.Cargo.Inputs.compatible,``Independent.Cargo.Inputs.active,
+    ``Independent.Cargo.Inputs.settings,``Independent.Cargo.Inputs.flags,``Independent.Cargo.Inputs.directives,
+    ``Independent.Cargo.Inputs.compileFlags,``Independent.Cargo.Inputs.compileEnv]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources]
+  checkRoute ``PackageOps.Segment.Front.mk [``Independent.RustSegment.run,
+    ``Independent.RustSegment.consume,``Independent.RustSegment.piece,``Independent.RustSegment.Code.scope,
+    ``Independent.RustSegment.Code.eval,``Independent.RustSegment.environment,
+    ``Deployment.Workspace.script,``PackageOps.Segment.Advance,``Rust.Primitives.snapshot]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources]
+  checkRoute ``PackageOps.ScriptRule.Matches.mk [``PackageOps.ScriptRule.observed,
+    ``PackageOps.ScriptRule.execute,``Independent.BuildScript.run,``Independent.BuildScript.recognized,
+    ``Independent.BuildScript.Script.tokens,``Independent.RustPaths.Walker.tokens,
+    ``Independent.RustPaths.ListBlock.tokens,``Independent.RustPaths.select,
+    ``Independent.RustPaths.gather,``Independent.RustPaths.relativeFile,
+    ``Independent.BuildScript.Feed.tokens,``Independent.BuildScript.Feed.contribute,
+    ``Independent.BuildOps.files,``Independent.BuildOps.named,``Independent.BuildOps.matching,
+    ``Independent.BuildOps.command,``Independent.BuildOps.finish,``Independent.BuildOps.Host.digest,
+    ``Independent.BuildOps.Host.output,``Deployment.Workspace.script,``Deployment.Workspace.files]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources,
+     ``Independent.BuildScript.RevisionTests.plan,``Independent.BuildScript.RevisionTests.service]
+  checkRoute ``Independent.CrateInputs.readJob [``Independent.CrateInputs.decode,
+    ``Independent.CrateInputs.Job.arguments,``Independent.CrateInputs.parse,
+    ``Independent.CrateInputs.externs,``Independent.Cargo.Inputs.compileFlags,
+    ``Independent.Cargo.Inputs.compileEnv,``Independent.RustItems.graph,
+    ``Independent.RustItems.visit,``Independent.RustItems.unit,``Independent.RustItems.childFile,
+    ``Independent.RustItems.inspect,``Independent.Cargo.read]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources,
+     ``Independent.BuildScript.RevisionTests.plan,``Independent.BuildScript.RevisionTests.service]
+  checkRoute ``PackageOps.Static.Rule [``PackageOps.Static.derive,
+    ``Independent.RustStatic.linked,``Independent.RustStatic.library,``Independent.RustStatic.derive,
+    ``Independent.RustStatic.features,``Independent.RustStatic.items,``Independent.RustStatic.declarations,
+    ``Independent.RustStatic.spelling,``Independent.RustItems.tokens,``Independent.RustSegment.piece,
+    ``Independent.RustStatic.function,``Independent.RustStatic.Guard.active,
+    ``Independent.RustStatic.check,``Independent.RustStatic.bind,``Independent.RustStatic.infer,
+    ``Independent.RustStatic.target,``Independent.RustStatic.resolve,``Independent.RustStatic.signature,
+    ``Independent.CrateInputs.decode,``Independent.RustItems.graph,``Rust.Primitives.typecheck]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources,
+     ``Independent.BuildScript.RevisionTests.plan,``Independent.BuildScript.RevisionTests.service,
+     ``PackageOps.Static.staticOnly,``PackageOps.ScriptRule.restrictTo]
+  checkRoute ``ArtifactCheck.verify [``ArtifactCheck.inputs,``Deployment.arguments,
+    ``PackageOps.Static.derive,``Independent.RustStatic.linked,``Independent.RustStatic.check,
+    ``Independent.RustStatic.library,``Independent.CrateInputs.decode]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources,
+     ``PackageOps.Static.staticOnly,``PackageOps.ScriptRule.restrictTo,``Rust.Primitives.typecheck,
+     ``ArtifactReview.withhold,``ArtifactReview.outside,``ArtifactReview.unmodeled]
+  checkRoute ``CallEffects.Rule [``PackageOps.Static.Rule,``PackageOps.Static.derive,
+    ``Independent.RustCalls.Exits,``Independent.RustCalls.Returns,``Independent.RustCalls.status,
+    ``Effects.Implements,``Effects.Match,``Effects.Covers,``Effects.terminal,
+    ``Rust.machine,``Rust.Primitives.typecheck,``Rust.Primitives.enter]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources,
+     ``PackageOps.Static.staticOnly,``PackageOps.ScriptRule.restrictTo,``ArtifactReview.withhold,
+     ``ArtifactCheck.verify,``Independent.RustCalls.replay,``CallEffects.exampleMachine,
+     ``CallEffects.missing,``CallEffects.rootMissing]
+  checkRoute ``OdinReview.ProductRule [``OdinReview.requested,``OdinReview.argument,
+    ``OdinReview.conforms,``OdinReview.decision,``OdinOps.decideJob,``OdinOps.permits,
+    ``Odin.check,``Odin.produce,``Odin.Primitives.elaborate,``Odin.Primitives.link]
+    [``model,``documented,``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+     ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,``Claim,``Coverage,
+     ``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources,
+     ``OdinReview.change,``OdinReview.alter,``Odin.Primitives.report,``Contracts.Completed]
+  checkRoute ``Duties [``documented] [``Rule,``model,``PackageOps.project,
+    ``Independent.RustSegment.run,``PackageOps.Segment.Front,
+    ``Independent.BuildScript.run,``PackageOps.ScriptRule.Matches,``Independent.CrateInputs.readJob,
+    ``PackageOps.Static.Rule,``PackageOps.Static.derive,``PackageOps.Static.staticOnly,
+    ``ArtifactCheck.verify,``ArtifactReview.withhold,``ArtifactReview.outside,``ArtifactReview.unmodeled,
+    ``Effects.Match,``CallEffects.Rule,``CallEffects.exampleMachine,``CallEffects.missing,
+    ``Independent.RustCalls.Exits,``OdinReview.change,``OdinReview.alter,``OdinReview.ProductRule]
+  for name in [``anyRoot,``consistent,``Tests.notFlat,``Tests.pilotInsufficient,
+      ``Tests.moreRustNeeded,``resolve,``Independent.Cargo.checkSelected,
+      ``Independent.Cargo.Inputs.selected,``Independent.Cargo.Inputs.emitted,``PackageOps.terminal,
+      ``PackageOps.unique,``PackageOps.preparation,``PackageOps.prepared,``PackageOps.application,``PackageOps.required,
+      ``Independent.RustSegment.checked,``Independent.RustSegment.branchScope,
+      ``PackageOps.Segment.builds,``PackageOps.Segment.prepareSuffix,
+      ``PackageOps.Segment.Tests.faultChoice,``PackageOps.Segment.Tests.terminalResult,
+      ``PackageOps.Segment.Tests.noLoop,``Independent.RustPaths.membership,
+      ``Independent.RustPaths.enumeration,``Independent.RustPaths.blockChecked,
+      ``Independent.BuildOps.pairOrder,``Independent.BuildOps.commandInput,
+      ``Independent.BuildScript.inputBound,``PackageOps.ScriptRule.stops,
+      ``PackageOps.ScriptRule.preparationIff,``PackageOps.ScriptRule.failureExcludes,
+      ``PackageOps.ScriptRule.necessary,``PackageOps.ScriptRule.sameScript,
+      ``PackageOps.ScriptRule.samePreparation,``PackageOps.ScriptRule.preservesPilot,
+      ``PackageOps.ScriptRule.stillInsufficient,``Independent.RustItems.rootFile,
+      ``Independent.CrateInputs.lossless,``Independent.CrateInputs.retained,
+      ``PackageOps.Application.dispatch,``Independent.RustStatic.stable,``Independent.RustStatic.plain,
+      ``PackageOps.Static.decision,``PackageOps.Static.resolution,``PackageOps.Static.consistent,
+      ``PackageOps.Static.noFlat,``PackageOps.Static.noRefusal,``PackageOps.Static.insufficient,
+      ``PackageOps.ScriptRule.requiredSelection,``PackageOps.Static.preservesStatic,
+      ``PackageOps.Static.requiredProgram,``Independent.RustStatic.entry,
+      ``Independent.RustStatic.retain,``PackageOps.Static.requiredSyntax,
+      ``ArtifactReview.transfer,``ArtifactReview.selection,``ArtifactReview.staticProvider,
+      ``ArtifactReview.staticGap,``ArtifactReview.typed,``ArtifactReview.static,``ArtifactReview.samePreparation,
+      ``ArtifactReview.sameSelection,``ArtifactReview.sameExecution,``ArtifactReview.noExecution,
+      ``ArtifactReview.dynamicProvider,``ArtifactReview.dynamicLive,``ArtifactReview.pilotFor,``ArtifactReview.pilot,
+      ``ArtifactReview.request,``ArtifactReview.needsExecution,``ArtifactReview.notReady,
+      ``ArtifactReview.physicalEvidence,``ArtifactCheck.exactCheck,``ArtifactCheck.scope,
+      ``ArtifactCheck.useEvidence,``ArtifactReview.present,``onlyExit,
+      ``Independent.RustCalls.sound,``Independent.RustCalls.complete,``Independent.RustCalls.unique,
+      ``Independent.RustCalls.forwarding,``Independent.RustCalls.oneExit,``Independent.RustCalls.checked,
+      ``Independent.RustCalls.Tests.cycle,``Effects.Match.symm,``Effects.Match.refl,
+      ``Effects.Match.defined,``Effects.Match.path,``Effects.Match.behavior,
+      ``Effects.Tests.preservesBranch,``Effects.Tests.cannotDropFault,``Effects.Tests.hiddenDeadEnd,
+      ``Effects.Tests.hiddenUndefined,``Effects.Tests.requiredDivergence,``Effects.Tests.silentOutcome,
+      ``Effects.transport,``Effects.execution,``Effects.terminalResult,
+      ``CallEffects.deliver,``CallEffects.certified,``CallEffects.consistent,
+      ``CallEffects.cannotWithhold,``CallEffects.restrict,``CallEffects.keepsPilot,``CallEffects.keepsCovered,``CallEffects.stillOpen,
+      ``OdinReview.receiptOfCompleted,``OdinReview.uniqueService,``OdinReview.agreement,
+      ``OdinReview.coincident,``OdinReview.sameTool,``OdinReview.allowed,``OdinReview.decisionRead,
+      ``OdinReview.decisionMap,``OdinReview.requests,``OdinReview.responseRead,``OdinReview.requestMap,
+      ``OdinReview.weaker,``OdinReview.sameCheck,``OdinReview.sameService,``OdinReview.transfer,
+      ``OdinReview.keepLive,``OdinReview.executableBuild,``OdinReview.noImage,``OdinReview.noHandoff,
+      ``OdinReview.consistentOutput,``OdinReview.requestKind,``OdinReview.delivered,
+      ``OdinReview.uniqueOutput,``OdinReview.bothRead,``OdinReview.excludesChange,
+      ``OdinReview.sameInstallation,``OdinReview.inheritedAt,``OdinReview.Tests.indistinguishable,
+      ``OdinReview.Tests.unaffected,
+      ``CallEffects.Tests.works,``CallEffects.Tests.rejectsMissing,``CallEffects.Tests.rejectsWrong] do
+    let axioms ← collectAxioms name
+    for a in axioms do
+      unless [``propext,``Classical.choice,``Quot.sound].contains a do
+        throwError "Unexpected axiom {a} in {name}"
+
+end Production.Standard.Final.Binding.CargoPilot

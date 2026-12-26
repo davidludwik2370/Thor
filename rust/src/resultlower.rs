@@ -123,6 +123,21 @@ impl Lower<'_, '_> {
         };
         let results = resulttypes::resolve(self.resolver, call, &Substitutions::new(), None);
         let Some(results) = results else {
+            // With a single return slot in every overload, no field names
+            // need synthesizing. Let the same native call resolve conversions,
+            // callback signatures, omitted defaults and variadic arguments.
+            let callee = self.role(call.node, "callee")?;
+            let candidates = self.resolver.candidates(self.reference(callee));
+            if candidates.len() > 1 && candidates.into_iter().all(|target| {
+                let s = &self.resolver.sources[target.file];
+                s.node(target.node).kind == "Procedure" && s.role(target.node,"type")
+                    .is_some_and(|node| self.resolver.fields(Ref {node, ..target},"results").len() == 1)
+            }) {
+                let type_of = self.native("type_of");
+                let value = self.query_value(call.node)?;
+                return Ok(Some(Code::concat([self.g(format!("{type_of}("),id),value,self.g(")",id)])
+                    .expansion(&self.source.path,self.source.node(id).span)));
+            }
             return Err(self.result_error(id,"result_type_of cannot resolve the callback's result signature from these argument types."));
         };
         let callee = self.resolver.sources[call.file]
@@ -324,6 +339,12 @@ impl Lower<'_, '_> {
         }
         let params = self.resolver.fields(signature, "params");
         let mut replacements = vec![];
+        // A selector or named field is never a reference to a parameter,
+        // even if it happens to have the same spelling.
+        let referenced = |node: NodeId, name: &str| {
+            owner.node(node).kind == "Ident" && owner.text(node) == name
+                && !owner.node(node).parent.is_some_and(|p| owner.role(p,"field") == Some(node))
+        };
         // Substitute types through native type_of witnesses. No job or argument
         // expression is evaluated by a type query, including empty job slices.
         for (name, annotation) in &params {
@@ -337,29 +358,36 @@ impl Lower<'_, '_> {
             if let Some(annotation) = annotation {
                 let source = &self.resolver.sources[annotation.file];
                 let kind = source.node(annotation.node).kind.as_str();
-                if kind == "ArrayType" && source.role(annotation.node, "len").is_none() {
-                    if let Some(elem) = source
+                // In f(T{}), T belongs to the callee. Bind it using the
+                // actual argument for x:$T or its element for xs:[]$T.
+                // Keep the witness unevaluated, including for an empty slice.
+                let shape = match kind {
+                    "PolyType" => Some((annotation.node, ")")),
+                    "ArrayType" if source.role(annotation.node, "len").is_none() => source
                         .role(annotation.node, "elem")
-                        .filter(|node| source.node(*node).kind == "PolyType")
-                    {
-                        let generic = source.text(elem).trim_start_matches('$').to_string();
+                        .filter(|elem| source.node(*elem).kind == "PolyType")
+                        .map(|elem| (elem, ")[0]")),
+                    _ => None,
+                };
+                if let Some((ty, suffix)) = shape {
+                    let generic = source.text(ty).trim_start_matches('$').split('/').next().unwrap().trim();
+                    let mut sites = owner.descendants(query.call.node)
+                        .filter(|&node| referenced(node, generic)).peekable();
+                    if sites.peek().is_some() {
                         let typeof_ = self.native("type_of");
-                        let actual = self.render(argument.node, None, false)?;
+                        self.querying += 1;
+                        let actual = self.render(argument.node, None, false);
+                        self.querying -= 1;
                         let code = Code::concat([
-                            self.g(format!("{typeof_}(("), site),
-                            actual,
-                            self.g(")[0])", site),
+                            self.g(format!("{typeof_}(("), site), actual?,
+                            self.g(format!("{suffix})"), site),
                         ]);
-                        for node in owner.descendants(query.call.node) {
-                            if owner.node(node).kind == "Ident" && owner.text(node) == generic {
-                                replacements.push((owner.node(node).span, code.clone()));
-                            }
-                        }
+                        replacements.extend(sites.map(|node| (owner.node(node).span, code.clone())));
                     }
                 }
             }
             for node in owner.descendants(query.call.node) {
-                if owner.node(node).kind == "Ident" && owner.text(node) == name {
+                if referenced(node, name) {
                     replacements.push((
                         owner.node(node).span,
                         if name == &self.resolver.fields(signature, "params")[query.callback].0

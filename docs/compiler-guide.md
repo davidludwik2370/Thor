@@ -4,9 +4,8 @@ Start with [installation](installing.md) or [the README](../README.md). These se
 
 ## Compiler and development
 
-`thor` runs the prebuilt Rust compiler. `thor-rust` selects the same implementation,
-and `thor-python` retains a frozen historical reference. Compiler fixes and features
-are maintained in Rust only. See [Python retirement and validation](../docs/python-retirement.md)
+`thor` and `thor-rust` run the same prebuilt Rust compiler.
+See [Python retirement and validation](python-retirement.md)
 and the
 [migration status and comparison commands](../docs/rust-migration.md) and the
 [compiler-efficiency follow-up](../docs/compiler-efficiency-2026-11.md) and the
@@ -37,9 +36,8 @@ compiler and prunes obsolete development artifacts before/after the build. The
 maintained test runner does the same. Plain Cargo builds remain supported.
 See [storage limits and retention](../docs/storage.md).
 
-Python 3.10+ is needed for the reference compiler and Python development tools.
-The reference publisher uses Pillow for PNG/ICO icons. See
-[application publishing](../docs/publishing.md).
+Python 3.10+ runs the development tools and tests. Thor builds and publishes
+projects natively. See [application publishing](../docs/publishing.md).
 
 [demo/main.thor](../demo/main.thor) has a labeled section for every completed task,
 with assertions, ordinary Odin code, imported packages, and evaluation-order
@@ -763,8 +761,7 @@ directory includes `main.thor` and the expected diagnostic fragment:
 - [tls](../tls) adapts OLS for Thor syntax and semantic information. The
   [VS Code extension](../editors/vscode) hosts its language client, source-aware
   debugger integration and editor commands.
-- [thorlang](../thorlang) is the frozen Python reference, retained for historical
-  comparisons. New compiler changes belong in Rust.
+- [Python development tools](../tools) build and test the native components.
 
 The language reference was checked against Odin `dev-2026-10:8169255b9`; see
 [reference validation](../tools/check_language_reference.py) and the

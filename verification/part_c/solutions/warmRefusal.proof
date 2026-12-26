@@ -1,0 +1,9 @@
+obtain ⟨b,eq,inB,_,same⟩ := replay a x ⟨admitRun,Or.inr bad⟩
+have h := base.refused b x inB (by rwa [eq])
+rw [eq] at h
+cases cold : c.fresh b x <;> rw [cold] at h same <;> try contradiction
+· exact False.elim (final.1 _ _ h.1)
+· cases hot : c.ordinary a x <;> rw [hot] at same <;> try contradiction
+  unfold Replays at same
+  cases same
+  exact ⟨_,rfl,h⟩

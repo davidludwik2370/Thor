@@ -1,0 +1,299 @@
+{
+  "grid": {
+    "rows": 2789,
+    "source_cases": 1224
+  },
+  "sources": {
+    "OwnBranches": "2a37c90e75f39f08e516c200164c8182689d95549ca5267d611cd12b01161f6c",
+    "OwnComposition": "e346c37d4393cd20a9dbb242e098ddc20371590197de2d5ca5d37a1e159658a8",
+    "OwnCustody": "7f2ef08cd3f8fd4fdc24539c9889b8068eebbde5aafb30922142efb32a566745",
+    "OwnEffects": "125f5ae092385b8441ce1f3d2c6e4283aab485684acefc79dae7a3c0fee9a892",
+    "OwnExamples": "8512d17e2688f0451226661e77a8780d37b3f315b262c89dbc3e544b1000f8ac",
+    "OwnGrid": "835ff5fdc88a7d3fd6bceec321f01e8e271b5360636095df30837e35bba989e9",
+    "OwnIteration": "5607c265024db2d5fd4bd917c720beb66ec69842b327ce3422b5293db653c213",
+    "OwnJoin": "89a82f3d07d5d524da6e792a1a67884f0890822cbed2e084e5accd2d41307c2e",
+    "OwnSource": "9b28513c549aa8d02eaae6666c1e21062c383dea5ab1d56e9c0ab1b2da051189",
+    "OwnVerdict": "b6e0eb999a58b222f7b66be10a6d5f55c05c4c5a35419a1d5701e779f1122f17",
+    "OwnWitness": "2e48e4d52fd8e3ed13712f6914ec72b10d7f97f0e7eb32ba2b418f81f8f87782"
+  },
+  "theorems": {
+    "Practical.Own.Composition.alias_failure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Composition.callback_after_loop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Composition.displaced_callback": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Composition.local_step": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Composition.no_blind_approval": [],
+    "Practical.Own.Composition.observed_failure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Composition.reset_tracks": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Composition.route_iff": [
+      "propext"
+    ],
+    "Practical.Own.Composition.two_steps": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Custody.caller_cases": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Own.Custody.displaced_case": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Custody.outstanding": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Own.Custody.removed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Custody.returned": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Own.Examples.exactA": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.failure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.fresh": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.geometry": [],
+    "Practical.Own.Examples.link": [],
+    "Practical.Own.Examples.no_fake": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.passed": [],
+    "Practical.Own.Examples.permission": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.physical_controls": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.releaseOk": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Examples.stale_distinct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Slots.use": [],
+    "Practical.Own.Source.callback_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.checked_legal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.failed_report": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.forwarding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.old_ticket": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.physical_read": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.read_live": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.revoked_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.safe_report": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.selected_read": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.walk_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Source.whole_end": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.Witness.cleanup_order": [],
+    "Practical.Own.Witness.distinctions": [],
+    "Practical.Own.Witness.dropped_third": [],
+    "Practical.Own.Witness.invalid_evidence": [],
+    "Practical.Own.Witness.loop_edges": [],
+    "Practical.Own.Witness.permissions": [],
+    "Practical.Own.add_keeps": [
+      "propext"
+    ],
+    "Practical.Own.after_cleanup": [],
+    "Practical.Own.aligned_out": [],
+    "Practical.Own.all_paths": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.borrow": [
+      "propext"
+    ],
+    "Practical.Own.cannot_replay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.checked_walk": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.cleaned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.cleanup_step": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.exact_path": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.final_owner": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.group_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.grouped": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.issued": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.merged": [
+      "propext"
+    ],
+    "Practical.Own.newest_first": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.ordered_widen": [
+      "propext"
+    ],
+    "Practical.Own.permits_live": [
+      "propext"
+    ],
+    "Practical.Own.released": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.return_key": [
+      "propext"
+    ],
+    "Practical.Own.scan_all": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.targets": [
+      "propext"
+    ],
+    "Practical.Own.ticket_bound": [
+      "propext"
+    ],
+    "Practical.Own.transfer": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.unwind_simulates": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Own.whole_live": [
+      "propext"
+    ],
+    "Practical.Own.widen_covers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  }
+}

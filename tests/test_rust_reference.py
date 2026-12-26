@@ -1,8 +1,4 @@
-"""Run established acceptance fixtures against both independent implementations.
-
-The explicit lists describe migrated coverage, not a skip-on-unsupported policy.
-An unsupported status fails a selected fixture just like any other mismatch.
-"""
+"""Exercise established acceptance fixtures against the native compiler."""
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -27,35 +23,12 @@ class RustReferenceTests(unittest.TestCase):
 
     def invoke(self, source, *, files=None, command='run', fail=None, flags=(),
                args=(), expected=None, directory=False):
-        if not rust.reference_enabled():
-            with patch.object(self, 'compiler', rust.RUST, create=True):
-                root, result = base.ThorTests.invoke(self, source, files=files, command=command,
-                    fail=fail, flags=flags, args=args, expected=expected, directory=directory)
-            if fail is None and expected is None and command in ('run','check','build'):
-                self.assertEqual(result.stdout,'','Add an explicit stdout oracle to this native acceptance case.')
-            return root,result
-        with patch.object(self, 'compiler', rust.PYTHON, create=True):
-            root, reference = base.ThorTests.invoke(self, source, files=files, command=command,
-                                                   fail=fail, flags=flags, args=args,
-                                                   expected=expected, directory=directory)
-        entry = root/'input/main.thor'
-        before = {p:p.read_bytes() for p in (root/'input').rglob('*') if p.is_file()}
-        argv = [str(rust.RUST), command, str(entry.parent if directory else entry),
-                '--output-dir', str(root/'rust'), *base.runtime_flags(flags)]
-        if args:
-            argv += ['--', *args]
-        result = subprocess.run(argv, cwd=root if command == 'build' else None,
-                                capture_output=True, text=True, timeout=60)
-        details = ('Reference:\n'+reference.stdout+reference.stderr+
-                   '\nRust:\n'+result.stdout+result.stderr)
-        self.assertNotEqual(result.returncode, 3, details)
-        self.assertEqual(result.returncode, reference.returncode, details)
-        if fail is not None:
-            self.assertIn(fail, result.stdout+result.stderr, details)
-        else:
-            self.assertEqual(result.stdout, reference.stdout, details)
-        self.assertEqual(before, {p:p.read_bytes() for p in before})
-        return root, result
+        with patch.object(self, 'compiler', rust.RUST, create=True):
+            root, result = base.ThorTests.invoke(self, source, files=files, command=command,
+                fail=fail, flags=flags, args=args, expected=expected, directory=directory)
+        if fail is None and expected is None and command in ('run','check','build'):
+            self.assertEqual(result.stdout,'','Add an explicit stdout oracle to this native acceptance case.')
+        return root,result
 
 
 EXPRESSIONS = [

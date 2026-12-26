@@ -672,13 +672,21 @@ impl Lower<'_, '_> {
         Ok(result)
     }
     pub(super) fn evaluation_case_condition(&mut self, id: NodeId, index: usize) -> Result<Code> {
-        let cases = self.cases(id)?;
-        self.case_condition(
-            id,
-            cases
-                .get(index)
-                .ok_or_else(|| Error::new("invalid evaluation switch case"))?,
-        )
+        self.evaluation_case_test(id, index, None)
+    }
+    pub(super) fn evaluation_case_test(
+        &mut self, id: NodeId, index: usize, alternative: Option<usize>,
+    ) -> Result<Code> {
+        let mut cases = self.cases(id)?;
+        let case = cases.get_mut(index)
+            .ok_or_else(|| Error::new("invalid evaluation switch case"))?;
+        if let Some(i) = alternative {
+            let operand = *case.matches.get(i)
+                .ok_or_else(|| Error::new("invalid evaluation switch alternative"))?;
+            case.matches.clear();
+            case.matches.push(operand);
+        }
+        self.case_condition(id, case)
     }
     fn switch_witness(&mut self, arm: NodeId, index: usize) -> Result<Option<Code>> {
         if self.source.node(arm).kind == "SwitchBreak" || self.diverging(arm) {
@@ -1384,6 +1392,68 @@ impl Lower<'_, '_> {
         code.push(self.g("}\n", id));
         Ok(Code::concat(code))
     }
+    // Compute a destination without reading its contents or performing
+    // a store. A map key must still be evaluated in its declared type.
+    fn capture_switch_place(
+        &mut self,
+        lhs: NodeId,
+        name: &str,
+        code: &mut Vec<Code>,
+        discard: bool,
+    ) -> Result<Code> {
+        let s = self.source;
+        let target = self.unparen(lhs);
+        let value = if s.node(target).kind == "Index"
+            && (self.native_access.contains(&target)
+                || matches!(self.typ(self.role(target, "expr")?), Type::Map { .. }))
+        {
+            let base = self.role(target, "expr")?;
+            let key = self.role(target, "index")?;
+            let addressable = self.addressable(base)? == "true";
+            let base_code = if addressable {
+                self.render_address(base)?
+            } else {
+                self.render(base, None, false)?
+            };
+            let access = if addressable {
+                format!("{name}^")
+            } else {
+                name.to_owned()
+            };
+            let key_code = self.render(key, None, false)?;
+            let sets = self.module("sets");
+            let type_of = self.native("type_of");
+            code.extend([
+                self.g(
+                    format!("{name} := {}(", if addressable { "&" } else { "" }),
+                    lhs,
+                ),
+                base_code,
+                self.g(
+                    format!(")\n{name}_key:{type_of}({sets}.key_witness({access}))="),
+                    lhs,
+                ),
+                key_code,
+                self.g("\n", lhs),
+            ]);
+            if discard {
+                code.push(self.g(format!("_ = {name}_key\n"), lhs));
+            }
+            self.g(format!("{access}[{name}_key]"), lhs)
+        } else {
+            let value = self.render_address(lhs)?;
+            code.extend([
+                self.g(format!("{name} := &("), lhs),
+                value,
+                self.g(")\n", lhs),
+            ]);
+            if discard {
+                code.push(self.g(format!("_ = {name}\n"), lhs));
+            }
+            self.g(format!("{name}^"), lhs)
+        };
+        Ok(value)
+    }
     fn compile_switch_statement(
         &mut self,
         owner: NodeId,
@@ -1409,6 +1479,21 @@ impl Lower<'_, '_> {
                     condition,
                     self.g(" {\n", id),
                 ]);
+                // A static arm replaces the whole statement. Even without
+                // a store it must evaluate the destinations, left to right.
+                // Generic indexed assignments already captured them outside.
+                if self.source.node(owner).kind == "Assignment"
+                    && !self.assigning.contains(&owner)
+                    && (self.source.node(case.result).kind == "SwitchBreak"
+                        || self.diverging(case.result))
+                {
+                    for &lhs in self.source.group(owner, "lhs") {
+                        if self.source.node(self.unparen(lhs)).kind != "Ident" {
+                            let name = self.temporary_name("skipped_place");
+                            self.capture_switch_place(lhs, &name, &mut code, true)?;
+                        }
+                    }
+                }
                 if self.source.node(case.result).kind != "SwitchBreak" {
                     if self.diverging(case.result) && self.source.node(owner).kind != "Declaration"
                     {
@@ -1764,50 +1849,7 @@ impl Lower<'_, '_> {
                         continue;
                     }
                     let name = format!("{}switch_lhs_{i}", this.prefix);
-                    let target = this.unparen(*lhs);
-                    let value = if s.node(target).kind == "Index"
-                        && (this.native_access.contains(&target)
-                            || matches!(this.typ(this.role(target, "expr")?), Type::Map { .. }))
-                    {
-                        let base = this.role(target, "expr")?;
-                        let key = this.role(target, "index")?;
-                        let addressable = this.addressable(base)? == "true";
-                        let base_code = if addressable {
-                            this.render_address(base)?
-                        } else {
-                            this.render(base, None, false)?
-                        };
-                        let access = if addressable {
-                            format!("{name}^")
-                        } else {
-                            name.clone()
-                        };
-                        let key_code = this.render(key, None, false)?;
-                        let sets = this.module("sets");
-                        let type_of = this.native("type_of");
-                        code.extend([
-                            this.g(
-                                format!("{name} := {}(", if addressable { "&" } else { "" }),
-                                *lhs,
-                            ),
-                            base_code,
-                            this.g(
-                                format!(")\n{name}_key:{type_of}({sets}.key_witness({access}))="),
-                                *lhs,
-                            ),
-                            key_code,
-                            this.g("\n", *lhs),
-                        ]);
-                        this.g(format!("{access}[{name}_key]"), *lhs)
-                    } else {
-                        let value = this.render_address(*lhs)?;
-                        code.extend([
-                            this.g(format!("{name} := &("), *lhs),
-                            value,
-                            this.g(")\n", *lhs),
-                        ]);
-                        this.g(format!("{name}^"), *lhs)
-                    };
+                    let value = this.capture_switch_place(*lhs, &name, &mut code, false)?;
                     let type_of = this.native("type_of");
                     local_hints.push(Some(Hint {
                         constant_literal: false,

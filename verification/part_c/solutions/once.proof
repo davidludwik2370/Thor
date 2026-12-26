@@ -1,0 +1,4 @@
+induction s generalizing continuation with
+| guard g b l r hg hl hr => cases b <;> simp [pushEvents,events,hg,hl,hr]
+| seq l r hl hr => simp [pushEvents,events,hl,hr]
+| _ => rfl

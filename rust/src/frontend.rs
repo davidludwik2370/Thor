@@ -3,8 +3,7 @@ use crate::{
     diagnostic::{Error, Result},
     digest::sha256,
 };
-use serde::Deserialize;
-use serde_json::{value::RawValue, Value};
+use serde_json::Value;
 use std::{
     env, fs,
     io::Write,
@@ -33,26 +32,10 @@ pub struct Frontend {
     pub project_name: String,
 }
 
-#[derive(Deserialize)]
-struct ParsePacket<'a> {
-    version: u32,
-    schema: &'a str,
-    sha256: &'a str,
-    #[serde(borrow)]
-    payload: &'a RawValue,
-}
+#[path = "parse_record.rs"]
+pub(crate) mod record;
 
-fn cached_payload(data: &[u8]) -> Option<&[u8]> {
-    let _phase = crate::profile::span("parser.cache_validation");
-    let packet: ParsePacket<'_> = serde_json::from_slice(data).ok()?;
-    if packet.version != 1
-        || packet.schema != "odin-frontend-raw-v1"
-        || packet.sha256 != sha256(packet.payload.get().as_bytes())
-    {
-        return None;
-    }
-    Some(packet.payload.get().as_bytes())
-}
+const RAW_SCHEMA: &[u8] = b"odin-frontend-raw-v2";
 
 fn decode(bytes: &[u8]) -> serde_json::Result<Value> {
     let _phase = crate::profile::span("parser.decode");
@@ -206,24 +189,26 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
         .ok_or_else(|| Error::new("output has no parent"))?;
     fs::create_dir_all(parent)?;
     let temp = parent.join(format!(".thor-rust-{}-{}", std::process::id(), unique()));
+    write_staged(path, &temp, bytes)
+}
+
+fn write_staged(path: &Path, temp: &Path, bytes: &[u8]) -> Result<()> {
+    // Only this writer's successfully created file may be cleaned up.
+    let mut file = fs::OpenOptions::new().create_new(true).write(true).open(temp)?;
     let result = (|| {
-        let mut file = fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&temp)?;
         file.write_all(bytes)?;
         drop(file);
-        replace_file(&temp, path).map_err(|error| Error::new(format!("Cannot publish {}: {error}", path.display())))?;
+        replace_file(temp, path).map_err(|error| Error::new(format!("Cannot publish {}: {error}", path.display())))?;
         Ok(())
     })();
     if result.is_err() {
-        let _ = fs::remove_file(&temp);
+        let _ = fs::remove_file(temp);
     }
     result
 }
 
 pub(crate) fn clear_parser_cache(base: &Path) {
-    crate::diskcache::clear(base, |name| name.starts_with("syntax-") || name == "parser-v1");
+    crate::diskcache::clear(base, |name| name.starts_with("syntax-") || matches!(name, "parser-v1" | "parser-v2"));
     fn digest_name(name: &str) -> bool {
         name.len() == 64 && name.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     }
@@ -318,44 +303,31 @@ impl Frontend {
         // duplicate the complete SDK parse in shared storage.
         let identity_args=args.iter().filter(|arg| !arg.starts_with("--project-name=") || raw.contains("build-project-name")).collect::<Vec<_>>();
         key.extend_from_slice(&serde_json::to_vec(&identity_args)?);
+        // The digest is a bucket selector. Even a complete, valid packet in
+        // the wrong bucket must match the original request byte-for-byte.
+        let boundary = key.len();
         key.extend_from_slice(&bytes);
+        let context = &key[..boundary];
         let key = sha256(&key);
-        let normalized = self.cache_dir.as_ref().filter(|_| self.normalized_cache).map(|base| {
-            base.join("rust-syntax-v1").join(crate::ast::cache::revision())
-                .join(format!("{key}.bin"))
-        });
         let namespace=format!("syntax-{}",crate::ast::cache::revision());
-        if let Some(data)=self.cache_dir.as_ref().filter(|_|self.normalized_cache)
-            .and_then(|base|crate::diskcache::read(base,&namespace,&key)) {
-            if let Some(source)=crate::ast::cache::read(path.clone(),raw.into(),thor,&key,&data) {
-                crate::profile::count("parser.syntax_cache_hits",1);
-                crate::profile::count("parser.nodes",source.nodes.len() as u64);
-                return Ok(source);
-            }
-        }
-        if let Some(cache) = &normalized {
-            if let Ok(data) = fs::read(cache) {
-                if let Some(source) = crate::ast::cache::read(path.clone(), raw.into(), thor, &key, &data) {
-                    if let Some(base)=&self.cache_dir { let _=crate::diskcache::write(base,&namespace,&key,&data,false); }
-                    crate::profile::count("parser.syntax_cache_hits", 1);
-                    crate::profile::count("parser.nodes", source.nodes.len() as u64);
-                    return Ok(source);
+        // Pre-v2 raw packets had no stored request. Reparse them once.
+        if let Some(base) = &self.cache_dir {
+            if self.normalized_cache {
+                if let Some(data) = crate::diskcache::read(base, &namespace, &key) {
+                    if let Some(source) = crate::ast::cache::read(path.clone(),raw.into(),thor,context,&data) {
+                        crate::profile::count("parser.syntax_cache_hits",1);
+                        crate::profile::count("parser.nodes",source.nodes.len() as u64);
+                        return Ok(source);
+                    }
                 }
             }
-        }
-        let cache = self.cache_dir.as_ref().map(|base| {
-            base.join("rust-parse-v1")
-                .join(format!("{key}.json"))
-        });
-        if let Some(base) = &self.cache_dir {
-            if let Some(data) = crate::diskcache::read(base,"parser-v1",&key).or_else(||cache.as_ref().and_then(|p|fs::read(p).ok())) {
-                if let Some(packet) = cached_payload(&data) {
-                    if let Ok(source) = Source::from_frontend_bytes(path.clone(), raw.into(), packet, thor)
-                    {
+            if let Some(data) = crate::diskcache::read(base,"parser-v2",&key) {
+                if let Some(packet) = record::open([RAW_SCHEMA, context, &bytes], &data) {
+                    if let Ok(source) = Source::from_frontend_bytes(path.clone(), raw.into(), packet, thor) {
                         crate::profile::count("parser.cache_hits", 1);
                         crate::profile::count("parser.nodes", source.nodes.len() as u64);
                         if self.normalized_cache {
-                            let _ = crate::diskcache::write(base,&namespace,&key,&crate::ast::cache::write(&source,&key),false);
+                            let _ = crate::diskcache::write(base,&namespace,&key,&crate::ast::cache::write(&source,context),false);
                         }
                         return Ok(source);
                     }
@@ -429,21 +401,14 @@ impl Frontend {
         }
         let source = Source::from_frontend_bytes(path, raw, &stdout, thor)?;
         if let Some(base) = self.cache_dir.as_ref().filter(|_|self.normalized_cache) {
-            let _ = crate::diskcache::write(base,&namespace,&key,&crate::ast::cache::write(&source,&key),false);
+            let _ = crate::diskcache::write(base,&namespace,&key,&crate::ast::cache::write(&source,context),false);
         }
         crate::profile::count("parser.nodes", source.nodes.len() as u64);
         if let Some(base) = self.cache_dir.as_ref().filter(|_|!self.normalized_cache) {
             // Persist only parser output. Normalization and semantic facts must
             // be rebuilt by the current compiler even if its implementation changes.
-            let payload = std::str::from_utf8(&stdout)
-                .map_err(|_| Error::new("frontend JSON is not UTF-8"))?
-                .trim()
-                .as_bytes();
-            let digest = sha256(payload);
-            let mut packet=format!("{{\"version\":1,\"schema\":\"odin-frontend-raw-v1\",\"sha256\":\"{digest}\",\"payload\":").into_bytes();
-            packet.extend_from_slice(payload);
-            packet.push(b'}');
-            let _ = crate::diskcache::write(base,"parser-v1",&key,&packet,false);
+            let packet = record::seal([RAW_SCHEMA, context, source.raw.as_bytes()], &stdout);
+            let _ = crate::diskcache::write(base,"parser-v2",&key,&packet,false);
         }
         Ok(source)
     }
@@ -455,6 +420,25 @@ mod tests {
     use super::*;
     #[cfg(windows)]
     use std::thread;
+    #[test]
+    fn failed_create_keeps_the_other_writers_stage() {
+        let dir = std::env::temp_dir().join(format!("thor-write-{}-{}", std::process::id(), unique()));
+        fs::create_dir(&dir).unwrap();
+        let target = dir.join("current");
+        let stage = dir.join("pending");
+        fs::write(&target, b"previous").unwrap();
+        fs::write(&stage, b"in progress").unwrap();
+        let conflict = write_staged(&target, &stage, b"replacement");
+        let before = fs::read(&target);
+        let other = fs::read(&stage);
+        let failed = write_staged(&dir, &dir.join("failed"), b"not a directory");
+        let leftover = dir.join("failed").exists();
+        fs::remove_dir_all(dir).unwrap();
+        if conflict.is_ok() || before.unwrap() != b"previous" || other.unwrap() != b"in progress"
+            || failed.is_ok() || leftover {
+            panic!("atomic replacement changed a file the writer did not own");
+        }
+    }
     #[test]
     fn concurrent_frontend_publish_preserves_the_complete_winner() {
         let directory=std::env::temp_dir().join(format!("thor-frontend-publish-{}-{}",std::process::id(),unique()));
@@ -496,36 +480,31 @@ mod tests {
     }
 
     fn packet(payload: &str) -> Vec<u8> {
-        format!("{{\"version\":1,\"schema\":\"odin-frontend-raw-v1\",\"sha256\":\"{}\",\"payload\":{payload}}}", sha256(payload.as_bytes())).into_bytes()
+        record::seal([RAW_SCHEMA,b"context",b"source"],payload.as_bytes())
     }
+
     #[test]
-    fn cache_checks_stored_bytes_and_accepts_existing_canonical_packets() {
+    fn cache_matches_the_complete_request_before_using_the_payload() {
         let payload = serde_json::json!({"nodes":[],"text":"é 😀","excluded":false});
         let canonical = serde_json::to_string(&payload).unwrap();
         let formatted = serde_json::to_string_pretty(&payload).unwrap();
         for raw in [canonical, formatted] {
             let stored = packet(&raw);
-            let restored = cached_payload(&stored).and_then(|raw| serde_json::from_slice::<Value>(raw).ok());
-            if restored != Some(payload.clone()) {
-                panic!("valid parser cache was rejected");
+            let fields: [&[u8]; 3] = [RAW_SCHEMA,b"context",b"source"];
+            if record::open(fields,&stored) != Some(raw.as_bytes()) {
+                panic!("changed parser output");
             }
-            for replacement in [
-                String::from_utf8(stored.clone()).unwrap().replace("é", "e"),
-                String::from_utf8(stored.clone())
-                    .unwrap()
-                    .replace("\"version\":1", "\"version\":2"),
-                String::from_utf8(stored.clone())
-                    .unwrap()
-                    .replace("raw-v1", "raw-v2"),
-            ] {
-                if cached_payload(replacement.as_bytes()).is_some() {
-                    panic!("changed parser packet was accepted");
+            for other in [[RAW_SCHEMA,b"context".as_slice(),b"sourcE".as_slice()],
+                          [RAW_SCHEMA,b"contexts",b"ource"],
+                          [b"odin-frontend-raw-v1",b"context",b"source"]] {
+                if record::open(other,&stored).is_some() { panic!("wrong request accepted"); }
+            }
+            for i in 0..stored.len() {
+                let mut changed = stored.clone();
+                changed[i] ^= 1;
+                if record::open(fields,&changed).is_some() || record::open(fields,&stored[..i]).is_some() {
+                    panic!("incomplete or changed record accepted");
                 }
-            }
-        }
-        for invalid in [b"{broken".as_slice(), b"{}", b"null", b"[]"] {
-            if cached_payload(invalid).is_some() {
-                panic!("invalid cache was accepted");
             }
         }
     }
@@ -542,7 +521,7 @@ mod tests {
         });
         let published = fs::read(&path).unwrap();
         let entries = fs::read_dir(&directory).unwrap().count();
-        let valid = cached_payload(&published).is_some();
+        let valid = record::open([RAW_SCHEMA,b"context",b"source"], &published).is_some();
         fs::remove_dir_all(&directory).unwrap();
         if results.iter().any(Result::is_err) || entries != 1 || !valid {
             panic!("concurrent cache publication failed");

@@ -119,6 +119,30 @@ impl Proof<'_, '_, '_> {
     ) -> Option<()> {
         self.payload_access(x, value, st, Some(ticket), writing, d)
     }
+
+    // A failed access does not imply another worker is running. Diagnose
+    // from the same generation that failed, including inside a record.
+    fn payload_failure(&mut self, x: Ref, v: View, st: &State, moving: bool) {
+        self.cause = st.prior_release(x, v);
+        let object = &st.objects[v.id];
+        let reason = if object.released_when.is_some() {
+            "This worker argument may have been released or moved. Submit it only on the path that retains ownership."
+        } else if object.effect.consume {
+            if moving {
+                "This worker argument contains storage already released or moved. Transfer each live owner only once, even across different fields."
+            } else {
+                "This worker argument contains storage already released or moved. Keep the owner live until the worker finishes."
+            }
+        } else if v.loan.is_some_and(|i| st.loans[i].invalid) {
+            "This worker argument contains an invalidated view. Borrow again from the live owner after the conflicting access."
+        } else if moving && (!v.whole || v.loan.is_some()) {
+            "Move a whole owner into the worker. A borrowed view cannot transfer ownership."
+        } else {
+            "Wait for conflicting workers or give each writable field distinct storage."
+        };
+        self.gap = Some((x, reason));
+    }
+
     fn payload_access(
         &mut self,
         x: Ref,
@@ -167,7 +191,7 @@ impl Proof<'_, '_, '_> {
                         )
                         .is_none()
                     {
-                        self.gap=Some((x,"Wait for conflicting workers. Overlapping fields cannot both be borrowed for writing."));
+                        self.payload_failure(x, v, st, false);
                         return None;
                     }
                     st.jobs.push(Borrow {
@@ -178,11 +202,12 @@ impl Proof<'_, '_, '_> {
                     });
                 } else {
                     if !v.whole || v.loan.is_some() || st.access(v, true, true).is_none() {
-                        self.gap=Some((x,"Move each live whole owner exactly once. Check for repeated fields, views and outstanding jobs."));
+                        self.payload_failure(x, v, st, true);
                         return None;
                     }
                     // Transfer the table as one unit, including its live rows.
                     st.objects[root].effect.consume = true;
+                    st.objects[root].release_site = Some(x);
                 }
                 Some(())
             }

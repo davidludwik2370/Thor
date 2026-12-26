@@ -14,7 +14,7 @@ from tests.native_paths import native_test_compiler
 
 class CompilerOutputTests(unittest.TestCase):
     def test_mixed_progress_and_diagnostics_preserve_both(self):
-        from thorlang.backend import decode
+        from tests.oracles.backend import decode
         diagnostic={'type':'error','pos':{'file':'input.thor','offset':4},'msgs':['undeclared name']}
         wire=b'Checking...\n'+json.dumps({'errors':[diagnostic]}).encode()+b'\nTotal Time: 3 ms\n'
         packet=decode(wire,False,True)
@@ -41,8 +41,8 @@ class CliCompatibilityTests(unittest.TestCase):
                     self.call('rust','run',self.source,*flags,status=code)
 
     def call(self, engine, *args, status=0, cwd=None, env=None):
-        compiler=native.PYTHON if engine=='python' else native.RUST
-        result=subprocess.run([*([sys.executable] if engine=='python' else []), str(compiler), *map(str,args)], cwd=cwd or self.app,
+        compiler=native.RUST
+        result=subprocess.run([ str(compiler), *map(str,args)], cwd=cwd or self.app,
                               env=env,capture_output=True,text=True,timeout=120)
         self.assertEqual(result.returncode,status,result.stdout+result.stderr)
         return result

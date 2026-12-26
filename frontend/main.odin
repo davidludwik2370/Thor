@@ -105,7 +105,16 @@ span :: proc(n: ^ast.Node) -> Span {
     case ^ast.Import_Decl: start = attributed_start(start, d.attributes[:])
     case ^ast.Foreign_Import_Decl: start = attributed_start(start, d.attributes[:])
     case ^ast.Foreign_Block_Decl: start = attributed_start(start, d.attributes[:])
+    // Label spans belong to the enclosing statement in references as
+    // well as rows. Otherwise a case body loses its labelled child.
+    case ^ast.If_Stmt: if d.label != nil { start = d.label.pos.offset }
+    case ^ast.For_Stmt: if d.label != nil { start = d.label.pos.offset }
+    case ^ast.Range_Stmt: if d.label != nil { start = d.label.pos.offset }
+    case ^ast.Unroll_Range_Stmt: if d.label != nil { start = d.label.pos.offset }
+    case ^ast.Switch_Stmt: if d.label != nil { start = d.label.pos.offset }
+    case ^ast.Type_Switch_Stmt: if d.label != nil { start = d.label.pos.offset }
     case ^ast.Block_Stmt:
+        if d.label != nil { start = d.label.pos.offset }
         if len(d.stmts) > 0 {
             if first, ok := d.stmts[0].derived.(^ast.Value_Decl); ok {
                 start = attributed_start(start, first.attributes[:])
@@ -247,7 +256,7 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         if n.type!=nil {_,info.variadic=n.type.derived.(^ast.Ellipsis)}
     case ^ast.Array_Type:
         info.kind = "ArrayType"; info.roles["elem"] = span(n.elem); info.roles["len"] = span(n.len)
-        if n.tag!=nil {tag,ok:=n.tag.derived.(^ast.Basic_Directive);if ok {info.op=tag.name}}
+        if n.tag!=nil {info.roles["tag"]=span(n.tag);tag,ok:=n.tag.derived.(^ast.Basic_Directive);if ok {info.op=tag.name}}
     case ^ast.Matrix_Type:
         info.kind="MatrixType"; info.roles["elem"]=span(n.elem)
         info.roles["rows"]=span(n.row_count); info.roles["columns"]=span(n.column_count)
@@ -256,19 +265,21 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         info.roles["row"]=span(n.row_index); info.roles["column"]=span(n.column_index)
     case ^ast.Dynamic_Array_Type:
         info.kind = "DynamicArrayType"; info.roles["elem"] = span(n.elem)
-        if n.tag!=nil {tag,ok:=n.tag.derived.(^ast.Basic_Directive);if ok {info.op=tag.name}}
+        if n.tag!=nil {info.roles["tag"]=span(n.tag);tag,ok:=n.tag.derived.(^ast.Basic_Directive);if ok {info.op=tag.name}}
     case ^ast.Fixed_Capacity_Dynamic_Array_Type:
         info.kind = "DynamicArrayType"; info.roles["elem"] = span(n.elem)
         info.roles["capacity"] = span(n.capacity)
-        if n.tag!=nil {tag,ok:=n.tag.derived.(^ast.Basic_Directive);if ok {info.op=tag.name}}
+        if n.tag!=nil {info.roles["tag"]=span(n.tag);tag,ok:=n.tag.derived.(^ast.Basic_Directive);if ok {info.op=tag.name}}
     case ^ast.Struct_Type:
         info.kind = "StructType"; info.roles["fields"] = span(n.fields); info.roles["params"] = span(n.poly_params)
+        if n.align!=nil {info.roles["align"]=span(n.align)}
         if n.is_raw_union {info.op="raw_union"}
         if n.is_packed {info.struct_flags = " #packed"}
         if n.is_all_or_none {info.struct_flags = n.is_packed ? " #packed #all_or_none" : " #all_or_none"}
         info.lists["where"] = spans(n.where_clauses)
     case ^ast.Union_Type:
         info.kind = "UnionType"; info.roles["params"] = span(n.poly_params); info.lists["where"] = spans(n.where_clauses)
+        if n.align!=nil {info.roles["align"]=span(n.align)}
         info.lists["variants"]=spans(n.variants)
     case ^ast.When_Stmt:
         info.kind = "When"; info.roles["cond"] = span(n.cond)
@@ -282,7 +293,6 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
     case ^ast.Block_Stmt:
         info.kind = "Block"
         info.roles["label"] = span(n.label)
-        if n.label!=nil {info.start=n.label.pos.offset}
     case ^ast.Import_Decl:
         info.kind = "Import"; info.name = n.name.text; info.op = n.relpath.text
         info.lists["attributes"] = make([]Span, len(n.attributes))
@@ -292,12 +302,10 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
     case ^ast.If_Stmt:
         info.kind = "If"; info.roles["init"] = span(n.init); info.roles["cond"] = span(n.cond)
         info.roles["label"] = span(n.label)
-        if n.label!=nil {info.start=n.label.pos.offset}
         info.roles["body"] = span(n.body); info.roles["else"] = span(n.else_stmt)
     case ^ast.For_Stmt:
         info.kind = "For"; info.roles["init"] = span(n.init); info.roles["cond"] = span(n.cond)
         info.roles["label"] = span(n.label)
-        if n.label!=nil {info.start=n.label.pos.offset}
         info.roles["body"] = span(n.body); info.roles["post"] = span(n.post)
     case ^ast.Range_Stmt:
         info.kind = "Range"; info.lists["names"] = spans(n.vals)
@@ -312,11 +320,9 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
             }
         }
         info.roles["init"] = span(n.init)
-        if n.label!=nil{info.start=n.label.pos.offset}
         info.roles["expr"] = span(n.expr); info.roles["body"] = span(n.body)
     case ^ast.Unroll_Range_Stmt:
         info.roles["label"] = span(n.label)
-        if n.label!=nil {info.start=n.label.pos.offset}
         info.kind = "Range"
         bindings := make([]Span, 1 + int(n.val1 != nil))
         bindings[0] = span(n.val0)
@@ -330,13 +336,11 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         info.kind = "Switch"
         info.partial = n.partial
         info.roles["label"] = span(n.label)
-        if n.label!=nil {info.start=n.label.pos.offset}
         info.roles["expr"] = span(n.cond)
         info.roles["init"] = span(n.init); info.roles["body"] = span(n.body)
     case ^ast.Type_Switch_Stmt:
         info.kind = "TypeSwitch"
         info.roles["label"] = span(n.label)
-        if n.label!=nil {info.start=n.label.pos.offset}
         info.roles["body"]=span(n.body)
         info.roles["expr"]=span(n.expr)
         if n.tag != nil {
@@ -363,11 +367,14 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
             if tag, ok := n.tag.derived.(^ast.Basic_Directive); ok { info.op = tag.name }
         }
     case ^ast.Multi_Pointer_Type: info.kind = "MultiPointerType"; info.roles["elem"] = span(n.elem)
-    case ^ast.Typeid_Type: info.kind = "TypeidType"
+    case ^ast.Typeid_Type:
+        info.kind = "TypeidType"
+        if n.specialization!=nil {info.roles["specialization"]=span(n.specialization)}
     case ^ast.Map_Type: info.kind = "MapType"; info.roles["key"] = span(n.key); info.roles["value"] = span(n.value)
     case ^ast.Bit_Set_Type:
         info.kind = "BitSetType"
         info.roles["elem"] = span(n.elem)
+        if n.underlying!=nil {info.roles["underlying"]=span(n.underlying)}
     case ^ast.Bit_Field_Type:
         info.kind = "BitFieldType"
         info.lists["fields"] = make([]Span, len(n.fields))
@@ -378,6 +385,7 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         info.lists["names"] = make([]Span, 1)
         info.lists["names"][0] = span(n.name)
         info.roles["type"] = span(n.type)
+        info.roles["bit_size"] = span(n.bit_size)
     case ^ast.Helper_Type:
         info.kind = "HelperType"; info.roles["expr"] = span(n.type)
         info.op=state.matrix_layouts[info.start]
@@ -499,7 +507,7 @@ parse_source :: proc(path: string, data: []byte, flags: []string) -> ([]byte, bo
     target.project_name = project_name
     excluded := package_mode && filename_excluded(path, target)
     header: tokenizer.Tokenizer
-    tokenizer.init(&header, file.src, file.fullpath, collect_error)
+    tokenizer.init(&header, file.src, file.fullpath, nil) // Selection only. The parser reports lexical errors.
     for {
         tok := tokenizer.scan(&header)
         if tok.kind == .Package || tok.kind == .EOF { break }
@@ -513,6 +521,9 @@ parse_source :: proc(path: string, data: []byte, flags: []string) -> ([]byte, bo
         excluded = true
     }
     if excluded && !migration { return transmute([]byte)string(`{"excluded":true,"nodes":[]}`), true }
+    // parse_file collects the header again. Keep one entry per source
+    // occurrence, including deliberately repeated identical tag lines.
+    clear(&file.tags)
     p := parser.default_parser(parser.Flags{.Optional_Semicolons}|native_style)
     p.thor = thor
     p.source_tools = source_tools
@@ -540,7 +551,7 @@ parse_source :: proc(path: string, data: []byte, flags: []string) -> ([]byte, bo
     file.end.offset = len(data)
     out := Output{odin_root=odin_root, private=tags.private!=.Public, private_file=tags.private==.File,test_mode=test_mode,
                   target_specific=filename_excluded(path,{os=.Unknown,arch=.Unknown}),
-                  edits=p.edits, selections=p.selections, diagnostics=parse_errors[:], immutables=p.immutables,scoped=p.scoped,mut_parameters=p.mut_parameters,ro_parameters=p.ro_parameters,auto_parameters=p.auto_parameters,features=p.features[:],declaration_separators=p.declaration_separators,optional_semicolons=p.optional_semicolons}
+                  edits=p.edits, selections=p.selections, diagnostics=parse_errors[:], immutables=p.immutables,scoped=p.scoped,mut_parameters=p.mut_parameters,ro_parameters=p.ro_parameters,auto_parameters=p.auto_parameters,features=p.features[:],declaration_separators=p.declaration_separators,optional_semicolons=p.optional_semicolons,do_tokens=p.do_tokens}
     for tag in file.tags {
         append(&out.file_tags, tag.text)
         text := strings.trim_space(tag.text)
@@ -548,18 +559,19 @@ parse_source :: proc(path: string, data: []byte, flags: []string) -> ([]byte, bo
             append(&out.selection_tags, Span{tag.pos.offset, tag.pos.offset+len(tag.text)})
         }
     }
-    lexer: tokenizer.Tokenizer
-    tokenizer.init(&lexer, file.src, file.fullpath, collect_error)
-    lexer.thor = thor
-    for {
-        token := tokenizer.scan(&lexer)
-        if token.kind == .EOF { break }
-        if token.kind == .Do { append(&out.do_tokens, Span{token.pos.offset, token.pos.offset+len(token.text)}) }
-        if migration && token.kind == .Ident {
-            append(&out.migration_identifiers, Span{token.pos.offset, token.pos.offset+len(token.text)})
-        }
-        if migration && token.kind == .File_Tag {
-            append(&out.migration_file_tags, Span{token.pos.offset, token.pos.offset+len(token.text)})
+    if migration {
+        lexer: tokenizer.Tokenizer
+        tokenizer.init(&lexer, file.src, file.fullpath, collect_error)
+        lexer.thor = thor
+        for {
+            token := tokenizer.scan(&lexer)
+            if token.kind == .EOF { break }
+            if token.kind == .Ident {
+                append(&out.migration_identifiers, Span{token.pos.offset, token.pos.offset+len(token.text)})
+            }
+            if token.kind == .File_Tag {
+                append(&out.migration_file_tags, Span{token.pos.offset, token.pos.offset+len(token.text)})
+            }
         }
     }
     for group in file.comments {

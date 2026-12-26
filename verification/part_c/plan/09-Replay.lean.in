@@ -1,0 +1,67 @@
+-- Adaptive cache reads. Later lookups, publication and even the shape
+-- of the next query may depend on each earlier answer. Raw derivations
+-- must cover the trace actually executed. Hints are not witnesses.
+inductive Reads (α : Type) where
+  | finish (result : Answer Target)
+  | use (events : List ThorShipStore.Event) (q : CacheRequest) (more : Option α → Reads α)
+
+def replayReads {α : Type} (p : ThorShipStore.Program α) : Reads α → Answer Target
+  | .finish r => r
+  | .use history q k => replayReads p (k (fromStore p history q))
+
+def coldReads {α : Type} (p : ThorShipStore.Program α) : Reads α → Answer Target
+  | .finish r => r
+  | .use _ q k => coldReads p (k (ThorShipReads.run q.2.2 (p q.2.1)))
+
+--! C4.5 leaf replayBatch
+theorem adaptiveReplay {α : Type} (p : ThorShipStore.Program α) (xs : Reads α) :
+    replayReads p xs = coldReads p xs := by
+  sorry
+
+-- Relate private spellings by interpreting the independently read Odin.
+-- This operation cannot change the diagnostic branch or hide failed builds.
+def renamed (t : Language Target) (p : Platform) : Answer Target → Answer Target → Prop
+  | .done x, .done y =>
+    t.valid p x = t.valid p y ∧ t.api p x = t.api p y ∧
+    t.permits p x = t.permits p y ∧ t.observes p x = t.observes p y ∧
+    t.required p x = t.required p y ∧ t.host p x = t.host p y
+  | .refused xs, .refused ys => xs = ys
+  | .failed x, .failed y => x = y
+  | .diverged, .diverged => True
+  | _,_ => False
+
+-- Separate realization obligations. The program and continuations are
+-- fixed for both sides, rather than chosen after observing either result.
+structure CachePlan where
+  alpha : Type
+  program : ThorShipStore.Program alpha
+  reads : Attempt → Input → Reads alpha
+  freshAttempt : Attempt → Input → Attempt
+
+def Replayed (c : Compiler) (cache : CachePlan) :=
+  ∀ a x, demanded c.allowed c.source a x →
+    c.ordinary a x = replayReads cache.program (cache.reads a x)
+
+def Isolated (c : Compiler) (cache : CachePlan) :=
+  ∀ a x, demanded c.allowed c.source a x →
+    let b := cache.freshAttempt a x
+    b.platform = a.platform ∧ c.allowed b x ∧ b.past = [] ∧
+    renamed c.odin a.platform (c.fresh b x) (coldReads cache.program (cache.reads a x))
+
+--! C4.5 leaf
+theorem renamedReplay (c : Compiler) (a : Attempt) (x : Input) (b : Attempt) (y : Answer Target)
+    (ok : demanded c.allowed c.source a x) (eq : b.platform = a.platform) (admitted : c.allowed b x)
+    (base : Law c.allowed c.source c.odin c.fresh) (final : FinalLanguage c.odin)
+    (same : renamed c.odin a.platform (c.fresh b x) y) :
+    Replays c a (c.fresh b x) y := by
+  sorry
+
+--! C4.5 join adaptiveReplay renamedReplay
+theorem replayFromHistory (c : Compiler) (cache : CachePlan)
+    (hot : Replayed c cache) (cold : Isolated c cache)
+    (base : Law c.allowed c.source c.odin c.fresh) (final : FinalLanguage c.odin) : ColdMatch c := by
+  intro a x ok
+  obtain ⟨env,inside,empty,same⟩ := cold a x ok
+  refine ⟨cache.freshAttempt a x,env,inside,empty,?_⟩
+  rw [hot a x ok,adaptiveReplay]
+  exact renamedReplay c a x _ _ ok env inside base final same

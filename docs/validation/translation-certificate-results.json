@@ -1,0 +1,297 @@
+{
+  "date": "2026-12-15",
+  "system": "macOS-15.6-arm64-arm-64bit",
+  "compiler_sha256": "01128ce7ed2331262cfec9d29150e7102c52b26f636383195c6476c3092985b0",
+  "lean_model_sha256": "5469e0fb1b7234aeda62231fa2dc130b3bf7381a4ecd33b3c41291e709748a29",
+  "schema": "thor-control-v1",
+  "mode": "normal",
+  "profile": "checked",
+  "scope": "Fresh linked replay compared with saved control certificates. Both assume typed sources and the documented frontend and primitive contracts. No native backend or project safety claim.",
+  "fresh": {
+    "unsupported": 35,
+    "verified": 17
+  },
+  "setup_seconds": 63.583,
+  "first": {
+    "verified": 10,
+    "unsupported": 42,
+    "emit_seconds": 21.674,
+    "replay_seconds": 69.531,
+    "batches": 30,
+    "hits": 111
+  },
+  "repeat": {
+    "verified": 10,
+    "unsupported": 42,
+    "emit_seconds": 7.754,
+    "replay_seconds": 18.972,
+    "batches": 0,
+    "hits": 319
+  },
+  "repeat_agreement": [
+    "verdict",
+    "evidence SHA-256",
+    "per-file accounting",
+    "interfaces",
+    "resolution"
+  ],
+  "shared_verified_agreement": [
+    "input and Odin SHA-256",
+    "per-file accounting",
+    "interfaces",
+    "resolution",
+    "workspace",
+    "buffer projection"
+  ],
+  "timings": "Wall time on this Mac during other validation. Separate paired measurements below ran after the corpus work, with the first pair discarded and alternating order. Cache temperature refers to Thor only.",
+  "ordinary_build": {
+    "app": "examples/comptime_modes",
+    "pairs": 10,
+    "baseline_sha256": "ab5fd39078ac9197e5121f80b9ff654a60dcb444439bcaa1f5110c2e4bade91d",
+    "median_seconds": {
+      "cold": {
+        "before": 1.0874,
+        "after": 1.0877,
+        "pct": 0.03,
+        "paired_pct": 0.17
+      },
+      "warm": {
+        "before": 0.3036,
+        "after": 0.3022,
+        "pct": -0.44,
+        "paired_pct": 0.44
+      }
+    }
+  },
+  "opt_in_transpile": {
+    "app": "examples/implicit_returns",
+    "pairs": 10,
+    "comparison": "same compiler with and without emission, identical Odin",
+    "median_seconds": {
+      "cold": {
+        "before": 0.8418,
+        "after": 0.8415,
+        "pct": -0.03,
+        "paired_pct": -0.1
+      },
+      "warm": {
+        "before": 0.0976,
+        "after": 0.0984,
+        "pct": 0.83,
+        "paired_pct": 1.86
+      }
+    }
+  },
+  "verified": {
+    "examples/big_runtime": {
+      "steps": 11,
+      "bytes": 1424
+    },
+    "examples/comptime_modes": {
+      "steps": 7,
+      "bytes": 1022
+    },
+    "examples/implicit_returns": {
+      "steps": 10,
+      "bytes": 1293
+    },
+    "examples/no_alloc": {
+      "steps": 4,
+      "bytes": 699
+    },
+    "examples/or-else-lists": {
+      "steps": 7,
+      "bytes": 1061
+    },
+    "examples/publish": {
+      "steps": 8,
+      "bytes": 1108
+    },
+    "examples/pure_callbacks": {
+      "steps": 7,
+      "bytes": 1021
+    },
+    "examples/scoped_owners": {
+      "steps": 3,
+      "bytes": 610
+    },
+    "examples/slice_access": {
+      "steps": 16,
+      "bytes": 2006
+    },
+    "examples/string-repetition": {
+      "steps": 3,
+      "bytes": 632
+    }
+  },
+  "unsupported": {
+    "examples/basic": {
+      "boundary": "demo.thor(21:15) unmodeled operator '['",
+      "fresh": "unsupported"
+    },
+    "examples/big_comptime": {
+      "boundary": "demo.thor(10:9) unsupported declaration for 'NEXT' after '::'",
+      "fresh": "unsupported"
+    },
+    "examples/big_integration": {
+      "boundary": "demo.thor(23:5) unmodeled operator '['",
+      "fresh": "unsupported"
+    },
+    "examples/big_numbers": {
+      "boundary": "demo.thor(86:5) unsupported shared expression 'switch'",
+      "fresh": "unsupported"
+    },
+    "examples/big_operators": {
+      "boundary": "demo.thor(18:5) expected distinct Integer slots and simple parallel values",
+      "fresh": "unsupported"
+    },
+    "examples/comprehensions": {
+      "boundary": "demo.thor(13:17) unsupported declaration for 'EVEN_SQUARES' after '::'",
+      "fresh": "unsupported"
+    },
+    "examples/deepclone": {
+      "boundary": "generated runtime packages need their own certificate",
+      "fresh": "verified"
+    },
+    "examples/default_callbacks": {
+      "boundary": "demo.thor source byte 388, nested procedures need separate evidence",
+      "fresh": "verified"
+    },
+    "examples/demo": {
+      "boundary": "demo.thor(647:16) unsupported interpolation",
+      "fresh": "unsupported"
+    },
+    "examples/extrema": {
+      "boundary": "demo.thor(17:5) unmodeled operator '['",
+      "fresh": "unsupported"
+    },
+    "examples/imports": {
+      "boundary": "generated runtime packages need their own certificate",
+      "fresh": "verified"
+    },
+    "examples/native_run": {
+      "boundary": "demo.thor(25:9) expected a closed constant",
+      "fresh": "unsupported"
+    },
+    "examples/no_alloc_io": {
+      "boundary": "generated runtime packages need their own certificate",
+      "fresh": "verified"
+    },
+    "examples/parallel": {
+      "boundary": "demo.thor(14:40) unmodeled operator '^'",
+      "fresh": "unsupported"
+    },
+    "examples/parameter_contracts": {
+      "boundary": "demo.thor(16:12) expected a closed constant",
+      "fresh": "unsupported"
+    },
+    "examples/pure_calls": {
+      "boundary": "demo.thor(16:1) expected procedure name, found '#'",
+      "fresh": "unsupported"
+    },
+    "examples/rust_migration": {
+      "boundary": "demo.thor(21:44) expected value, found 'pure'",
+      "fresh": "unsupported"
+    },
+    "examples/struct_arithmetic": {
+      "boundary": "demo.thor(11:9) unsupported declaration for 'BASE' after '::'",
+      "fresh": "unsupported"
+    },
+    "examples/switch-results": {
+      "boundary": "demo.thor(37:25) expected portable decimal integer, found '{'",
+      "fresh": "unsupported"
+    },
+    "examples/switch_comparisons": {
+      "boundary": "generated runtime packages need their own certificate",
+      "fresh": "verified"
+    },
+    "local/15_puzzle": {
+      "boundary": "15_puzzle.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/Dijkstra": {
+      "boundary": "Dijkstra.thor(5:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/ascending_primes": {
+      "boundary": "ascending_primes.thor(14:5) expected a literal, binding, field or table constant",
+      "fresh": "unsupported"
+    },
+    "local/big_num_demo": {
+      "boundary": "generated runtime packages need their own certificate",
+      "fresh": "verified"
+    },
+    "local/bin_tree": {
+      "boundary": "bin_tree.thor(12:16) unmodeled operator '{'",
+      "fresh": "unsupported"
+    },
+    "local/circles_on_dots": {
+      "boundary": "cricles_on_dots.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/double_bet": {
+      "boundary": "double_bet.thor(34:24) unmodeled operator '**'",
+      "fresh": "unsupported"
+    },
+    "local/empty": {
+      "boundary": "generated runtime packages need their own certificate",
+      "fresh": "verified"
+    },
+    "local/hilo": {
+      "boundary": "hilo.thor(117:14) unmodeled operator '^'",
+      "fresh": "unsupported"
+    },
+    "local/hilo_test": {
+      "boundary": "hilo_test.thor(121:5) scoped immutable binding needs a cleanup witness",
+      "fresh": "unsupported"
+    },
+    "local/life": {
+      "boundary": "life.thor(4:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/md5": {
+      "boundary": "md5.thor(7:3) expected ::, found ':>'",
+      "fresh": "unsupported"
+    },
+    "local/othello": {
+      "boundary": "othello.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/poker": {
+      "boundary": "judge_test.thor(190:21) expected {, found '['",
+      "fresh": "unsupported"
+    },
+    "local/poker_pmap": {
+      "boundary": "judge_test.thor(189:22) unsupported shared expression 'switch'",
+      "fresh": "unsupported"
+    },
+    "local/pythagorean_tripples": {
+      "boundary": "pythagorean_tripples.thor(5:9) unsupported pure signature",
+      "fresh": "unsupported"
+    },
+    "local/react_time": {
+      "boundary": "react_time.thor(3:1) unsupported library selection from core:time",
+      "fresh": "unsupported"
+    },
+    "local/sandbox": {
+      "boundary": "sandbox.thor(4:1) unsupported library selection from thor:basic",
+      "fresh": "unsupported"
+    },
+    "local/sketch": {
+      "boundary": "sketch.thor(5:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/sudoku": {
+      "boundary": "sudoku.thor(3:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/tetris": {
+      "boundary": "tetris.thor(2:1) import outside the supported package model: vendor:raylib",
+      "fresh": "unsupported"
+    },
+    "local/triangle_solver": {
+      "boundary": "triangle_solver.thor(6:16) unsupported declaration for 'RAD_PER_DEG' after '::'",
+      "fresh": "unsupported"
+    }
+  }
+}

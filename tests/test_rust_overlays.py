@@ -26,7 +26,7 @@ class RustOverlayTests(unittest.TestCase):
         return packet
 
     def invoke(self, engine, entry, overlay, *, command='check', flags=()):
-        compiler = native.PYTHON if engine == 'python' else native.RUST
+        compiler = native.RUST
         return subprocess.run([
             str(compiler), command, str(entry), '--overlay', str(overlay),
             '--output-dir', str(self.root / engine),

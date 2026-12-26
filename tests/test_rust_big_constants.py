@@ -1,39 +1,52 @@
-"""Exact constant operations compared with the frozen source evaluator."""
+"""Compare native constant operations with exact integer and Fraction arithmetic."""
 import json
+import operator
 import random
 import subprocess
 import unittest
 from fractions import Fraction
-from types import SimpleNamespace
-from thorlang import bigvalues
-from thorlang.bigconstants import BigConstants, NotConstant
+
+from tests.oracles import bigvalues
 from tests import test_rust_big_values as numeric
 
 
-class Node:
-    def __init__(self,source,kind,operator='',**roles):
-        self.source,self.kind,self.data,self.text,self.roles=source,kind,{'op':operator},'',roles
-
-    def role(self,name):return self.roles.get(name)
-    def group(self,name):return []
-
-
 def reference(request):
-    # Feed portable packets to the actual reference AST evaluator. Each operand
-    # is a remembered constant, so native scalar coercion is tested separately.
-    source=SimpleNamespace()
-    host=BigConstants(SimpleNamespace(s=source,e=None))
-    source.big=SimpleNamespace(constants=host,property=lambda node:None)
-    source.resolver=SimpleNamespace(type_of=lambda node:SimpleNamespace(kind=host.payloads[node]['kind']),
-                                    membership_untyped=lambda node:False)
-    a=Node(source,'Fixture');host.payloads[a]=request['a']
-    if request['operation']=='constant_unary':node=Node(source,'Unary',request['operator'],expr=a)
-    else:
-        b=Node(source,'Fixture');host.payloads[b]=request['b']
-        node=Node(source,'Binary',request['operator'],left=a,right=b)
-    try:return dict(ok=host.evaluate(node))
-    except (ValueError,ZeroDivisionError,OverflowError) as error:return dict(error=str(error))
-    except NotConstant:return dict(error='Unsupported constant numeric operation.')
+    op = request['operator']
+    kind = request['a']['kind']
+    a = bigvalues.number(request['a'])
+    if request['operation'] == 'constant_unary':
+        unary = {'+': operator.pos, '-': operator.neg, '~': operator.invert}
+        return dict(ok=bigvalues.packet(kind, unary[op](a)))
+    if kind != request['b']['kind']:
+        return dict(error='Integer/Rational operands must have matching types; use an explicit conversion.')
+    b = bigvalues.number(request['b'])
+    relations = {'==': operator.eq, '!=': operator.ne, '<': operator.lt,
+                 '<=': operator.le, '>': operator.gt, '>=': operator.ge}
+    if op in relations:
+        return dict(ok=dict(kind='bool', value=relations[op](a, b)))
+    if op in ('/', '%', '%%') and not b:
+        return dict(error='A big-number divisor must not be zero.')
+    if op in ('<<', '>>') and b < 0:
+        return dict(error='Integer shift counts must be nonnegative.')
+    if op == '**':
+        if b.denominator != 1:
+            return dict(error='Rational powers require whole exponents.')
+        b = int(b)
+        if kind == 'big_integer' and b < 0:
+            return dict(error='Integer powers require a nonnegative exponent; use Rational for negative powers.')
+        if not a and b < 0:
+            return dict(error='A big-number divisor must not be zero.')
+    if ((op == '<<' and a) or (op == '**' and abs(a) > 1)) and abs(b) > 8 * 16 * 1024 * 1024:
+        return dict(error='Compile-time result exceeds 16 MiB.')
+    # Integer division and % truncate towards zero. %% follows the divisor.
+    operations = {
+        '+': operator.add, '-': operator.sub, '*': operator.mul, '**': operator.pow,
+        '&': operator.and_, '|': operator.or_, '~': operator.xor, '&~': lambda x, y: x & ~y,
+        '<<': operator.lshift, '>>': operator.rshift, '%%': operator.mod,
+        '/': lambda x, y: int(Fraction(x, y)) if kind == 'big_integer' else x/y,
+        '%': lambda x, y: x - int(Fraction(x, y)) * y,
+    }
+    return dict(ok=bigvalues.packet(kind, operations[op](a, b)))
 
 
 class RustBigConstantTests(unittest.TestCase):

@@ -1,0 +1,2 @@
+simp only [live,release,List.mem_filter,sameAllocation]
+grind

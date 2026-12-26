@@ -16,6 +16,8 @@ class RustMemoryTests(unittest.TestCase):
             return memory.MemoryDebugTests.build(self,*args,**kwargs)
 
 for _name in ('clean_defers_finalizers_and_custom_allocators',
+              'instrumentation_uses_attribute_keys',
+              'quoted_hook_and_local_name',
               'each_conditional_main_installs_tracking',
               'leaks_basic_without_debug_and_tracking_off',
               'bad_free_is_immediate_and_mapped',

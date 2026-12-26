@@ -88,7 +88,7 @@ main::proc(){Integer:=7;or_panic:=Integer;_=or_panic}
                     result=subprocess.run([str(compiler),'run',str(app if directory else source),
                         '--output-dir',str(root/(engine+'-unrelated-output')),'-thread-count:1',*flags],
                         cwd=root,capture_output=True,text=True,timeout=60)
-                    from thorlang.sourceidentity import hash_bytes
+                    from tests.oracles.sourceidentity import hash_bytes
                     def normalize(value):
                         for path in [source,native]:
                             for spelling in dict.fromkeys([str(path),path.as_posix()]):

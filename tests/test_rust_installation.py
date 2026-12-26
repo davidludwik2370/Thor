@@ -1,6 +1,6 @@
 """Exercise a staged native toolchain with Python and Cargo unavailable.
 
-The Python reference remains available as thor-python. Installing the prebuilt
+Installing the prebuilt
 Rust executable as thor lets existing project tasks keep their command paths.
 """
 import json

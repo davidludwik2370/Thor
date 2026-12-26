@@ -53,6 +53,13 @@ float:Fraction=2;assert(type_of(float**-3)==Fraction && float**-3==.125)
             with self.subTest(expression=expression):
                 self.invoke(self.program('_='+expression),command='check',fail='Error:')
 
+    def test_constant_exponent_is_checked_even_with_a_variable_base(self):
+        for op in ('_=value ** ', 'value **= '):
+            for power in ('-1', '(1-2)', 'NEGATIVE'):
+                with self.subTest(op=op, power=power):
+                    source=self.program('value:=2;'+op+power, 'NEGATIVE::int(-1)\n')
+                    self.invoke(source,command='check',fail='nonnegative exponent')
+
     def test_negative_integer_runtime_exponent_panics_even_without_asserts(self):
         self.invoke(self.program('a:=2;b:=-3;_=a**b'),fail='Integer power requires',flags=['-disable-assert'])
 

@@ -102,8 +102,14 @@ pub(super) fn prepare(root: &Path, tabs: bool) -> Result<PathBuf> {
         .join("lib")
         .join(format!("runtime-rust-{}", &layout[..24]));
     let manifest = json!({"engine":"rust","shared_runtime":layout});
+    // Whole-directory links are authoritative. A filtered package is a real
+    // directory, so Odin would also see any stale sources alongside its links.
+    let materialized = links.keys().chain(copies.keys())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "odin"))
+        .map(|path| directory.join(path)).collect::<Vec<_>>();
     let valid = || -> bool {
         !sdkmirror::is_link(&directory)
+            && delivery::packages(materialized.iter()).is_ok()
             && crate::platform_io::read(directory.join("thor-manifest.json"))
                 .ok()
                 .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
@@ -264,6 +270,11 @@ mod tests {
         let link = sdkmirror::points_to(&first.join("sample/asset.txt"),&expected.join("asset.txt"));
         let normal = sdkmirror::points_to(&plain.join("sample/sample.odin"),&expected.join("sample.odin"));
         let again = prepare(&directory, true).unwrap();
+        let stale = first.join("sample/stale.odin");
+        fs::write(&stale, "package sample\n").unwrap();
+        let rejected = prepare(&directory, true).is_err();
+        let preserved = stale.is_file();
+        fs::remove_file(stale).unwrap();
         fs::write(package.join("sample.odin"), "package sample\nVALUE :: 7\n").unwrap();
         let changed = prepare(&directory, true).unwrap();
         let current = fs::read_to_string(changed.join("sample/sample.odin")).unwrap();
@@ -273,6 +284,7 @@ mod tests {
             || test
             || !link
             || !normal
+            || !rejected || !preserved
             || again != first
             || changed == first
             || !current.contains("VALUE :: 7")

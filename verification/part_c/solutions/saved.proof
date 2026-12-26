@@ -1,0 +1,3 @@
+induction xs generalizing acc with
+| nil => rfl
+| cons x xs ih => simp [saveReverse,ih]

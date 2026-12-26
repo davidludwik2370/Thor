@@ -255,7 +255,7 @@ main::proc(){
 
     def test_ast_is_still_a_syntax_dump_for_an_invalid_reference(self):
         self.write('package main\n@(unused) value::1\nmain::proc(){_=value}\n')
-        for compiler in ([native.PYTHON,native.RUST] if native.reference_enabled() else [native.RUST]):
+        for compiler in (native.RUST,):
             with self.subTest(compiler=compiler):
                 result=subprocess.run([str(compiler),'ast',str(self.app)],cwd=self.root,capture_output=True,text=True,timeout=60)
                 self.assertEqual(result.returncode,0,result.stdout+result.stderr)

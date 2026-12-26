@@ -75,12 +75,75 @@ theorem exhausted (start : Bool) (s : Search) (gap : ¬ Complete s)
   rw [← witnessed] at none
   simp [decideProject, Bool.eq_false_iff.mpr gap, Bool.eq_false_iff.mpr none]
 
-def discharge (proved sites budget callback owner : Bool) :=
-  proved && sites && budget && callback && owner
+-- One site may allocate on several exits. No observation is not a proof.
+-- A positive observation must never erase an earlier outstanding owner.
+def observe (old : Option Bool) (released : Bool) : Option Bool :=
+  some (old.getD true && released)
 
-theorem discharge_exact (p s b c o : Bool) :
-    discharge p s b c o = true ↔ p = true ∧ s = true ∧ b = true ∧ c = true ∧ o = true := by
-  simp [discharge, and_assoc]
+theorem observation_exact (xs : List Bool) (old : Option Bool) :
+    xs.foldl observe old = some true ↔
+      old ≠ some false ∧ (old = some true ∨ xs ≠ []) ∧ ∀ x ∈ xs, x = true := by
+  induction xs generalizing old with
+  | nil => cases old <;> simp <;> grind
+  | cons x xs ih =>
+    rw [List.foldl_cons, ih]
+    cases old with
+    | none => cases x <;> simp [observe]
+    | some y => cases x <;> cases y <;> simp [observe]
+
+theorem outstanding_sticks (xs : List Bool) :
+    xs.foldl observe (some false) = some false := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => exact ih
+
+-- A second *complete* proof may fill gaps but cannot overwrite evidence.
+def compatible (old next : Option Bool) := old.isNone || old == next
+
+theorem replace_preserves (old next : Option Bool) (ok : compatible old next) :
+    (∀ x, old = some x → next = some x) := by
+  intro x h
+  symm
+  simpa [compatible, h] using ok
+
+inductive Kind where | lifetime | owner | callback | budget
+
+-- The extra fact is specific to the kind, never shared between checks.
+-- Both callers of this rule must provide a finished proof of the indicated
+-- scope. The project decision never takes lint suppression as an input.
+def discharge (kind : Kind) (project sites extra : Bool) : Bool :=
+  match kind with
+  | .lifetime => sites || (project && extra)
+  | .owner => sites && extra
+  | .callback | .budget => project && sites && extra
+
+structure Evidence where
+  covers : Nat → Bool
+  partition : Nat → Bool
+  owners : Nat → List Bool
+  callbacks : Nat → Bool
+  audited : Bool
+
+def fact (e : Evidence) (atSite : Nat) : Kind → Bool
+  | .lifetime => e.partition atSite
+  | .owner => (e.owners atSite).foldl observe none == some true
+  | .callback => e.callbacks atSite
+  | .budget => e.audited
+
+-- Independent specification over the complete nonempty list of locations
+-- associated with a finding, and all allocation observations at its origin.
+def Justified (e : Evidence) (project : Bool) (k : Kind) (origin : Nat) (rest : List Nat) :=
+  let allSites := ∀ i ∈ origin :: rest, e.covers i = true
+  match k with
+  | .lifetime => allSites ∨ (project = true ∧ e.partition origin = true)
+  | .owner => allSites ∧ e.owners origin ≠ [] ∧ ∀ b ∈ e.owners origin, b = true
+  | .callback => project = true ∧ allSites ∧ e.callbacks origin = true
+  | .budget => project = true ∧ allSites ∧ e.audited = true
+
+theorem discharge_exact (e : Evidence) (project : Bool) (k : Kind) (o : Nat) (xs : List Nat) :
+    discharge k project ((o :: xs).all e.covers) (fact e o k) = true ↔
+      Justified e project k o xs := by
+  cases k <;> simp [discharge, Justified, fact, List.all_eq_true, observation_exact, and_assoc]
 
 def label : Verdict → String
   | .proved => "safe"
@@ -102,12 +165,28 @@ def VetVerdict.emit : IO Unit := do
         for d in bits do
           IO.println s!"        ({a}, {b}, {c}, {d}) => \"{label (decideProject a b c d)}\","
   IO.println "    }\n}"
-  IO.println "pub(super) fn discharge(proved: bool, sites: bool, budget: bool, callback: bool, owner: bool) -> bool {"
-  IO.println "    match (proved, sites, budget, callback, owner) {"
-  for a in bits do
-    for b in bits do
-      for c in bits do
-        for d in bits do
-          for e in bits do
-            IO.println s!"        ({a}, {b}, {c}, {d}, {e}) => {discharge a b c d e},"
+  IO.println "#[derive(Clone, Copy, PartialEq, Eq)]"
+  IO.println "pub(super) enum Kind { Lifetime, Owner, Callback, Budget }"
+  IO.println "pub(super) fn discharge(kind: Kind, project: bool, sites: bool, extra: bool) -> bool {"
+  IO.println "    match (kind, project, sites, extra) {"
+  for (k,name) in [(Kind.lifetime,"Lifetime"),(.owner,"Owner"),(.callback,"Callback"),(.budget,"Budget")] do
+    for p in bits do
+      for s in bits do
+        for e in bits do
+          IO.println s!"        (Kind::{name}, {p}, {s}, {e}) => {discharge k p s e},"
+  IO.println "    }\n}"
+  let states := [none, some false, some true]
+  let showState : Option Bool → String := fun v =>
+    match v with | none => "None" | some b => s!"Some({b})"
+  IO.println "pub(super) fn observe(old: Option<bool>, released: bool) -> Option<bool> {"
+  IO.println "    match (old, released) {"
+  for old in states do
+    for released in bits do
+      IO.println s!"        ({showState old}, {released}) => {showState (observe old released)},"
+  IO.println "    }\n}"
+  IO.println "pub(super) fn compatible(old: Option<bool>, next: Option<bool>) -> bool {"
+  IO.println "    match (old, next) {"
+  for old in states do
+    for next in states do
+      IO.println s!"        ({showState old}, {showState next}) => {compatible old next},"
   IO.println "    }\n}"

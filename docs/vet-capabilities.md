@@ -55,8 +55,15 @@ tested examples.
   slice fragment, a [function certificate](validation/vet-checked-functions.md)
   establishes access safety, borrowing and normal-exit ownership together.
   It checks concrete generic specializations, direct calls and all supplied
-  callback alternatives, including forwarding through helpers. Lean proves
+  callback alternatives, including forwarding through helpers. For a
+  closed set of direct calls in one file, `--infer-callbacks` also checks
+  the target set at each argument position against the source. Lean proves
   both directions of the acceptance rule within this model.
+* **Selected generated code.** With `--check-odin`, the certificate also
+  checks [ownership operations](validation/vet-ownership.md#checking-the-emitted-code)
+  or a [slice-returning function](validation/vet-checked-functions.md#checking-the-emitted-code)
+  against normalized output from the transpiler. This step relies on a
+  small adapter for compiler boilerplate and on the runtime primitives.
 * **An executable minimum for source programs.** The tests require the
   examples below and their specified variations to verify. Separate tests
   check which changes require a trace or must keep the verdict open.
@@ -107,8 +114,9 @@ small, self-contained examples. It takes one snapshot, reads the syntax
 tree from `thor ast`, runs the release compiler's normal vet checks and
 builds a separate [Lean program](../proofs/VetSource.lean). The optional
 Rust exporter uses resolved bindings. The replay tool reconstructs lexical
-slots separately, checks that the two expanded programs agree, and sends
-only its own constructors to Lean. For example,
+slots separately. Lean then [reads the original bytes](../proofs/ThorSource.lean)
+and checks that they translate to exactly the program being certified.
+For example,
 save this as `main.thor`.
 
 <!-- contract: stable-loop -->
@@ -137,25 +145,27 @@ The command requires both a safe vet verdict and a Lean access proof.
 `--require-clean` also requires a separate proof that every modeled
 allocation has been released on every normal exit. Without this option, a
 missing delete can pass the access check while the cleanup check fails.
-The optional certificate contains the source SHA-256, the translated
-program and kernel-checkable proofs. Choose a new output filename.
+The optional certificate contains the **whole source file** as bytes,
+its SHA-256, the translated program and kernel-checkable proofs.
+Choose a new output filename and share it only where you would share
+the original source.
 To compare it with a fresh extraction and proof, run
 
 ```sh
 python3 tools/check_vet_source.py main.thor --require-clean --verify Replay.lean
 ```
 
-To check just the saved proof with the same model files, run
+To check a **trusted, locally generated** proof on its own, use the
+same temporary Lean environment as the source checker. Use `--verify`
+above for certificates supplied by others.
 
 ```sh
-(
-    LEAN_PATH=$(mktemp -d) || exit 1
-    export LEAN_PATH
-    trap 'rm -f "$LEAN_PATH/VetAccess.olean" "$LEAN_PATH/VetSource.olean"; rmdir "$LEAN_PATH"' EXIT
-    lean -o "$LEAN_PATH/VetAccess.olean" proofs/VetAccess.lean &&
-    lean -o "$LEAN_PATH/VetSource.olean" proofs/VetSource.lean &&
-    lean Replay.lean
-)
+python3 - <<'PY'
+from pathlib import Path
+from tools import check_vet_source as proof
+with proof.kernel(proof.OWNERSHIP) as (lean, _):
+    lean(str(Path("Replay.lean").resolve()))
+PY
 ```
 
 | What the model accepts | What it checks |
@@ -178,10 +188,10 @@ translated bodies. It allows up to 1,024 AST nodes, five binary choices
 and 16 expanded calls. These are limits on the separate replay tool.
 Ordinary vet keeps its own budgets and has no Lean dependency.
 
-The kernel checks the **translated program**. Correspondence with Thor
-still depends on the parser, the adapter, checked bounds, and the allocator
-and backend following the modeled semantics. Normal vet does not produce
-this certificate. The [source tests](../tests/test_vet_source_proof.py)
+A certificate applies to the file as read by the restricted Lean grammar.
+It assumes correct types, enabled bounds checks, and a backend and
+allocator that implement the modeled operations. Ordinary vet remains
+a separate analysis. The [source tests](../tests/test_vet_source_proof.py)
 compare results on representative programs. The [validation record](validation/vet-source-floor.md)
 lists the theorems, controls and measurements.
 
@@ -735,12 +745,11 @@ For a direct comparison with the built compiler, run
 python3 tools/check_vet_proof.py --compiler rust/target/release/thor-rust
 ```
 
-Lean generates 40 small plans and predicts whether each one certifies.
-The driver vets each plan as both `int` and `u8` source. It also reconstructs
-the operations from the compiler's AST. For these 80 fixtures the plan,
-both source proofs and vet's safe classification must agree. A failed proof
-can indicate an unsafe operation or an unresolved one. The Python tests
-check that distinction and the source locations separately. No negative case runs. The
+Lean generates 40 small plans and predicts a three-way verdict for each.
+The driver vets each plan as both `int` and `u8` source. For all 80 files,
+it compares the exact verdict, checks the translation against the bytes
+and checks access and cleanup. An inconclusive proof alone never
+establishes an unsafe trace. No negative case runs. The
 [validation record](validation/vet-capability-floor.md) lists the measured
 results and the scope of the proof.
 

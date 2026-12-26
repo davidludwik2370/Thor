@@ -67,8 +67,9 @@ union_assign :: proc(target: ^Set($T), other: Set(T)) {
 // The slice storage is independent; its elements are shallow copies. Delete
 // the result with the allocator passed here, keeping any borrowed keys alive.
 to_slice :: proc(set: Set($T), allocator := context.allocator) -> []T {
-    values := make([]T, len(set.table), allocator)
-    assert(len(values) == len(set.table), "set-to-slice allocation failed")
+    if len(set.table) > max(int)/max(1,size_of(T)) { panic("set-to-slice size overflow") }
+    values, err := make([]T, len(set.table), allocator)
+    if err != nil || len(values) != len(set.table) { panic("set-to-slice allocation failed") }
     i := 0
     for value in set.table { values[i] = value; i += 1 }
     return values

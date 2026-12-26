@@ -413,6 +413,88 @@ theorem replay_authority (mode : Access) (xs : List Leaf) :
     granted mode xs = true ↔ submit mode xs := by
   simp [granted,submit]
 
+-- A refusal needs a reason. Waiting can resolve a permission conflict,
+-- but it cannot revive an expired owner or turn a view into an owner.
+inductive Reason where
+  | accepted | expired | view | repeated | conflict
+  deriving DecidableEq
+
+def explain (m : Access) (xs : List Leaf) : Reason :=
+  if !xs.all Leaf.live then .expired
+  else if m == .move && !xs.all Leaf.owner then .view
+  else if m != .share && !decide (xs.map Leaf.root).Nodup then .repeated
+  else if !xs.all (eligible m) then .conflict
+  else .accepted
+
+theorem explanation_exact (m : Access) (xs : List Leaf) :
+    explain m xs = .accepted ↔ submit m xs := by
+  constructor
+  · intro ok
+    unfold explain at ok
+    split at ok <;> try contradiction
+    split at ok <;> try contradiction
+    split at ok <;> try contradiction
+    split at ok <;> try contradiction
+    simp [submit] at *
+    grind
+  · intro ok
+    have live : xs.all Leaf.live = true := by
+      apply List.all_eq_true.mpr
+      intro l mem
+      have h := List.all_eq_true.mp ok.1 l mem
+      simp only [eligible, Bool.and_eq_true] at h
+      exact h.1
+    have whole : m = .move → xs.all Leaf.owner = true := by
+      rintro rfl
+      exact List.all_eq_true.mpr fun l mem => (recursive_send ok l mem).2.1
+    obtain ⟨good,shared|unique⟩ := ok
+    · simp [explain,live,shared,shared ▸ good]
+    · cases m <;> simp_all [explain] <;> grind
+
+theorem expired_exact (m : Access) (xs : List Leaf) :
+    explain m xs = .expired ↔ ∃ l ∈ xs, l.live = false := by
+  by_cases e : ∃ l ∈ xs, l.live = false
+  · simp [explain, e]
+  · simp [explain, e]
+    split
+    · decide
+    split
+    · decide
+    split <;> decide
+
+theorem view_requires_nonowner (m : Access) (xs : List Leaf)
+    (h : explain m xs = .view) :
+    m = .move ∧ (∀ l ∈ xs, l.live = true) ∧ ∃ l ∈ xs, l.owner = false := by
+  unfold explain at h
+  repeat' split at h
+  all_goals simp_all
+
+theorem repeated_requires_alias (m : Access) (xs : List Leaf)
+    (h : explain m xs = .repeated) :
+    m ≠ .share ∧ ¬(xs.map Leaf.root).Nodup := by
+  unfold explain at h
+  repeat' split at h
+  all_goals simp_all
+
+theorem conflict_requires_live (m : Access) (xs : List Leaf)
+    (h : explain m xs = .conflict) :
+    (∀ l ∈ xs, l.live = true) ∧ (m = .move → ∀ l ∈ xs, l.owner = true) ∧
+    (m = .share ∨ (xs.map Leaf.root).Nodup) ∧
+    ∃ l ∈ xs, (if m = .share then l.immutableAccess else l.exclusiveAccess) = false := by
+  unfold explain at h
+  split at h <;> try contradiction
+  split at h <;> try contradiction
+  split at h <;> try contradiction
+  split at h <;> try contradiction
+  cases m <;> simp [eligible] at * <;> grind
+
+def reasonName : Reason → String
+  | .accepted => "accepted"
+  | .expired => "expired"
+  | .view => "view"
+  | .repeated => "repeated"
+  | .conflict => "conflict"
+
 -- Project permissions from allocation identity and pending jobs. Two
 -- different paths through a record may name the same generation.
 structure Path where
@@ -455,6 +537,100 @@ theorem projection_exact (m : Access) (ps : List Path) (js : List Job) :
   unfold submit
   rw [roots]
   cases m <;> simp [ValidUse, List.all_eq_true, eligible, project, allows_iff]
+
+-- A record loan installs *one* ticket, even when it covers many fields.
+-- Closing via a copy consumes the same ticket. This is a model of read
+-- and write loans on whole roots; ranged loans use the interval proof.
+def loans (t : Nat) (m : Access) (ps : List Path) : List Job :=
+  ps.map fun p => ⟨t, p.root, m != .share, false⟩
+
+theorem install_safe {m : Access} {ps : List Path} {js : List Job} (t : Nat)
+    (old : Safe js) (ok : accepts m ps js = true) :
+    Safe (loans t m ps ++ js) := by
+  obtain ⟨all,roots⟩ := (projection_exact ..).mp ok
+  refine List.pairwise_append.mpr ⟨?_, old, ?_⟩
+  · unfold loans
+    apply List.pairwise_map.mpr
+    rcases roots with h|distinct
+    · apply List.pairwise_of_forall
+      intros
+      simp [Compatible,h]
+    · exact List.Pairwise.imp (fun h => Or.inr (Or.inr (Or.inl h)))
+        (List.pairwise_map.mp distinct)
+  · intro a ha b hb
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp ha
+    by_cases same : b.origin = p.root
+    · cases current : b.joined with
+      | true => exact Or.inr (Or.inl current)
+      | false =>
+        obtain ⟨br,mr⟩ := (all p hp).2.2 b hb same current
+        simp [Compatible,br,mr]
+    · exact Or.inr (Or.inr (Or.inl (Ne.symm same)))
+
+def active (t : Nat) (js : List Job) : Bool :=
+  js.any fun j => j.token == t && !j.joined
+
+theorem wait_exact (js : List Job) (t : Nat) :
+    active t js = true ↔ ∃ j ∈ js, j.token = t ∧ j.joined = false := by
+  simp [active]
+
+theorem close_all (js : List Job) (t : Nat) :
+    active t (close js t) = false := by
+  simp [active,close,List.any_eq_false]
+  intro j _
+  split <;> simp_all
+
+-- Freshness is global over this history, not just outstanding tickets.
+-- This also excludes a future launch reviving an old shallow copy.
+inductive LoanStep : List Job → List Job → Prop
+  | launch (js : List Job) (t : Nat) (m : Access) (ps : List Path) :
+      (∀ j ∈ js, j.token ≠ t) → m ≠ .move → ps ≠ [] → accepts m ps js →
+      LoanStep js (loans t m ps ++ js)
+  | wait (js : List Job) (t : Nat) : active t js → LoanStep js (close js t)
+
+inductive LoanTrace : List Job → List Job → Prop
+  | start (js) : LoanTrace js js
+  | next {a b c} : LoanTrace a b → LoanStep b c → LoanTrace a c
+
+theorem loans_preserved {js ks} (h : LoanTrace js ks) (old : Safe js) : Safe ks := by
+  induction h with
+  | start => exact old
+  | next _ step ih =>
+    cases step with
+    | launch t _ _ _ _ _ ok => exact install_safe t ih ok
+    | wait t _ => exact close_safe t ih
+
+def Retired (t : Nat) (js : List Job) :=
+  (∃ j ∈ js, j.token = t) ∧ active t js = false
+
+theorem retire_ticket {js t} (ok : active t js = true) : Retired t (close js t) := by
+  obtain ⟨j,mem,same,_⟩ := (wait_exact ..).mp ok
+  exact ⟨⟨{j with joined := true},List.mem_map.mpr ⟨j,mem,by simp [same]⟩,same⟩,close_all ..⟩
+
+theorem ticket_stays_closed {js ks t} (ret : Retired t js) (h : LoanTrace js ks) :
+    Retired t ks := by
+  induction h with
+  | start => exact ret
+  | next _ step ih =>
+    obtain ⟨⟨j,mem,token⟩,off⟩ := ih
+    cases step with
+    | launch u _ _ fresh _ _ _ =>
+      have ne := fresh j mem
+      rw [token] at ne
+      refine ⟨⟨j,List.mem_append_right _ mem,token⟩,?_⟩
+      simp [active,loans, Ne.symm ne] at off ⊢
+      exact off
+    | wait u _ =>
+      refine ⟨⟨_,List.mem_map.mpr ⟨j,mem,rfl⟩,by split <;> exact token⟩,?_⟩
+      apply Bool.eq_false_iff.mpr
+      intro bad
+      obtain ⟨x, hx, same, live⟩ := (wait_exact ..).mp bad
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+      split at live
+      · contradiction
+      · split at same
+        · contradiction
+        · exact Bool.eq_false_iff.mp off ((wait_exact ..).mpr ⟨y,hy,same,live⟩)
 
 -- The scheduler may complete any pending producer. Completion never
 -- changes the order or membership of the queue. Receiving must consume
@@ -526,8 +702,9 @@ def examples : IO Unit := do
       for view in [false,true] do
         for stale in [false,true] do
           let left : Leaf := ⟨0,!stale,!view,true,true⟩
-          let right : Leaf := ⟨if repeatRoot then 0 else 1,true,true,true,true⟩
-          IO.println s!"{name} {repeatRoot} {view} {stale} {granted mode [left,right]}"
+          let right : Leaf := ⟨if repeatRoot then 0 else 1,!(repeatRoot && stale),true,true,true⟩
+          let why := reasonName (explain mode [left,right])
+          IO.println s!"{name} {repeatRoot} {view} {stale} {granted mode [left,right]}:{why}"
   for a in [:4] do
     for b in [:4] do
       let ok := apart false false (decide (a+2≤b)) (decide (b+2≤a))
@@ -541,7 +718,8 @@ def examples : IO Unit := do
         for joined in [false,true] do
           let ps : List Path := [⟨0,true,true⟩,⟨1,true,true⟩]
           let js : List Job := [⟨10,i,write,joined⟩]
-          IO.println s!"project {op} {i} {write} {joined} {accepts m ps js}"
+          let why := reasonName (explain m (ps.map (project js)))
+          IO.println s!"project {op} {i} {write} {joined} {accepts m ps js}:{why}"
   -- Test summary extraction across a helper call and a nested job.
   for share in [false,true] do
     for mutates in [false,true] do
@@ -549,6 +727,22 @@ def examples : IO Unit := do
         for right in [false,true] do
           let ok := callback false false mutates share
           IO.println s!"action {share} {mutates} {nested} {right} {ok}"
+  -- A shallow ticket copy names the whole two-root job. A fresh job in
+  -- between the waits must not make a second wait through the copy legal.
+  for writing in [false,true] do
+    for root in [:2] do
+      for early in [false,true] do
+        for again in [false,true] do
+          for parentWrite in [false,true] do
+            let mode := if writing then Access.write else .share
+            let ps : List Path := [⟨0,true,true⟩,⟨1,true,true⟩]
+            let js := loans 0 mode ps
+            let js := if early then close js 0 else js
+            let js := (loans 1 .share [⟨2,true,true⟩]) ++ js
+            let ok := !again || active 0 js
+            let js := if again then close js 0 else js
+            let result := ok && allows root parentWrite js
+            IO.println s!"ticket {writing} {root} {early} {again} {parentWrite} {result}"
   -- One join restores just its own roots, regardless of launch order.
   for same in [false,true] do
     for first in [false,true] do

@@ -1029,6 +1029,11 @@ pub(crate) fn analyze(
     proofs.callback_guards = check.callback_guards;
     let mut diagnostics = check.issues.into_values().collect::<Vec<_>>();
     if mode == Mode::Off {
+        // Filtering unchecked diagnostics must never manufacture evidence
+        // for an explicit ownership contract in the same compilation.
+        if !diagnostics.is_empty() || !check.gaps.is_empty() {
+            proofs.instances.clear();
+        }
         diagnostics.retain(|d| d["code"] == "thor/fn-owner-cleanup");
         check.gaps.clear();
     }

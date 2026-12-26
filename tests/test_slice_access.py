@@ -11,6 +11,26 @@ class SliceAccessTests(unittest.TestCase):
     invoke=base.ThorTests.invoke
     program=base.ThorTests.program
 
+    def test_runtime_wrappers_preserve_slice_permissions(self):
+        header = 'write::proc(#mut xs:[]int){xs[0]=42}\nforward::proc(xs:[]int){write(xs[:])}\n'
+        for arg in ('#runtime(a)', '#runtime(a[:])', '#runtime(a)[:]'):
+            with self.subTest(arg=arg):
+                text = self.program('a ~:> make([]int,1);forward('+arg+')',header)
+                self.invoke(text,command='check',fail='read-only slice')
+                good = text.replace('a ~:>', 'a ~:=').replace('forward('+arg+')',
+                    'forward('+arg+');if a[0]!=42{panic("forwarded slice")}')
+                self.invoke(good)
+
+    def test_overload_cannot_hide_a_writing_callback(self):
+        header = '''put::proc(a:[]int)->int{a[0]=1;return a[0]}
+number::proc(a:int)->int{return a}
+selected::proc{number,put}
+use::proc(x:$T,a:[]int,read:proc(#ro a:[]int)->int)->int{return read(a)}
+'''
+        text = self.program('a:=[42];_=use(1,a[:],selected)',header)
+        self.invoke(text,command='check',fail='#ro')
+        self.invoke(text.replace('a[0]=1;', ''))
+
     def test_readonly_view_is_not_a_frozen_allocation(self):
         source=self.program('''a:=make([]int,3);defer delete(a)
 a[0]=1;b :> a;d:=a;d[0]=9

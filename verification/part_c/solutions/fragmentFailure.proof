@@ -1,0 +1,2 @@
+rw [fullConsumption _ _ _ all] at fault
+exact ThorC1ScanBoundary.Surface.rejects _ _ _ _ fault

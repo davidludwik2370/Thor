@@ -1,0 +1,6206 @@
+{
+  "schema": 1,
+  "facts": {
+    "intent.grammar": {
+      "stage": "8.13a",
+      "requires": "Classify every valid Thor and inherited Odin form and interaction independently of what the compiler happens to accept. Include every supported configuration.",
+      "sites": [
+        "frontend/main.odin#visit",
+        "rust/src/ast.rs#from_frontend_bytes",
+        "tools/translation_scope.py#grammar"
+      ]
+    },
+    "intent.behavior": {
+      "stage": "8.13b",
+      "requires": "Instantiate the source and target meanings independently. Relate public ABI, legal calls, shared state, all observable effects, divergence and abrupt exits under arbitrary nesting.",
+      "sites": [
+        "rust/src/project.rs#lower",
+        "rust/src/backend.rs#run_backend"
+      ]
+    },
+    "intent.availability": {
+      "stage": "8.13c",
+      "requires": "Obtain a valid delivered translation for every valid request and admitted history. No compiler timeout, early failure or unsupported result can discharge this.",
+      "sites": [
+        "rust/src/main.rs#run",
+        "rust/src/project.rs#compile",
+        "rust/src/project.rs#lower"
+      ]
+    },
+    "logic.kernel": {
+      "stage": "8.13d",
+      "requires": "Retain Lean kernel checking with the named foundations. Audit all proof dependencies, including generated and private constants.",
+      "sites": [
+        "tools/check_vet_proof.py#audit_script"
+      ]
+    },
+    "toolchain.execution": {
+      "stage": "8.13d",
+      "requires": "Rely on the specified Rust and Odin compilers and dependencies. Keep Thor build choices, input capture and generated source under review.",
+      "sites": [
+        "rust/Cargo.toml",
+        "rust/Cargo.lock",
+        ".cargo/config.toml",
+        "rust/build.rs#main",
+        "rust/src/frontend.rs#bootstrap_with_probe",
+        "rust/src/backend.rs#run_backend"
+      ]
+    },
+    "platform.environment": {
+      "stage": "8.13d",
+      "requires": "State the actual target arithmetic, allocator, file semantics, resources and scheduling guarantees used by each supported mode. Include permitted failures.",
+      "sites": [
+        "rust/src/frontend.rs#atomic_write",
+        "rust/src/diskcache.rs#write",
+        "runtime/parallel/native/workers.odin#run_chunks"
+      ]
+    },
+    "native.operations": {
+      "stage": "8.13d",
+      "requires": "State inherited Odin, SDK, foreign, assembly and opaque layout contracts. Justify every use at its declared signature and input domain.",
+      "sites": [
+        "rust/src/nativechecks.rs#validate",
+        "rust/src/sdkmirror.rs#plan",
+        "rust/src/backend.rs#run_backend"
+      ]
+    },
+    "selection.request": {
+      "stage": "8.12g",
+      "requires": "Recover dialect, test mode, flags, root and target from the actual launcher and invoking environment. Include defaults and per-file policy.",
+      "sites": [
+        "thor",
+        "thor-rust",
+        "cli/help.json",
+        "rust/src/cli.rs#normalize",
+        "rust/src/cli.rs#resolve_entry",
+        "rust/src/main.rs#run"
+      ]
+    },
+    "selection.files": {
+      "stage": "8.12g",
+      "requires": "Recover exact file identities, absence, overlays, path equivalence, collections, import closure and initialization order from the physical project.",
+      "sites": [
+        "rust/src/project.rs#canonicalize",
+        "rust/src/project.rs#discover",
+        "rust/src/project.rs#parse_imports",
+        "rust/src/frontend.rs#parse_overlay"
+      ]
+    },
+    "selection.guards": {
+      "stage": "8.12d",
+      "requires": "Derive filename, build-tag and conditional atoms, active declarations and reserved names from source for the chosen platform and definitions.",
+      "sites": [
+        "frontend/main.odin#filename_excluded",
+        "frontend/parser/file_tags.odin#match_build_tags",
+        "rust/src/conditions.rs#context_condition"
+      ]
+    },
+    "selection.sdk": {
+      "stage": "8.12g",
+      "requires": "Relate each native, mirrored or generated package to the selected SDK snapshot and actual support files. Include unmodified code.",
+      "sites": [
+        "rust/src/sdkmirror.rs#plan",
+        "rust/src/runtimeview.rs#prepare",
+        "rust/src/project.rs#discover_type_facts_selected"
+      ]
+    },
+    "syntax.bytes": {
+      "stage": "8.12c",
+      "requires": "Tokenize the exact dialect and bytes. Preserve newlines, comments, UTF-8 spans, grouping and expression precedence.",
+      "sites": [
+        "frontend/tokenizer/tokenizer.odin#scan",
+        "frontend/parser/parser.odin#parse_file"
+      ]
+    },
+    "syntax.edits": {
+      "stage": "8.12c",
+      "requires": "Derive extension overlays, implicit returns, separators, captures, field roles and ordered operands from those tokens, including nested syntax.",
+      "sites": [
+        "frontend/parser/local_plan.odin#thor_record_separator",
+        "frontend/parser/thor_expressions.odin#thor_fn_implicit_return",
+        "frontend/main.odin#visit"
+      ]
+    },
+    "syntax.packet": {
+      "stage": "8.12c",
+      "requires": "Reconstruct every packet field and node occurrence without omissions or reorderings on both process and decoded paths.",
+      "sites": [
+        "frontend/main.odin#parse_source",
+        "rust/src/frontend.rs#parse_options",
+        "rust/src/ast.rs#from_frontend_bytes"
+      ]
+    },
+    "binding.names": {
+      "stage": "8.12d",
+      "requires": "Reconstruct original declaration and use identities, privacy, promoted fields, shadowing, lexical frames, imports, labels and captures.",
+      "sites": [
+        "rust/src/namescope.rs#scopes",
+        "rust/src/project.rs#resolver_for",
+        "rust/src/lower.rs#imports",
+        "rust/src/typefacts.rs#member_path",
+        "rust/src/semantics.rs#declaration_privacy",
+        "rust/src/semantics.rs#exported_declaration"
+      ]
+    },
+    "binding.calls": {
+      "stage": "8.12d",
+      "requires": "Derive the ordered viable overloads, selected target, specialized body and substitutions. Resolve defaults in their defining scope.",
+      "sites": [
+        "rust/src/calls.rs#plan_target_calls",
+        "rust/src/specialization.rs#apply_bindings",
+        "rust/src/defaults.rs#default_plan",
+        "rust/src/resulttypes.rs#resolve"
+      ]
+    },
+    "binding.callbacks": {
+      "stage": "8.12d",
+      "requires": "Account for every reachable direct and indirect target, saved closure value, reassignment, caller metadata and recursive binding.",
+      "sites": [
+        "rust/src/purecallbacks.rs#validate",
+        "rust/src/purecallbacklower.rs#callback_arguments",
+        "rust/src/caller_metadata.rs#validate"
+      ]
+    },
+    "types.layout": {
+      "stage": "8.12d",
+      "requires": "Derive widths, alignment, offsets, logical cells, result order, calling convention, identity and reflected names from actual types and ABI.",
+      "sites": [
+        "rust/src/typefacts.rs#record_fields",
+        "rust/src/resulttypes.rs#packed_type",
+        "rust/src/projections.rs#projected_type",
+        "rust/src/structmath.rs#struct_fields_shape"
+      ]
+    },
+    "types.values": {
+      "stage": "8.12d",
+      "requires": "Justify inferred types, explicit annotations, untyped constants, contextual conversions, generic predicates and distinct result projections.",
+      "sites": [
+        "rust/src/typefacts.rs#specialized_type",
+        "rust/src/calls.rs#specialized_result",
+        "rust/src/specialization.rs#predicate",
+        "rust/src/projections.rs#projection"
+      ]
+    },
+    "types.storage": {
+      "stage": "8.12d",
+      "requires": "Identify live input owners, alias classes, whole allocations, subviews, offsets, writable capabilities and generations. Relate logical cells to actual bytes.",
+      "sites": [
+        "rust/src/permissions.rs#project",
+        "rust/src/access.rs#write_access",
+        "rust/src/fnsafety.rs#analyze",
+        "rust/src/memory_ownership.rs#verify"
+      ]
+    },
+    "static.local": {
+      "stage": "8.12d",
+      "requires": "Derive local initialization, binding versus pointee writes and borrow restrictions for all assignments, loops, calls and reachable aliases.",
+      "sites": [
+        "rust/src/permissioncache.rs#analyze",
+        "rust/src/permissions.rs#accesses",
+        "rust/src/scoped.rs#validate"
+      ]
+    },
+    "static.effects": {
+      "stage": "8.12d",
+      "requires": "Extract every reachable effect, callback, loop summary and nonreturning path from the body. Establish purity, owner handoff and explicit cleanup on every required exit.",
+      "sites": [
+        "rust/src/fnsafety.rs#analyze",
+        "rust/src/purelower.rs#prepare_pure",
+        "rust/src/noalloc.rs#analyze"
+      ]
+    },
+    "static.contracts": {
+      "stage": "8.12d",
+      "requires": "Match contracts to both implementations and callers, including success guards, loans, ownership transfer, invalidated aliases, shared handles and worker failure.",
+      "sites": [
+        "rust/src/memory_contract_build.rs#validate",
+        "rust/src/memory_ownership.rs#verify",
+        "rust/src/memory_contract_build.rs#check"
+      ]
+    },
+    "static.diagnostics": {
+      "stage": "8.12d",
+      "requires": "Connect mandatory rejection to the original location, right phase and absent image. Keep advice, suppression, elision and required checks distinct.",
+      "sites": [
+        "rust/src/diagnostic.rs#render",
+        "rust/src/compiler_output.rs#decode",
+        "rust/src/project.rs#report_translated",
+        "rust/src/lower.rs#preflight",
+        "rust/src/project.rs#translate"
+      ]
+    },
+    "static.companions": {
+      "stage": "8.12h",
+      "requires": "Keep migration, optional vet analysis and edits separate. Check any assumptions about their output at the boundary where compilation consumes it.",
+      "sites": [
+        "rust/src/migration_plan.rs#rewritten",
+        "rust/src/vet.rs#apply_source_edits",
+        "rust/src/vet.rs#run",
+        "rust/src/lifetime.rs#analyze"
+      ]
+    },
+    "host.demand": {
+      "stage": "8.12e",
+      "requires": "Derive required, optional and skipped host requests, order, resource inputs, modes, target settings and specializations from the selected program.",
+      "sites": [
+        "rust/src/evaluationpolicy.rs#ordinary_eligible",
+        "rust/src/evaluation.rs#request_roots",
+        "rust/src/evaluationinputs.rs#source_resources",
+        "rust/src/evaluationidentity.rs#evaluation_snapshot"
+      ]
+    },
+    "host.execution": {
+      "stage": "8.12e",
+      "requires": "Match host execution, resource events, failure handling and timeouts to the demanded computation. Retain explicit source termination and resource preconditions.",
+      "sites": [
+        "rust/src/evaluationlower.rs#evaluation_entry",
+        "rust/src/evaluationexec.rs#capture",
+        "runtime/eval/eval.odin#print_packet"
+      ]
+    },
+    "host.material": {
+      "stage": "8.12e",
+      "requires": "Match serialized results, types and object graphs to emitted values with fresh owned backing, repeated uses and correct lifetime.",
+      "sites": [
+        "runtime/eval/eval.odin#write_dynamic",
+        "rust/src/evaluationresult.rs#apply_evaluation_results",
+        "rust/src/purelower.rs#pure_return_values"
+      ]
+    },
+    "dispatch.all": {
+      "stage": "8.12h",
+      "requires": "Cover actual ordinary entry, optimized and fallback paths. Show all inputs reach the verified choice with the same facts, including fast paths that skip lowering.",
+      "sites": [
+        "rust/src/main.rs#run",
+        "rust/src/project.rs#compile",
+        "rust/src/project.rs#lower",
+        "rust/src/filelowering.rs#emit",
+        "rust/src/lower.rs#render_inner"
+      ]
+    },
+    "dispatch.local": {
+      "stage": "8.12e",
+      "requires": "Connect the local plan to actual slots, grouping, inferred types, private temporaries and initializer order for each declaration.",
+      "sites": [
+        "rust/src/local_plan.rs#positions",
+        "rust/src/scopedlower.rs#scoped_declaration",
+        "rust/src/lower.rs#render_inner"
+      ]
+    },
+    "dispatch.expressions": {
+      "stage": "8.12e",
+      "requires": "Choose the correct primitive and conversions, capture each operand once in order, and preserve lazy and elided effects, overflow and traps.",
+      "sites": [
+        "rust/src/lower.rs#render_inner",
+        "rust/src/lower.rs#power",
+        "rust/src/lower.rs#membership",
+        "rust/src/structmath.rs#struct_math",
+        "rust/src/concatenation.rs#concatenate",
+        "rust/src/repetition.rs#repeat"
+      ]
+    },
+    "dispatch.places": {
+      "stage": "8.12e",
+      "requires": "Derive a destination schedule with captured bases and bounds, width-aware indexing and ordered writes including aliasing and partial failure.",
+      "sites": [
+        "rust/src/access.rs#access",
+        "rust/src/access.rs#access_assignment",
+        "rust/src/index_policy.rs#normalized",
+        "runtime/sequence/sequence.odin#assignment_bound"
+      ]
+    },
+    "dispatch.flow": {
+      "stage": "8.12e",
+      "requires": "Relate branch selection, iteration, jump targets, deferred registration and unwinding to the correct continuation, including infinite executions.",
+      "sites": [
+        "rust/src/switches.rs#switch_arm",
+        "rust/src/typedloops.rs#typed_loop",
+        "rust/src/fallbacklower.rs#fallback_list",
+        "rust/src/scopedlower.rs#scoped_captures"
+      ]
+    },
+    "dispatch.calls": {
+      "stage": "8.12e",
+      "requires": "Execute the selected body, ordered arguments and defaults with the correct frame. Preserve callback dispatch, result snapshots, nil traps and recursion.",
+      "sites": [
+        "rust/src/defaults.rs#default_arguments",
+        "rust/src/purelower.rs#pure_body",
+        "rust/src/purelower.rs#pure_return",
+        "rust/src/purecallbacklower.rs#callback_arguments"
+      ]
+    },
+    "runtime.ownership": {
+      "stage": "8.12e",
+      "requires": "Connect allocation, promotion, relocation, transfer, traversal, failure and destruction to actual storage and allocator identity on every path.",
+      "sites": [
+        "runtime/pure/pure.odin#promote",
+        "runtime/pure/pure.odin#scratch_destroy",
+        "runtime/scoped/scoped.odin#cleanup",
+        "runtime/graph/api.odin#deepclone"
+      ]
+    },
+    "runtime.format": {
+      "stage": "8.12e",
+      "requires": "Implement every selected format conversion and byte sequence in field order with correct builder ownership and temporary cleanup.",
+      "sites": [
+        "runtime/format/format.odin#write_value",
+        "rust/src/lower.rs#temporary_fstring_root"
+      ]
+    },
+    "runtime.numeric": {
+      "stage": "8.12e",
+      "requires": "Relate primitive numeric operations, big-number normalization, rounding, exceptional inputs and allocated results to the appropriate representation.",
+      "sites": [
+        "runtime/big/operators.odin#try_binary",
+        "runtime/big/operators.odin#compare",
+        "rust/src/lower.rs#power"
+      ]
+    },
+    "runtime.collections": {
+      "stage": "8.12e",
+      "requires": "Match filtering, order, iteration, key equality, growth, aliases, cleanup and failure to the generated loops and actual container operations.",
+      "sites": [
+        "rust/src/comprehensions.rs#comprehension",
+        "rust/src/sets.rs#set_expression",
+        "runtime/sets/sets.odin#insert",
+        "runtime/hash/api.odin#hash"
+      ]
+    },
+    "runtime.libraries": {
+      "stage": "8.12e",
+      "requires": "Verify linked Thor helpers and generated specializations including optional results, callbacks, arena lifetimes, deep copies, sorting and reductions.",
+      "sites": [
+        "runtime/basic/basic.thor#sorted",
+        "runtime/basic/basic.thor#scoped_arena",
+        "runtime/optional/optional.odin#succeeded",
+        "runtime/graph/api.odin#deepfree"
+      ]
+    },
+    "workers.schedule": {
+      "stage": "8.12e",
+      "requires": "Derive job coverage, disjoint access, ordered results, partial startup, fallback, joins and cleanup for all admitted schedules with named progress conditions.",
+      "sites": [
+        "runtime/parallel/native/workers.odin#run_chunks",
+        "runtime/parallel/native/checked.odin#_map_values_checked"
+      ]
+    },
+    "workers.shared": {
+      "stage": "8.12e",
+      "requires": "Relate copies, pins, borrows and final release to actual handles and logical worker state. Include every allowed interleaving.",
+      "sites": [
+        "runtime/shared/shared.odin#retain",
+        "runtime/shared/shared.odin#release",
+        "runtime/worker_copy/copy.odin#clone_value"
+      ]
+    },
+    "printing.text": {
+      "stage": "8.12f",
+      "requires": "Reparse emitted Odin independently. Preserve grouping, separators, escapes, expression precedence, unchanged bytes and explicit types.",
+      "sites": [
+        "rust/src/lower.rs#splice",
+        "rust/src/filelowering.rs#emit",
+        "rust/src/emit.rs#rewrite"
+      ]
+    },
+    "printing.names": {
+      "stage": "8.12f",
+      "requires": "Recover intended bindings, linkage, private generated names, ABI, specialized helpers, owner cleanup and reflected identities across files.",
+      "sites": [
+        "rust/src/lower.rs#gen",
+        "rust/src/lower.rs#remap_imports",
+        "rust/src/project.rs#generated_relative",
+        "rust/src/migration_plan.rs#reflected_spellings"
+      ]
+    },
+    "printing.origins": {
+      "stage": "8.12f",
+      "requires": "Preserve byte offsets and locations through expansions, debug regions, code copies, tracing and compiler diagnostics.",
+      "sites": [
+        "rust/src/emit.rs#map_json",
+        "rust/src/emit.rs#lookup",
+        "rust/src/project.rs#remap_references"
+      ]
+    },
+    "cache.front": {
+      "stage": "8.12g",
+      "requires": "Prove reused packets, scopes, type and permission summaries equal fresh computation for these exact files, flags and bindings.",
+      "sites": [
+        "rust/src/astcache.rs#read",
+        "rust/src/frontend.rs#parse_options",
+        "rust/src/project.rs#can_extend",
+        "rust/src/permissioncache.rs#matches"
+      ]
+    },
+    "cache.host": {
+      "stage": "8.12g",
+      "requires": "Derive complete transitive reads, helper identity and keys. Justify the sound-store invariant including missing dependencies, changed files and prior histories.",
+      "sites": [
+        "rust/src/evaluationcachekey.rs#key",
+        "rust/src/evaluationinputs.rs#valid",
+        "rust/src/evaluationresult.rs#apply_evaluation_results"
+      ]
+    },
+    "cache.storage": {
+      "stage": "8.12g",
+      "requires": "Relate logical keys and values to actual bytes and build identities. Justify reuse or a miss under concurrent, replaced, interrupted or partial writes.",
+      "sites": [
+        "rust/build.rs#main",
+        "rust/src/diskcache.rs#read",
+        "rust/src/diskcache.rs#write",
+        "rust/src/lifetimecache.rs#key",
+        "rust/src/memory_startup.rs#profiles"
+      ]
+    },
+    "delivery.outputs": {
+      "stage": "8.12g",
+      "requires": "Show the complete intended file set, content, maps, support tree, resources and manifest survive path mapping, replacement and publication.",
+      "sites": [
+        "rust/src/project.rs#validate_output",
+        "rust/src/project.rs#lower",
+        "rust/src/frontend.rs#atomic_write",
+        "rust/src/runtimeview.rs#prepare"
+      ]
+    },
+    "delivery.handoff": {
+      "stage": "8.12g",
+      "requires": "Show the selected Odin consumer receives those bytes, flags, collection paths, environment and tool identities for each command and build policy.",
+      "sites": [
+        "rust/src/project.rs#compile",
+        "rust/src/backend.rs#run_backend",
+        "rust/src/publishing.rs#run",
+        "rust/src/project.rs#native_flags"
+      ]
+    },
+    "adapter.observations": {
+      "stage": "8.12h",
+      "requires": "Account for readers, typed projections, exact artifact identities and replay. A certificate needs independent soundness and coverage of the actual output.",
+      "sites": [
+        "rust/src/translation_certificate.rs#translation_certificate",
+        "tools/translation_production.py#declarations"
+      ]
+    },
+    "audit.inventory": {
+      "stage": "8.13d",
+      "requires": "Audit indexes, tests, premises and their scope independently of the implementation and the evidence it reports. Reject missing links.",
+      "sites": [
+        "tools/check_semantics.py#main",
+        "tools/translation_gate.py#reviewed",
+        "tools/check_vet_proof.py#check_models"
+      ]
+    },
+    "dispatch.scalar": {
+      "stage": "8.12e",
+      "requires": "Connect the exact cursor, validation, output instructions, driver gate and fallback to the reviewed Rust operations on closed scalar files.",
+      "sites": [
+        "rust/src/scalar.rs#word",
+        "rust/src/scalar.rs#capture",
+        "rust/src/scalar.rs#admissible",
+        "rust/src/scalar.rs#text",
+        "rust/src/scalar.rs#translate",
+        "rust/src/project.rs#start",
+        "rust/src/project.rs#scalar_file",
+        "rust/src/project.rs#publish_files",
+        "rust/src/nativeview.rs#node",
+        "rust/src/project.rs#compile",
+        "rust/src/main.rs#main"
+      ]
+    },
+    "syntax.events": {
+      "stage": "8.12c",
+      "requires": "Preserve positions, order and multiplicity across nested expression parsers and speculative rollback, including labels and annotations.",
+      "sites": [
+        "frontend/parser/parser.odin#next_token0",
+        "frontend/parser/events.odin#merge_events",
+        "frontend/parser/events.odin#rewind_events",
+        "frontend/parser/thor_expressions.odin#parse_interpolation",
+        "frontend/main.odin#span"
+      ]
+    },
+    "syntax.arena": {
+      "stage": "8.12c",
+      "requires": "Decode raw and normalized syntax records with the same ordered children, references, source edits and positions as the cold path.",
+      "sites": [
+        "rust/src/ast.rs#finish_packet",
+        "rust/src/aststorage.rs#pack_children",
+        "rust/src/astcache.rs#read",
+        "rust/src/astcache.rs#write"
+      ]
+    }
+  },
+  "interfaces": {
+    "contract": {
+      "modules": [
+        "ThorBoundary",
+        "ThorCore",
+        "ThorSemantics",
+        "ThorTranslation",
+        "ThorWhole",
+        "ThorTrace",
+        "ThorChecks"
+      ],
+      "inputs": [
+        "intent.grammar",
+        "intent.behavior",
+        "intent.availability",
+        "dispatch.all",
+        "audit.inventory"
+      ],
+      "examples": [
+        "ThorBoundary.compose",
+        "ThorBoundary.viaCheck"
+      ]
+    },
+    "typed": {
+      "modules": [
+        "ThorTyped",
+        "ThorTypedBatch",
+        "ThorTypedBridge",
+        "ThorTypedContexts",
+        "ThorTypedOccurrence",
+        "ThorTypedOdin",
+        "ThorTypedPaths",
+        "ThorTypedPrograms",
+        "ThorTypedResults",
+        "ThorTypedRewrites",
+        "ThorTypedSimulation",
+        "ThorTypedSource",
+        "ThorTypedSteps",
+        "ThorTypedStorage"
+      ],
+      "inputs": [
+        "types.values",
+        "types.layout",
+        "types.storage",
+        "dispatch.expressions",
+        "dispatch.places",
+        "dispatch.flow",
+        "printing.text",
+        "intent.behavior"
+      ],
+      "examples": [
+        "ThorTyped.execution",
+        "ThorTyped.Flow.unwind"
+      ]
+    },
+    "extensions": {
+      "modules": [
+        "ThorExtension",
+        "ThorExtensionData",
+        "ThorExtensionSelect",
+        "ThorHelpers"
+      ],
+      "inputs": [
+        "intent.grammar",
+        "types.values",
+        "dispatch.expressions",
+        "dispatch.flow",
+        "dispatch.calls",
+        "runtime.libraries",
+        "static.diagnostics"
+      ],
+      "examples": [
+        "ThorExtension.correct"
+      ]
+    },
+    "bytes": {
+      "modules": [
+        "ThorFrontAlphabet",
+        "ThorFrontBytes",
+        "ThorFrontGrammar",
+        "ThorFrontLex",
+        "ThorFrontParse",
+        "ThorFrontParser",
+        "ThorFrontRead",
+        "ThorFrontRoles",
+        "ThorFrontStructure",
+        "ThorFrontSyntax",
+        "ThorTokens",
+        "ThorSyntax",
+        "ThorInput",
+        "ThorCallInput",
+        "ThorCallParse",
+        "ThorRunInput",
+        "ThorRunParse",
+        "ThorOwnerInput",
+        "ThorOwnerParse",
+        "ThorStaticInput",
+        "ThorStaticParse",
+        "ThorServiceInput"
+      ],
+      "inputs": [
+        "syntax.bytes",
+        "syntax.edits",
+        "syntax.packet",
+        "binding.names",
+        "adapter.observations"
+      ],
+      "examples": [
+        "ThorFrontParser.nativeWords",
+        "ThorInput.packetScan"
+      ]
+    },
+    "source-bindings": {
+      "modules": [
+        "ThorFrontApply",
+        "ThorFrontArguments",
+        "ThorFrontBodies",
+        "ThorFrontCallable",
+        "ThorFrontCanonical",
+        "ThorFrontCatalog",
+        "ThorFrontClosure",
+        "ThorFrontCompose",
+        "ThorFrontConstant",
+        "ThorFrontDispatch",
+        "ThorFrontExpr",
+        "ThorFrontFlow",
+        "ThorFrontFrames",
+        "ThorFrontInfer",
+        "ThorFrontInstances",
+        "ThorFrontJoin",
+        "ThorFrontLookup",
+        "ThorFrontMemo",
+        "ThorFrontOrigin",
+        "ThorFrontPolicy",
+        "ThorFrontRange",
+        "ThorFrontRank",
+        "ThorFrontResolve",
+        "ThorFrontResults",
+        "ThorFrontScope",
+        "ThorFrontScore",
+        "ThorFrontSpecialize",
+        "ThorFrontTargets",
+        "ThorFrontUnified",
+        "ThorFrontUses",
+        "ThorFrontWalk",
+        "ThorFrontWhere"
+      ],
+      "inputs": [
+        "syntax.packet",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "selection.guards",
+        "types.values",
+        "types.layout",
+        "static.local",
+        "cache.front"
+      ],
+      "examples": [
+        "ThorFrontUnified.bindings",
+        "ThorFrontInfer.arity"
+      ]
+    },
+    "source-project": {
+      "modules": [
+        "ThorFrontCache",
+        "ThorFrontDiscovery",
+        "ThorFrontFiles",
+        "ThorFrontGraph",
+        "ThorFrontHistory",
+        "ThorFrontOverlay",
+        "ThorFrontPackage",
+        "ThorFrontProject",
+        "ThorFrontReplay",
+        "ThorFrontReuse",
+        "ThorWorkspace",
+        "ThorPackage",
+        "ThorRunPackage",
+        "ThorIdentity",
+        "ThorInterfaces",
+        "ThorOrigins",
+        "ThorFresh",
+        "ThorReuse"
+      ],
+      "inputs": [
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "selection.sdk",
+        "binding.names",
+        "cache.front",
+        "cache.storage",
+        "printing.origins"
+      ],
+      "examples": [
+        "ThorFrontProject.covers",
+        "ThorFrontCache.replay"
+      ]
+    },
+    "prior-expressions": {
+      "modules": [
+        "ThorExpr",
+        "ThorExprCapture",
+        "ThorExprComposition",
+        "ThorExprDelivery",
+        "ThorExprEmission",
+        "ThorExprNative",
+        "ThorExprPlan",
+        "ThorExprReplay",
+        "ThorExprScope",
+        "ThorExprTree"
+      ],
+      "inputs": [
+        "syntax.edits",
+        "binding.names",
+        "dispatch.expressions",
+        "dispatch.places",
+        "dispatch.flow",
+        "printing.text",
+        "printing.names",
+        "delivery.outputs",
+        "adapter.observations"
+      ],
+      "examples": [
+        "ThorExprComposition.machine"
+      ]
+    },
+    "index-input": {
+      "modules": [
+        "ThorIndexArena",
+        "ThorIndexBytes",
+        "ThorIndexDecode",
+        "ThorIndexExternal",
+        "ThorIndexFrontend",
+        "ThorIndexProtocol",
+        "ThorIndexResolve",
+        "ThorIndexRows",
+        "ThorIndexSource",
+        "ThorIndexState"
+      ],
+      "inputs": [
+        "syntax.bytes",
+        "syntax.edits",
+        "syntax.packet",
+        "binding.names",
+        "types.values",
+        "types.layout",
+        "cache.front"
+      ],
+      "examples": [
+        "ThorIndexResolve.agrees"
+      ]
+    },
+    "index-output": {
+      "modules": [
+        "ThorIndex",
+        "ThorIndexBridge",
+        "ThorIndexCache",
+        "ThorIndexDelivery",
+        "ThorIndexDispatch",
+        "ThorIndexExpressions",
+        "ThorIndexGeneral",
+        "ThorIndexOdin",
+        "ThorIndexPlan",
+        "ThorIndexProduction",
+        "ThorIndexProgram",
+        "ThorIndexPublish",
+        "ThorIndexRendering",
+        "ThorIndexReplay",
+        "ThorIndexRoute",
+        "ThorIndexStorage"
+      ],
+      "inputs": [
+        "dispatch.places",
+        "types.storage",
+        "types.layout",
+        "printing.text",
+        "printing.names",
+        "cache.storage",
+        "delivery.outputs",
+        "delivery.handoff",
+        "adapter.observations"
+      ],
+      "examples": [
+        "ThorIndexProduction.refinement",
+        "ThorIndexProgram.scheduled"
+      ]
+    },
+    "local": {
+      "modules": [
+        "ThorLocalAccess",
+        "ThorLocalEmission",
+        "ThorLocalHistory",
+        "ThorLocalNative",
+        "ThorLocalPlan",
+        "ThorLocalSource",
+        "ThorLocalTyping"
+      ],
+      "inputs": [
+        "syntax.edits",
+        "syntax.packet",
+        "binding.names",
+        "types.values",
+        "static.local",
+        "dispatch.local",
+        "runtime.ownership",
+        "printing.text",
+        "printing.names",
+        "cache.front",
+        "cache.storage",
+        "delivery.outputs"
+      ],
+      "examples": [
+        "ThorLocalHistory.history",
+        "ThorLocalNative.route"
+      ]
+    },
+    "composition": {
+      "modules": [
+        "ThorComposition",
+        "ThorCompositionPilot",
+        "ThorCompose"
+      ],
+      "inputs": [
+        "types.values",
+        "types.layout",
+        "binding.calls",
+        "dispatch.local",
+        "dispatch.calls",
+        "dispatch.expressions",
+        "runtime.ownership",
+        "intent.behavior"
+      ],
+      "examples": [
+        "ThorComposition.available"
+      ]
+    },
+    "expressions": {
+      "modules": [
+        "ThorExpressionLink",
+        "ThorExpressionLocal",
+        "ThorExpressionOps",
+        "ThorExpressionSlots",
+        "ThorExpressions",
+        "ThorEvaluation",
+        "ThorScalarOps",
+        "ThorLower",
+        "ThorNumeric",
+        "ThorCompute",
+        "ThorDigits",
+        "ThorValues",
+        "ThorRepeat",
+        "ThorFields",
+        "ThorProducts",
+        "ThorTree"
+      ],
+      "inputs": [
+        "types.values",
+        "types.layout",
+        "native.operations",
+        "dispatch.expressions",
+        "dispatch.local",
+        "dispatch.calls",
+        "runtime.numeric"
+      ],
+      "examples": [
+        "ThorExpressionLocal.composed",
+        "ThorExpressionLink.link"
+      ]
+    },
+    "places": {
+      "modules": [
+        "ThorPlaceBounds",
+        "ThorPlaceComposition",
+        "ThorPlaceMemory",
+        "ThorPlaceOps",
+        "ThorAssignments",
+        "ThorHeap",
+        "ThorStorage"
+      ],
+      "inputs": [
+        "types.layout",
+        "types.storage",
+        "dispatch.places",
+        "static.local",
+        "runtime.ownership"
+      ],
+      "examples": [
+        "ThorPlaceComposition.canonical"
+      ]
+    },
+    "control": {
+      "modules": [
+        "ThorRegionCode",
+        "ThorRegionExit",
+        "ThorRegionLocal",
+        "ThorRegionLoops",
+        "ThorRegionProof",
+        "ThorRegionSwitch",
+        "ThorRegions",
+        "ThorControl",
+        "ThorFlow",
+        "ThorSteps",
+        "ThorStructured",
+        "ThorUnwind",
+        "ThorSchedule",
+        "ThorNested"
+      ],
+      "inputs": [
+        "dispatch.flow",
+        "dispatch.calls",
+        "dispatch.places",
+        "dispatch.expressions",
+        "runtime.ownership",
+        "intent.behavior"
+      ],
+      "examples": [
+        "ThorRegionProof.finalized"
+      ]
+    },
+    "calls": {
+      "modules": [
+        "ThorInvokeControl",
+        "ThorInvokeFrame",
+        "ThorInvokeHistory",
+        "ThorInvokeLink",
+        "ThorInvokeOrder",
+        "ThorInvokePilot",
+        "ThorInvokePlan",
+        "ThorInvokeProgram",
+        "ThorCaller",
+        "ThorCalls",
+        "ThorFrames",
+        "ThorDispatch"
+      ],
+      "inputs": [
+        "binding.calls",
+        "binding.callbacks",
+        "types.layout",
+        "types.storage",
+        "dispatch.calls",
+        "dispatch.flow",
+        "runtime.ownership",
+        "native.operations"
+      ],
+      "examples": [
+        "ThorInvokeHistory.histories",
+        "ThorInvokeProgram.recursion"
+      ]
+    },
+    "elaboration": {
+      "modules": [
+        "ThorElabCall",
+        "ThorElabClient",
+        "ThorElabFields",
+        "ThorElabGeneric",
+        "ThorElabLayout",
+        "ThorElabProgram",
+        "ThorElabRank",
+        "ThorElabSpecialize",
+        "ThorElabTypes",
+        "ThorBindings",
+        "ThorTypes",
+        "ThorResolve"
+      ],
+      "inputs": [
+        "selection.guards",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "types.values",
+        "types.layout",
+        "native.operations",
+        "printing.names"
+      ],
+      "examples": [
+        "ThorElabCall.selected",
+        "ThorElabProgram.faithful"
+      ]
+    },
+    "permissions": {
+      "modules": [
+        "ThorPermitAccess",
+        "ThorPermitContract",
+        "ThorPermitFlow",
+        "ThorPermitGraph",
+        "ThorPermitOwners",
+        "ThorPermitProgram",
+        "ThorPermitSession",
+        "ThorPermitStorage",
+        "ThorCheckedFn",
+        "ThorSafety",
+        "ThorEffects",
+        "ThorLifetime",
+        "ThorContracts",
+        "ThorDuties",
+        "ThorLive",
+        "ThorStatic"
+      ],
+      "inputs": [
+        "types.storage",
+        "binding.callbacks",
+        "static.local",
+        "static.effects",
+        "static.contracts",
+        "static.diagnostics",
+        "runtime.ownership",
+        "workers.shared"
+      ],
+      "examples": [
+        "ThorPermitProgram.composition",
+        "ThorPermitOwners.preservation"
+      ]
+    },
+    "staging": {
+      "modules": [
+        "ThorStageCache",
+        "ThorStageDemand",
+        "ThorStageExecute",
+        "ThorStageMaterial",
+        "ThorStagePlan",
+        "ThorStageProgram",
+        "ThorStageSchedule",
+        "ThorStageSnapshot",
+        "ThorPhase",
+        "ThorEval",
+        "ThorRunOutput",
+        "ThorPayload"
+      ],
+      "inputs": [
+        "selection.guards",
+        "host.demand",
+        "host.execution",
+        "host.material",
+        "cache.host",
+        "cache.storage",
+        "runtime.ownership"
+      ],
+      "examples": [
+        "ThorStageProgram.histories",
+        "ThorStageCache.replay"
+      ]
+    },
+    "helpers": {
+      "modules": [
+        "ThorHelperCode",
+        "ThorHelperCollect",
+        "ThorHelperEffects",
+        "ThorHelperFormat",
+        "ThorHelperInteger",
+        "ThorHelperProgram",
+        "ThorHelperRatio",
+        "ThorHelperText",
+        "ThorCollections",
+        "ThorLibrary",
+        "ThorSets",
+        "ThorServices"
+      ],
+      "inputs": [
+        "dispatch.expressions",
+        "dispatch.calls",
+        "runtime.ownership",
+        "runtime.format",
+        "runtime.numeric",
+        "runtime.collections",
+        "runtime.libraries",
+        "native.operations"
+      ],
+      "examples": [
+        "ThorHelperCode.emitted",
+        "ThorHelperProgram.composition"
+      ]
+    },
+    "workers": {
+      "modules": [
+        "ThorHelperWorkers",
+        "ThorMailbox",
+        "ThorParallel",
+        "ThorWorkers"
+      ],
+      "inputs": [
+        "types.storage",
+        "static.contracts",
+        "binding.callbacks",
+        "workers.shared",
+        "workers.schedule",
+        "runtime.ownership",
+        "platform.environment"
+      ],
+      "examples": [
+        "ThorHelperWorkers.execution"
+      ]
+    },
+    "packages": {
+      "modules": [
+        "ThorProjectBindings",
+        "ThorProjectChoice",
+        "ThorProjectConfig",
+        "ThorProjectGraph",
+        "ThorProjectLink",
+        "ThorProjectPaths",
+        "ThorProjectProgram",
+        "ThorProjectScope",
+        "ThorProjectUnits"
+      ],
+      "inputs": [
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "selection.sdk",
+        "syntax.packet",
+        "binding.names",
+        "binding.calls",
+        "types.values",
+        "cache.host",
+        "delivery.outputs"
+      ],
+      "examples": [
+        "ThorProjectProgram.composition",
+        "ThorProjectProgram.admission",
+        "ThorProjectProgram.replay"
+      ]
+    },
+    "artifacts": {
+      "modules": [
+        "ThorAccounting",
+        "ThorCertificate",
+        "ThorDelivery",
+        "ThorHandoff",
+        "ThorLink",
+        "ThorNames",
+        "ThorPipeline",
+        "ThorProduction",
+        "ThorProductionBytes",
+        "ThorProductionReplay",
+        "ThorProgram",
+        "ThorForeign"
+      ],
+      "inputs": [
+        "syntax.packet",
+        "printing.text",
+        "printing.names",
+        "printing.origins",
+        "adapter.observations",
+        "delivery.outputs",
+        "delivery.handoff",
+        "native.operations",
+        "cache.storage"
+      ],
+      "examples": [
+        "ThorProduction.sound",
+        "ThorCertificate.preserve"
+      ]
+    },
+    "vet": {
+      "modules": [
+        "OdinReplay",
+        "VetAccess",
+        "VetCall",
+        "VetChecks",
+        "VetCompose",
+        "VetFloor",
+        "VetFlow",
+        "VetFn",
+        "VetGenerations",
+        "VetOwnership",
+        "VetProcedure",
+        "VetReplay",
+        "VetScope",
+        "VetSource",
+        "VetStorage",
+        "VetTickets",
+        "VetVerdict",
+        "VetWorkers",
+        "ThorSource"
+      ],
+      "inputs": [
+        "static.companions",
+        "types.storage",
+        "static.effects",
+        "static.contracts",
+        "workers.schedule",
+        "workers.shared",
+        "cache.storage",
+        "adapter.observations"
+      ],
+      "examples": [
+        "VetFn.safe_for_all_callers",
+        "VetFn.floor"
+      ]
+    },
+    "scalar": {
+      "modules": [
+        "ThorScalar",
+        "ThorScalarNative",
+        "ThorScalarExecution",
+        "ThorScalarRust",
+        "ThorScalarDelivery",
+        "ThorScalarDriver"
+      ],
+      "inputs": [
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "selection.sdk",
+        "syntax.bytes",
+        "syntax.edits",
+        "syntax.packet",
+        "binding.names",
+        "types.layout",
+        "types.values",
+        "static.local",
+        "static.effects",
+        "dispatch.local",
+        "dispatch.expressions",
+        "dispatch.calls",
+        "dispatch.flow",
+        "dispatch.all",
+        "printing.text",
+        "printing.names",
+        "cache.front",
+        "cache.storage",
+        "delivery.outputs",
+        "delivery.handoff",
+        "intent.behavior",
+        "intent.availability",
+        "native.operations",
+        "toolchain.execution",
+        "platform.environment",
+        "dispatch.scalar"
+      ],
+      "examples": [
+        "ThorScalar.exact_read",
+        "ThorScalarNative.recognized",
+        "ThorScalarRust.installed",
+        "ThorScalarExecution.execution",
+        "ThorScalarDelivery.ordinary_build",
+        "ThorScalarDriver.production"
+      ]
+    },
+    "syntax-input": {
+      "modules": [
+        "ThorSyntaxEvents",
+        "ThorSyntaxCodec",
+        "ThorSyntaxPacket",
+        "ThorSyntaxInput",
+        "ThorSyntaxPacking"
+      ],
+      "inputs": [
+        "syntax.bytes",
+        "syntax.edits",
+        "syntax.packet",
+        "binding.names",
+        "adapter.observations",
+        "cache.front",
+        "cache.storage",
+        "syntax.events",
+        "syntax.arena"
+      ],
+      "examples": [
+        "ThorSyntaxEvents.resume",
+        "ThorSyntaxPacket.both",
+        "ThorSyntaxInput.fromGrammar",
+        "ThorSyntaxInput.characterization",
+        "ThorSyntaxPacking.preserved",
+        "ThorSyntaxPacking.delivered"
+      ]
+    },
+    "semantic-input": {
+      "modules": [
+        "ThorSemanticScope",
+        "ThorSemanticCalls",
+        "ThorSemanticLayout",
+        "ThorSemanticSites",
+        "ThorSemanticEffects",
+        "ThorSemanticContract",
+        "ThorSemanticProgram",
+        "ThorSemanticBoundary",
+        "ThorSemanticArithmetic"
+      ],
+      "inputs": [
+        "syntax.arena",
+        "syntax.bytes",
+        "syntax.packet",
+        "syntax.edits",
+        "cache.front",
+        "adapter.observations",
+        "selection.guards",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "types.layout",
+        "types.values",
+        "types.storage",
+        "static.local",
+        "static.effects",
+        "static.contracts",
+        "static.diagnostics"
+      ],
+      "examples": [
+        "ThorSemanticScope.active",
+        "ThorSemanticScope.disabled",
+        "ThorSemanticScope.cached",
+        "ThorSemanticCalls.source",
+        "ThorSemanticCalls.calls",
+        "ThorSemanticCalls.reachable",
+        "ThorSemanticLayout.same",
+        "ThorSemanticLayout.declared",
+        "ThorSemanticLayout.resultAt",
+        "ThorSemanticSites.exactWrite",
+        "ThorSemanticEffects.allExits",
+        "ThorSemanticContract.bothSides",
+        "ThorSemanticContract.caller",
+        "ThorSemanticProgram.checkedCall",
+        "ThorSemanticProgram.mandatory",
+        "ThorSemanticProgram.dischargedOnReturn",
+        "ThorSemanticProgram.implemented",
+        "ThorSemanticProgram.reviewed",
+        "ThorSemanticBoundary.sameFile",
+        "ThorSemanticBoundary.exact",
+        "ThorSemanticBoundary.result",
+        "ThorSemanticBoundary.comparison",
+        "ThorSemanticArithmetic.connected"
+      ]
+    },
+    "rendering": {
+      "modules": [
+        "ThorRenderPlan",
+        "ThorRenderSteps",
+        "ThorRenderBindings",
+        "ThorRenderHost",
+        "ThorRenderExecution",
+        "ThorRenderBoundary",
+        "ThorSharedRender"
+      ],
+      "inputs": [
+        "syntax.arena",
+        "syntax.packet",
+        "binding.calls",
+        "types.layout",
+        "static.diagnostics",
+        "host.demand",
+        "host.execution",
+        "host.material",
+        "dispatch.local",
+        "dispatch.expressions",
+        "dispatch.places",
+        "dispatch.flow",
+        "dispatch.calls",
+        "runtime.ownership",
+        "runtime.format",
+        "runtime.numeric",
+        "runtime.collections",
+        "runtime.libraries",
+        "workers.schedule",
+        "workers.shared",
+        "dispatch.scalar"
+      ],
+      "examples": [
+        "ThorRenderPlan.ordered",
+        "ThorRenderPlan.unique",
+        "ThorRenderSteps.compiled",
+        "ThorRenderSteps.stop",
+        "ThorRenderSteps.fallback",
+        "ThorRenderSteps.composition",
+        "ThorRenderBindings.restored",
+        "ThorRenderBindings.ordered",
+        "ThorRenderBindings.atomic",
+        "ThorRenderBindings.producer",
+        "ThorRenderHost.project",
+        "ThorRenderHost.helpers",
+        "ThorRenderHost.separated",
+        "ThorRenderExecution.preserved",
+        "ThorRenderExecution.writes",
+        "ThorRenderExecution.workers",
+        "ThorRenderBoundary.installed",
+        "ThorRenderBoundary.transformation",
+        "ThorRenderBoundary.active",
+        "ThorRenderBoundary.admitted",
+        "ThorRenderBoundary.rejected",
+        "ThorRenderBoundary.closed",
+        "ThorRenderBoundary.ordinary",
+        "ThorSharedRender.ordered",
+        "ThorSharedRender.independent",
+        "ThorSharedRender.printed"
+      ]
+    },
+    "serialization": {
+      "modules": [
+        "ThorPrintPlan",
+        "ThorPrintCuts",
+        "ThorPrintOrigins",
+        "ThorPrintSplice",
+        "ThorPrintSyntax",
+        "ThorPrintNames",
+        "ThorPrintExecution",
+        "ThorPrintBoundary",
+        "ThorSharedOutput"
+      ],
+      "inputs": [
+        "syntax.arena",
+        "syntax.packet",
+        "binding.names",
+        "binding.calls",
+        "types.layout",
+        "dispatch.expressions",
+        "runtime.ownership",
+        "printing.names",
+        "printing.text",
+        "printing.origins"
+      ],
+      "examples": [
+        "ThorPrintPlan.consumed",
+        "ThorPrintPlan.interior",
+        "ThorPrintCuts.sum",
+        "ThorPrintCuts.retained",
+        "ThorPrintCuts.replacement",
+        "ThorPrintCuts.following",
+        "ThorPrintCuts.partitioned",
+        "ThorPrintCuts.corresponds",
+        "ThorPrintCuts.ordered",
+        "ThorPrintCuts.bounds",
+        "ThorPrintOrigins.unchanged",
+        "ThorPrintOrigins.annotated",
+        "ThorPrintOrigins.partition",
+        "ThorPrintOrigins.soundRow",
+        "ThorPrintOrigins.copied",
+        "ThorPrintOrigins.origin",
+        "ThorPrintOrigins.outside",
+        "ThorPrintOrigins.packed",
+        "ThorPrintOrigins.coverage",
+        "ThorPrintSplice.limit",
+        "ThorPrintSplice.count",
+        "ThorPrintSplice.before",
+        "ThorPrintSplice.after",
+        "ThorPrintSplice.retain",
+        "ThorPrintSyntax.complete",
+        "ThorPrintSyntax.precedence",
+        "ThorPrintSyntax.operand",
+        "ThorPrintSyntax.roundtrip",
+        "ThorPrintSyntax.explicit",
+        "ThorPrintSyntax.inferred",
+        "ThorPrintNames.recovered",
+        "ThorPrintNames.linked",
+        "ThorPrintNames.offsets",
+        "ThorPrintNames.record",
+        "ThorPrintNames.privateFile",
+        "ThorPrintNames.reflected",
+        "ThorPrintNames.absent",
+        "ThorPrintNames.generated",
+        "ThorPrintExecution.step",
+        "ThorPrintExecution.decoded",
+        "ThorPrintExecution.grouped",
+        "ThorPrintExecution.execution",
+        "ThorPrintBoundary.installed",
+        "ThorPrintBoundary.file",
+        "ThorPrintBoundary.projectRead",
+        "ThorPrintBoundary.unique",
+        "ThorPrintBoundary.retained",
+        "ThorPrintBoundary.extracted",
+        "ThorPrintBoundary.typed",
+        "ThorPrintBoundary.execution",
+        "ThorPrintBoundary.edited",
+        "ThorSharedOutput.recovered",
+        "ThorSharedOutput.exact",
+        "ThorSharedOutput.preserves"
+      ]
+    },
+    "delivery": {
+      "modules": [
+        "ThorShipPlan",
+        "ThorShipReads",
+        "ThorShipStore",
+        "ThorShipInput",
+        "ThorShipPublish",
+        "ThorShipCall",
+        "ThorShipRecords",
+        "ThorShipSupport",
+        "ThorShipBoundary"
+      ],
+      "inputs": [
+        "selection.request",
+        "selection.files",
+        "selection.sdk",
+        "cache.front",
+        "cache.host",
+        "cache.storage",
+        "delivery.outputs",
+        "delivery.handoff",
+        "printing.names",
+        "printing.text",
+        "printing.origins"
+      ],
+      "examples": [
+        "ThorShipPlan.action",
+        "ThorShipPlan.autoOutput",
+        "ThorShipReads.chain",
+        "ThorShipReads.observed",
+        "ThorShipReads.invalid",
+        "ThorShipReads.agreement",
+        "ThorShipReads.exactReads",
+        "ThorShipReads.replay",
+        "ThorShipReads.usable",
+        "ThorShipReads.bound",
+        "ThorShipStore.lookup",
+        "ThorShipStore.removeSound",
+        "ThorShipStore.push",
+        "ThorShipStore.transition",
+        "ThorShipStore.history",
+        "ThorShipStore.checked",
+        "ThorShipStore.hit",
+        "ThorShipStore.fresh",
+        "ThorShipStore.mismatch",
+        "ThorShipStore.warm",
+        "ThorShipInput.defaultTarget",
+        "ThorShipInput.conflict",
+        "ThorShipInput.policy",
+        "ThorShipInput.gather",
+        "ThorShipInput.bytes",
+        "ThorShipInput.listing",
+        "ThorShipInput.membership",
+        "ThorShipInput.closure",
+        "ThorShipPublish.retrieve",
+        "ThorShipPublish.installed",
+        "ThorShipPublish.exact",
+        "ThorShipPublish.available",
+        "ThorShipPublish.nested",
+        "ThorShipPublish.leftover",
+        "ThorShipPublish.product",
+        "ThorShipPublish.auxiliary",
+        "ThorShipCall.installed",
+        "ThorShipCall.routed",
+        "ThorShipCall.handoff",
+        "ThorShipCall.noBackend",
+        "ThorShipCall.outputPolicy",
+        "ThorShipCall.preserves",
+        "ThorShipCall.tool",
+        "ThorShipRecords.delimiter",
+        "ThorShipRecords.separated",
+        "ThorShipRecords.packet",
+        "ThorShipRecords.restored",
+        "ThorShipRecords.bindings",
+        "ThorShipRecords.collection",
+        "ThorShipSupport.contents",
+        "ThorShipSupport.materialized",
+        "ThorShipSupport.initialization",
+        "ThorShipBoundary.sequence",
+        "ThorShipBoundary.read",
+        "ThorShipBoundary.cold",
+        "ThorShipBoundary.delivered",
+        "ThorShipBoundary.enters"
+      ]
+    },
+    "driver": {
+      "modules": [
+        "ThorJoinPlan",
+        "ThorJoinEntry",
+        "ThorJoinDriver",
+        "ThorJoinPilot",
+        "ThorJoinShared",
+        "ThorJoinRetry",
+        "ThorJoinCompanions",
+        "ThorJoinBoundary",
+        "ThorSharedRoute",
+        "ThorSharedPilot",
+        "ThorFamilyLex",
+        "ThorFamilyPlan",
+        "ThorFamilyDispatch",
+        "ThorFamilyApply",
+        "ThorFamily",
+        "ThorFamilyPacket",
+        "ThorFamilyWords",
+        "ThorFamilyTokens",
+        "ThorFamilyBody",
+        "ThorFamilyParse",
+        "ThorFamilySyntax",
+        "ThorFamilyRows",
+        "ThorFamilyMarks",
+        "ThorFamilyGaps",
+        "ThorFamilyWire",
+        "ThorFamilyDetails",
+        "ThorFamilyValid",
+        "ThorFamilyReader",
+        "ThorFamilyCatalog",
+        "ThorFamilyDeclarations",
+        "ThorFamilyFrontend",
+        "ThorFamilyRoles",
+        "ThorFamilyScope",
+        "ThorFamilyLookup",
+        "ThorFamilyRegistry",
+        "ThorFamilyLocals",
+        "ThorFamilySignature",
+        "ThorFamilyBindings",
+        "ThorFamilyUnique",
+        "ThorFamilyRead",
+        "ThorFamilyUses",
+        "ThorFamilyChain",
+        "ThorFamilyChildren",
+        "ThorFamilySelection",
+        "ThorFamilyProject",
+        "ThorFamilyAttribute",
+        "ThorFamilyNames",
+        "ThorFamilyTargets",
+        "ThorFamilyShadow",
+        "ThorFamilySites",
+        "ThorFamilyResolution",
+        "ThorFamilyAnswers",
+        "ThorFamilySchedule",
+        "ThorFamilyFormals",
+        "ThorFamilyWorld",
+        "ThorFamilyOperands",
+        "ThorFamilyArithmetic",
+        "ThorFamilyLocalTrace",
+        "ThorFamilyTraversal",
+        "ThorFamilyReach",
+        "ThorFamilyGraph",
+        "ThorFamilyReport",
+        "ThorFamilyAncestry",
+        "ThorFamilyBodyFilter",
+        "ThorFamilyProcedures",
+        "ThorFamilyReferences",
+        "ThorFamilyLinks",
+        "ThorFamilyCoherence",
+        "ThorFamilyReviewRoles",
+        "ThorFamilyReviewSites",
+        "ThorFamilyRequests",
+        "ThorFamilyReviewChain",
+        "ThorFamilyReviewBody",
+        "ThorFamilyReview",
+        "ThorFamilyFull",
+        "ThorHandoffPrefix",
+        "ThorHandoffProgram",
+        "ThorHandoffRust",
+        "ThorHandoffAgreement",
+        "ThorHandoffNative",
+        "ThorHandoffInstalled",
+        "ThorHandoffFiles"
+      ],
+      "inputs": [
+        "selection.request",
+        "selection.files",
+        "selection.sdk",
+        "cache.front",
+        "cache.host",
+        "cache.storage",
+        "delivery.outputs",
+        "delivery.handoff",
+        "printing.names",
+        "printing.text",
+        "printing.origins",
+        "syntax.bytes",
+        "syntax.arena",
+        "syntax.packet",
+        "binding.calls",
+        "binding.names",
+        "types.layout",
+        "static.diagnostics",
+        "dispatch.scalar",
+        "dispatch.all",
+        "dispatch.expressions",
+        "intent.behavior",
+        "intent.availability",
+        "native.operations",
+        "adapter.observations",
+        "static.companions"
+      ],
+      "examples": [
+        "ThorJoinPlan.unique",
+        "ThorJoinPlan.dispatch",
+        "ThorJoinPlan.exhaust",
+        "ThorJoinEntry.installed",
+        "ThorJoinEntry.operand",
+        "ThorJoinEntry.separator",
+        "ThorJoinEntry.isolated",
+        "ThorJoinEntry.required",
+        "ThorJoinEntry.accounted",
+        "ThorJoinDriver.failure",
+        "ThorJoinDriver.decline",
+        "ThorJoinDriver.restricted",
+        "ThorJoinDriver.casesOfSuccess",
+        "ThorJoinDriver.reaches",
+        "ThorJoinDriver.stop",
+        "ThorJoinDriver.invocation",
+        "ThorJoinPilot.roundtrip",
+        "ThorJoinPilot.handoff",
+        "ThorJoinPilot.joins",
+        "ThorJoinPilot.production",
+        "ThorJoinPilot.missing",
+        "ThorJoinPilot.ordinaryFile",
+        "ThorJoinShared.identical",
+        "ThorJoinShared.same",
+        "ThorJoinShared.reuse",
+        "ThorJoinShared.checked",
+        "ThorJoinRetry.blocked",
+        "ThorJoinRetry.terminal",
+        "ThorJoinRetry.preserved",
+        "ThorJoinRetry.consumer",
+        "ThorJoinCompanions.injective",
+        "ThorJoinCompanions.exact",
+        "ThorJoinCompanions.accepted",
+        "ThorJoinCompanions.covered",
+        "ThorJoinCompanions.recheck",
+        "ThorJoinCompanions.edited",
+        "ThorJoinBoundary.administrative",
+        "ThorJoinBoundary.ast",
+        "ThorJoinBoundary.action",
+        "ThorJoinBoundary.shared",
+        "ThorJoinBoundary.behavior",
+        "ThorJoinBoundary.composition",
+        "ThorSharedRoute.arguments",
+        "ThorSharedRoute.snapshot",
+        "ThorSharedRoute.issued",
+        "ThorSharedRoute.consumed",
+        "ThorSharedRoute.available",
+        "ThorSharedRoute.transfer",
+        "ThorSharedPilot.edits",
+        "ThorSharedPilot.ordinary",
+        "ThorSharedPilot.observation",
+        "ThorSharedPilot.replayed",
+        "ThorSharedPilot.correct",
+        "ThorSharedPilot.replay_iff",
+        "ThorFamily.projected",
+        "ThorFamily.edits",
+        "ThorFamily.qualification",
+        "ThorFamily.ordinary",
+        "ThorFamily.correct",
+        "ThorFamily.replay_iff",
+        "ThorFamily.bridge",
+        "ThorFamily.transfer",
+        "ThorFamilyApply.splice",
+        "ThorFamilyApply.bodyEdits",
+        "ThorFamilyApply.cuts",
+        "ThorFamilyApply.header",
+        "ThorFamilyApply.rendered",
+        "ThorFamilyApply.selected",
+        "ThorFamilyDispatch.decl",
+        "ThorFamilyDispatch.ordered",
+        "ThorFamilyDispatch.ops",
+        "ThorFamilyLex.joined",
+        "ThorFamilyLex.length",
+        "ThorFamilyLex.decode",
+        "ThorFamilyLex.atomPart",
+        "ThorFamilyLex.eat",
+        "ThorFamilyLex.whole",
+        "ThorFamilyLex.integer",
+        "ThorFamilyLex.flushed",
+        "ThorFamilyLex.endWord",
+        "ThorFamilyLex.space",
+        "ThorFamilyLex.newline",
+        "ThorFamilyLex.indent",
+        "ThorFamilyLex.operator",
+        "ThorFamilyLex.readRows",
+        "ThorFamilyLex.beginFile",
+        "ThorFamilyLex.fnPart",
+        "ThorFamilyLex.resultPart",
+        "ThorFamilyLex.arguments",
+        "ThorFamilyLex.scanned",
+        "ThorFamilyPlan.newest",
+        "ThorFamilyPlan.resolved",
+        "ThorFamilyPlan.qualifies",
+        "ThorFamilyPlan.entered",
+        "ThorFamilyPlan.planned",
+        "ThorFamilyPlan.enough",
+        "ThorSharedRoute.availableWith",
+        "ThorFamilyPacket.identifier",
+        "ThorFamilyPacket.atSite",
+        "ThorFamilyPacket.operand",
+        "ThorFamilyPacket.declaration",
+        "ThorFamilyPacket.sequence",
+        "ThorFamilyPacket.dispatched",
+        "ThorFamilyPacket.lowered",
+        "ThorFamilyPacket.agreement",
+        "ThorFamilyPacket.correct",
+        "ThorFamilyPacket.replay_factor",
+        "ThorFamilyPacket.replay_iff",
+        "ThorFamilyBody.right",
+        "ThorFamilyBody.left",
+        "ThorFamilyBody.infixRead",
+        "ThorFamilyBody.values",
+        "ThorFamilyBody.simpleRow",
+        "ThorFamilyBody.row",
+        "ThorFamilyBody.list",
+        "ThorFamilyBody.room",
+        "ThorFamilyBody.blockRead",
+        "ThorFamilyCatalog.different",
+        "ThorFamilyCatalog.imports",
+        "ThorFamilyCatalog.inspected",
+        "ThorFamilyCatalog.one",
+        "ThorFamilyCatalog.packages",
+        "ThorFamilyCatalog.headers",
+        "ThorFamilyDeclarations.skip",
+        "ThorFamilyDeclarations.name",
+        "ThorFamilyDeclarations.lineBreaks",
+        "ThorFamilyDeclarations.split",
+        "ThorFamilyDeclarations.unmarked",
+        "ThorFamilyDeclarations.start",
+        "ThorFamilyDeclarations.collect",
+        "ThorFamilyDeclarations.read",
+        "ThorFamilyDetails.advance",
+        "ThorFamilyDetails.excluded",
+        "ThorFamilyDetails.behind",
+        "ThorFamilyDetails.atMark",
+        "ThorFamilyDetails.readAll",
+        "ThorFamilyDetails.top",
+        "ThorFamilyDetails.separators",
+        "ThorFamilyDetails.edits",
+        "ThorFamilyDetails.parsed",
+        "ThorFamilyFrontend.compute",
+        "ThorFamilyFrontend.sameCatalog",
+        "ThorFamilyFrontend.mode",
+        "ThorFamilyFrontend.indexed",
+        "ThorFamilyFrontend.inference",
+        "ThorFamilyFrontend.derived",
+        "ThorFamilyFrontend.origin",
+        "ThorFamilyFrontend.checks",
+        "ThorFamilyFrontend.equivalent",
+        "ThorFamilyFrontend.correct",
+        "ThorFamilyGaps.consume",
+        "ThorFamilyGaps.wordGap",
+        "ThorFamilyGaps.semi",
+        "ThorFamilyGaps.lines",
+        "ThorFamilyGaps.declaration",
+        "ThorFamilyGaps.exactGaps",
+        "ThorFamilyMarks.last",
+        "ThorFamilyMarks.step",
+        "ThorFamilyMarks.statements",
+        "ThorFamilyMarks.keyword",
+        "ThorFamilyMarks.tail",
+        "ThorFamilyMarks.entry",
+        "ThorFamilyMarks.extract",
+        "ThorFamilyMarks.exactMarks",
+        "ThorFamilyParse.intType",
+        "ThorFamilyParse.procedureValue",
+        "ThorFamilyParse.function",
+        "ThorFamilyParse.mainRead",
+        "ThorFamilyParse.exportRead",
+        "ThorFamilyParse.sequence",
+        "ThorFamilyParse.parsed",
+        "ThorFamilyParse.selected",
+        "ThorFamilyReader.read",
+        "ThorFamilyReader.assembled",
+        "ThorFamilyReader.direct",
+        "ThorFamilyReader.cached",
+        "ThorFamilyReader.opened",
+        "ThorFamilyReader.accepted",
+        "ThorFamilyReader.project",
+        "ThorFamilyReader.localOnly",
+        "ThorFamilyReader.independent",
+        "ThorFamilyReader.bodyValues",
+        "ThorFamilyReader.values",
+        "ThorFamilyReader.total",
+        "ThorFamilyRows.one",
+        "ThorFamilyRows.preorder",
+        "ThorFamilyRows.count",
+        "ThorFamilyRows.mainRows",
+        "ThorFamilyRows.library",
+        "ThorFamilyRows.application",
+        "ThorFamilyRows.firstSize",
+        "ThorFamilyRows.layout",
+        "ThorFamilyRows.size",
+        "ThorFamilyRows.received",
+        "ThorFamilySyntax.noComment",
+        "ThorFamilySyntax.groupEmpty",
+        "ThorFamilySyntax.docsEmpty",
+        "ThorFamilySyntax.sameTree",
+        "ThorFamilySyntax.sameForest",
+        "ThorFamilySyntax.clean",
+        "ThorFamilySyntax.lines",
+        "ThorFamilySyntax.free",
+        "ThorFamilySyntax.exactTree",
+        "ThorFamilySyntax.parsed",
+        "ThorFamilyTokens.alone",
+        "ThorFamilyTokens.semi",
+        "ThorFamilyTokens.beforeSemi",
+        "ThorFamilyTokens.afterBrace",
+        "ThorFamilyTokens.aroundName",
+        "ThorFamilyTokens.plain",
+        "ThorFamilyTokens.joinsBody",
+        "ThorFamilyTokens.arrow",
+        "ThorFamilyTokens.joined",
+        "ThorFamilyTokens.noSemi",
+        "ThorFamilyTokens.startsBody",
+        "ThorFamilyTokens.linesBody",
+        "ThorFamilyTokens.normalized",
+        "ThorFamilyValid.utf8",
+        "ThorFamilyValid.letters",
+        "ThorFamilyValid.split",
+        "ThorFamilyValid.spelled",
+        "ThorFamilyValid.append",
+        "ThorFamilyValid.named",
+        "ThorFamilyValid.user",
+        "ThorFamilyValid.distance",
+        "ThorFamilyValid.width",
+        "ThorFamilyValid.length",
+        "ThorFamilyValid.locals",
+        "ThorFamilyValid.headRows",
+        "ThorFamilyValid.endToken",
+        "ThorFamilyValid.mainRows",
+        "ThorFamilyValid.children",
+        "ThorFamilyValid.valid",
+        "ThorFamilyWire.columns",
+        "ThorFamilyWire.full",
+        "ThorFamilyWire.parsed",
+        "ThorFamilyWire.selected",
+        "ThorFamilyWire.unchanged",
+        "ThorFamilyWire.resolved",
+        "ThorFamilyWire.handoff",
+        "ThorFamilyWords.small",
+        "ThorFamilyWords.spelling",
+        "ThorFamilyWords.excluded",
+        "ThorFamilyWords.distinct",
+        "ThorFamilyWords.avoids",
+        "ThorFamilyWords.unquoted",
+        "ThorFamilyWords.simple",
+        "ThorFamilyWords.ident",
+        "ThorFamilyWords.tailWord",
+        "ThorFamilyWords.binder",
+        "ThorFamilyWords.decimal",
+        "ThorFamilyAnswers.complete",
+        "ThorFamilyAttribute.lower",
+        "ThorFamilyAttribute.immutable",
+        "ThorFamilyAttribute.onlyFile",
+        "ThorFamilyAttribute.lexical",
+        "ThorFamilyAttribute.both",
+        "ThorFamilyBindings.rootOpen",
+        "ThorFamilyBindings.top",
+        "ThorFamilyBindings.first",
+        "ThorFamilyBindings.registered",
+        "ThorFamilyChain.lockedAt",
+        "ThorFamilyChain.bindingAt",
+        "ThorFamilyChain.recover",
+        "ThorFamilyChildren.bodyChildren",
+        "ThorFamilyChildren.endChildren",
+        "ThorFamilyChildren.orderedChildren",
+        "ThorFamilyChildren.allSites",
+        "ThorFamilyLocals.line",
+        "ThorFamilyLocals.last",
+        "ThorFamilyLocals.registrations",
+        "ThorFamilyLocals.ending",
+        "ThorFamilyLookup.visible",
+        "ThorFamilyLookup.observed",
+        "ThorFamilyLookup.selected",
+        "ThorFamilyLookup.absent",
+        "ThorFamilyNames.selfName",
+        "ThorFamilyNames.function",
+        "ThorFamilyNames.parameter",
+        "ThorFamilyNames.entry",
+        "ThorFamilyNames.ints",
+        "ThorFamilyProject.noWhen",
+        "ThorFamilyProject.active",
+        "ThorFamilyProject.same",
+        "ThorFamilyProject.registered",
+        "ThorFamilyProject.nearestSlot",
+        "ThorFamilyProject.direct",
+        "ThorFamilyProject.found",
+        "ThorFamilyProject.absent",
+        "ThorFamilyRead.wireEq",
+        "ThorFamilyRead.kindEq",
+        "ThorFamilyRead.intervalEq",
+        "ThorFamilyRead.lengthOf",
+        "ThorFamilyRead.bytes",
+        "ThorFamilyRead.start",
+        "ThorFamilyRead.reads",
+        "ThorFamilyRead.cleanTail",
+        "ThorFamilyRead.outside",
+        "ThorFamilyRegistry.width",
+        "ThorFamilyRegistry.real",
+        "ThorFamilyRegistry.inj",
+        "ThorFamilyRegistry.ordered",
+        "ThorFamilyRegistry.segments",
+        "ThorFamilyRegistry.split",
+        "ThorFamilyRegistry.allRows",
+        "ThorFamilyRegistry.quiet",
+        "ThorFamilyRegistry.named",
+        "ThorFamilyRegistry.decl",
+        "ThorFamilyResolution.newline",
+        "ThorFamilyResolution.aligned",
+        "ThorFamilyResolution.equivalent",
+        "ThorFamilyResolution.correct",
+        "ThorFamilyRoles.Segment.get",
+        "ThorFamilyRoles.Segment.split",
+        "ThorFamilyRoles.earlier",
+        "ThorFamilyRoles.orderedIds",
+        "ThorFamilyRoles.child",
+        "ThorFamilyRoles.adjacent",
+        "ThorFamilyRoles.second",
+        "ThorFamilyRoles.link",
+        "ThorFamilyScope.root",
+        "ThorFamilyScope.extend",
+        "ThorFamilyScope.passive",
+        "ThorFamilyScope.opened",
+        "ThorFamilyScope.outer",
+        "ThorFamilyScope.unique",
+        "ThorFamilyScope.singleton",
+        "ThorFamilyScope.searchOne",
+        "ThorFamilySelection.sequence",
+        "ThorFamilySelection.keyword",
+        "ThorFamilySelection.selected",
+        "ThorFamilySelection.opened",
+        "ThorFamilyShadow.labelEq",
+        "ThorFamilyShadow.locals",
+        "ThorFamilyShadow.names",
+        "ThorFamilySignature.segment",
+        "ThorFamilySignature.roleLinks",
+        "ThorFamilySignature.procOpen",
+        "ThorFamilySignature.blockOpen",
+        "ThorFamilySignature.paths",
+        "ThorFamilySignature.owner",
+        "ThorFamilySignature.registered",
+        "ThorFamilySites.correctLine",
+        "ThorFamilySites.allLines",
+        "ThorFamilySites.aligned",
+        "ThorFamilyTargets.join",
+        "ThorFamilyTargets.useSite",
+        "ThorFamilyTargets.inside",
+        "ThorFamilyTargets.opening",
+        "ThorFamilyTargets.closing",
+        "ThorFamilyTargets.complete",
+        "ThorFamilyUnique.distinct",
+        "ThorFamilyUnique.names",
+        "ThorFamilyUnique.intTypes",
+        "ThorFamilyUses.advance",
+        "ThorFamilyUses.rhs",
+        "ThorFamilyUses.result",
+        "ThorFamilyUses.self",
+        "ThorFamilySchedule.mapped",
+        "ThorFamilySchedule.sequential",
+        "ThorFamilySchedule.exactTrace",
+        "ThorFamilySchedule.both",
+        "ThorFamilyTargets.spelling",
+        "ThorFamilyTargets.count",
+        "ThorFamilyArithmetic.stopAt",
+        "ThorFamilyArithmetic.read",
+        "ThorFamilyArithmetic.symbol",
+        "ThorFamilyArithmetic.reduce",
+        "ThorFamilyArithmetic.rest",
+        "ThorFamilyArithmetic.rhs",
+        "ThorFamilyFormals.input",
+        "ThorFamilyFormals.params",
+        "ThorFamilyFormals.out",
+        "ThorFamilyFormals.read",
+        "ThorFamilyGraph.constructed",
+        "ThorFamilyGraph.discovered",
+        "ThorFamilyGraph.accepted",
+        "ThorFamilyGraph.summaries",
+        "ThorFamilyGraph.infer",
+        "ThorFamilyGraph.integer",
+        "ThorFamilyGraph.table",
+        "ThorFamilyGraph.layout",
+        "ThorFamilyGraph.types",
+        "ThorFamilyGraph.derive",
+        "ThorFamilyGraph.equivalent",
+        "ThorFamilyGraph.correct",
+        "ThorFamilyLocalTrace.push",
+        "ThorFamilyLocalTrace.assigned",
+        "ThorFamilyLocalTrace.plain",
+        "ThorFamilyLocalTrace.last",
+        "ThorFamilyLocalTrace.initialized",
+        "ThorFamilyLocalTrace.localRow",
+        "ThorFamilyOperands.decoded",
+        "ThorFamilyOperands.inject",
+        "ThorFamilyOperands.unary",
+        "ThorFamilyOperands.notDigit",
+        "ThorFamilyOperands.number",
+        "ThorFamilyOperands.readName",
+        "ThorFamilyOperands.endOp",
+        "ThorFamilyReach.apart",
+        "ThorFamilyReach.findBody",
+        "ThorFamilyReach.findEntry",
+        "ThorFamilyReach.scalar",
+        "ThorFamilyReach.empty",
+        "ThorFamilyReach.ordered",
+        "ThorFamilyReach.noCalls",
+        "ThorFamilyReach.minimal",
+        "ThorFamilyReach.cost",
+        "ThorFamilyReach.budget",
+        "ThorFamilyReach.exact",
+        "ThorFamilyReach.reachable",
+        "ThorFamilyReport.ordered",
+        "ThorFamilyReport.unique",
+        "ThorFamilyReport.agreement",
+        "ThorFamilyReport.witnessed",
+        "ThorFamilyTraversal.sizes",
+        "ThorFamilyTraversal.visit",
+        "ThorFamilyTraversal.block",
+        "ThorFamilyTraversal.run",
+        "ThorFamilyWorld.endOf",
+        "ThorFamilyWorld.first",
+        "ThorFamilyWorld.second",
+        "ThorFamilyWorld.built",
+        "ThorFamilyAncestry.before",
+        "ThorFamilyAncestry.sibling",
+        "ThorFamilyAncestry.parent",
+        "ThorFamilyAncestry.scan",
+        "ThorFamilyAncestry.split",
+        "ThorFamilyBodyFilter.isolated",
+        "ThorFamilyBodyFilter.preceding",
+        "ThorFamilyBodyFilter.skip",
+        "ThorFamilyCoherence.rows",
+        "ThorFamilyCoherence.exactRun",
+        "ThorFamilyCoherence.holds",
+        "ThorFamilyCoherence.verified",
+        "ThorFamilyCoherence.unique",
+        "ThorFamilyCoherence.derive",
+        "ThorFamilyCoherence.equivalent",
+        "ThorFamilyCoherence.correct",
+        "ThorFamilyLinks.suffix",
+        "ThorFamilyLinks.names",
+        "ThorFamilyLinks.scalar",
+        "ThorFamilyLinks.empty",
+        "ThorFamilyProcedures.extent",
+        "ThorFamilyProcedures.fetched",
+        "ThorFamilyProcedures.endRows",
+        "ThorFamilyProcedures.ordinary",
+        "ThorFamilyProcedures.owners",
+        "ThorFamilyProcedures.position",
+        "ThorFamilyProcedures.entryPosition",
+        "ThorFamilyProcedures.separate",
+        "ThorFamilyProcedures.unique",
+        "ThorFamilyProcedures.uniqueMain",
+        "ThorFamilyProcedures.away",
+        "ThorFamilyProcedures.plain",
+        "ThorFamilyProcedures.plainMain",
+        "ThorFamilyProcedures.edges",
+        "ThorFamilyProcedures.mainEdges",
+        "ThorFamilyReferences.same",
+        "ThorFamilyReferences.answer",
+        "ThorFamilyReferences.ignored",
+        "ThorFamilyReferences.read",
+        "ThorFamilyReferences.inside",
+        "ThorFamilyReport.compare",
+        "ThorFamilyFull.correct",
+        "ThorFamilyFull.matchesPlan",
+        "ThorFamilyFull.replay_iff",
+        "ThorFamilyFull.sameBuild",
+        "ThorFamilyFull.sameReplay",
+        "ThorFamilyFull.transfer",
+        "ThorFamilyFull.tree",
+        "ThorFamilyRequests.exactList",
+        "ThorFamilyRequests.mainKeyword",
+        "ThorFamilyRequests.procToken",
+        "ThorFamilyRequests.restrict",
+        "ThorFamilyRequests.select",
+        "ThorFamilyReview.body",
+        "ThorFamilyReview.each",
+        "ThorFamilyReview.fromBytes",
+        "ThorFamilyReview.gated",
+        "ThorFamilyReview.success",
+        "ThorFamilyReview.writes",
+        "ThorFamilyReviewBody.accepted",
+        "ThorFamilyReviewBody.accounted",
+        "ThorFamilyReviewBody.clean",
+        "ThorFamilyReviewBody.closed",
+        "ThorFamilyReviewBody.code",
+        "ThorFamilyReviewBody.immutable",
+        "ThorFamilyReviewBody.legal",
+        "ThorFamilyReviewBody.projected",
+        "ThorFamilyReviewChain.coverage",
+        "ThorFamilyReviewChain.order",
+        "ThorFamilyReviewChain.rejectCall",
+        "ThorFamilyReviewChain.row",
+        "ThorFamilyReviewRoles.insert",
+        "ThorFamilyReviewRoles.resolved",
+        "ThorFamilyReviewRoles.sorted",
+        "ThorFamilyReviewSites.allRows",
+        "ThorFamilyReviewSites.destinations",
+        "ThorFamilyReviewSites.locals",
+        "ThorFamilyReviewSites.noAssignments",
+        "ThorFamilyReviewSites.noField",
+        "ThorFamilyReviewSites.permission",
+        "ThorFamilyReviewSites.unmarked",
+        "ThorHandoffAgreement.active",
+        "ThorHandoffAgreement.correspondence",
+        "ThorHandoffAgreement.enforced",
+        "ThorHandoffAgreement.preserves",
+        "ThorHandoffAgreement.sound",
+        "ThorHandoffFiles.attempt_iff",
+        "ThorHandoffFiles.directory",
+        "ThorHandoffFiles.discovered",
+        "ThorHandoffFiles.inputs_iff",
+        "ThorHandoffFiles.inventory_iff",
+        "ThorHandoffFiles.launch_iff",
+        "ThorHandoffFiles.remaining",
+        "ThorHandoffInstalled.emitter",
+        "ThorHandoffInstalled.installedPrograms",
+        "ThorHandoffInstalled.linked",
+        "ThorHandoffInstalled.unique",
+        "ThorHandoffNative.checked",
+        "ThorHandoffNative.first",
+        "ThorHandoffNative.production",
+        "ThorHandoffNative.retries",
+        "ThorHandoffNative.selected",
+        "ThorHandoffPrefix.append",
+        "ThorHandoffPrefix.fresh",
+        "ThorHandoffPrefix.hexadecimal",
+        "ThorHandoffPrefix.initialSeed",
+        "ThorHandoffPrefix.occurs",
+        "ThorHandoffPrefix.suffix",
+        "ThorHandoffPrefix.terminates",
+        "ThorHandoffPrefix.valid",
+        "ThorHandoffProgram.mapped",
+        "ThorHandoffProgram.recognized",
+        "ThorHandoffProgram.rendered",
+        "ThorHandoffProgram.trailer"
+      ]
+    },
+    "language-coverage": {
+      "modules": [
+        "ThorGrammarTables",
+        "ThorGrammarCoverage",
+        "ThorGrammarProject",
+        "ThorGrammarSource",
+        "ThorGrammarClosure"
+      ],
+      "inputs": [
+        "intent.grammar",
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "selection.sdk",
+        "syntax.bytes",
+        "syntax.edits",
+        "syntax.packet",
+        "syntax.events",
+        "syntax.arena"
+      ],
+      "examples": [
+        "ThorGrammarCoverage.total",
+        "ThorGrammarCoverage.routes",
+        "ThorGrammarProject.choices",
+        "ThorGrammarProject.interaction",
+        "ThorGrammarSource.reader",
+        "ThorGrammarClosure.wholeFile",
+        "ThorGrammarClosure.files",
+        "ThorGrammarClosure.bytes",
+        "ThorGrammarClosure.packet"
+      ]
+    },
+    "resolved-composition": {
+      "modules": [
+        "ThorCompositeStorage",
+        "ThorCompositeProject",
+        "ThorCompositeStage",
+        "ThorCompositePrint",
+        "ThorCompositeMachine",
+        "ThorCompositeSelection",
+        "ThorCompositeAssembly",
+        "ThorCompositeBehavior",
+        "ThorCompositeClients",
+        "ThorCompositeEvidence",
+        "ThorCompositePublication",
+        "ThorCompositeDelivery"
+      ],
+      "inputs": [
+        "intent.grammar",
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "syntax.bytes",
+        "syntax.packet",
+        "cache.host",
+        "intent.behavior",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "types.layout",
+        "types.values",
+        "types.storage",
+        "static.local",
+        "static.effects",
+        "static.contracts",
+        "host.demand",
+        "host.execution",
+        "host.material",
+        "dispatch.all",
+        "dispatch.local",
+        "dispatch.expressions",
+        "dispatch.places",
+        "dispatch.flow",
+        "dispatch.calls",
+        "dispatch.scalar",
+        "runtime.ownership",
+        "runtime.format",
+        "runtime.numeric",
+        "runtime.collections",
+        "runtime.libraries",
+        "workers.schedule",
+        "workers.shared",
+        "printing.text",
+        "printing.names",
+        "printing.origins"
+      ],
+      "examples": [
+        "ThorCompositeDelivery.strict",
+        "ThorCompositeDelivery.admission",
+        "ThorCompositePublication.delivered",
+        "ThorCompositePublication.located",
+        "ThorCompositeEvidence.whole",
+        "ThorCompositeBehavior.correct",
+        "ThorCompositeBehavior.composition",
+        "ThorCompositeBehavior.rejection",
+        "ThorCompositeBehavior.reuse",
+        "ThorCompositeMachine.allLevels",
+        "ThorCompositeStorage.stores",
+        "ThorCompositeStage.replay",
+        "ThorCompositeProject.installed",
+        "ThorCompositePrint.bytes",
+        "ThorCompositeClients.declaration"
+      ]
+    },
+    "parsed-occurrences": {
+      "modules": [
+        "ThorOccurrenceRoles",
+        "ThorOccurrenceScope",
+        "ThorOccurrenceChoice",
+        "ThorOccurrenceProject",
+        "ThorOccurrenceReceipt"
+      ],
+      "inputs": [
+        "intent.grammar",
+        "selection.files",
+        "selection.guards",
+        "syntax.bytes",
+        "syntax.edits",
+        "syntax.events",
+        "syntax.packet",
+        "syntax.arena",
+        "dispatch.all",
+        "binding.names"
+      ],
+      "examples": [
+        "ThorOccurrenceReceipt.occurrence",
+        "ThorOccurrenceReceipt.indexed",
+        "ThorOccurrenceReceipt.admitted",
+        "ThorOccurrenceReceipt.onlyLive",
+        "ThorOccurrenceRoles.located",
+        "ThorOccurrenceChoice.first",
+        "ThorOccurrenceProject.comment"
+      ]
+    },
+    "parsed-bodies": {
+      "modules": [
+        "ThorParsedTree",
+        "ThorParsedBodies",
+        "ThorParsedPlan",
+        "ThorParsedEval",
+        "ThorParsedOrder",
+        "ThorParsedLocal",
+        "ThorParsedProgram"
+      ],
+      "inputs": [
+        "intent.grammar",
+        "syntax.arena",
+        "syntax.packet",
+        "dispatch.all",
+        "dispatch.expressions",
+        "dispatch.local",
+        "binding.names"
+      ],
+      "examples": [
+        "ThorParsedProgram.expression",
+        "ThorParsedProgram.procedure",
+        "ThorParsedLocal.parts",
+        "ThorParsedLocal.abrupt",
+        "ThorParsedPlan.exhaustive"
+      ]
+    },
+    "parsed-resolution": {
+      "modules": [
+        "ThorParsedIndex",
+        "ThorParsedResolve",
+        "ThorParsedBindings",
+        "ThorParsedOverloads",
+        "ThorParsedGraph",
+        "ThorParsedTrace",
+        "ThorParsedTypes",
+        "ThorParsedTargets",
+        "ThorParsedFit"
+      ],
+      "inputs": [
+        "selection.files",
+        "selection.guards",
+        "syntax.packet",
+        "syntax.arena",
+        "dispatch.expressions",
+        "binding.names",
+        "binding.calls",
+        "types.values"
+      ],
+      "examples": [
+        "ThorParsedTrace.reference",
+        "ThorParsedTypes.results",
+        "ThorParsedTypes.defaults",
+        "ThorParsedOverloads.tie",
+        "ThorParsedFit.call",
+        "ThorParsedFit.indirect",
+        "ThorParsedFit.replay",
+        "ThorParsedTargets.origin",
+        "ThorParsedGraph.exact"
+      ]
+    },
+    "parsed-mandatory": {
+      "modules": [
+        "ThorParsedChecks",
+        "ThorParsedSurface",
+        "ThorParsedPermission",
+        "ThorParsedTransfer",
+        "ThorParsedReview",
+        "ThorParsedExits",
+        "ThorParsedMandatory"
+      ],
+      "inputs": [
+        "selection.files",
+        "selection.guards",
+        "syntax.arena",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "static.local",
+        "static.effects",
+        "static.contracts",
+        "types.storage",
+        "static.diagnostics"
+      ],
+      "examples": [
+        "ThorParsedChecks.imported",
+        "ThorParsedSurface.provenance",
+        "ThorParsedPermission.alias",
+        "ThorParsedPermission.frozen",
+        "ThorParsedReview.mandatory",
+        "ThorParsedMandatory.admitted",
+        "ThorParsedMandatory.allExits",
+        "ThorParsedMandatory.contracts",
+        "ThorParsedMandatory.references",
+        "ThorParsedMandatory.reachable",
+        "ThorParsedTransfer.verified",
+        "ThorParsedTransfer.continuations"
+      ]
+    },
+    "parsed-host": {
+      "modules": [
+        "ThorParsedPure",
+        "ThorParsedConstant",
+        "ThorParsedTerms",
+        "ThorParsedJobs",
+        "ThorParsedDemand",
+        "ThorParsedHost",
+        "ThorParsedMaterial"
+      ],
+      "inputs": [
+        "selection.files",
+        "host.demand",
+        "host.execution",
+        "host.material",
+        "selection.request",
+        "cache.host",
+        "binding.calls",
+        "static.effects",
+        "types.storage"
+      ],
+      "examples": [
+        "ThorParsedPure.returned",
+        "ThorParsedConstant.closed",
+        "ThorParsedJobs.dependencies",
+        "ThorParsedJobs.distinct",
+        "ThorParsedDemand.instanceAt",
+        "ThorParsedDemand.ordered",
+        "ThorParsedHost.program",
+        "ThorParsedHost.stop",
+        "ThorParsedMaterial.available"
+      ]
+    },
+    "parsed-storage": {
+      "modules": [
+        "ThorParsedFrame",
+        "ThorParsedHeap",
+        "ThorParsedAllocation",
+        "ThorParsedStorage"
+      ],
+      "inputs": [
+        "types.layout",
+        "types.storage",
+        "runtime.ownership",
+        "dispatch.places",
+        "static.local",
+        "host.material",
+        "binding.calls"
+      ],
+      "examples": [
+        "ThorParsedFrame.field",
+        "ThorParsedFrame.input",
+        "ThorParsedFrame.project",
+        "ThorParsedHeap.subview",
+        "ThorParsedHeap.cell",
+        "ThorParsedHeap.replaced",
+        "ThorParsedHeap.failed",
+        "ThorParsedAllocation.entered",
+        "ThorParsedStorage.same",
+        "ThorParsedStorage.constructor",
+        "ThorParsedStorage.exit",
+        "ThorParsedStorage.notOwner",
+        "ThorParsedStorage.destroyed"
+      ]
+    },
+    "parsed-regions": {
+      "modules": [
+        "ThorParsedOperand",
+        "ThorParsedWrite",
+        "ThorParsedControl",
+        "ThorParsedRegion"
+      ],
+      "inputs": [
+        "types.layout",
+        "static.local",
+        "dispatch.local",
+        "dispatch.places",
+        "dispatch.flow",
+        "dispatch.expressions",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "runtime.libraries",
+        "host.material",
+        "selection.files"
+      ],
+      "examples": [
+        "ThorParsedOperand.selected",
+        "ThorParsedWrite.installed",
+        "ThorParsedWrite.localScope",
+        "ThorParsedControl.suffix",
+        "ThorParsedRegion.pending",
+        "ThorParsedRegion.nested"
+      ]
+    },
+    "parsed-calls": {
+      "modules": [
+        "ThorParsedLift",
+        "ThorParsedCalls",
+        "ThorParsedClosed",
+        "ThorParsedLink",
+        "ThorParsedInvocation",
+        "ThorParsedDispatch"
+      ],
+      "inputs": [
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "dispatch.calls",
+        "dispatch.expressions",
+        "dispatch.flow",
+        "types.layout",
+        "static.contracts",
+        "host.material",
+        "selection.files",
+        "runtime.libraries"
+      ],
+      "examples": [
+        "ThorParsedLift.keeps",
+        "ThorParsedCalls.executable",
+        "ThorParsedCalls.origin",
+        "ThorParsedClosed.incoming",
+        "ThorParsedClosed.reaches",
+        "ThorParsedLink.complete",
+        "ThorParsedLink.replay",
+        "ThorParsedLink.checked",
+        "ThorParsedLink.specialization",
+        "ThorParsedInvocation.linked",
+        "ThorParsedInvocation.agreement",
+        "ThorParsedInvocation.allDepths",
+        "ThorParsedDispatch.destination",
+        "ThorParsedDispatch.callback",
+        "ThorParsedDispatch.nilTrap"
+      ]
+    },
+    "parsed-helpers": {
+      "modules": [
+        "ThorParsedLibrary",
+        "ThorParsedCompute",
+        "ThorParsedHelpers"
+      ],
+      "inputs": [
+        "runtime.format",
+        "runtime.numeric",
+        "runtime.collections",
+        "runtime.libraries",
+        "workers.schedule",
+        "workers.shared",
+        "runtime.ownership",
+        "dispatch.calls",
+        "native.operations"
+      ],
+      "examples": [
+        "ThorParsedLibrary.same",
+        "ThorParsedLibrary.publication",
+        "ThorParsedLibrary.ordered",
+        "ThorParsedHelpers.generated",
+        "ThorParsedHelpers.owned"
+      ]
+    },
+    "parsed-publication": {
+      "modules": [
+        "ThorParsedSpans",
+        "ThorParsedPublication"
+      ],
+      "inputs": [
+        "printing.origins",
+        "printing.text",
+        "dispatch.all",
+        "binding.calls"
+      ],
+      "examples": [
+        "ThorParsedSpans.span",
+        "ThorParsedPublication.only",
+        "ThorParsedPublication.required",
+        "ThorParsedPublication.reproducible"
+      ]
+    },
+    "parsed-readback": {
+      "modules": [
+        "ThorParsedBlueprint",
+        "ThorParsedRecipe",
+        "ThorParsedReadback",
+        "ThorParsedPayload"
+      ],
+      "inputs": [
+        "printing.text",
+        "printing.names",
+        "printing.origins",
+        "selection.files",
+        "binding.names",
+        "types.layout",
+        "dispatch.expressions",
+        "binding.calls",
+        "host.material",
+        "dispatch.local",
+        "runtime.libraries",
+        "runtime.format",
+        "runtime.numeric",
+        "runtime.collections",
+        "workers.schedule"
+      ],
+      "examples": [
+        "ThorParsedBlueprint.retains",
+        "ThorParsedRecipe.keys",
+        "ThorParsedRecipe.assembly",
+        "ThorParsedReadback.fresh",
+        "ThorParsedReadback.execution",
+        "ThorParsedPayload.exactBytes",
+        "ThorParsedPayload.value"
+      ]
+    },
+    "parsed-total": {
+      "modules": [
+        "ThorParsedDelivery",
+        "ThorParsedBehavior",
+        "ThorParsedFast",
+        "ThorParsedTotal"
+      ],
+      "inputs": [
+        "intent.behavior",
+        "dispatch.scalar",
+        "dispatch.all",
+        "intent.grammar",
+        "intent.availability",
+        "audit.inventory",
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "binding.names",
+        "binding.calls",
+        "static.local",
+        "static.diagnostics",
+        "types.layout",
+        "runtime.libraries",
+        "printing.origins",
+        "printing.names",
+        "printing.text",
+        "cache.host",
+        "host.material",
+        "delivery.handoff"
+      ],
+      "examples": [
+        "ThorParsedDelivery.independent",
+        "ThorParsedDelivery.rejected",
+        "ThorParsedDelivery.installed",
+        "ThorParsedBehavior.project",
+        "ThorParsedFast.decision",
+        "ThorParsedTotal.decision",
+        "ThorParsedTotal.Payload.decision",
+        "ThorParsedTotal.composition"
+      ]
+    },
+    "production-frontend": {
+      "modules": [
+        "ThorC1Input",
+        "ThorC1Files",
+        "ThorC1Bindings",
+        "ThorC1Driver"
+      ],
+      "inputs": [
+        "selection.request",
+        "selection.files",
+        "selection.guards",
+        "selection.sdk",
+        "syntax.bytes",
+        "syntax.packet",
+        "syntax.edits",
+        "syntax.events",
+        "syntax.arena",
+        "binding.names",
+        "binding.calls",
+        "binding.callbacks",
+        "types.values",
+        "dispatch.all",
+        "intent.behavior",
+        "intent.grammar",
+        "static.diagnostics",
+        "audit.inventory",
+        "delivery.handoff"
+      ],
+      "examples": [
+        "ThorC1Input.effective",
+        "ThorC1Files.correspondence",
+        "ThorC1Bindings.checked",
+        "ThorC1Bindings.graph",
+        "ThorC1Driver.observed",
+        "ThorC1Driver.composition",
+        "ThorC1Driver.fromRequest"
+      ]
+    },
+    "native-frontend-decisions": {
+      "modules": [
+        "ThorC15Read",
+        "ThorC15Scan",
+        "ThorC15Parse",
+        "ThorC15Escape",
+        "ThorC15Digits",
+        "ThorC15Cursor",
+        "ThorC15Scope",
+        "ThorC15Bind",
+        "ThorC15Index",
+        "ThorC15Lookup",
+        "ThorC15Driver",
+        "ThorC1Comments",
+        "ThorC1Position",
+        "ThorC1Leading",
+        "ThorC1ScanBoundary"
+      ],
+      "inputs": [
+        "syntax.bytes",
+        "syntax.packet",
+        "syntax.edits",
+        "syntax.events",
+        "syntax.arena",
+        "binding.names",
+        "binding.calls",
+        "static.diagnostics",
+        "intent.grammar"
+      ],
+      "examples": [
+        "ThorC15Driver.fromRequest",
+        "ThorC15Driver.linked",
+        "ThorC15Driver.decisions",
+        "ThorC15Digits.correspondence",
+        "ThorC15Cursor.correspondence",
+        "ThorC15Cursor.fromBytes",
+        "ThorC15Cursor.exactlyOne",
+        "ThorC15Index.iterate",
+        "ThorC15Lookup.lookupExact",
+        "ThorC15Bind.resolved",
+        "ThorC1ScanBoundary.fromRequest",
+        "ThorC1ScanBoundary.file",
+        "ThorC1ScanBoundary.requiresMode",
+        "ThorC1Leading.scanned",
+        "ThorC1Position.position",
+        "ThorC1Comments.block"
+      ]
+    }
+  },
+  "routes": [
+    {
+      "rules": [
+        "program-selection"
+      ],
+      "extent": [
+        "selection.request",
+        "selection.files",
+        "selection.guards"
+      ],
+      "interaction": [
+        "selection.sdk",
+        "delivery.outputs"
+      ]
+    },
+    {
+      "rules": [
+        "program-odin"
+      ],
+      "extent": [
+        "syntax.bytes",
+        "syntax.packet",
+        "native.operations"
+      ],
+      "interaction": [
+        "selection.sdk",
+        "printing.text",
+        "delivery.handoff"
+      ]
+    },
+    {
+      "rules": [
+        "program-migration"
+      ],
+      "extent": [
+        "printing.names",
+        "static.companions"
+      ],
+      "interaction": [
+        "selection.request",
+        "static.companions"
+      ]
+    },
+    {
+      "rules": [
+        "names-scope"
+      ],
+      "extent": [
+        "binding.names",
+        "syntax.packet"
+      ],
+      "interaction": [
+        "binding.calls",
+        "printing.names"
+      ]
+    },
+    {
+      "rules": [
+        "names-import",
+        "basic-import"
+      ],
+      "extent": [
+        "selection.files",
+        "binding.names",
+        "selection.guards"
+      ],
+      "interaction": [
+        "selection.sdk",
+        "printing.names"
+      ]
+    },
+    {
+      "rules": [
+        "names-using"
+      ],
+      "extent": [
+        "binding.names",
+        "types.layout"
+      ],
+      "interaction": [
+        "types.storage",
+        "static.local"
+      ]
+    },
+    {
+      "rules": [
+        "names-location",
+        "call-site"
+      ],
+      "extent": [
+        "syntax.bytes",
+        "printing.origins"
+      ],
+      "interaction": [
+        "printing.origins",
+        "binding.calls",
+        "host.demand"
+      ]
+    },
+    {
+      "rules": [
+        "eval-order"
+      ],
+      "extent": [
+        "syntax.edits",
+        "dispatch.expressions"
+      ],
+      "interaction": [
+        "printing.names",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "eval-choice",
+        "expr-ternary"
+      ],
+      "extent": [
+        "syntax.edits",
+        "types.values",
+        "dispatch.expressions"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "eval-exit",
+        "eval-defer"
+      ],
+      "extent": [
+        "dispatch.flow",
+        "dispatch.calls"
+      ],
+      "interaction": [
+        "runtime.ownership",
+        "dispatch.flow"
+      ]
+    },
+    {
+      "rules": [
+        "eval-trap"
+      ],
+      "extent": [
+        "dispatch.expressions",
+        "selection.request"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "runtime.libraries"
+      ]
+    },
+    {
+      "rules": [
+        "storage-generation",
+        "storage-clean"
+      ],
+      "extent": [
+        "runtime.ownership",
+        "types.storage"
+      ],
+      "interaction": [
+        "static.effects",
+        "dispatch.flow",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "storage-access"
+      ],
+      "extent": [
+        "types.storage",
+        "types.layout"
+      ],
+      "interaction": [
+        "dispatch.places",
+        "static.local"
+      ]
+    },
+    {
+      "rules": [
+        "binding-immutable",
+        "binding-slice"
+      ],
+      "extent": [
+        "dispatch.local",
+        "static.local"
+      ],
+      "interaction": [
+        "types.storage",
+        "binding.calls"
+      ]
+    },
+    {
+      "rules": [
+        "expr-array",
+        "expr-membership",
+        "expr-interval"
+      ],
+      "extent": [
+        "types.values",
+        "dispatch.expressions"
+      ],
+      "interaction": [
+        "runtime.collections",
+        "dispatch.expressions"
+      ]
+    },
+    {
+      "rules": [
+        "expr-constraint"
+      ],
+      "extent": [
+        "syntax.edits",
+        "types.values"
+      ],
+      "interaction": [
+        "binding.calls",
+        "selection.guards"
+      ]
+    },
+    {
+      "rules": [
+        "expr-repeat",
+        "expr-concat"
+      ],
+      "extent": [
+        "dispatch.expressions",
+        "types.values"
+      ],
+      "interaction": [
+        "runtime.ownership",
+        "dispatch.expressions"
+      ]
+    },
+    {
+      "rules": [
+        "expr-power"
+      ],
+      "extent": [
+        "dispatch.expressions",
+        "types.values",
+        "runtime.numeric"
+      ],
+      "interaction": [
+        "dispatch.places",
+        "dispatch.expressions"
+      ]
+    },
+    {
+      "rules": [
+        "expr-struct"
+      ],
+      "extent": [
+        "types.layout",
+        "dispatch.expressions"
+      ],
+      "interaction": [
+        "types.storage",
+        "dispatch.places"
+      ]
+    },
+    {
+      "rules": [
+        "loop-typed"
+      ],
+      "extent": [
+        "types.values",
+        "dispatch.flow"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "index-sequence"
+      ],
+      "extent": [
+        "dispatch.places",
+        "dispatch.expressions"
+      ],
+      "interaction": [
+        "types.storage",
+        "dispatch.places"
+      ],
+      "representation": [
+        "types.layout",
+        "dispatch.places"
+      ]
+    },
+    {
+      "rules": [
+        "index-view"
+      ],
+      "extent": [
+        "types.storage",
+        "dispatch.places"
+      ],
+      "interaction": [
+        "dispatch.places",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "format-fields"
+      ],
+      "extent": [
+        "syntax.edits",
+        "runtime.format"
+      ],
+      "interaction": [
+        "printing.origins",
+        "runtime.format"
+      ]
+    },
+    {
+      "rules": [
+        "format-life",
+        "format-helpers"
+      ],
+      "extent": [
+        "runtime.format",
+        "runtime.ownership"
+      ],
+      "interaction": [
+        "dispatch.calls",
+        "dispatch.flow",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "collection-build",
+        "collection-set"
+      ],
+      "extent": [
+        "runtime.collections",
+        "types.values"
+      ],
+      "interaction": [
+        "runtime.ownership",
+        "dispatch.flow"
+      ]
+    },
+    {
+      "rules": [
+        "switch-result",
+        "switch-compare"
+      ],
+      "extent": [
+        "types.values",
+        "dispatch.flow"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "switch-skip"
+      ],
+      "extent": [
+        "dispatch.flow",
+        "dispatch.places"
+      ],
+      "interaction": [
+        "dispatch.places",
+        "types.storage"
+      ]
+    },
+    {
+      "rules": [
+        "optional-panic",
+        "optional-list",
+        "optional-return"
+      ],
+      "extent": [
+        "types.values",
+        "dispatch.flow",
+        "runtime.libraries"
+      ],
+      "interaction": [
+        "dispatch.calls",
+        "dispatch.flow",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "expr-extrema"
+      ],
+      "extent": [
+        "types.values",
+        "runtime.numeric"
+      ],
+      "interaction": [
+        "dispatch.expressions",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "call-default",
+        "call-type",
+        "call-query",
+        "fn-specialize"
+      ],
+      "extent": [
+        "binding.names",
+        "binding.calls",
+        "types.values"
+      ],
+      "interaction": [
+        "binding.callbacks",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "fn-input",
+        "fn-result",
+        "fn-named"
+      ],
+      "extent": [
+        "types.storage",
+        "static.effects"
+      ],
+      "interaction": [
+        "dispatch.calls",
+        "runtime.ownership",
+        "static.effects"
+      ]
+    },
+    {
+      "rules": [
+        "fn-tail"
+      ],
+      "extent": [
+        "syntax.edits",
+        "static.diagnostics"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "fn-callback"
+      ],
+      "extent": [
+        "binding.callbacks",
+        "static.effects"
+      ],
+      "interaction": [
+        "binding.calls",
+        "dispatch.calls",
+        "types.storage"
+      ]
+    },
+    {
+      "rules": [
+        "phase-run"
+      ],
+      "extent": [
+        "host.execution",
+        "host.material"
+      ],
+      "interaction": [
+        "host.material",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "phase-policy"
+      ],
+      "extent": [
+        "host.demand",
+        "host.execution"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "host.demand"
+      ]
+    },
+    {
+      "rules": [
+        "phase-switch"
+      ],
+      "extent": [
+        "selection.guards",
+        "host.demand"
+      ],
+      "interaction": [
+        "selection.files",
+        "static.diagnostics"
+      ]
+    },
+    {
+      "rules": [
+        "phase-cache"
+      ],
+      "extent": [
+        "cache.host",
+        "host.demand"
+      ],
+      "interaction": [
+        "cache.storage",
+        "cache.host"
+      ]
+    },
+    {
+      "rules": [
+        "scope-owner"
+      ],
+      "extent": [
+        "dispatch.local",
+        "runtime.ownership"
+      ],
+      "interaction": [
+        "dispatch.flow",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "contract-check"
+      ],
+      "extent": [
+        "static.contracts",
+        "static.effects"
+      ],
+      "interaction": [
+        "printing.text",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "contract-read",
+        "contract-write",
+        "contract-exclusive",
+        "contract-consume",
+        "contract-take",
+        "contract-owns",
+        "contract-drain",
+        "contract-return-view",
+        "contract-return-owned",
+        "contract-guard"
+      ],
+      "extent": [
+        "static.contracts",
+        "types.storage"
+      ],
+      "interaction": [
+        "static.contracts",
+        "dispatch.calls",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "contract-worker",
+        "contract-shared"
+      ],
+      "extent": [
+        "static.contracts",
+        "workers.shared"
+      ],
+      "interaction": [
+        "workers.schedule",
+        "workers.shared"
+      ]
+    },
+    {
+      "rules": [
+        "number-big"
+      ],
+      "extent": [
+        "runtime.numeric",
+        "host.material"
+      ],
+      "interaction": [
+        "runtime.numeric",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "attr-no-alloc"
+      ],
+      "extent": [
+        "static.effects",
+        "native.operations"
+      ],
+      "interaction": [
+        "dispatch.calls",
+        "runtime.libraries"
+      ]
+    },
+    {
+      "rules": [
+        "attr-unused",
+        "attr-ignore"
+      ],
+      "extent": [
+        "static.diagnostics",
+        "binding.names"
+      ],
+      "interaction": [
+        "static.companions",
+        "printing.text"
+      ]
+    },
+    {
+      "rules": [
+        "vet-verdict",
+        "vet-edit"
+      ],
+      "extent": [
+        "static.companions",
+        "static.effects"
+      ],
+      "interaction": [
+        "static.companions",
+        "cache.storage"
+      ]
+    },
+    {
+      "rules": [
+        "tool-errors"
+      ],
+      "extent": [
+        "static.diagnostics",
+        "printing.origins"
+      ],
+      "interaction": [
+        "static.diagnostics",
+        "delivery.handoff"
+      ]
+    },
+    {
+      "rules": [
+        "basic-map"
+      ],
+      "extent": [
+        "runtime.libraries",
+        "runtime.collections"
+      ],
+      "interaction": [
+        "binding.callbacks",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "basic-pmap"
+      ],
+      "extent": [
+        "workers.schedule",
+        "binding.callbacks"
+      ],
+      "interaction": [
+        "workers.schedule",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "basic-sort",
+        "basic-zip",
+        "basic-reduce"
+      ],
+      "extent": [
+        "runtime.libraries",
+        "runtime.collections"
+      ],
+      "interaction": [
+        "binding.callbacks",
+        "types.storage"
+      ]
+    },
+    {
+      "rules": [
+        "basic-clone",
+        "basic-arena"
+      ],
+      "extent": [
+        "runtime.ownership",
+        "types.storage"
+      ],
+      "interaction": [
+        "runtime.libraries",
+        "runtime.ownership"
+      ]
+    },
+    {
+      "rules": [
+        "basic-hash"
+      ],
+      "extent": [
+        "runtime.collections",
+        "types.layout"
+      ],
+      "interaction": [
+        "runtime.collections",
+        "runtime.libraries"
+      ]
+    },
+    {
+      "rules": [
+        "emit-readonly"
+      ],
+      "extent": [
+        "types.layout",
+        "types.values"
+      ],
+      "interaction": [
+        "printing.names",
+        "types.storage"
+      ]
+    },
+    {
+      "rules": [
+        "emit-resources"
+      ],
+      "extent": [
+        "selection.files",
+        "delivery.outputs"
+      ],
+      "interaction": [
+        "cache.host",
+        "delivery.handoff"
+      ]
+    },
+    {
+      "rules": [
+        "emit-private"
+      ],
+      "extent": [
+        "binding.names",
+        "binding.callbacks"
+      ],
+      "interaction": [
+        "printing.names",
+        "dispatch.calls"
+      ]
+    },
+    {
+      "rules": [
+        "emit-conversion"
+      ],
+      "extent": [
+        "types.layout",
+        "types.values"
+      ],
+      "interaction": [
+        "dispatch.expressions",
+        "native.operations"
+      ]
+    },
+    {
+      "rules": [
+        "emit-assignment"
+      ],
+      "extent": [
+        "dispatch.places",
+        "types.storage"
+      ],
+      "interaction": [
+        "dispatch.places",
+        "dispatch.flow"
+      ]
+    },
+    {
+      "rules": [
+        "emit-policy"
+      ],
+      "extent": [
+        "selection.request",
+        "static.diagnostics"
+      ],
+      "interaction": [
+        "dispatch.places",
+        "delivery.handoff"
+      ]
+    },
+    {
+      "rules": [
+        "emit-sdk"
+      ],
+      "extent": [
+        "selection.sdk",
+        "native.operations"
+      ],
+      "interaction": [
+        "selection.sdk",
+        "delivery.handoff"
+      ]
+    },
+    {
+      "rules": [
+        "emit-tracing"
+      ],
+      "extent": [
+        "printing.origins",
+        "selection.request"
+      ],
+      "interaction": [
+        "runtime.ownership",
+        "printing.origins"
+      ]
+    },
+    {
+      "rules": [
+        "emit-certificate"
+      ],
+      "extent": [
+        "adapter.observations",
+        "dispatch.all"
+      ],
+      "interaction": [
+        "adapter.observations",
+        "delivery.outputs"
+      ]
+    }
+  ],
+  "pilot": {
+    "rules": [
+      "program-selection",
+      "program-odin",
+      "names-scope",
+      "binding-immutable",
+      "eval-order",
+      "eval-exit",
+      "fn-input",
+      "fn-result",
+      "emit-policy"
+    ],
+    "inputs": [
+      "selection.request",
+      "selection.files",
+      "selection.guards",
+      "selection.sdk",
+      "syntax.bytes",
+      "syntax.edits",
+      "syntax.packet",
+      "binding.names",
+      "types.layout",
+      "types.values",
+      "static.local",
+      "static.effects",
+      "dispatch.local",
+      "dispatch.expressions",
+      "dispatch.calls",
+      "dispatch.flow",
+      "dispatch.all",
+      "printing.text",
+      "printing.names",
+      "cache.front",
+      "cache.storage",
+      "delivery.outputs",
+      "delivery.handoff",
+      "intent.behavior",
+      "intent.availability"
+    ]
+  },
+  "fields": {
+    "VetSource.Code": {
+      "scope": "propositions",
+      "links": {
+        "sound": [
+          "static.companions"
+        ]
+      }
+    },
+    "VetFlow.Code": {
+      "scope": "propositions",
+      "links": {
+        "total": [
+          "static.companions"
+        ],
+        "sound": [
+          "static.companions"
+        ]
+      }
+    },
+    "VetReplay.Guarantee": {
+      "scope": "propositions",
+      "links": {
+        "extents": [
+          "types.storage",
+          "static.companions"
+        ],
+        "noFault": [
+          "types.storage",
+          "static.companions"
+        ],
+        "normal": [
+          "static.companions"
+        ],
+        "nonempty": [
+          "static.companions"
+        ]
+      }
+    },
+    "VetFn.Tracks": {
+      "scope": "propositions",
+      "links": {
+        "frame": [
+          "types.storage",
+          "static.effects"
+        ],
+        "exactLive": [
+          "types.storage",
+          "static.effects"
+        ],
+        "bounded": [
+          "types.storage",
+          "static.effects"
+        ]
+      }
+    },
+    "VetFn.Caller": {
+      "scope": "propositions",
+      "links": {
+        "fresh": [
+          "types.storage",
+          "static.contracts"
+        ],
+        "valid": [
+          "types.storage",
+          "static.contracts"
+        ]
+      }
+    },
+    "ThorCallInput.Unit": {
+      "scope": "propositions",
+      "links": {
+        "linkedGraph": [
+          "binding.calls",
+          "selection.files"
+        ]
+      }
+    },
+    "ThorLive.Naming": {
+      "scope": "propositions",
+      "links": {
+        "left": [
+          "printing.names"
+        ],
+        "right": [
+          "printing.names"
+        ]
+      }
+    },
+    "ThorWorkspace.Block": {
+      "scope": "propositions",
+      "links": {
+        "checked": [
+          "adapter.observations"
+        ]
+      }
+    },
+    "ThorBoundary.Refines": {
+      "scope": "propositions",
+      "links": {
+        "valid": [
+          "printing.text"
+        ],
+        "interface_eq": [
+          "types.layout",
+          "printing.names"
+        ],
+        "accepts": [
+          "static.contracts",
+          "intent.behavior"
+        ],
+        "progress": [
+          "intent.behavior"
+        ],
+        "allowed": [
+          "intent.behavior"
+        ]
+      }
+    },
+    "ThorIndexDelivery.SourceFacts": {
+      "scope": "propositions",
+      "links": {
+        "parsed": [
+          "syntax.bytes"
+        ],
+        "actual": [
+          "syntax.packet"
+        ],
+        "result": [
+          "syntax.edits"
+        ],
+        "declared": [
+          "binding.names",
+          "printing.text"
+        ]
+      }
+    },
+    "ThorIndexCache.Digest": {
+      "scope": "propositions",
+      "links": {
+        "size": [
+          "cache.storage"
+        ]
+      }
+    },
+    "ThorIndexCache.Layer": {
+      "scope": "propositions",
+      "links": {
+        "fits": [
+          "cache.storage"
+        ]
+      }
+    },
+    "ThorIndexProduction.Store": {
+      "scope": "propositions",
+      "links": {
+        "valid": [
+          "cache.storage"
+        ]
+      }
+    },
+    "ThorIndexStorage.Region": {
+      "scope": "propositions",
+      "links": {
+        "within": [
+          "types.storage",
+          "dispatch.places"
+        ]
+      }
+    },
+    "ThorTyped.Contexts.Linked": {
+      "scope": "propositions",
+      "links": {
+        "types": [
+          "types.values"
+        ],
+        "exits": [
+          "dispatch.flow"
+        ],
+        "actions": [
+          "dispatch.expressions"
+        ]
+      }
+    },
+    "ThorTyped.Contexts.SourceLaw": {
+      "scope": "propositions",
+      "links": {
+        "types": [
+          "types.values"
+        ],
+        "exits": [
+          "dispatch.flow"
+        ],
+        "actions": [
+          "dispatch.expressions"
+        ]
+      }
+    },
+    "ThorTyped.Contexts.TargetLaw": {
+      "scope": "propositions",
+      "links": {
+        "types": [
+          "types.values"
+        ],
+        "exits": [
+          "dispatch.flow"
+        ],
+        "actions": [
+          "dispatch.expressions"
+        ],
+        "registers": [
+          "printing.names"
+        ]
+      }
+    },
+    "ThorTyped.Flow.Local": {
+      "scope": "propositions",
+      "links": {
+        "first": [
+          "dispatch.expressions"
+        ],
+        "type": [
+          "types.values"
+        ],
+        "exit": [
+          "dispatch.flow"
+        ]
+      }
+    },
+    "ThorTyped.Flow.Edit": {
+      "scope": "propositions",
+      "links": {
+        "first": [
+          "dispatch.expressions"
+        ],
+        "type": [
+          "types.values"
+        ],
+        "exit": [
+          "dispatch.flow"
+        ]
+      }
+    },
+    "ThorProduction.Evidence": {
+      "scope": "propositions",
+      "links": {
+        "supported": [
+          "adapter.observations",
+          "dispatch.all"
+        ],
+        "nonempty": [
+          "adapter.observations",
+          "dispatch.all"
+        ],
+        "complete": [
+          "adapter.observations",
+          "dispatch.all"
+        ],
+        "each": [
+          "adapter.observations",
+          "dispatch.all"
+        ]
+      }
+    },
+    "ThorFrontGrammar.Simple": {
+      "scope": "propositions",
+      "links": {
+        "live": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "head": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "ty": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "ordinary": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "plain": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.Ordinary": {
+      "scope": "propositions",
+      "links": {
+        "wordOK": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.PathToken": {
+      "scope": "propositions",
+      "links": {
+        "quote": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "noName": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "noBlank": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.TailWord": {
+      "scope": "propositions",
+      "links": {
+        "toResultWord": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "plain": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.TypeName": {
+      "scope": "propositions",
+      "links": {
+        "valid": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "bare": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "ordinary": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.BinderName": {
+      "scope": "propositions",
+      "links": {
+        "valid": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "bare": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "openField": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.PostEnd": {
+      "scope": "propositions",
+      "links": {
+        "call": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "literal": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "index": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "branch": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "deref": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "dot": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "arrow": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.NonDecl": {
+      "scope": "propositions",
+      "links": {
+        "toOrdinary": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "second": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.Formal": {
+      "scope": "propositions",
+      "links": {
+        "binder": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "typ": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.TestExpr": {
+      "scope": "propositions",
+      "links": {
+        "simple": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "syntaxTree": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorFrontGrammar.ResultWord": {
+      "scope": "propositions",
+      "links": {
+        "simple": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "scalar": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "value": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorLocalSource.AtomText": {
+      "scope": "propositions",
+      "links": {
+        "plain": [
+          "syntax.bytes"
+        ],
+        "no": [
+          "syntax.bytes"
+        ],
+        "scalar": [
+          "syntax.bytes"
+        ]
+      }
+    },
+    "ThorLocalSource.TypeForm": {
+      "scope": "propositions",
+      "links": {
+        "present": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "bounds": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "start": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "syntaxAt": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorLocalSource.Aligned": {
+      "scope": "propositions",
+      "links": {
+        "left": [
+          "syntax.packet"
+        ],
+        "right": [
+          "syntax.packet"
+        ]
+      }
+    },
+    "ThorLocalSource.TypeEnd": {
+      "scope": "propositions",
+      "links": {
+        "dot": [
+          "syntax.edits"
+        ],
+        "paren": [
+          "syntax.edits"
+        ],
+        "slash": [
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorLocalSource.Expression": {
+      "scope": "propositions",
+      "links": {
+        "present": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "bounds": [
+          "syntax.bytes",
+          "syntax.edits"
+        ],
+        "syntaxAt": [
+          "syntax.bytes",
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorLocalSource.Source": {
+      "scope": "propositions",
+      "links": {
+        "bytes": [
+          "syntax.bytes",
+          "syntax.packet"
+        ],
+        "header": [
+          "syntax.bytes",
+          "syntax.packet"
+        ],
+        "tokens": [
+          "syntax.bytes",
+          "syntax.packet"
+        ]
+      }
+    },
+    "ThorLocalTyping.Checks": {
+      "scope": "propositions",
+      "links": {
+        "annotation": [
+          "types.values"
+        ],
+        "values": [
+          "types.values"
+        ],
+        "typeOK": [
+          "types.values"
+        ],
+        "selected": [
+          "binding.names"
+        ],
+        "installed": [
+          "binding.names"
+        ]
+      }
+    },
+    "ThorLocalTyping.Linked": {
+      "scope": "propositions",
+      "links": {
+        "occurrences": [
+          "syntax.packet"
+        ],
+        "targets": [
+          "binding.names"
+        ]
+      }
+    },
+    "ThorLocalTyping.Installs": {
+      "scope": "propositions",
+      "links": {
+        "introduces": [
+          "binding.names",
+          "static.local"
+        ],
+        "distinct": [
+          "binding.names",
+          "static.local"
+        ],
+        "free": [
+          "binding.names",
+          "static.local"
+        ],
+        "scope": [
+          "binding.names",
+          "static.local"
+        ]
+      }
+    },
+    "ThorLocalAccess.Admitted": {
+      "scope": "propositions",
+      "links": {
+        "typed": [
+          "types.values"
+        ],
+        "origins": [
+          "static.local",
+          "types.storage"
+        ],
+        "unique": [
+          "static.local",
+          "types.storage"
+        ]
+      }
+    },
+    "ThorLocalEmission.Printed": {
+      "scope": "propositions",
+      "links": {
+        "tokens": [
+          "printing.text"
+        ],
+        "bytes": [
+          "printing.text"
+        ],
+        "parsed": [
+          "printing.text"
+        ],
+        "captures": [
+          "runtime.ownership"
+        ],
+        "deferred": [
+          "runtime.ownership"
+        ],
+        "identity": [
+          "printing.names"
+        ]
+      }
+    },
+    "ThorLocalEmission.Preservation": {
+      "scope": "propositions",
+      "links": {
+        "printed": [
+          "printing.text"
+        ],
+        "checked": [
+          "static.local"
+        ],
+        "execution": [
+          "dispatch.local"
+        ]
+      }
+    },
+    "ThorLocalNative.Correct": {
+      "scope": "propositions",
+      "links": {
+        "wire": [
+          "syntax.packet"
+        ],
+        "links": [
+          "binding.names"
+        ],
+        "admitted": [
+          "static.local"
+        ],
+        "preserved": [
+          "dispatch.local",
+          "printing.text"
+        ]
+      }
+    },
+    "ThorLocalHistory.Codec": {
+      "scope": "propositions",
+      "links": {
+        "law": [
+          "cache.storage",
+          "cache.front"
+        ]
+      }
+    },
+    "ThorComposition.Composed": {
+      "scope": "propositions",
+      "links": {
+        "emitted": [
+          "dispatch.local"
+        ],
+        "linked": [
+          "types.values"
+        ],
+        "target": [
+          "printing.text"
+        ],
+        "effects": [
+          "dispatch.expressions",
+          "intent.behavior"
+        ]
+      }
+    },
+    "ThorComposition.Contract": {
+      "scope": "propositions",
+      "links": {
+        "typed": [
+          "types.values"
+        ],
+        "shape": [
+          "types.values"
+        ],
+        "access": [
+          "static.local",
+          "types.storage"
+        ],
+        "emitted": [
+          "dispatch.expressions"
+        ],
+        "targetType": [
+          "printing.text"
+        ],
+        "conforms": [
+          "dispatch.expressions",
+          "intent.behavior"
+        ],
+        "agrees": [
+          "dispatch.expressions",
+          "intent.behavior"
+        ]
+      }
+    },
+    "ThorExpressions.Link": {
+      "scope": "propositions",
+      "links": {
+        "shape": [
+          "types.values"
+        ],
+        "typed": [
+          "types.values"
+        ],
+        "agrees": [
+          "dispatch.expressions",
+          "native.operations"
+        ]
+      }
+    },
+    "ThorExpressionLink.ABI": {
+      "scope": "propositions",
+      "links": {
+        "correct": [
+          "dispatch.calls",
+          "native.operations"
+        ]
+      }
+    },
+    "ThorRegionCode.Linked": {
+      "scope": "propositions",
+      "links": {
+        "agrees": [
+          "dispatch.flow"
+        ],
+        "compound": [
+          "dispatch.places"
+        ]
+      }
+    },
+    "ThorElabRank.Applicable": {
+      "scope": "propositions",
+      "links": {
+        "owner": [
+          "binding.calls"
+        ],
+        "names": [
+          "binding.calls"
+        ],
+        "grouping": [
+          "binding.calls"
+        ],
+        "spread": [
+          "binding.calls"
+        ],
+        "parameters": [
+          "binding.calls"
+        ],
+        "holds": [
+          "binding.calls"
+        ],
+        "weight": [
+          "binding.calls"
+        ],
+        "inputs": [
+          "types.values"
+        ],
+        "outputs": [
+          "types.values"
+        ]
+      }
+    },
+    "ThorPermitStorage.Image": {
+      "scope": "propositions",
+      "links": {
+        "unique": [
+          "types.storage",
+          "runtime.ownership"
+        ],
+        "extent": [
+          "types.storage",
+          "runtime.ownership"
+        ]
+      }
+    },
+    "ThorPermitSession.Returns": {
+      "scope": "propositions",
+      "links": {
+        "legal": [
+          "static.effects",
+          "static.contracts"
+        ],
+        "result": [
+          "static.effects",
+          "static.contracts"
+        ]
+      }
+    },
+    "ThorPermitGraph.Valid": {
+      "scope": "propositions",
+      "links": {
+        "node": [
+          "static.effects",
+          "binding.callbacks"
+        ]
+      }
+    },
+    "ThorHelperProgram.Operand": {
+      "scope": "propositions",
+      "links": {
+        "legal": [
+          "host.demand",
+          "static.effects",
+          "binding.calls"
+        ]
+      }
+    },
+    "ThorBoundary.Meaning": {
+      "scope": "all",
+      "links": {
+        "P": [
+          "intent.grammar"
+        ],
+        "valid": [
+          "intent.grammar"
+        ],
+        "C": [
+          "selection.request",
+          "cache.storage"
+        ],
+        "I": [
+          "types.storage",
+          "static.contracts"
+        ],
+        "permits": [
+          "types.storage",
+          "static.contracts"
+        ],
+        "A": [
+          "types.layout",
+          "printing.names"
+        ],
+        "api": [
+          "types.layout",
+          "printing.names"
+        ],
+        "O": [
+          "intent.behavior"
+        ],
+        "observes": [
+          "intent.behavior"
+        ]
+      }
+    },
+    "ThorTyped.Config": {
+      "scope": "all",
+      "links": {
+        "word": [
+          "types.layout"
+        ],
+        "checked": [
+          "selection.request"
+        ],
+        "assertions": [
+          "selection.request"
+        ],
+        "typeAssertions": [
+          "selection.request"
+        ],
+        "fromEnd": [
+          "selection.request"
+        ]
+      }
+    },
+    "ThorTyped.Input": {
+      "scope": "all",
+      "links": {
+        "args": [
+          "binding.calls"
+        ],
+        "memory": [
+          "types.storage"
+        ],
+        "oracle": [
+          "native.operations"
+        ]
+      }
+    },
+    "ThorLocalHistory.Inputs": {
+      "scope": "all",
+      "links": {
+        "selected": [
+          "selection.guards"
+        ],
+        "path": [
+          "selection.files"
+        ],
+        "ops": [
+          "types.values"
+        ],
+        "accepts": [
+          "types.values"
+        ],
+        "layout": [
+          "types.layout"
+        ],
+        "scope": [
+          "binding.names"
+        ],
+        "store": [
+          "types.storage"
+        ],
+        "other": [
+          "static.effects"
+        ],
+        "ctx": [
+          "dispatch.local"
+        ],
+        "factories": [
+          "dispatch.local"
+        ],
+        "suffix": [
+          "printing.text"
+        ],
+        "needs": [
+          "runtime.ownership"
+        ]
+      }
+    },
+    "ThorLocalHistory.Image": {
+      "scope": "all",
+      "links": {
+        "source": [
+          "syntax.bytes",
+          "syntax.packet"
+        ],
+        "parser": [
+          "syntax.bytes",
+          "syntax.packet"
+        ],
+        "files": [
+          "selection.files"
+        ],
+        "tools": [
+          "toolchain.execution"
+        ],
+        "target": [
+          "selection.request"
+        ],
+        "options": [
+          "selection.request"
+        ],
+        "defines": [
+          "selection.request"
+        ],
+        "debug": [
+          "selection.request"
+        ],
+        "assertions": [
+          "selection.request"
+        ],
+        "bounds": [
+          "selection.request"
+        ]
+      }
+    },
+    "ThorLocalNative.Evidence": {
+      "scope": "all",
+      "links": {
+        "packet": [
+          "syntax.packet"
+        ],
+        "resolver": [
+          "binding.names"
+        ],
+        "file": [
+          "delivery.outputs",
+          "printing.text"
+        ]
+      }
+    },
+    "ThorCompositionPilot.World": {
+      "scope": "all",
+      "links": {
+        "state": [
+          "types.storage"
+        ],
+        "exit": [
+          "dispatch.flow"
+        ]
+      }
+    },
+    "ThorExpressionLink.Context": {
+      "scope": "all",
+      "links": {
+        "cfg": [
+          "selection.request"
+        ],
+        "api": [
+          "types.layout"
+        ],
+        "abi": [
+          "types.layout"
+        ],
+        "input": [
+          "types.values"
+        ],
+        "lib": [
+          "native.operations"
+        ],
+        "exit": [
+          "dispatch.flow"
+        ]
+      }
+    },
+    "ThorPlaceBounds.Frame": {
+      "scope": "all",
+      "links": {
+        "root": [
+          "types.storage",
+          "dispatch.places"
+        ],
+        "first": [
+          "types.storage",
+          "dispatch.places"
+        ],
+        "length": [
+          "types.storage",
+          "dispatch.places"
+        ],
+        "stride": [
+          "types.storage",
+          "dispatch.places"
+        ],
+        "writable": [
+          "static.local"
+        ]
+      }
+    },
+    "ThorRegionExit.Env": {
+      "scope": "all",
+      "links": {
+        "cfg": [
+          "selection.request"
+        ],
+        "results": [
+          "dispatch.calls"
+        ],
+        "handler": [
+          "dispatch.flow"
+        ],
+        "lib": [
+          "native.operations"
+        ]
+      }
+    },
+    "ThorRegionExit.Returns": {
+      "scope": "all",
+      "links": {
+        "slots": [
+          "dispatch.calls"
+        ],
+        "defaults": [
+          "dispatch.calls"
+        ],
+        "owned": [
+          "runtime.ownership"
+        ]
+      }
+    },
+    "ThorInvokePlan.Call": {
+      "scope": "all",
+      "links": {
+        "site": [
+          "printing.origins"
+        ],
+        "original": [
+          "printing.origins"
+        ],
+        "dest": [
+          "binding.calls"
+        ],
+        "profile": [
+          "binding.calls"
+        ],
+        "formals": [
+          "binding.calls"
+        ],
+        "supplied": [
+          "dispatch.calls"
+        ]
+      }
+    },
+    "ThorInvokePlan.Profile": {
+      "scope": "all",
+      "links": {
+        "args": [
+          "types.values"
+        ],
+        "results": [
+          "types.values"
+        ],
+        "pureFn": [
+          "static.contracts",
+          "static.effects"
+        ],
+        "contract": [
+          "static.contracts",
+          "static.effects"
+        ],
+        "convention": [
+          "types.layout"
+        ],
+        "captures": [
+          "binding.callbacks"
+        ]
+      }
+    },
+    "ThorInvokeFrame.Header": {
+      "scope": "all",
+      "links": {
+        "profile": [
+          "binding.calls"
+        ],
+        "cfg": [
+          "selection.request"
+        ],
+        "results": [
+          "dispatch.calls"
+        ],
+        "locals": [
+          "dispatch.calls"
+        ],
+        "promoted": [
+          "runtime.ownership"
+        ],
+        "handler": [
+          "dispatch.flow"
+        ]
+      }
+    },
+    "ThorElabProgram.Request": {
+      "scope": "all",
+      "links": {
+        "scope": [
+          "binding.names"
+        ],
+        "name": [
+          "binding.names"
+        ],
+        "catalog": [
+          "binding.calls"
+        ],
+        "defaults": [
+          "binding.calls"
+        ],
+        "explicit": [
+          "types.values"
+        ],
+        "actuals": [
+          "types.values"
+        ],
+        "site": [
+          "printing.origins"
+        ],
+        "original": [
+          "printing.origins"
+        ],
+        "effects": [
+          "static.effects"
+        ],
+        "statics": [
+          "host.demand"
+        ],
+        "pack": [
+          "dispatch.calls"
+        ],
+        "saved": [
+          "dispatch.calls"
+        ]
+      }
+    },
+    "ThorElabProgram.Instance": {
+      "scope": "all",
+      "links": {
+        "spec": [
+          "binding.calls"
+        ],
+        "ids": [
+          "binding.names"
+        ],
+        "body": [
+          "dispatch.calls"
+        ],
+        "ownsResult": [
+          "static.effects"
+        ]
+      }
+    },
+    "ThorElabLayout.ABI": {
+      "scope": "all",
+      "links": {
+        "cfg": [
+          "selection.request"
+        ],
+        "maxAlign": [
+          "types.layout",
+          "platform.environment"
+        ]
+      }
+    },
+    "ThorPermitGraph.Node": {
+      "scope": "all",
+      "links": {
+        "site": [
+          "syntax.packet"
+        ],
+        "code": [
+          "dispatch.calls"
+        ],
+        "exits": [
+          "static.effects"
+        ],
+        "depth": [
+          "static.effects"
+        ],
+        "calls": [
+          "binding.callbacks"
+        ]
+      }
+    },
+    "ThorPermitGraph.Edge": {
+      "scope": "all",
+      "links": {
+        "site": [
+          "syntax.packet"
+        ],
+        "profile": [
+          "binding.calls"
+        ],
+        "targets": [
+          "binding.callbacks"
+        ],
+        "nilOnly": [
+          "binding.callbacks"
+        ]
+      }
+    },
+    "ThorPermitGraph.Branch": {
+      "scope": "all",
+      "links": {
+        "heap": [
+          "types.storage"
+        ],
+        "env": [
+          "static.effects"
+        ],
+        "path": [
+          "static.effects"
+        ]
+      }
+    },
+    "ThorStageDemand.Facts": {
+      "scope": "all",
+      "links": {
+        "site": [
+          "syntax.packet"
+        ],
+        "explicitRun": [
+          "host.demand"
+        ],
+        "constant": [
+          "host.demand"
+        ],
+        "barrier": [
+          "host.demand"
+        ],
+        "known": [
+          "host.demand"
+        ],
+        "single": [
+          "host.demand"
+        ],
+        "pureFn": [
+          "static.effects"
+        ],
+        "clean": [
+          "static.effects"
+        ],
+        "noAlloc": [
+          "static.effects"
+        ],
+        "resolved": [
+          "binding.calls"
+        ],
+        "family": [
+          "binding.calls"
+        ]
+      }
+    },
+    "ThorStageCache.Key": {
+      "scope": "all",
+      "links": {
+        "env": [
+          "cache.host"
+        ],
+        "facts": [
+          "host.demand"
+        ],
+        "callee": [
+          "binding.calls"
+        ],
+        "profile": [
+          "binding.calls"
+        ],
+        "arguments": [
+          "host.material"
+        ],
+        "captures": [
+          "host.material"
+        ],
+        "root": [
+          "selection.files",
+          "cache.host"
+        ],
+        "units": [
+          "selection.files",
+          "cache.host"
+        ],
+        "files": [
+          "selection.files",
+          "cache.host"
+        ],
+        "regions": [
+          "selection.request",
+          "cache.host"
+        ]
+      }
+    },
+    "ThorStageExecute.Resources": {
+      "scope": "all",
+      "links": {
+        "deadline": [
+          "host.execution"
+        ],
+        "elapsed": [
+          "host.execution"
+        ],
+        "limit": [
+          "host.execution"
+        ],
+        "produced": [
+          "host.execution"
+        ],
+        "cancelled": [
+          "host.execution"
+        ],
+        "crashed": [
+          "host.execution"
+        ],
+        "malformed": [
+          "host.execution"
+        ]
+      }
+    },
+    "ThorStageProgram.Input": {
+      "scope": "all",
+      "links": {
+        "db": [
+          "static.contracts"
+        ],
+        "shapes": [
+          "types.storage"
+        ],
+        "nodes": [
+          "static.effects"
+        ],
+        "abi": [
+          "types.layout"
+        ],
+        "table": [
+          "types.layout"
+        ],
+        "types": [
+          "types.layout"
+        ],
+        "request": [
+          "binding.calls"
+        ],
+        "lib": [
+          "native.operations"
+        ],
+        "initial": [
+          "types.storage"
+        ],
+        "result": [
+          "host.material"
+        ],
+        "resources": [
+          "host.execution"
+        ],
+        "loops": [
+          "intent.behavior"
+        ],
+        "calls": [
+          "intent.behavior"
+        ]
+      }
+    },
+    "ThorHelperCode.Runtime": {
+      "scope": "all",
+      "links": {
+        "stopped": [
+          "runtime.ownership"
+        ],
+        "fault": [
+          "runtime.ownership"
+        ],
+        "schedule": [
+          "workers.schedule"
+        ]
+      }
+    },
+    "ThorHelperCode.Site": {
+      "scope": "all",
+      "links": {
+        "W": [
+          "types.storage"
+        ],
+        "I": [
+          "dispatch.expressions"
+        ],
+        "sig": [
+          "types.values"
+        ],
+        "invalid": [
+          "dispatch.flow"
+        ],
+        "prepare": [
+          "runtime.ownership",
+          "runtime.libraries"
+        ],
+        "store": [
+          "runtime.ownership",
+          "runtime.libraries"
+        ]
+      }
+    },
+    "ThorHelperProgram.Input": {
+      "scope": "all",
+      "links": {
+        "lib": [
+          "native.operations"
+        ],
+        "program": [
+          "dispatch.all"
+        ],
+        "call": [
+          "dispatch.calls"
+        ],
+        "args": [
+          "dispatch.calls"
+        ],
+        "initial": [
+          "types.storage"
+        ],
+        "result": [
+          "host.material"
+        ],
+        "resources": [
+          "host.execution"
+        ],
+        "loops": [
+          "intent.behavior"
+        ],
+        "depth": [
+          "intent.behavior"
+        ]
+      }
+    },
+    "ThorProjectProgram.Workspace": {
+      "scope": "all",
+      "links": {
+        "config": [
+          "selection.request"
+        ],
+        "root": [
+          "selection.files"
+        ],
+        "roots": [
+          "selection.files"
+        ],
+        "files": [
+          "selection.files"
+        ]
+      }
+    },
+    "ThorProjectProgram.Site": {
+      "scope": "all",
+      "links": {
+        "unit": [
+          "selection.files"
+        ],
+        "locals": [
+          "binding.names"
+        ],
+        "use": [
+          "binding.names"
+        ]
+      }
+    },
+    "ThorProjectConfig.Config": {
+      "scope": "all",
+      "links": {
+        "os": [
+          "selection.request"
+        ],
+        "arch": [
+          "selection.request"
+        ],
+        "project": [
+          "selection.request"
+        ],
+        "testing": [
+          "selection.request"
+        ],
+        "defines": [
+          "selection.request"
+        ]
+      }
+    },
+    "ThorProjectConfig.Header": {
+      "scope": "all",
+      "links": {
+        "directoryMode": [
+          "selection.files"
+        ],
+        "hidden": [
+          "selection.files"
+        ],
+        "last": [
+          "selection.guards"
+        ],
+        "prev": [
+          "selection.guards"
+        ],
+        "ignored": [
+          "selection.guards"
+        ],
+        "testOnly": [
+          "selection.guards"
+        ],
+        "lines": [
+          "selection.guards"
+        ],
+        "projects": [
+          "selection.guards"
+        ]
+      }
+    },
+    "ThorProjectUnits.File": {
+      "scope": "all",
+      "links": {
+        "id": [
+          "selection.files"
+        ],
+        "dir": [
+          "selection.files"
+        ],
+        "packageName": [
+          "syntax.packet"
+        ],
+        "header": [
+          "selection.guards"
+        ],
+        "privacy": [
+          "binding.names"
+        ],
+        "imports": [
+          "selection.files",
+          "binding.names"
+        ],
+        "items": [
+          "syntax.packet",
+          "selection.guards"
+        ]
+      }
+    },
+    "ThorProjectUnits.Decl": {
+      "scope": "all",
+      "links": {
+        "name": [
+          "binding.names"
+        ],
+        "privacy": [
+          "binding.names"
+        ],
+        "pos": [
+          "syntax.packet"
+        ],
+        "meaning": [
+          "types.values"
+        ],
+        "templates": [
+          "binding.calls"
+        ]
+      }
+    },
+    "ThorScalar.Step": {
+      "scope": "all",
+      "links": {
+        "localName": [
+          "binding.names"
+        ],
+        "literal": [
+          "types.values"
+        ],
+        "op": [
+          "dispatch.expressions"
+        ]
+      }
+    },
+    "ThorScalar.File": {
+      "scope": "all",
+      "links": {
+        "pkg": [
+          "selection.files"
+        ],
+        "symbol": [
+          "binding.names"
+        ],
+        "param": [
+          "binding.names"
+        ],
+        "steps": [
+          "dispatch.local",
+          "dispatch.scalar"
+        ]
+      }
+    },
+    "ThorScalarDelivery.Request": {
+      "scope": "all",
+      "links": {
+        "object": [
+          "selection.request"
+        ],
+        "flags": [
+          "selection.request",
+          "delivery.handoff"
+        ],
+        "file": [
+          "delivery.outputs"
+        ],
+        "history": [
+          "cache.storage"
+        ]
+      }
+    },
+    "ThorScalarDelivery.History": {
+      "scope": "all",
+      "links": {
+        "outputs": [
+          "delivery.outputs"
+        ],
+        "obsolete": [
+          "delivery.outputs"
+        ],
+        "cache": [
+          "cache.storage"
+        ]
+      }
+    },
+    "ThorSemanticSites.File": {
+      "scope": "all",
+      "links": {
+        "bytes": [
+          "syntax.bytes"
+        ],
+        "arena": [
+          "syntax.arena"
+        ],
+        "table": [
+          "binding.names"
+        ]
+      }
+    },
+    "ThorSemanticContract.Clause": {
+      "scope": "all",
+      "links": {
+        "slot": [
+          "binding.names"
+        ],
+        "arg": [
+          "binding.calls"
+        ],
+        "mode": [
+          "static.contracts"
+        ],
+        "on": [
+          "static.contracts"
+        ]
+      }
+    },
+    "ThorSemanticContract.Spec": {
+      "scope": "all",
+      "links": {
+        "declaration": [
+          "binding.names"
+        ],
+        "slot": [
+          "binding.names"
+        ],
+        "proc": [
+          "binding.calls"
+        ],
+        "mark": [
+          "syntax.edits"
+        ],
+        "arity": [
+          "binding.calls"
+        ],
+        "result": [
+          "types.values"
+        ],
+        "claims": [
+          "static.contracts"
+        ]
+      }
+    },
+    "ThorPrintNames.View": {
+      "scope": "all",
+      "links": {
+        "platform": [
+          "types.layout"
+        ],
+        "paths": [
+          "printing.names"
+        ],
+        "names": [
+          "printing.names",
+          "binding.names"
+        ],
+        "records": [
+          "printing.names",
+          "types.layout"
+        ],
+        "offsets": [
+          "types.layout"
+        ],
+        "tokens": [
+          "printing.text"
+        ],
+        "shapes": [
+          "syntax.arena",
+          "printing.text"
+        ],
+        "links": [
+          "binding.names",
+          "printing.names"
+        ],
+        "calls": [
+          "binding.calls"
+        ],
+        "results": [
+          "types.layout",
+          "printing.names"
+        ]
+      }
+    },
+    "ThorShipInput.Request": {
+      "scope": "all",
+      "links": {
+        "action": [
+          "selection.request"
+        ],
+        "host": [
+          "selection.request",
+          "selection.sdk"
+        ],
+        "flags": [
+          "selection.request"
+        ],
+        "collections": [
+          "selection.files",
+          "selection.sdk"
+        ],
+        "overlays": [
+          "selection.files"
+        ]
+      }
+    },
+    "ThorShipCall.Options": {
+      "scope": "all",
+      "links": {
+        "program": [
+          "delivery.handoff",
+          "selection.sdk"
+        ],
+        "target": [
+          "delivery.handoff",
+          "delivery.outputs"
+        ],
+        "file": [
+          "selection.request",
+          "delivery.handoff"
+        ],
+        "flags": [
+          "delivery.handoff",
+          "selection.request"
+        ],
+        "environment": [
+          "delivery.handoff",
+          "selection.sdk"
+        ],
+        "output": [
+          "delivery.outputs"
+        ],
+        "raw": [
+          "delivery.handoff"
+        ]
+      }
+    },
+    "ThorFamilyScope.Path": {
+      "scope": "propositions",
+      "links": {
+        "lex": [
+          "binding.names"
+        ],
+        "parents": [
+          "binding.names"
+        ]
+      }
+    },
+    "ThorFamilyRead.Prev": {
+      "scope": "propositions",
+      "links": {
+        "valid": [
+          "binding.names"
+        ],
+        "mem": [
+          "binding.names"
+        ],
+        "text": [
+          "binding.names"
+        ],
+        "bytes": [
+          "binding.names"
+        ],
+        "frame": [
+          "binding.names"
+        ],
+        "earlier": [
+          "binding.names"
+        ],
+        "inside": [
+          "binding.names"
+        ],
+        "nonblock": [
+          "binding.names"
+        ],
+        "origin": [
+          "binding.names"
+        ]
+      }
+    },
+    "ThorHandoffAgreement.Candidate": {
+      "scope": "all",
+      "links": {
+        "inputs": [
+          "selection.files",
+          "syntax.bytes"
+        ],
+        "call": [
+          "delivery.handoff",
+          "selection.request"
+        ],
+        "outputs": [
+          "delivery.outputs",
+          "printing.text"
+        ]
+      }
+    },
+    "ThorCompositeStorage.Batch": {
+      "scope": "all",
+      "links": {
+        "pureFn": [
+          "static.effects"
+        ],
+        "layout": [
+          "types.layout"
+        ],
+        "tickets": [
+          "types.storage",
+          "runtime.ownership"
+        ],
+        "stores": [
+          "dispatch.places",
+          "static.local"
+        ]
+      }
+    },
+    "ThorCompositeStorage.Ticket": {
+      "scope": "all",
+      "links": {
+        "slot": [
+          "types.storage"
+        ],
+        "epoch": [
+          "types.storage",
+          "runtime.ownership"
+        ],
+        "kind": [
+          "types.storage"
+        ],
+        "mutable": [
+          "static.local"
+        ]
+      }
+    },
+    "ThorCompositeProject.Port": {
+      "scope": "all",
+      "links": {
+        "site": [
+          "binding.names"
+        ],
+        "request": [
+          "binding.calls",
+          "binding.callbacks",
+          "static.effects",
+          "static.contracts"
+        ],
+        "sig": [
+          "types.values",
+          "types.layout"
+        ]
+      }
+    },
+    "ThorCompositeStage.Request": {
+      "scope": "all",
+      "links": {
+        "workspace": [
+          "selection.files",
+          "binding.names"
+        ],
+        "jobs": [
+          "binding.calls",
+          "host.execution"
+        ],
+        "ready": [
+          "host.execution"
+        ],
+        "plan": [
+          "host.demand"
+        ]
+      }
+    },
+    "ThorCompositeStage.History": {
+      "scope": "all",
+      "links": {
+        "reads": [
+          "cache.host"
+        ],
+        "enabled": [
+          "cache.host"
+        ],
+        "index": [
+          "cache.host"
+        ]
+      }
+    },
+    "ThorCompositePrint.Context": {
+      "scope": "all",
+      "links": {
+        "atom": [
+          "binding.names",
+          "types.values"
+        ],
+        "op": [
+          "dispatch.expressions"
+        ],
+        "skip": [
+          "dispatch.flow"
+        ],
+        "release": [
+          "runtime.ownership"
+        ],
+        "store": [
+          "types.storage"
+        ]
+      }
+    },
+    "ThorCompositePrint.Fragment": {
+      "scope": "all",
+      "links": {
+        "A": [
+          "printing.text"
+        ],
+        "sig": [
+          "types.layout",
+          "types.values"
+        ],
+        "env": [
+          "binding.names",
+          "binding.calls"
+        ],
+        "order": [
+          "dispatch.flow"
+        ],
+        "expr": [
+          "printing.text",
+          "dispatch.expressions"
+        ]
+      }
+    },
+    "ThorCompositeMachine.Context": {
+      "scope": "all",
+      "links": {
+        "workspace": [
+          "selection.files",
+          "binding.names"
+        ],
+        "runtime": [
+          "runtime.format",
+          "runtime.collections",
+          "runtime.numeric",
+          "workers.schedule",
+          "workers.shared"
+        ],
+        "math": [
+          "runtime.libraries"
+        ]
+      }
+    },
+    "ThorCompositeMachine.Pair": {
+      "scope": "all",
+      "links": {
+        "I": [
+          "dispatch.all"
+        ],
+        "J": [
+          "dispatch.all"
+        ],
+        "read": [
+          "intent.behavior"
+        ],
+        "step": [
+          "intent.behavior"
+        ],
+        "emit": [
+          "dispatch.all"
+        ]
+      }
+    },
+    "ThorCompositeSelection.Decl": {
+      "scope": "all",
+      "links": {
+        "n": [
+          "dispatch.calls"
+        ],
+        "key": [
+          "binding.names"
+        ],
+        "atSite": [
+          "printing.origins"
+        ],
+        "uses": [
+          "intent.grammar"
+        ],
+        "stages": [
+          "host.demand"
+        ],
+        "make": [
+          "host.material",
+          "dispatch.all",
+          "binding.calls",
+          "static.local",
+          "static.effects",
+          "static.contracts"
+        ]
+      }
+    },
+    "ThorCompositeSelection.File": {
+      "scope": "all",
+      "links": {
+        "n": [
+          "dispatch.calls"
+        ],
+        "name": [
+          "selection.files"
+        ],
+        "forced": [
+          "selection.request"
+        ],
+        "suffix": [
+          "selection.files",
+          "syntax.bytes"
+        ],
+        "header": [
+          "selection.files"
+        ],
+        "tree": [
+          "selection.guards",
+          "syntax.packet"
+        ]
+      }
+    },
+    "ThorCompositeAssembly.Unit": {
+      "scope": "all",
+      "links": {
+        "n": [
+          "dispatch.calls"
+        ],
+        "table": [
+          "intent.grammar"
+        ],
+        "graph": [
+          "binding.calls",
+          "binding.callbacks"
+        ],
+        "entry": [
+          "binding.names",
+          "dispatch.calls"
+        ]
+      }
+    },
+    "ThorCompositeAssembly.Object": {
+      "scope": "all",
+      "links": {
+        "n": [
+          "dispatch.calls"
+        ],
+        "table": [
+          "intent.grammar"
+        ],
+        "code": [
+          "dispatch.all",
+          "printing.text"
+        ],
+        "entry": [
+          "dispatch.calls",
+          "printing.names"
+        ]
+      }
+    },
+    "ThorCompositeAssembly.Source": {
+      "scope": "all",
+      "links": {
+        "n": [
+          "dispatch.calls"
+        ],
+        "files": [
+          "selection.files",
+          "syntax.packet"
+        ],
+        "entry": [
+          "binding.names",
+          "dispatch.calls"
+        ]
+      }
+    },
+    "ThorCompositeAssembly.Config": {
+      "scope": "all",
+      "links": {
+        "engine": [
+          "intent.behavior",
+          "runtime.libraries"
+        ],
+        "jobs": [
+          "host.execution"
+        ],
+        "ready": [
+          "host.execution"
+        ],
+        "history": [
+          "cache.host"
+        ],
+        "pool": [
+          "host.material",
+          "types.storage"
+        ]
+      }
+    },
+    "ThorOccurrenceProject.Node": {
+      "scope": "all",
+      "links": {
+        "event": [
+          "syntax.packet",
+          "intent.grammar"
+        ],
+        "declaration": [
+          "binding.names"
+        ],
+        "trivia": [
+          "syntax.bytes",
+          "syntax.events"
+        ],
+        "method": [
+          "syntax.arena"
+        ],
+        "children": [
+          "syntax.arena"
+        ],
+        "owners": [
+          "binding.names"
+        ],
+        "tests": [
+          "selection.guards"
+        ],
+        "state": [
+          "selection.guards"
+        ],
+        "overlays": [
+          "syntax.events"
+        ]
+      }
+    },
+    "ThorOccurrenceProject.File": {
+      "scope": "all",
+      "links": {
+        "ordinal": [
+          "selection.files"
+        ],
+        "source": [
+          "syntax.bytes"
+        ],
+        "config": [
+          "selection.guards"
+        ],
+        "packet": [
+          "syntax.packet"
+        ],
+        "dialect": [
+          "selection.files",
+          "intent.grammar"
+        ],
+        "raw": [
+          "syntax.packet"
+        ],
+        "nodes": [
+          "syntax.arena",
+          "dispatch.all"
+        ],
+        "features": [
+          "syntax.events"
+        ],
+        "edits": [
+          "syntax.edits"
+        ]
+      }
+    },
+    "ThorParsedBodies.Procedure": {
+      "scope": "all",
+      "links": {
+        "origin": [
+          "syntax.packet"
+        ],
+        "signatureTree": [
+          "syntax.arena"
+        ],
+        "implementation": [
+          "dispatch.expressions"
+        ],
+        "constraints": [
+          "intent.grammar"
+        ]
+      }
+    },
+    "ThorParsedLocal.Parts": {
+      "scope": "all",
+      "links": {
+        "origin": [
+          "syntax.packet"
+        ],
+        "attributes": [
+          "intent.grammar"
+        ],
+        "names": [
+          "binding.names"
+        ],
+        "annotation": [
+          "syntax.arena"
+        ],
+        "values": [
+          "dispatch.local",
+          "dispatch.expressions"
+        ]
+      }
+    },
+    "ThorParsedJobs.Settings": {
+      "scope": "all",
+      "links": {
+        "build": [
+          "selection.request",
+          "cache.host"
+        ],
+        "settings": [
+          "host.execution",
+          "cache.host"
+        ],
+        "inputs": [
+          "cache.host",
+          "host.demand"
+        ],
+        "events": [
+          "host.execution"
+        ]
+      }
+    },
+    "ThorParsedDemand.Scope": {
+      "scope": "all",
+      "links": {
+        "ordinal": [
+          "binding.calls",
+          "cache.host"
+        ],
+        "constant": [
+          "host.material",
+          "host.demand"
+        ],
+        "barrier": [
+          "host.demand"
+        ],
+        "nested": [
+          "host.demand"
+        ]
+      }
+    },
+    "ThorParsedOperand.Context": {
+      "scope": "all",
+      "links": {
+        "abi": [
+          "types.layout"
+        ],
+        "world": [
+          "binding.names",
+          "types.layout"
+        ],
+        "file": [
+          "selection.files"
+        ],
+        "unit": [
+          "selection.files",
+          "dispatch.expressions"
+        ],
+        "calls": [
+          "binding.calls",
+          "binding.callbacks"
+        ],
+        "constants": [
+          "host.material"
+        ],
+        "helpers": [
+          "runtime.libraries"
+        ]
+      }
+    },
+    "ThorParsedRegion.Start": {
+      "scope": "all",
+      "links": {
+        "ctx": [
+          "dispatch.expressions"
+        ],
+        "header": [
+          "types.layout",
+          "binding.calls"
+        ],
+        "vars": [
+          "dispatch.local"
+        ],
+        "base": [
+          "types.layout"
+        ],
+        "body": [
+          "dispatch.flow"
+        ]
+      }
+    },
+    "ThorParsedLink.Session": {
+      "scope": "all",
+      "links": {
+        "abi": [
+          "types.layout"
+        ],
+        "world": [
+          "binding.names",
+          "types.layout"
+        ],
+        "project": [
+          "selection.files",
+          "binding.names"
+        ],
+        "entries": [
+          "binding.calls",
+          "binding.callbacks"
+        ],
+        "ready": [
+          "host.material"
+        ]
+      }
+    },
+    "ThorParsedLibrary.Resources": {
+      "scope": "all",
+      "links": {
+        "limit": [
+          "runtime.ownership"
+        ],
+        "cores": [
+          "workers.schedule"
+        ],
+        "enabled": [
+          "workers.schedule"
+        ],
+        "nested": [
+          "workers.schedule"
+        ],
+        "result": [
+          "runtime.ownership"
+        ],
+        "work": [
+          "workers.shared"
+        ],
+        "tasks": [
+          "workers.shared"
+        ],
+        "word": [
+          "native.operations"
+        ],
+        "created": [
+          "workers.schedule"
+        ]
+      }
+    },
+    "ThorParsedBlueprint.Seed": {
+      "scope": "all",
+      "links": {
+        "abi": [
+          "types.layout"
+        ],
+        "lengths": [
+          "types.layout"
+        ],
+        "records": [
+          "types.layout"
+        ],
+        "file": [
+          "selection.files"
+        ],
+        "bytes": [
+          "printing.text"
+        ],
+        "arena": [
+          "dispatch.expressions"
+        ],
+        "table": [
+          "binding.names"
+        ],
+        "calls": [
+          "binding.calls"
+        ],
+        "constants": [
+          "host.material"
+        ],
+        "profile": [
+          "binding.calls"
+        ],
+        "results": [
+          "types.layout"
+        ],
+        "vars": [
+          "dispatch.local"
+        ],
+        "base": [
+          "types.layout"
+        ],
+        "body": [
+          "dispatch.expressions"
+        ]
+      }
+    },
+    "ThorParsedDelivery.Request": {
+      "scope": "all",
+      "links": {
+        "root": [
+          "selection.files"
+        ],
+        "flags": [
+          "selection.guards"
+        ],
+        "fuel": [
+          "selection.request"
+        ],
+        "limit": [
+          "selection.request"
+        ],
+        "options": [
+          "selection.request"
+        ],
+        "name": [
+          "binding.names"
+        ]
+      }
+    }
+  }
+}

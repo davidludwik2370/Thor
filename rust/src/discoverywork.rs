@@ -20,8 +20,7 @@ impl Work {
     fn extends(&self, sources: &[Source]) -> bool {
         let count = self.sources.len();
         if sources.len() < count || !self.sources.iter().zip(sources).all(|(old, current)|
-            old.shares_syntax(current) && old.shared_native == current.shared_native
-                && old.collection_roots == current.collection_roots) { return false; }
+            crate::semantics::resolver_policy::same_source(old, current)) { return false; }
         let packages = self.sources.iter().filter_map(|source|source.path.parent()).collect::<HashSet<_>>();
         // New files in an existing namespace can extend overloads/definitions.
         // A new Thor file can also change logical-type activation globally.
@@ -62,7 +61,12 @@ impl Work {
         self.logical_mode = logical_mode;
     }
     pub fn retain_calls(&mut self, resolver: &mut Resolver<'_>) {
-        if Self::ordinary(resolver) { self.calls = resolver.take_closed_calls(); }
+        // take_closed_calls only moves plans checked at publication time.
+        if Self::ordinary(resolver) {
+            self.calls = resolver.take_closed_calls();
+        } else {
+            self.calls.clear();
+        }
     }
     fn ordinary(resolver: &Resolver<'_>) -> bool {
         resolver.bound_types.is_empty() && resolver.bound_constants.is_empty()
@@ -79,11 +83,12 @@ impl Work {
                 return typ.clone();
             }
             crate::profile::count("discovery.type_queries", 1);
+            let epoch = resolver.resolution_epoch();
             let typ = resolver.type_of(*query);
             // This deliberately uses the whole pending set. Even an answer
             // obtained through a memoized partial dependency is excluded. A
             // later retry may promote more queries after imports are complete.
-            if ordinary && typ.resolved() && !resolver.has_demanded_packages() {
+            if ordinary && typ.resolved() && epoch == resolver.resolution_epoch() && resolver.cache_exportable() {
                 self.complete.insert(*query, typ.clone());
             }
             typ
@@ -115,6 +120,8 @@ mod tests {
         if work.extends(&changed) { panic!("source view change ignored"); }
         changed = old.clone(); changed[0].collection_roots.insert("core".into(),"/new".into());
         if work.extends(&changed) { panic!("collection change ignored"); }
+        changed = old.clone(); changed[0].support_collection = "private_runtime".into();
+        if work.extends(&changed) { panic!("renamed support collection ignored"); }
     }
 
     #[test]

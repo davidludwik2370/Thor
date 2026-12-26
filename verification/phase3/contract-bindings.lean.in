@@ -1,0 +1,136 @@
+import P3ClaimInventory
+import P3ExternalContracts
+
+-- B9.3b. Reduction and type checks only. No theorem or implementation
+-- is provided by this file, including for the nonempty-domain checks.
+namespace ClaimInventory.Contracts
+open Lean Production Production.Standard Production.Standard.Final
+open Production.Standard.Final.Boundary Production.Standard.Provision
+open Production.Standard.Provision.Process
+open PartC (Platform Attempt Input)
+namespace C
+open Production.Standard.Final.Boundary.Contracts
+
+private def ok : Driver.Return := { status := .exit 0 }
+private def rejection : Driver.Return := { status := .exit 1 }
+private def written : Driver.Return := { ok with output := some ⟨"demo",⟨42,[7]⟩⟩ }
+private def timeout : Driver.Return := { rejection with timedOut := true }
+private def oversized : Driver.Return := { rejection with oversized := true }
+
+#guard clean ok && !failed ok && failed rejection && !clean rejection
+#guard !failed {rejection with status := .abnormal}
+#guard !failed {rejection with status := .unixSegmentation}
+#guard !failed {written with status := .exit 1}
+#guard atPath written "demo" && !atPath written "old" && !atPath ok "demo"
+#guard responds .normal (some ok) && responds .normal (some rejection)
+#guard !responds .normal none && responds .unavailable none
+#guard !responds .unavailable (some ok) && !responds .interrupted none
+#guard !responds .interrupted (some rejection)
+#guard responds .interrupted (some timeout) && responds .interrupted (some oversized)
+#guard !responds .interrupted (some {written with timedOut := true})
+#guard !responds .normal (some timeout) && !responds .normal (some oversized)
+#guard !failed timeout && !failed oversized && !clean {ok with timedOut := true}
+#guard (privateStep ⟨[],[65]⟩ ⟨[],[65]⟩).isNone
+#guard (privateStep ⟨[],[]⟩ ⟨[],[65]⟩).isSome
+#guard (privateStep ⟨[("a",[1])],[]⟩ ⟨[("a",[2])],[]⟩).isSome
+
+-- Independent restatements on arbitrary inputs. A conditional guarantee
+-- that only applies AFTER the service has responded fails these checks.
+private def availability (s : Specification) (w : World) :=
+  ∀ k files flags unit, s.resolve k files flags = some unit →
+    ∃ image, w.cargo k files flags = some image
+private def loadBytes (h : Boundary.Host) :=
+  ∀ bytes files a x loaded, (h.launch bytes files a x).1 = some loaded → loaded = bytes
+private def execution (s : Specification) (w : World) :=
+  ∀ (a : Attempt) fs flags unit img (x : Input) spec,
+    s.resolve (kit a.platform) fs flags = some unit →
+    s.rust (kit a.platform) unit fs a x = some spec →
+    w.cargo (kit a.platform) fs flags = some img →
+    let booted := w.host.launch img.bytes fs a x
+    let runs := Runs w a.platform x booted.2
+    booted.1 = some img.bytes ∧ Progress w a.platform x booted.2 ∧
+      (∃ o, runs o) ∧ (∀ o, runs o → spec.may o) ∧ ∀ o, spec.must o → runs o
+private def checkOdin (s : Specification) (w : World) :=
+  ∀ p exe cwd (call : ThorShipCall.Call) roots disk,
+    (binary p call.1 = some exe ∧ s.site.equipment.executable (kit p) call.1 exe) →
+    let read := Surface.contents disk
+    Serves w.host p call
+      (ThorShipReads.run read (s.odin (kit p) exe (s.native (kit p) exe) cwd call roots))
+      (ThorShipReads.run read (w.odin (kit p) exe (w.native (kit p) exe) cwd call roots))
+private def dropped (h : Boundary.Host) p c req := Serves h p c (some req) none
+private def absent (_ : Boundary.Host) (_ : Platform) (_ : ThorShipCall.Call) (_ : OdinRequest) := False
+private def universal (s : Specification) (goal : World → Prop) :=
+  Live s ∧ ∀ w, Laws s w → goal w
+
+-- A name or a dependency path alone would survive adding an impossible
+-- antecedent. Check the actual three nonemptiness requirements.
+private def provider (s : Specification) := ∃ w, Laws s w
+private def rustEntry (s : Specification) :=
+  ∃ (a : Attempt), ∃ files flags unit x behavior,
+    a.platform = s.site.baseline ∧
+    s.resolve (kit a.platform) files flags = some unit ∧
+    s.rust (kit a.platform) unit files a x = some behavior
+private def odinEntry (s : Specification) :=
+  let p := s.site.baseline
+  ∃ exe cwd, ∃ (call : ThorShipCall.Call), ∃ disk roots req code path n args state,
+    call.1 = defaultTool p ∧ Boundary.Contracts.selected s p call.1 exe ∧
+    External.roots disk call = some roots ∧
+    reading s p exe cwd call roots disk = some req ∧
+    req.decision = .accepted code (.executable path) ∧
+    req.service (External.limits p n) = .normal ∧
+    code.accepts (.start args state)
+
+-- A cache read has exactly the delivered continuation. Its private
+-- observation cannot call the branch that would have followed a miss.
+private def cacheHost : Boundary.Host where
+  view := {
+    State := Nat
+    current := fun _ => .cache ⟨[],"slot",(.parser,"key"),fun _ => none⟩ (some [7])
+    files := fun _ => []
+    stdout := fun _ => []
+    resume := fun _ reply => if reply matches .cache (some [7]) then 1 else 2
+  }
+  launch _ _ _ _ := (none,0)
+  application _ _ _ := 0
+  motion _ _ := False
+
+private def cacheStep (w : World) (p : Platform) (n : Nat) :=
+  step {w with host := cacheHost} p "/" (some ((0 : Nat),3)) none (some (n,3))
+private def hit (_ : World) (_ : Platform) (n : Nat) :=
+  (none : Option Frame) = none ∧ (some (n,3) : Option (Nat × Nat)) = some (1,3)
+
+run_meta do
+  let env ← getEnv
+  checkFields (← dependencies env ``Live) [
+    (``Live, "*consistent *rust *odin"),
+    (``Laws, "*installation *inherited *cargo *loader *rust *odin"),
+    (``Specification, "site native resolve rust odin"),
+    (``Crate, "root files flags environment"),
+    (``Outcomes, "may must"),
+    (``OdinRequest, "decision service reports")]
+  let forbidden := [``Shipped, ``Claim, ``Coverage, ``Correct, ``Final.book, ``reviewedSource,
+    ``Contact, ``SameProcess, ``OdinLaw, ``Revision.sources, ``Native.initial, ``Native.evaluate, ``Scope.Entry]
+  checkRoute ``Live [``Laws, ``Specification.resolve, ``Specification.rust, ``Specification.odin,
+    ``External.roots, ``Service.normal, ``Output.executable, ``Program.accepts] forbidden
+  checkRoute ``Laws [``Cargo, ``Loader, ``Boundary.Contracts.Rust, ``Boundary.Contracts.Odin,
+    ``Specification.native, ``World.native, ``Progress, ``Visible, ``Runs, ``Realizes,
+    ``External.handoff, ``ProcessView.resume, ``Driver.result, ``External.invoke,
+    ``Checks, ``Launch.Agrees, ``Program.requiredChoices, ``Program.hostEffects,
+    ``External.Transaction.reply, ``External.Transaction.finish, ``OdinRequest.reports,
+    ``responds, ``Completed, ``atPath, ``Driver.Return.product, ``Linked, ``Observed] forbidden
+  for (field, shape) in [(``Live.consistent,``provider),(``Live.rust,``rustEntry),
+      (``Live.odin,``odinEntry)] do
+    let info ← getConstInfo field
+    Meta.forallBoundedTelescope info.type (some 2) fun xs goal => do
+      unless ← Meta.isDefEq goal (mkApp (mkConst shape) xs[0]!) do
+        throwError "Changed nonempty domain in {field}"
+  for (lawName, referenceName) in [(``Under,``universal),(``cacheStep,``hit),
+      (``Cargo,``availability),(``Loader,``loadBytes),
+      (``Boundary.Contracts.Rust,``execution),(``Boundary.Contracts.Odin,``checkOdin),(``dropped,``absent)] do
+    let a ← getConstInfoDefn lawName
+    let b ← getConstInfoDefn referenceName
+    unless ← Meta.isDefEq a.value b.value do throwError "Unexpected service law in {lawName}"
+  IO.println "B9.3b checked availability, loading, process outcomes, independent Odin and live domains."
+
+end C
+end ClaimInventory.Contracts

@@ -1,10 +1,8 @@
 # Thor development process
 
-The maintained compiler is Rust. The Python compiler is frozen at
-`python-reference-2026-11-21` and must not be updated for new compiler work.
-[Retirement and validation](docs/python-retirement.md) explains the independent
-native gate and opt-in historical tests. Python remains a supported language for
-test runners and development tools.
+Thor compiles with Rust. Python runs the development tools and tests. The
+[retirement notes](docs/python-retirement.md) explain where to find the old
+Python compiler and its tests in Git history.
 
 Work through the numbered T tasks in coherent batches. Each batch includes its
 compiler behavior, editor support, diagnostic quality, tests, and evaluation demo.
@@ -71,6 +69,11 @@ TLS Git history, including checkpoint `cb009c7`, is preserved at
 `.git/tls-upstream`; inspect it with
 `git --git-dir=.git/tls-upstream --work-tree=tls log`. It is local history, not a
 dependency required to build a fresh checkout.
+
+## Historical development notes
+
+The checkpoints below describe the code at the time. Paths under `thorlang/`
+refer to the archived implementation.
 
 T01–T23 now have implementations, editor integration and evaluation sections in
 `demo/main.thor`. The earlier 0.4.1 checkpoint covered interpolation (T13), runtime and

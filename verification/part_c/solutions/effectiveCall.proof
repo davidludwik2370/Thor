@@ -1,0 +1,6 @@
+unfold ThorShipCall.call at launch
+split at launch
+· contradiction
+· cases launch
+  refine ⟨rfl,rfl,ThorShipPlan.verb (ThorShipPlan.name req.action) (ThorShipCall.testing req),?_⟩
+  simp only [List.cons_append,List.nil_append]

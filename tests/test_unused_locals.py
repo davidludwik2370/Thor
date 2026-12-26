@@ -2,18 +2,44 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from tests import test_thor as base
-from thorlang import backend
 
 
 class UnusedLocalTests(unittest.TestCase):
     invoke = base.ThorTests.invoke
     program = base.ThorTests.program
+
+    def test_standalone_padding_only_inside_procedures(self):
+        # The same block shape is legal at file scope, where an assignment
+        # would make the standalone output invalid even in the inactive arm.
+        source = """package main
+import "core:fmt"
+when true {
+    when true { answer :: fn() -> int { 42 } }
+} else {
+    answer :: fn() -> int { 0 }
+}
+main :: proc() {
+    when true { local := answer() }
+    fmt.println(answer())
+}
+"""
+        for flags in ([], ['-disable-assert'], ['-disable-assert', '-no-bounds-check',
+                                                  '-no-type-assert', '-o:speed']):
+            with self.subTest(flags=flags):
+                root, result = self.invoke(source, command='transpile', flags=flags)
+                package = Path(result.stdout.strip()).parent
+                manifest = json.loads((root/'output/thor-manifest.json').read_text())
+                paths = [flag for flag in manifest['odin_flags'] if flag.startswith('-collection:')]
+                native = subprocess.run([os.environ.get('THOR_ODIN', 'odin'), 'run',
+                                         str(package), *paths, *flags], cwd=root, capture_output=True, text=True, timeout=90)
+                self.assertEqual(native.returncode, 0, native.stderr)
+                self.assertEqual(native.stdout, '42\n')
 
     # Serialize expected diagnostics for the pinned SDK's reporting race.
     def warnings(self, source, *, flags=(), command='run', expected=None):
@@ -136,12 +162,20 @@ pair::proc()->(int,int){calls+=1;return calls,calls}
         self.invoke('#+vet unused-procedures\n'+self.program('local::proc($T:typeid){};_=1'),
                     command='check', flags=['-thread-count:1'], fail='not used')
 
+    @unittest.skipIf(os.name == 'nt', 'POSIX command shim')
     def test_clean_backend_success_keeps_one_compiler_invocation(self):
-        result = subprocess.CompletedProcess(['odin', 'check', '.'], 0, stderr=b'')
-        with patch('thorlang.backend.subprocess.run', return_value=result) as invoke:
-            returned = backend.run(None, ['odin', 'check', '.'], stderr=subprocess.PIPE)
-        self.assertIs(returned, result)
-        self.assertEqual(invoke.call_count, 1)
+        with tempfile.TemporaryDirectory(prefix='thor-check-count-') as directory:
+            root = Path(directory)
+            odin = root/'odin-wrapper'
+            log = root/'invocations'
+            odin.write_text('#!/bin/sh\nif [ "$1" = check ]; then echo check >> "$LOG"; fi\nexec "$REAL_ODIN" "$@"\n')
+            odin.chmod(0o755)
+            (root/'main.thor').write_text('package main\nmain :: proc() {}\n')
+            real = shutil.which(os.environ.get('THOR_ODIN', 'odin'))
+            result = subprocess.run([str(base.THOR), 'check', '.', '--odin', str(odin)], cwd=root,
+                env={**os.environ, 'LOG': str(log), 'REAL_ODIN': real}, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(log.read_text().splitlines(), ['check'])
 
     def test_imported_native_source_uses_the_same_local_warning_policy(self):
         source = self.program('library.work();if library.calls!=1{panic("native initializer")}', 'import "library"\n')

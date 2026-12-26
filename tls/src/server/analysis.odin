@@ -3127,6 +3127,11 @@ resolve_local_identifier :: proc(
 		.Mutable in local.flags,
 	)
 
+	// A binding of e.g. Maybe(int) is user code. Keep builtin procedure
+	// identity for aliases such as min/max used in spread calls.
+	if _, procedure := symbol.value.(SymbolProcedureValue); !procedure {
+		symbol.flags -= {.Builtin}
+	}
 	// Initializers supply a type/value, not the new binding's mutability.
 	symbol.flags -= {.Parameter, .CompileTime, .ReadOnlyBinding, .Immutable, .Scoped}
 	// Value bindings must not inherit their element type's generic-parameter
@@ -3188,6 +3193,9 @@ resolve_global_identifier :: proc(
 	// type and mutability instead of displaying the synthetic alias expression.
 	if thor_is_import_alias_attributes(global.attributes) { return symbol, ok }
 
+	if _, procedure := symbol.value.(SymbolProcedureValue); !procedure && !global.builtin {
+		symbol.flags -= {.Builtin}
+	}
 	symbol.flags -= {.CompileTime, .ReadOnlyBinding, .Immutable}
 	if .Mutable not_in global.flags && .Immutable not_in global.flags { symbol.flags |= {.CompileTime} }
 	if .Mutable in global.flags {

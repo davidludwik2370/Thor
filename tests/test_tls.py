@@ -1839,8 +1839,8 @@ main::proc(){value:=VALUE;{value:=3;_=value};_=value;selected()}
     def assert_original_identifier_tokens(self,main,text,spans):
         # Ask the shared frontend for original identifier spans. Bounds alone
         # cannot detect a token shifted onto a string, comment or half a name.
-        from thorlang.compiler import Source
-        from thorlang.driver import frontend_binary
+        from tests.oracles.frontend import Source
+        from tests.oracles.frontend import frontend_binary
         source=Source(main,frontend_binary('odin')[0],raw=text.encode())
         allowed={(n.start,n.end) for n in source.nodes if n.kind=='Ident' and n.text.isidentifier()}
         for n in source.nodes:

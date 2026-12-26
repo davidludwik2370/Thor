@@ -4859,6 +4859,28 @@ ast_completion_struct_field_name :: proc(t: ^testing.T) {
 }
 
 @(test)
+ast_completion_partial_struct_field_names :: proc(t: ^testing.T) {
+	fields := []string{"fo{*}", "fo{*}o: int", "a, fo{*}", "É{*}"}
+	for field in fields {
+		source := test.Source {
+			main = strings.concatenate({"package test\nFoo :: struct{}\nÉtat :: struct{}\nBar :: struct {\n", field, "\n}\n"}, context.temp_allocator),
+		}
+		test.expect_completion_docs(t, &source, "", {}, {"test.Foo :: struct{}", "test.État :: struct{}"})
+	}
+}
+
+@(test)
+ast_completion_struct_field_types_after_names :: proc(t: ^testing.T) {
+	fields := []string{"_: F{*}", "a, b: []F{*}", "é: F{*}"}
+	for field in fields {
+		source := test.Source {
+			main = strings.concatenate({"package test\nFoo :: struct{}\nBar :: struct {\n", field, "\n}\n"}, context.temp_allocator),
+		}
+		test.expect_completion_docs(t, &source, "", {"test.Foo :: struct{}"})
+	}
+}
+
+@(test)
 ast_completion_struct_field_value :: proc(t: ^testing.T) {
 	source := test.Source {
 		main = `package test

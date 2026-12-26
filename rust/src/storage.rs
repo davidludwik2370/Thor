@@ -188,6 +188,21 @@ impl Lower<'_, '_> {
         }
         false
     }
+    pub(super) fn local_padding(&self, block: NodeId) -> Option<Code> {
+        let node = self.source.node(block);
+        let [decl] = node.children.as_slice() else { return None };
+        // A package-level when can also contain a single declaration.
+        // Odin only allows the padding statement inside a procedure.
+        if self.source.node(*decl).kind != "Declaration"
+            || !self.source.ancestors(block).any(|id| self.source.node(id).kind == "Procedure")
+        {
+            return None;
+        }
+        let standalone = self.standalone_locals && node.parent.is_some_and(|parent|
+            matches!(self.source.node(parent).kind.as_str(), "For" | "Range" | "If" | "When"));
+        (standalone || (self.source.thor && crate::unused_attributes::marked(self.source, *decl)))
+            .then(|| self.g("\n_ = 0\n", *decl))
+    }
     pub(super) fn native_storage(&mut self) -> Result<NativeStorage> {
         let mut replacements = vec![];
         let mut inserts = vec![];
@@ -211,11 +226,28 @@ impl Lower<'_, '_> {
             let start = self.source.node(statement).span.start;
             inserts.push((start, Code::concat(code)));
         }
-        for (block, guards) in self.storage_block_guards.clone() {
-            let code = guards
+        // Native project files are spliced directly, without render_inner.
+        // Share the block wrapper with the storage guards so a do body is
+        // converted at most once and all additions stay inside its scope.
+        let mut blocks = self.storage_block_guards.clone();
+        if self.standalone_locals {
+            for (i, node) in self.source.nodes.iter().enumerate() {
+                if node.kind == "Block" && node.children.len() == 1
+                    && self.source.node(node.children[0]).kind == "Declaration"
+                {
+                    blocks.entry(NodeId(i)).or_default();
+                }
+            }
+        }
+        for (block, guards) in blocks {
+            let mut code = guards
                 .into_iter()
                 .map(|guard| self.render_storage_guard(guard))
                 .collect::<Result<Vec<_>>>()?;
+            code.extend(self.local_padding(block));
+            if code.is_empty() {
+                continue;
+            }
             let span = self.source.node(block).span;
             if self.source.raw.as_bytes()[span.start] == b'{' {
                 let start = span.start + 1;

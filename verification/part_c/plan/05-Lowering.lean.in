@@ -1,0 +1,186 @@
+-- Ordinary, delegated, and optimized paths must all obey the same
+-- outcome relation. Only a miss is a licence to try another route.
+inductive Trial (X : Type) where
+  | miss
+  | finish (out : Answer X)
+
+def route {X : Type} : List (Trial X) → Answer X → Answer X
+  | [], fallback => fallback
+  | .miss::xs, fallback => route xs fallback
+  | .finish out::_, _ => out
+
+--! C2.1 leaf
+theorem routeFirst {X : Type} (before after : List (Trial X)) (out fallback : Answer X)
+    (skip : ∀ c ∈ before, c = Trial.miss) :
+    route (before ++ .finish out::after) fallback = out := by
+  sorry
+
+--! C2.1 leaf
+theorem routeCorrect {X Y : Type} (s : Language X) (t : Language Y) (p : Platform) (x : X)
+    (rs : List (Trial Y)) (fallback : Answer Y)
+    (casesOK : ∀ y, Trial.finish y ∈ rs → ExitOK s t p x y)
+    (rest : (∀ c ∈ rs, c = Trial.miss) → ExitOK s t p x fallback) :
+    ExitOK s t p x (route rs fallback) := by
+  sorry
+
+-- Number the dynamic evaluation of a use as well as its source site.
+-- Equal source locations can execute several times or never execute.
+structure Event where
+  site : Site
+  activation : Nat
+  effect : Effect
+  deriving DecidableEq
+
+inductive Schedule where
+  | act (e : Event)
+  | seq (l r : Schedule)
+  | guard (test : Schedule) (selected : Bool) (yes no : Schedule)
+  | elide
+
+def events : Schedule → List Event
+  | .act e => [e]
+  | .seq l r => events l ++ events r
+  | .guard g on y n => events g ++ (if on then events y else events n)
+  | .elide => []
+
+def pushEvents : Schedule → List Event → List Event
+  | .act e, k => e::k
+  | .seq l r, k => pushEvents l (pushEvents r k)
+  | .guard g on y n, k => pushEvents g (if on then pushEvents y k else pushEvents n k)
+  | .elide, k => k
+
+--! C2.2 leaf
+theorem once (s : Schedule) (continuation : List Event) :
+    pushEvents s continuation = events s ++ continuation := by
+  sorry
+
+--! C2.2 join once
+theorem noEagerArm (g y n : Schedule) (k : List Event) :
+    pushEvents (.guard g false y n) k = events g ++ events n ++ k := once _ _
+
+-- A captured byte address includes its generation. Overlap between wide
+-- writes is represented by the repeated byte addresses in the expansion.
+abbrev Store := Ref → Option Nat
+abbrev Write := Ref × Nat
+def writeByte (s : Store) (w : Write) : Store := fun a => if a = w.1 then some w.2 else s a
+
+def saveReverse : List Write → List Write → List Write
+  | [], acc => acc
+  | w::ws, acc => saveReverse ws (w::acc)
+
+--! C2.3 leaf
+theorem lastWrite (xs : List Write) (s : Store) (r : Ref) :
+    xs.foldl writeByte s r = (xs.reverse.lookup r <|> s r) := by
+  sorry
+
+--! C2.3 leaf
+theorem saved (xs acc : List Write) : saveReverse xs acc = xs.reverse ++ acc := by
+  sorry
+
+--! C2.3 join lastWrite saved
+theorem overlap (xs : List Write) (s : Store) (r : Ref) :
+    (saveReverse xs []).reverse.foldl writeByte s r = (xs.reverse.lookup r <|> s r) := by
+  rw [saved,List.append_nil,List.reverse_reverse,lastWrite]
+
+inductive Escape where
+  | normal | ret (vs : List Value) | brk (label : String) | cont (label : String)
+  | trapped (reason : Stop)
+  deriving DecidableEq
+
+-- Save result positions before running the selected dynamic stack.
+-- Each registered action gets the state left by the previous action.
+abbrev Cleanup := Shared → Shared × List Effect
+def unwind : List Cleanup → Shared → Shared × List Effect
+  | [], s => (s,[])
+  | d::ds, s =>
+    let a := d s
+    let b := unwind ds a.1
+    (b.1,a.2 ++ b.2)
+
+--! C2.4 leaf
+theorem unwindNested (inner outer : List Cleanup) (s : Shared) :
+    unwind (inner ++ outer) s =
+      let a := unwind inner s
+      let b := unwind outer a.1
+      (b.1,a.2 ++ b.2) := by
+  sorry
+
+--! C2.4 leaf unwindNested
+theorem conditionalUnwind (before after : List Cleanup) (d : Cleanup) (s : Shared) (takeIt : Bool) :
+    unwind (after.reverse ++ (if takeIt then [d] else []) ++ before.reverse) s =
+      unwind (before ++ (if takeIt then [d] else []) ++ after).reverse s := by
+  sorry
+
+-- Callback candidates are identified by a declaration and all its
+-- substitutions. A dynamic target cannot inherit a different proof.
+abbrev Callee := Site × List (String × Value)
+def allCalls (possible : Option (List Callee)) (safe : Callee → Prop) :=
+  ∃ xs, possible = some xs ∧ xs ≠ [] ∧ ∀ k ∈ xs, safe k
+
+--! C2.5 leaf
+theorem indirectChoice (a b : List Callee) (k : Callee) (safe : Callee → Prop)
+    (ok : allCalls (some (a ++ k :: b)) safe) : safe k := by
+  sorry
+
+--! C2.5 leaf
+theorem callbackUnion (a b : List Callee) (safe : Callee → Prop)
+    (left : allCalls (some a) safe) (right : allCalls (some b) safe) :
+    allCalls (some (a ++ b)) safe := by
+  sorry
+
+abbrev sameAllocation (x y : Ref) := x.object = y.object ∧ x.generation = y.generation
+def live (s : Shared) (r : Ref) := ∃ cell ∈ s.objects, sameAllocation cell.1 r
+
+def release (s : Shared) (r : Ref) : Shared :=
+  {s with objects := s.objects.filter fun cell => !decide (sameAllocation cell.1 r)
+          owners := s.owners.filter fun cell => !decide (sameAllocation cell.1 r)}
+
+--! C2.6 leaf
+theorem releasedViews (s : Shared) (owner viewRef : Ref) :
+    live (release s owner) viewRef ↔ live s viewRef ∧ ¬sameAllocation owner viewRef := by
+  sorry
+
+--! C2.6 leaf releasedViews
+theorem forwardedOwner (s : Shared) (result : Ref) (drops : List Ref) :
+    live (drops.foldl release s) result ↔
+      live s result ∧ ∀ r ∈ drops, ¬sameAllocation r result := by
+  sorry
+
+-- The same proof applies to a nested result and to every selected
+-- callback. Handles remain valid across the actual unwind sequence.
+--! C2.8 join indirectChoice forwardedOwner
+theorem callbackCleanup (a b : List Callee) (k : Callee) (s : Shared)
+    (results drops : Callee → List Ref)
+    (ok : allCalls (some (a ++ k::b)) fun callee =>
+      ∀ r ∈ results callee, live s r ∧ ∀ d ∈ drops callee, ¬sameAllocation d r) :
+    ∀ r ∈ results k, live ((drops k).foldl release s) r := by
+  intro r mem
+  apply (forwardedOwner ..).mpr
+  exact indirectChoice a b k _ ok r mem
+
+-- Preserve repeated job identities in order, including different concrete
+-- instantiations at one use site. A failed job cuts off later execution.
+abbrev Demand := Site × Callee × Nat
+def materialize (run : Demand → Option Value) : List Demand → Option (List (Demand × Value))
+  | [] => some []
+  | d::ds => do
+    let v ← run d
+    return (d,v)::(← materialize run ds)
+
+--! C2.7 leaf
+theorem demandExact (run : Demand → Option Value) (ds : List Demand)
+    (answer : List (Demand × Value)) :
+    materialize run ds = some answer ↔
+      answer.map Prod.fst = ds ∧ ∀ pair ∈ answer, run pair.1 = some pair.2 := by
+  sorry
+
+--! C2.7 join demandExact
+theorem failedDemand (run : Demand → Option Value) (ds : List Demand) (d : Demand)
+    (found : d ∈ ds) (missing : run d = none) : materialize run ds = none := by
+  cases got : materialize run ds with
+  | none => rfl
+  | some xs =>
+    obtain ⟨rfl,point⟩ := (demandExact ..).mp got
+    obtain ⟨pair,mem,rfl⟩ := List.mem_map.mp found
+    rw [point pair mem] at missing
+    contradiction

@@ -68,8 +68,27 @@ fallback and receives a diagnostic instead.
 
 An immutable runtime local (`input :> 7`) is not automatically treated as a
 constant input. The scheduler does not perform general optimizer-style dataflow
-propagation. Only selected, known executable paths are evaluated: type queries,
-dead branches and lazy operands must not execute the calls they inspect or skip.
+propagation. Type queries, known dead branches and skipped lazy operands
+do not execute their requests. For example, a `#run` in the body or post
+clause of `for false` never starts a helper.
+
+An explicit `#run` in a potentially reachable runtime branch is still
+required, even when the binding itself is mutable.
+
+```odin
+twice :: proc(n: int) -> int { return 2*n }
+choose :: proc(flag: bool) -> int {
+    value := switch flag { case true: #run twice(6); case: 13 }
+    return value
+}
+```
+
+Thor computes 12 during compilation. At runtime the switch selects 12
+or 13. An error in `twice(6)` would be a build error in every mode.
+A runtime label leaves later cases possible until a definite match
+rules them out. A guard such as `check() || true` still calls `check()`
+at runtime, even when Thor can exclude the fallback.
+
 Void and nonoptional multiple-result calls retain their existing runtime behavior;
 use an eligible one-result wrapper with `#run` when needed.
 

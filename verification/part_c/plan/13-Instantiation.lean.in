@@ -1,0 +1,283 @@
+-- These definitions are reserved for the independent interpretation
+-- review. A free choice of compiler, language or validator would make
+-- it possible to "prove" the wrong result. The gate *always* records
+-- these as unbound. No solution file can provide or replace them.
+--! D2 binding
+noncomputable def published : Boundary := by
+  sorry -- binding
+
+--! C7.4 binding
+noncomputable def implementation : Compiler := by
+  sorry -- binding
+
+--! C6.3 binding
+noncomputable def inductionPlan : Strategy implementation := by
+  sorry -- binding
+
+--! D1 binding
+noncomputable def justifiesTicket : Ticket → Prop := by
+  sorry -- binding
+
+--! C5.4 bridge
+theorem groundLoadStart : Starts implementation.load implementation.allowed implementation.source inductionPlan.load := by
+  sorry -- bridge
+
+--! C5.1 bridge
+theorem groundLoadReplies : Local implementation.load implementation.allowed implementation.source implementation.snapshot inductionPlan.load .replies := by
+  sorry -- bridge
+
+--! C5.2 bridge
+theorem groundLoadFiles : Local implementation.load implementation.allowed implementation.source implementation.snapshot inductionPlan.load .files := by
+  sorry -- bridge
+
+--! C5.3 bridge
+theorem groundLoadToolchain : Local implementation.load implementation.allowed implementation.source implementation.snapshot inductionPlan.load .toolchain := by
+  sorry -- bridge
+
+--! C5.4 bridge
+theorem groundLoadAssemble : Local implementation.load implementation.allowed implementation.source implementation.snapshot inductionPlan.load .assemble := by
+  sorry -- bridge
+
+--! C1.6 bridge
+theorem groundInspectStart : Starts implementation.inspect implementation.loaded implementation.snapshot inductionPlan.inspect := by
+  sorry -- bridge
+
+--! C1.5a bridge
+theorem groundInspectHeader : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .header := by
+  sorry -- bridge
+
+--! C1.5b bridge
+theorem groundInspectScanner : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .scanner := by
+  sorry -- bridge
+
+--! C1.5c bridge
+theorem groundInspectLiteral : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .literal := by
+  sorry -- bridge
+
+--! C1.5d bridge
+theorem groundInspectExpression : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .expression := by
+  sorry -- bridge
+
+--! C1.5e bridge
+theorem groundInspectStatement : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .statement := by
+  sorry -- bridge
+
+--! C1.5f bridge
+theorem groundInspectPacket : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .packet := by
+  sorry -- bridge
+
+--! C1.5g bridge
+theorem groundInspectRegister : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .register := by
+  sorry -- bridge
+
+--! C1.5h bridge
+theorem groundInspectLookup : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .lookup := by
+  sorry -- bridge
+
+--! C1.5i bridge
+theorem groundInspectSpecialize : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .specialize := by
+  sorry -- bridge
+
+--! C1.5j bridge
+theorem groundInspectMandatory : Local implementation.inspect implementation.loaded implementation.snapshot implementation.typed inductionPlan.inspect .mandatory := by
+  sorry -- bridge
+
+--! C2.8 bridge
+theorem groundLowerStart : Starts implementation.lower implementation.checked implementation.typed inductionPlan.lower := by
+  sorry -- bridge
+
+--! C2.1 bridge
+theorem groundLowerDispatch : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .dispatch := by
+  sorry -- bridge
+
+--! C2.2 bridge
+theorem groundLowerOperand : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .operand := by
+  sorry -- bridge
+
+--! C2.3 bridge
+theorem groundLowerPlace : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .place := by
+  sorry -- bridge
+
+--! C2.4 bridge
+theorem groundLowerControl : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .control := by
+  sorry -- bridge
+
+--! C2.5 bridge
+theorem groundLowerCall : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .call := by
+  sorry -- bridge
+
+--! C2.6 bridge
+theorem groundLowerOwnership : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .ownership := by
+  sorry -- bridge
+
+--! C2.7 bridge
+theorem groundLowerHost : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .host := by
+  sorry -- bridge
+
+--! C2.8 bridge
+theorem groundLowerNested : Local implementation.lower implementation.checked implementation.typed implementation.lowered inductionPlan.lower .nested := by
+  sorry -- bridge
+
+--! C3.6 bridge
+theorem groundEmitStart : Starts implementation.emit implementation.planned implementation.lowered inductionPlan.emit := by
+  sorry -- bridge
+
+--! C3.1 bridge
+theorem groundEmitPrint : Local implementation.emit implementation.planned implementation.lowered implementation.bundle inductionPlan.emit .print := by
+  sorry -- bridge
+
+--! C3.2 bridge
+theorem groundEmitHelper : Local implementation.emit implementation.planned implementation.lowered implementation.bundle inductionPlan.emit .helper := by
+  sorry -- bridge
+
+--! C3.3 bridge
+theorem groundEmitLibrary : Local implementation.emit implementation.planned implementation.lowered implementation.bundle inductionPlan.emit .library := by
+  sorry -- bridge
+
+--! C3.4 bridge
+theorem groundEmitStorage : Local implementation.emit implementation.planned implementation.lowered implementation.bundle inductionPlan.emit .storage := by
+  sorry -- bridge
+
+--! C3.5 bridge
+theorem groundEmitWorker : Local implementation.emit implementation.planned implementation.lowered implementation.bundle inductionPlan.emit .worker := by
+  sorry -- bridge
+
+--! C3.6 bridge
+theorem groundEmitFinish : Local implementation.emit implementation.planned implementation.lowered implementation.bundle inductionPlan.emit .finish := by
+  sorry -- bridge
+
+--! C7.3 bridge
+theorem groundSendStart : Starts implementation.send implementation.written implementation.bundle inductionPlan.send := by
+  sorry -- bridge
+
+--! C7.1 bridge
+theorem groundSendFiles : Local implementation.send implementation.written implementation.bundle implementation.odin inductionPlan.send .files := by
+  sorry -- bridge
+
+--! C7.2 bridge
+theorem groundSendCommand : Local implementation.send implementation.written implementation.bundle implementation.odin inductionPlan.send .command := by
+  sorry -- bridge
+
+--! C7.3 bridge
+theorem groundSendRetry : Local implementation.send implementation.written implementation.bundle implementation.odin inductionPlan.send .retry := by
+  sorry -- bridge
+
+--! C3.6 bridge
+theorem groundTargetLanguage : FinalLanguage implementation.odin := by
+  sorry -- bridge
+
+--! C4.5 bridge
+theorem groundCacheOrdinary : Replayed implementation inductionPlan.cache := by
+  sorry -- bridge
+
+--! C4.5 bridge
+theorem groundCacheIsolated : Isolated implementation inductionPlan.cache := by
+  sorry -- bridge
+
+--! D2 bridge
+theorem groundLanguageThor : implementation.source = published.thor := by
+  sorry -- bridge
+
+--! D2 bridge
+theorem groundLanguageOdin : implementation.odin = published.odin := by
+  sorry -- bridge
+
+--! C6.1 bridge
+theorem groundDomainAll : implementation.allowed = published.admitted := by
+  sorry -- bridge
+
+--! C7.4 bridge
+theorem groundImplementationRun : implementation.ordinary = published.native := by
+  sorry -- bridge
+
+--! C6.5 bridge
+theorem groundRejectionReport : ∀ p x ds, published.thor.diagnoses p x ds → ds ≠ [] → reported (published.originals p x) ds ∧
+    ∃ n ∈ ds, published.appropriate p x n := by
+  sorry -- bridge
+
+--! D2 bridge
+theorem groundScopeInhabited : ∃ a x i, published.admitted a x ∧ published.thor.valid a.platform x ∧ published.thor.permits a.platform x i := by
+  sorry -- bridge
+
+--! D2 bridge
+theorem groundScopeRejection : ∃ a x, published.admitted a x ∧ published.thor.rejects a.platform x := by
+  sorry -- bridge
+
+--! C7.4 join groundLoadStart groundLoadReplies groundLoadFiles groundLoadToolchain groundLoadAssemble groundInspectStart groundInspectHeader groundInspectScanner groundInspectLiteral groundInspectExpression groundInspectStatement groundInspectPacket groundInspectRegister groundInspectLookup groundInspectSpecialize groundInspectMandatory groundLowerStart groundLowerDispatch groundLowerOperand groundLowerPlace groundLowerControl groundLowerCall groundLowerOwnership groundLowerHost groundLowerNested groundEmitStart groundEmitPrint groundEmitHelper groundEmitLibrary groundEmitStorage groundEmitWorker groundEmitFinish groundSendStart groundSendFiles groundSendCommand groundSendRetry groundTargetLanguage groundCacheOrdinary groundCacheIsolated
+theorem nativeCases : Cases implementation inductionPlan where
+  load := {
+    start := groundLoadStart
+    replies := groundLoadReplies
+    files := groundLoadFiles
+    toolchain := groundLoadToolchain
+    assemble := groundLoadAssemble
+  }
+  inspect := {
+    start := groundInspectStart
+    header := groundInspectHeader
+    scanner := groundInspectScanner
+    literal := groundInspectLiteral
+    expression := groundInspectExpression
+    statement := groundInspectStatement
+    packet := groundInspectPacket
+    register := groundInspectRegister
+    lookup := groundInspectLookup
+    specialize := groundInspectSpecialize
+    mandatory := groundInspectMandatory
+  }
+  lower := {
+    start := groundLowerStart
+    dispatch := groundLowerDispatch
+    operand := groundLowerOperand
+    place := groundLowerPlace
+    control := groundLowerControl
+    call := groundLowerCall
+    ownership := groundLowerOwnership
+    host := groundLowerHost
+    nested := groundLowerNested
+  }
+  emit := {
+    start := groundEmitStart
+    print := groundEmitPrint
+    helper := groundEmitHelper
+    library := groundEmitLibrary
+    storage := groundEmitStorage
+    worker := groundEmitWorker
+    finish := groundEmitFinish
+  }
+  send := {
+    start := groundSendStart
+    files := groundSendFiles
+    command := groundSendCommand
+    retry := groundSendRetry
+  }
+  final := groundTargetLanguage
+  hot := groundCacheOrdinary
+  cold := groundCacheIsolated
+
+--! D2 join groundLanguageThor groundLanguageOdin groundDomainAll groundImplementationRun groundRejectionReport groundScopeInhabited groundScopeRejection
+theorem nativeGround : Ground published implementation where
+  source := groundLanguageThor
+  target := groundLanguageOdin
+  scope := groundDomainAll
+  shipped := groundImplementationRun
+  errors := groundRejectionReport
+  witness := groundScopeInhabited
+  rejection := groundScopeRejection
+
+-- INSERT REVIEWED REGISTER
+-- The register is generated from the reviewed obligations, companion
+-- requirements and combinations. Its contents are pinned by the checker.
+--! D1 bridge
+theorem nativeRegister : ∃ entries : List (Subtype justifiesTicket),
+    audit registered entries = true := by
+  sorry -- bridge
+
+--! D4 join nativeGround nativeCases conditionalDelivery
+theorem production : Universal published :=
+  conditionalDelivery nativeGround nativeCases
+
+--! D5 join nativeGround nativeCases nativeRegister releasePrerequisites production
+theorem releaseRoot : Universal published ∧ ∀ t ∈ registered, justifiesTicket t := by
+  obtain ⟨entries,ok⟩ := nativeRegister
+  exact ⟨production, (releasePrerequisites nativeGround nativeCases registered entries ok).2⟩

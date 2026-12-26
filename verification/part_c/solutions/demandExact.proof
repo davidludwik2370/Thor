@@ -1,0 +1,14 @@
+induction ds generalizing answer with
+| nil => cases answer <;> simp [materialize]
+| cons d ds ih =>
+  simp only [materialize,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq]
+  constructor
+  · rintro ⟨v,h,vs,g,rfl⟩
+    obtain ⟨eq,all⟩ := (ih _).mp g
+    exact ⟨by simp [eq],by simpa using And.intro h all⟩
+  · cases answer with
+    | nil => simp
+    | cons a as =>
+      simp only [List.map_cons,List.cons.injEq,List.forall_mem_cons]
+      rintro ⟨⟨rfl,eq⟩,hit,rest⟩
+      exact ⟨_,hit,as,(ih _).mpr ⟨eq,rest⟩,rfl,rfl⟩

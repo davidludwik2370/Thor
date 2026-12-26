@@ -10,7 +10,10 @@ on:
 permissions:
   contents: read
 jobs:
+  translation:
+    uses: ./.github/workflows/translation.yml
   linux:
+    needs: translation
     permissions:
       contents: write
     strategy:

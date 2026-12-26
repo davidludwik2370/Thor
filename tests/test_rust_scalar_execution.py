@@ -31,6 +31,16 @@ class RustScalarExecutionTests(unittest.TestCase):
         warm=self.invoke(output='6\n')
         self.assertGreater(warm['cache']['scalar_reused'],0)
 
+    def test_nested_argument_demand_survives_outer_scalar_reuse(self):
+        self.write(prefix='sq::fn(x:int)->int{x*x}\n'
+                          'triple::proc(x:int)->int{return x*3}',
+                   body='n:=#run sq(sq(triple(2)));fmt.println(n)')
+        cold=self.invoke(flags=[],output='1296\n')
+        warm=self.invoke(flags=[],output='1296\n')
+        self.assertGreater(warm['cache']['scalar_reused'],0)
+        self.assertGreaterEqual(len(cold['results']),2)
+        self.assertEqual(warm['results'],cold['results'])
+
     def test_local_constant_binding_edit_invalidates_site_record(self):
         body='INPUT::4;fmt.println(#run work(INPUT))'
         self.write(body=body,prefix='work::proc(n:int)->int{return n+2}')
@@ -159,21 +169,21 @@ class RustScalarExecutionTests(unittest.TestCase):
         self.assertEqual(changed['results'][0][1]['value'],'6')
 
     def test_python_interface_fingerprints_recheck_excluded_file_activation(self):
-        from types import SimpleNamespace
-        from thorlang.compiler import Source
-        from thorlang.scalarcache import headers
-        path=self.root/'tagged.odin'
-        def fingerprint():
-            source=Source(path,self.frontend,thor=False,package=True,cache=False)
-            return headers(SimpleNamespace(sources={path:source}))
-        path.write_text('#+ignore\npackage sample\nVALUE::1\n')
-        before=fingerprint()
-        path.write_text('#+ignore\npackage sample\nVALUE::2\n')
-        inactive=fingerprint()
-        self.assertEqual(inactive,before)
-        path.write_text('package sample\nVALUE::2\n')
-        active=fingerprint()
-        self.assertNotEqual(active,before)
+        from tests.oracles.frontend import Source, frontend_binary
+        frontend, _ = frontend_binary(os.environ.get('THOR_ODIN', 'odin'))
+        path = self.root / 'tagged.odin'
+
+        def read_interface(prefix, value):
+            path.write_text(f'{prefix}package sample\nVALUE::{value}\n')
+            return Source(path, frontend, thor=False, package=True, cache=False)
+
+        for value in (1, 2):
+            inactive = read_interface('#+ignore\n', value)
+            self.assertTrue(inactive.excluded)
+            self.assertFalse(any(node.kind == 'Declaration' for node in inactive.nodes))
+        active = read_interface('', 2)
+        self.assertFalse(active.excluded)
+        self.assertTrue(any(node.kind == 'Declaration' for node in active.nodes))
 
 
 if __name__=='__main__':

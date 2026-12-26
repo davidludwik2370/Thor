@@ -28,7 +28,7 @@ ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from thorlang.hygiene import tokens as source_tokens
+from tests.oracles.hygiene import tokens as source_tokens
 
 
 def acquire_lock(lock, blocking=False):

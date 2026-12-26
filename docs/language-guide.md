@@ -228,9 +228,9 @@ main :: proc() {
 ```
 
 Import selections have no trailing comma. Selected names may be procedures,
-procedure groups, types, or constants; mutable package-variable selections are
-rejected, including when unused. Local variables/parameters can shadow a selected
-name. The implementation resolves these aliases to qualified references, and
+procedure groups, types, constants or public package variables. Selecting a
+variable preserves its storage. Missing or private selections are rejected even
+when unused. Local variables and parameters can shadow a selected name. The implementation resolves these aliases to qualified references, and
 validates selections with local aliases in a private initializer: Odin does not
 allow privacy attributes on every kind of alias declaration.
 
@@ -383,9 +383,9 @@ Floating-point ranges keep Odin's unit stepping and precision limits, including
 the inability to advance by one at sufficiently large magnitudes.
 
 Floating-point powers use `core:math.pow`, including fractional exponents.
-Integer powers require a nonnegative exponent. A negative exponent fails when
-the power is evaluated. This gives a compile error for a power evaluated at
-compile time and a panic for a runtime power, even with assertions disabled.
+Integer powers require a nonnegative exponent. A negative constant exponent
+is a compile error even when the base is a runtime value. A negative runtime
+exponent panics even with assertions disabled. Both rules also apply to `**=`.
 `0 ** 0` is `1`. Runtime integer overflow follows ordinary
 Odin multiplication. Untyped integer constants retain exact values through 128
 bits. Operands execute once in base/exponent order and retain lazy surrounding

@@ -14,6 +14,96 @@ class ScopedOwnerTests(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.compare(source,flags=['-thread-count:1',*flags],expected=expected)
 
+    def test_scoped_pure_clone_is_independent(self):
+        source="""package main
+import "core:mem"
+import p "thor:pure"
+duplicate :: fn(xs: []int) -> []int { return p.clone(xs) }
+main :: proc() {
+    tracker: mem.Tracking_Allocator
+    backing := context.allocator
+    mem.tracking_allocator_init(&tracker, backing, backing)
+    defer mem.tracking_allocator_destroy(&tracker)
+    context.allocator = mem.tracking_allocator(&tracker)
+    {
+        a ~:= make([]int, 2)
+        a[0] = 7
+        {
+            b ~:= duplicate(a)
+            c ~:= p.clone(a)
+            b[0] = 4
+            c[0] = 9
+            if b[0]!=4 || a[0]!=7 {panic("shared clone")}
+        }
+        if a[0]!=7 {panic("source changed")}
+    }
+    if tracker.current_memory_allocated!=0 {panic("clone leaked")}
+}
+"""
+        for flags in ([], ['-disable-assert'], base.UNCHECKED):
+            self.compare(source, flags=flags, expected='')
+        for rhs in ('a', 'a[:]', 'clone(a)', 'fake.clone(a)'):
+            with self.subTest(rhs=rhs):
+                self.compare("""package main
+clone :: proc(xs:[]int)->[]int{return xs}
+Fake :: struct {clone:proc(xs:[]int)->[]int}
+main :: proc(){
+    a ~:= make([]int, 2)
+    fake := Fake{clone}
+    b ~:= """+rhs+"""
+}
+""",command='check',fail='borrowed')
+
+    def test_scoped_generic_clone_specializes_each_call(self):
+        source = """package main
+import "core:mem"
+import p "thor:pure"
+duplicate :: fn(xs: []$T) -> []T { return p.clone(xs) }
+forward :: fn(input: []$U) -> []U { return duplicate(input) }
+main :: proc() {
+    tracker: mem.Tracking_Allocator
+    backing := context.allocator
+    mem.tracking_allocator_init(&tracker, backing, backing)
+    defer mem.tracking_allocator_destroy(&tracker)
+    context.allocator = mem.tracking_allocator(&tracker)
+    {
+        a ~:= make([]int, 5)
+        a[2] = 6
+        b := a[1:4]
+        c := b[1:2]
+        copied ~:= forward(c)
+        c[0] = 7
+        if copied[0] != 6 || a[2] != 7 { panic("shared result") }
+        d ~:= make([]u8, 2)
+        d[0] = 9
+        other ~:> duplicate(d)
+        d[0] = 11
+        if other[0] != 9 { panic("wrong specialization") }
+    }
+    if tracker.current_memory_allocated != 0 { panic("leak") }
+}
+"""
+        for flags in ([], ['-disable-assert'], base.UNCHECKED):
+            with self.subTest(flags=flags):
+                self.compare(source, flags=flags, expected='')
+
+    def test_generic_borrow_does_not_get_clone_proof(self):
+        for name, body in [('alias', 'xs'), ('clone', 'xs[:]')]:
+            source = """package main
+import p "thor:pure"
+duplicate :: fn(xs: []$T) -> []T { return p.clone(xs) }
+NAME :: proc(xs: []$T) -> []T { return BODY }
+relay :: proc(data: []$U) -> []U { return NAME(data) }
+main :: proc() {
+    a ~:= make([]int, 4)
+    accepted ~:= duplicate(a)
+    rejected ~:= relay(a[1:3])
+}
+""".replace("NAME", name).replace("BODY", body)
+            with self.subTest(name=name):
+                result = self.compare(source, command='check', fail="borrowed")
+                self.assertIn("rejected ~:=", result.stdout + result.stderr)
+
     def test_scoped_expansion_tracks_the_selected_field(self):
         for expr in ('**obj', '(**obj)', 'expand_values(obj)', 'unpack(obj)'):
             with self.subTest(expr=expr):

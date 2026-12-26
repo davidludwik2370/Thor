@@ -1,0 +1,8 @@
+unfold rankProgram
+rw [ThorC15Parse.decoded,Option.map_some]
+apply congrArg some
+apply List.map_congr_left
+intro x _
+have h := ThorC15Parse.execute x.1 x.2.1 x.2.2
+rw [ThorC15Parse.decoded,Option.map_some] at h
+exact Option.some.inj h

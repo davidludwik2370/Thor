@@ -245,6 +245,7 @@ enum ContractMode {
 struct Proof<'b, 'a, 's> {
     r: &'a Resolver<'s>,
     procedures: &'a HashMap<Ref, Ref>,
+    checked_fns: Option<&'b crate::fnsafety::Proofs>,
     shapes: &'b mut values::Shapes<'a, 's>,
     summaries: HashMap<Ref, Option<Rc<Summary>>>,
     // Only back edges on the current proof stack may use these bounds.
@@ -273,6 +274,7 @@ pub(super) fn verify<'a, 's>(
     let mut proof = Proof {
         r,
         procedures,
+        checked_fns: None,
         shapes,
         summaries: HashMap::new(),
         induction: HashMap::new(),
@@ -305,9 +307,7 @@ impl Proof<'_, '_, '_> {
     // every owner retained in a destination and every normal exit.
     fn cover_allocation(&mut self, x: Ref) {
         if let Some(local) = &mut self.coverage.local { local.allocated.insert(x); }
-        if let Some(mark) = self.coverage.reclaimed.get_mut(&x) {
-            *mark = Some(true);
-        }
+        self.coverage.reclaimed.observe(x, true);
     }
 
     fn step(&mut self, at: Ref, d: usize) -> Option<()> {
@@ -381,6 +381,64 @@ impl Proof<'_, '_, '_> {
         result
     }
 
+    // Consume the already checked direct instance, never a purity spelling
+    // or a callback type. This summary is for the ownership contract pass
+    // only. Every slice argument must still be live at the call site.
+    fn checked_fn_summary(&mut self, p: Ref, sig: NodeId, d: usize) -> Option<Rc<Summary>> {
+        if !self.checked_fns?.checked_monomorphic(p) {
+            return None;
+        }
+        let s = &self.r.sources[p.file];
+        let at = |node| Ref { node, ..p };
+        let shape = |field| {
+            let ty = s.role(field, "type")?;
+            if values::number(self.r, at(ty)) {
+                return Some(Kind::Plain);
+            }
+            let t = s.node(ty);
+            if t.kind == "ArrayType" && t.op.is_empty() && s.role(ty, "len").is_none()
+                && values::number(self.r, at(s.role(ty, "elem")?))
+            {
+                return Some(Kind::Buffer);
+            }
+            None
+        };
+        let mut params = Vec::new();
+        for &field in &s.node(s.role(sig, "params")?).children {
+            let n = s.node(field);
+            if n.kind != "Field" || s.role(field, "default").is_some()
+                || n.data["variadic"] == true || n.data["using_field"] == true
+                || !s.group(field, "attributes").is_empty()
+            {
+                return None;
+            }
+            let kind = shape(field)?;
+            let names = s.group(field, "names");
+            if names.is_empty() {
+                return None;
+            }
+            for &name in names {
+                self.step(at(name), d + 1)?;
+                let effect = Effect { read: kind == Kind::Buffer, ..Effect::default() };
+                params.push((at(name), kind, effect));
+            }
+        }
+        let [result] = s.node(s.role(sig, "results")?).children.as_slice() else {
+            return None;
+        };
+        if s.group(*result, "names").len() > 1 {
+            return None;
+        }
+        let output = match shape(*result)? {
+            Kind::Buffer => Output::Owned,
+            Kind::Plain => Output::Plain,
+            _ => return None,
+        };
+        let summary = Rc::new(Summary { params, paths: vec![], output, selection: None });
+        self.summaries.insert(p, Some(summary.clone()));
+        Some(summary)
+    }
+
     fn summarize(&mut self, p: Ref, d: usize) -> Option<Rc<Summary>> {
         let s = &self.r.sources[p.file];
         let at = |node| Ref { node, ..p };
@@ -391,8 +449,14 @@ impl Proof<'_, '_, '_> {
         }
         let sig = s.role(p.node, "type")?;
         let body = s.role(p.node, "body")?;
+        if s.thor && s.node(p.node).data["pure"] == true {
+            let result = self.checked_fn_summary(p, sig, d);
+            if result.is_none() && self.checked_fns.is_some() && self.shapes.exhausted.is_none() {
+                self.gap = Some((p, "Cannot reuse this fn proof at an ownership boundary. Use a direct, non-generic fn with scalar or flat numeric slice parameters and one corresponding result."));
+            }
+            return result;
+        }
         if !s.thor
-            || s.node(p.node).data["pure"] == true
             || has_directive(s.text(body), &[])
             || s.text(p.node).contains('#')
                 && crate::diagnosticcleanup::tokens(s.text(p.node))

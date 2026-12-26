@@ -13,6 +13,18 @@ use std::{
     path::{Path, PathBuf},
 };
 
+// Interpret attribute elements, never substrings of a group. A link name,
+// another attribute's value or a comment cannot opt a procedure out.
+pub(crate) fn attributes(s: &Source, decl: NodeId) -> impl Iterator<Item = (&str, Option<NodeId>)> {
+    s.group(decl, "attributes")
+        .iter()
+        .flat_map(move |attr| s.group(*attr, "elems").iter())
+        .map(move |item| {
+            let key = s.role(*item, "field").unwrap_or(*item);
+            (s.text(key), s.role(*item, "value"))
+        })
+}
+
 /// Select the matching SDK's symbol tool only for native macOS debug builds.
 /// This environment belongs to the backend child, never the user's shell.
 pub fn bundled_debug_path(root: &Path, odin: &Path, flags: &[String], inherited: Option<&OsStr>) -> Result<Option<OsString>> {
@@ -263,18 +275,16 @@ impl Memory {
                 footer.push_str(&format!("{byte},"));
             }
             footer.push_str("}\n");
-            let custom = sources.iter().any(|s| {
+            let custom = sources.iter().filter(|s| !s.excluded).any(|s| {
                 s.nodes.iter().enumerate().any(|(i, n)| {
+                    let decl = NodeId(i);
                     n.kind == "Declaration"
-                        && (s
-                            .group(NodeId(i), "names")
-                            .iter()
-                            .any(|name| s.text(*name) == "__asan_default_options")
-                            || s.group(NodeId(i), "attributes").iter().any(|attribute| {
-                                s.text(*attribute)
-                                    .split_whitespace()
-                                    .collect::<String>()
-                                    .contains("link_name=\"__asan_default_options\"")
+                        && !s.ancestors(decl).any(|id| s.node(id).kind == "Procedure")
+                        && (s.group(decl, "names").iter().any(|name| s.text(*name) == "__asan_default_options")
+                            || attributes(s, decl).any(|(key, value)| {
+                                key == "link_name" && value.is_some_and(|v|
+                                    crate::lower::unquote(s.text(v)).ok().as_deref()
+                                        == Some("__asan_default_options"))
                             }))
                 })
             });

@@ -46,11 +46,10 @@ pub fn catalog() -> &'static Catalog {
             .expect("the installed CLI catalog is valid JSON")
     })
 }
+#[path = "driver_plan.rs"]
+pub mod driver;
 pub fn source_command(name: &str) -> bool {
-    catalog()
-        .commands
-        .iter()
-        .any(|command| command.name == name && command.source)
+    driver::route(name).is_some()
 }
 
 /// Policies that require original lexical scopes rather than generated helpers.
@@ -160,36 +159,34 @@ mod installation_tests {
     }
 }
 pub fn value_option(flag: &str) -> bool {
-    matches!(
-        flag,
-        "--output-dir"
-            | "--command"
-            | "--cache-dir"
-            | "--odin"
-            | "--diagnostic-format"
-            | "--overlay"
-            | "--run-timeout"
-            | "--comptime"
-            | "--fn-safety"
-            | "--track-allocations"
-            | "--app-name"
-            | "--app-id"
-            | "--app-version"
-            | "--app-icon"
-            | "--app-type"
-            | "--app-resource"
-            | "--app-library"
-            | "--publish-dir"
-    )
+    flag == "--command" || driver::takes_value(flag)
 }
-pub fn odin_option(args: &[String]) -> String {
-    args.windows(2)
-        .find(|pair| pair[0] == "--odin")
-        .map(|pair| pair[1].clone())
-        .or_else(|| {
-            args.iter()
-                .find_map(|arg| arg.strip_prefix("--odin=").map(str::to_string))
+
+/// Index option heads and positional words in the original argv. A separate
+/// value belongs to its flag even when it looks like a command or another
+/// option. The runtime tail must never affect command selection.
+pub fn heads(args: &[String]) -> impl Iterator<Item = (usize, &str)> {
+    let mut skip = false;
+    args.iter().enumerate().take_while(|(_, word)| word.as_str() != "--")
+        .filter_map(move |(i, word)| {
+            if skip {
+                skip = false;
+                return None;
+            }
+            skip = value_option(word);
+            Some((i, word.as_str()))
         })
+}
+
+pub fn odin_option(args: &[String]) -> String {
+    // Keep the final explicit setting, just as the source option parser does.
+    heads(args).filter_map(|(i, arg)| {
+        if arg == "--odin" {
+            args.get(i + 1).filter(|v| v.as_str() != "--").cloned()
+        } else {
+            arg.strip_prefix("--odin=").map(str::to_string)
+        }
+    }).last()
         .or_else(|| env::var("THOR_ODIN").ok())
         .unwrap_or_else(|| {
             // Native distributions carry a tested private SDK. Explicit command
@@ -302,12 +299,7 @@ pub fn early(args: &[String]) -> Result<Option<i32>> {
 
 /// Only capability-listing queries bypass source discovery and evaluation.
 pub fn query(options: &Options) -> Result<Option<i32>> {
-    if !options.flags.iter().any(|flag| {
-        matches!(
-            flag.as_str(),
-            "-target:?" | "-microarch:?" | "-target-features:?"
-        )
-    }) {
+    if !options.flags.iter().any(|flag| driver::query(flag)) {
         return Ok(None);
     }
     let executable = crate::frontend::executable(&options.odin)?;
@@ -360,7 +352,7 @@ pub fn normalize(options: &mut Options) -> Result<()> {
         }
         options.flags.retain(|flag| flag != "-file");
     }
-    for prefix in ["-build-mode:", "-out:", "-thread-count:"] {
+    for prefix in ["-build-mode:", "-out:", "-thread-count:", "-target:"] {
         if options
             .flags
             .iter()
@@ -489,9 +481,12 @@ pub fn resolve_entry(options: &mut Options) -> Result<()> {
     if collection.is_empty() || relative.is_empty() {
         return Ok(());
     }
+    // Project::prepare inserts collection flags in command-line order.
+    // Resolve the entry under the same final binding as its imports.
     let custom = options
         .flags
         .iter()
+        .rev()
         .filter_map(|flag| flag.strip_prefix("-collection:"))
         .find_map(|flag| {
             flag.split_once('=')
@@ -518,4 +513,33 @@ pub fn resolve_entry(options: &mut Options) -> Result<()> {
     };
     options.entry = absolute(&base.join(relative))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod driver_tests {
+    use super::{driver, heads, odin_option};
+
+    #[test]
+    fn operands_and_tail_are_not_options() {
+        for key in ["--output-dir", "--fn-safety", "--app-id", "--command", "--cache-dir"] {
+            let args = ["build", "--odin", "chosen", key, "--odin", "source", "--", "--odin=runtime"]
+                .map(str::to_owned);
+            let actual = heads(&args).collect::<Vec<_>>();
+            let tool = odin_option(&args);
+            assert_eq!(actual, [(0, "build"), (1, "--odin"), (3, key), (5, "source")]);
+            assert_eq!(tool, "chosen");
+        }
+    }
+
+    #[test]
+    fn mixed_tool_options_follow_source_precedence() {
+        let args = ["report", "--odin", "first", "--odin=last", "--", "--odin", "tail"]
+            .map(str::to_owned);
+        let tool = odin_option(&args);
+        assert_eq!(tool, "last");
+        for command in &super::catalog().commands {
+            let actual = driver::route(&command.name);
+            assert_eq!(actual.is_some(), command.source, "{}", command.name);
+        }
+    }
 }

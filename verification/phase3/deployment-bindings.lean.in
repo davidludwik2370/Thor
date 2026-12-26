@@ -1,0 +1,75 @@
+import P3ClaimInventory
+import P3Deployment
+import P3Requests
+
+namespace ClaimInventory.DeploymentCheck
+open Lean Production Production.Standard Production.Standard.Final
+open Boundary
+open Provision (kit)
+open PartC (Tree Platform)
+set_option autoImplicit false
+
+-- All published native pairs. Never confuse the deployment host with
+-- an Odin cross target or the proof runner's actual host.
+#guard ["linux","macos","darwin","freebsd","netbsd"].all fun os =>
+  ["amd64","x86_64","arm64","aarch64"].all fun cpu => Deployment.supported (os,cpu)
+#guard ["windows","openbsd"].all fun os =>
+  Deployment.supported (os,"amd64") && Deployment.supported (os,"x86_64") &&
+    !Deployment.supported (os,"arm64") && !Deployment.supported (os,"aarch64")
+#guard !Deployment.supported ("linux","386") && !Deployment.supported ("","amd64")
+
+private def host := kit { RequestTests.host with tools := [("odin",[1])] }
+private def sample : Deployment.Inventory := fun _ _ =>
+  some ⟨[1],[("math","/math")], fun _ => False, fun _ => False⟩
+
+#guard (Deployment.lookup sample host "odin").isSome
+#guard (Deployment.lookup sample host "elsewhere").isNone
+#guard (Deployment.lookup sample {host with tools := [("odin",[2])]} "odin").isNone
+#guard (Deployment.lookup sample {host with tools := host.tools ++ host.tools} "odin").isNone
+#guard (Deployment.lookup sample {host with host := ("openbsd","arm64")} "odin").isNone
+
+private def files : Tree := [("rust/Cargo.toml",[1]),("rust/Cargo.lock",[2]),
+  (".cargo/config.toml",[3]),("rust/build.rs",[4]),("rust/src/main.rs",[5])]
+private def plan : Deployment.Expansion :=
+  ⟨"rust/src/main.rs",[("out/data",[6])],["-Copt-level=3"],[("BUILD","7")]⟩
+private def read (e : Deployment.Expansion) (fs : Tree) (args : List String) :=
+  Deployment.resolve (fun _ _ => some e) host fs args
+private def sent (mode : Deployment.Recipe) (args := Native.buildArgs) :=
+  Deployment.issue mode (fun _ fs cmd => (Deployment.workspace fs cmd).map (·.invocation))
+    host files args
+#guard sent .offline == some Native.buildArgs
+#guard sent .source == some ["build","--release","--locked","--manifest-path","rust/Cargo.toml","-j","2"]
+#guard sent .bundle == some ["build","--release","--locked","--manifest-path","rust/Cargo.toml",
+    "--bin","thor-rust","-j","2"]
+#guard sent .development == some ["build","--locked","--manifest-path","rust/Cargo.toml",
+    "--bin","thor-rust","-j","2","--release"]
+#guard (sent .source (Native.buildArgs.erase "--offline")).isNone
+#guard (Deployment.workspace files Native.buildArgs).any fun w =>
+  w.files == files && w.manifest == [1] && w.lock == [2] && w.config == [3] && w.script == [4]
+#guard (read plan files Native.buildArgs).any fun c =>
+  c.root == plan.entry && c.files == files ++ plan.additional &&
+    c.flags == plan.flags && c.environment == plan.environment
+#guard files.all fun f => (read plan (files.filter (·.1 != f.1)) Native.buildArgs).isNone
+#guard Native.buildArgs.all fun a => (read plan files (Native.buildArgs.erase a)).isNone
+#guard (read plan files (Native.buildArgs ++ ["--features","extra"])).isNone
+#guard (read plan (files ++ [("rust/build.rs",[9])]) Native.buildArgs).isNone
+#guard (read {plan with additional := [("rust/src/main.rs",[7])]} files Native.buildArgs).isNone
+#guard (read {plan with entry := "out/data"} files Native.buildArgs).isNone
+#guard (Deployment.resolve (fun _ _ => none) host files Native.buildArgs).isNone
+
+run_meta do
+  let env ← getEnv
+  let exclude := [``Revision.sources, ``Native.evaluate, ``Final.Claim, ``Final.book,
+    ``reviewedSource, ``Correct, ``PartC.Input, ``PartC.Attempt, ``Boundary.World]
+  checkRoute ``Deployment.site [``Deployment.lookup, ``Deployment.supported, ``Deployment.provision,
+    ``Deployment.equipment, ``Deployment.Backend.resources, ``Deployment.Backend.profiles,
+    ``Deployment.Backend.collections, ``External.bytesAt] exclude
+  checkRoute ``Deployment.resolve [``Deployment.workspace, ``Deployment.supported,
+    ``Deployment.Expansion.additional, ``Deployment.Expansion.entry, ``External.bytesAt]
+    (``Native.buildArgs :: exclude)
+  checkFields (← dependencies env ``Deployment.resolve)
+    [(``Deployment.Workspace,"files invocation manifest lock config script"),
+     (``Deployment.Expansion,"entry additional flags environment")]
+  IO.println "B9.4a checked supported hosts, deployment and the locked Cargo workspace."
+
+end ClaimInventory.DeploymentCheck

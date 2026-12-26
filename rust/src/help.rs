@@ -29,10 +29,12 @@ fn introductory(command: Option<&str>) -> String {
         }
         Some("help") => text.push_str("Usage: thor help [command] [-full]\n\nShow standard options, or every compatible option with -full.\n"),
         Some("new") => text.push_str("Usage: thor new <name> [options]\n"),
+        Some("verify-translation") => text.push_str("Usage: thor verify-translation [source] [--whole | --typed] [--certificate OUTPUT_DIR | --odin PATH] [--comptime=MODE] [--json]\n"),
         Some("migrate") => text.push_str("Usage: thor migrate [Odin project] [options] [Odin flags]\n"),
         Some("bundle") => text.push_str("Usage: thor bundle android [directory] [options]\n"),
         Some(name) if cli::source_command(name) => {
             text.push_str(&format!("Usage: thor {name} [source] [options]"));
+            if name == "transpile" { text.push_str(" [--certificate]"); }
             if matches!(name, "run" | "test") { text.push_str(" [-- arguments]"); }
             text.push('\n');
         }
@@ -174,19 +176,7 @@ pub fn render(command: Option<&str>, full: bool, odin: &str) -> String {
 }
 
 pub fn dispatch(args: &[String]) -> Result<Option<i32>> {
-    let mut tokens = vec![];
-    let mut skip = false;
-    for argument in args.iter().take_while(|arg| arg.as_str() != "--") {
-        if skip {
-            skip = false;
-            continue;
-        }
-        if cli::value_option(argument) {
-            skip = true;
-            continue;
-        }
-        tokens.push(argument.as_str());
-    }
+    let tokens: Vec<_> = cli::heads(args).map(|(_, token)| token).collect();
     if tokens.iter().any(|arg| matches!(*arg, "-h" | "--help")) {
         return Err(Error::usage(
             "use thor help or thor help <command>; add -full for every option",

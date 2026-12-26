@@ -1,0 +1,142 @@
+import P3ClaimInventory
+import P3RustOperations
+import P3OdinOperations
+import P3Requests
+
+namespace ClaimInventory.OperationCheck
+open Lean Production Production.Standard Production.Standard.Final
+open Production.Standard.Final.Boundary
+open Production.Standard.Final.Boundary.Contracts
+open Provision (kit)
+set_option autoImplicit false
+
+#guard !RustOps.legal (σ := Nat) .undefined
+#guard RustOps.legal (σ := Nat) (.exit 1)
+#guard RustOps.legal (σ := Nat) (.fault "failure")
+#guard RustOps.legal (.next none 2)
+#guard !RustOps.legal (.next (some (.exit 0)) 2)
+#guard !RustOps.legal (.next (some (.fault "failure")) 2)
+
+private def defined (m : RustOps.Machine) (start : m.State) :=
+  ∀ q, m.Reach start q → (∃ op, m.step q op) ∧ ∀ op, m.step q op → RustOps.legal op = true
+
+private def script (m : RustOps.Machine) (read : m.State → Option Deployment.Expansion)
+    (start : m.State) (out : Deployment.Expansion) :=
+  defined m start ∧ Acc (fun r q => ∃ e, m.step q (.next e r)) start ∧
+    ∀ q, m.Reach start q → ∀ op, m.step q op → match op with
+      | .next .. => True
+      | .exit 0 => read q = some out
+      | _ => False
+
+private def traces (m : RustOps.Machine) (start : m.State) : Outcomes Trace :=
+  ⟨fun t => ∃ qs raw, m.Path start qs raw ∧ Visible raw t,
+   fun t => ∃ qs raw, m.Path start qs raw ∧ Visible raw t ∧ m.required start qs raw⟩
+
+private def path (m : RustOps.Machine) (q : m.State) (states : Nat → Option m.State) (raw : Trace) :=
+  states 0 = some q ∧ ∀ i, match states i with
+    | none => raw i = none ∧ states (i+1) = none
+    | some s => ∃ op, m.step s op ∧ m.emit s (raw i) (states (i+1)) op
+
+private noncomputable def execution (l : RustOps.Language) (k : Provision.Kit) (u : Crate)
+    (files : PartC.Tree) (a : PartC.Attempt) (x : PartC.Input) : Option (Outcomes Trace) := by
+  classical
+  exact do
+    let obj ← l.elaborate k (.binary u)
+    let q ← l.load obj (.application files a x)
+    let result := traces (l.machine obj) q
+    if defined (l.machine obj) q ∧ (∃ t, result.may t) then some result else none
+
+private noncomputable def resolve (l : RustOps.Language) (k : Provision.Kit)
+    (files : PartC.Tree) (args : List String) : Option Crate := do
+  let c ← Deployment.resolve (RustOps.prepare l) k files args
+  let _ ← l.elaborate k (.binary c)
+  return c
+
+-- Two possible primitive readings can both accept the script and a
+-- sample application. A difference on another file is still observable.
+private def language (allow : PartC.Tree → Bool) : RustOps.Language where
+  Object := Unit
+  elaborate _ src := match src with
+    | .script _ => some ()
+    | .binary unit => if allow unit.files then some () else none
+  machine _ := {
+    State := Unit
+    visible := fun _ => ⟨[],[]⟩
+    step := fun _ op => op = .exit 0
+    required := fun _ _ _ => False
+  }
+  load _ _ := some ()
+  expansion _ _ := some ⟨"main.rs",[],[],[]⟩
+
+private def reads (allow : PartC.Tree → Bool) (source : String) :=
+  let unit : Crate := ⟨"main.rs",[("main.rs",ThorFrontResolve.spelling source)],[],[]⟩
+  (RustOps.accepted (language allow) (kit RequestTests.host) unit).isSome
+private def sampleOnly (files : PartC.Tree) :=
+  files == [("main.rs",ThorFrontResolve.spelling "fn main() {}")]
+#guard reads sampleOnly "fn main() {}" && reads (fun _ => true) "fn main() {}"
+#guard !reads sampleOnly "fn main() { let _ = 1; }" &&
+  reads (fun _ => true) "fn main() { let _ = 1; }"
+
+private def backend : OdinOps.Job :=
+  ⟨kit {RequestTests.host with tools := [("odin",[1])]},[1],"/p",
+    ("odin",["build","/p"],[]),[("p.odin",[1])]⟩
+private def object (id : String) : Program :=
+  ⟨⟨[id],[],[],[]⟩,fun _ => none,fun _ => none,fun _ _ => False,fun _ => False⟩
+private def decision (j : OdinOps.Job) (input : ThorShipReads.Task (Option String))
+    (output : String → ThorShipReads.Task Boundary.Contracts.Output) (disk : ThorShipReads.World) :=
+  match ThorShipReads.run disk (OdinOps.decideJob j input object output) with
+    | none => "missing"
+    | some .rejected => "rejected"
+    | some (.accepted p (.executable file)) => (p.abi.modules.headD "") ++ ":" ++ file
+    | some (.accepted _ .linkError) => "link"
+    | some (.accepted _ .checkOnly) => "checked"
+    | _ => "other"
+private def link (name : String) : ThorShipReads.Task Boundary.Contracts.Output :=
+  .done (.executable (name ++ ".bin"))
+private def noDisk : ThorShipReads.World := fun _ => none
+private def needsFile : ThorShipReads.Task (Option String) :=
+  .ask (.file "/p" "module.odin") fun v =>
+    if v == .data [1] then .done (some "main") else .done none
+#guard decision backend needsFile link noDisk == "missing"
+#guard decision backend needsFile link (fun _ => some .missing) == "rejected"
+#guard decision backend needsFile link (fun _ => some (.data [1])) == "main:main.bin"
+#guard decision backend (.done (some "x")) (fun _ => .done .linkError) noDisk == "link"
+#guard decision backend (.done (some "x")) (fun _ => .done .checkOnly) noDisk == "missing"
+#guard decision backend (.done (some "x")) (fun _ => .done (.executable "")) noDisk == "missing"
+#guard decision {backend with executable := [7]} (.done (some "x")) link noDisk == "missing"
+#guard decision {backend with command := ("odin",["check","/p"],[])}
+  (.done (some "x")) (fun _ => .fail) noDisk == "checked"
+#guard decision {backend with command := ("odin",["doc","/p"],[])}
+  (.done (some "x")) link noDisk == "missing"
+
+-- Same image and command, same answer on a sample, different answer on
+-- another source. This is a control on the interface, not an Odin model.
+private def probe (sample : Bool) (text : String) :=
+  let job := {backend with roots := [("p.odin",ThorFrontResolve.spelling text)]}
+  let ok := !sample || job.roots == [("p.odin",ThorFrontResolve.spelling "package main\nmain :: proc() {}")]
+  decision job (.done (if ok then some "p" else none)) link noDisk
+#guard probe false "package main\nmain :: proc() {}" == probe true "package main\nmain :: proc() {}"
+#guard probe false "package main\nmain :: proc() { return }" !=
+  probe true "package main\nmain :: proc() { return }"
+
+run_meta do
+  let exclude := [``Revision.sources,``Native.evaluate,``Claim,``Final.book,``Correct,
+    ``reviewedSource,``Boundary.World,``Boundary.Host,``Contracts.Runs]
+  checkRoute ``RustOps.execution [``RustOps.Start.application,``RustOps.Source.binary,``RustOps.Language.elaborate,``RustOps.Language.load,
+    ``RustOps.Machine.Defined,``RustOps.Machine.Path,``Visible,``privateStep] exclude
+  checkRoute ``RustOps.resolve [``Deployment.resolve,``RustOps.prepare,``RustOps.accepted,
+    ``RustOps.Source.binary,``RustOps.Language.elaborate] exclude
+  checkRoute ``RustOps.prepare [``RustOps.Source.script,``RustOps.Language.elaborate,``RustOps.Language.load,
+    ``RustOps.Machine.Builds,``RustOps.Machine.Defined] exclude
+  checkRoute ``OdinOps.read [``OdinOps.selected,``Launch.entry,``OdinOps.Language.check,
+    ``OdinOps.Language.code,``OdinOps.Language.produce,``OdinOps.Language.response,
+    ``OdinOps.Response.availability,``OdinOps.Response.reports,``ThorShipReads.bind] exclude
+  for (rule,expected) in [(``RustOps.execution,``execution),(``RustOps.resolve,``resolve),
+      (``RustOps.Machine.Defined,``defined),(``RustOps.Machine.Builds,``script),
+      (``RustOps.Machine.Path,``path),(``RustOps.Machine.outcomes,``traces)] do
+    let a ← getConstInfoDefn rule
+    let b ← getConstInfoDefn expected
+    unless ← Meta.isDefEq a.value b.value do throwError "Wrong process rule in {rule}"
+  IO.println "B9.4b checked Rust paths, script termination and Odin request handling."
+
+end ClaimInventory.OperationCheck

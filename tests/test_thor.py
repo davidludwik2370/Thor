@@ -118,28 +118,6 @@ class ThorTests(unittest.TestCase):
         executable = directory / (directory.name + ('.exe' if os.name == 'nt' else ''))
         self.assertEqual(subprocess.run([str(executable)], capture_output=True).returncode, 0)
 
-    @unittest.skipIf(os.name == 'nt', 'The Unix launcher has no .exe suffix')
-    def test_cli_default_build_cannot_overwrite_the_launcher(self):
-        from thorlang import driver
-        frontend, odin = driver.frontend_binary(os.environ.get('THOR_ODIN', 'odin'))
-        with tempfile.TemporaryDirectory(prefix='thor-launcher-protection-') as temporary:
-            directory = Path(temporary) / 'thor'
-            directory.mkdir()
-            launcher = directory / 'thor'
-            launcher.write_text('keep this launcher')
-            (directory / 'runtime').symlink_to(ROOT / 'runtime', target_is_directory=True)
-            source = directory / 'main.thor'
-            source.write_text(self.program(''))
-            errors = io.StringIO()
-            with patch.object(driver, 'ROOT', directory), \
-                 patch.object(driver, 'frontend_binary', return_value=(frontend, odin)), \
-                 patch.object(driver.Path, 'cwd', return_value=directory), \
-                 contextlib.redirect_stderr(errors):
-                status = driver._main(['build', str(source), '--output-dir', str(directory / 'generated')])
-            self.assertEqual(status, 1)
-            self.assertIn('overwrite the Thor launcher', errors.getvalue())
-            self.assertEqual(launcher.read_text(), 'keep this launcher')
-
     def test_cli_build_explicit_output_overrides_default(self):
         name = 'chosen.exe' if os.name == 'nt' else 'chosen'
         root, _ = self.invoke(self.program('assert(true)'), command='build', flags=['-out:'+name])
@@ -327,10 +305,23 @@ when true {println :: 3}
                     files={"lib/lib.thor": "package lib\nimport \"core:math\" / sin\n"}, fail="sin")
 
     def test_selective_import_rejects_unused_missing_private_mutable(self):
-        library = 'package lib\nvariable:int\n@(private)\nsecret :: 5\n'
-        for name in ("missing", "secret", "variable"):
+        library = ('package lib\nvariable:int\n@(private)\nsecret :: 5\n'
+                   '@(private)\nhidden:int\n')
+        files = {"lib/lib.odin": library}
+        for name in ("missing", "secret", "hidden"):
             with self.subTest(name=name):
-                self.invoke(self.program("", f'import "lib" / {name}\n'), files={"lib/lib.odin": library}, fail=name)
+                self.invoke(self.program("", f'import "lib" / {name}\n'), files=files, fail=name)
+        # A selected public global names the original storage in both directions.
+        prefix = 'import "lib" / variable\n'
+        self.invoke(self.program("", prefix), files=files)
+        body = """variable = 42
+if lib.variable != 42 { panic("selected write did not reach package") }
+lib.variable += 1
+if variable != 43 { panic("selected read used stale storage") }"""
+        for flags in ([], ['-disable-assert'], ['-o:speed', '-disable-assert',
+                                                '-no-bounds-check', '-no-type-assert']):
+            with self.subTest(flags=flags):
+                self.invoke(self.program(body, prefix), files=files, flags=flags)
 
     def test_selective_import_rejects_conflicts(self):
         for prefix in ('import "core:math" / sin, sin\n', 'import "core:math" / sin\nsin :: 5\n'):
@@ -693,9 +684,13 @@ assert(count == 2)'''))
         self.assertNotIn("Warning:", result.stderr)
 
     def test_checked_in_rejection_examples(self):
-        for directory in sorted((ROOT / "tests" / "fixtures").iterdir()):
-            if not directory.is_dir() or directory.name == "project_memory_proofs":
-                continue
+        # Other suites keep groups of valid programs under fixtures too.
+        # Either half identifies a rejection case, so a missing mate fails.
+        fixtures = ROOT / "tests" / "fixtures"
+        cases = {path.parent for leaf in ("main.thor", "expected.txt")
+                 for path in fixtures.glob("*/" + leaf)}
+        self.assertTrue(cases)
+        for directory in sorted(cases):
             with self.subTest(fixture=directory.name):
                 source = (directory / "main.thor").read_text()
                 expected = (directory / "expected.txt").read_text().strip()

@@ -20,8 +20,8 @@ Build `rust/Cargo.toml` and `install/Cargo.toml` with `cargo build --release
 `python3 tools/build_runtime.py` and TLS with `python3 tools/build_tls.py`.
 The root `thor`/`thor-rust` launchers execute the prebuilt compiler. Native
 installations ship the executable directly as `thor`. Neither falls back to
-Python. `thor-python` and `thorlang/` are frozen historical material; maintained
-build scripts and the regression harness still use Python.
+Python. The Python compiler was removed. Developers still use Python for
+build scripts and the regression harness.
 
 Projects own `.thor-cache/`, `.thor-rust-build/`, executables and persisted debug
 maps. Toolchain parser caches/shared runtime output belong to the installation.

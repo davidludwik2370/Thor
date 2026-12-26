@@ -1,0 +1,8 @@
+obtain ⟨b,eq,inB,_,same⟩ := replay a x ⟨admitRun,Or.inl v⟩
+have validB : c.source.valid b.platform x := eq.symm ▸ v
+obtain ⟨t,done⟩ := base.available b x inB validB
+have preserved := base.behavior b x t inB validB done
+rw [eq] at preserved
+rw [done] at same
+cases hot : c.ordinary a x <;> rw [hot] at same <;> try contradiction
+exact ⟨_,rfl,composeSemantics preserved same⟩

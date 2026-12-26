@@ -1,0 +1,591 @@
+{
+  "schema": 1,
+  "external_definition": {
+    "documented.deployment": "Baseline, installed inventory, supported profiles, collections, executables and adequate services.",
+    "documented.rust": "Independent elaboration, script expansion, initialization and execution of Rust units, including observable operations and required choices.",
+    "documented.odin": "Independent inherited operations, dependency reads, typechecking, program meaning, output selection, service limits and reports."
+  },
+  "trusted_boundary": [
+    "Correct external tooling and OS as specified by Contracts.Laws",
+    "Fair attempts, finite readable project inputs, equipped profiles and adequate resources",
+    "Termination of mandatory compile-time evaluation for the delivery requirement"
+  ],
+  "rows": [
+    {
+      "slot": "observer",
+      "kind": "witness",
+      "area": "observer",
+      "work": "Construct one prefix-only annotator that supplies private selections and evidence for all four recipes, programs and hosts.",
+      "inputs": [
+        "Production.Standard.Final.Boundary.Correspondence.History",
+        "Production.Standard.Final.Boundary.Correspondence.Note",
+        "Production.Standard.Final.Boundary.Correspondence.Point"
+      ]
+    },
+    {
+      "slot": "live.consistent",
+      "kind": "proof",
+      "area": "environment",
+      "work": "Exhibit a provider meeting all deployment, build, loader, Rust and Odin laws together.",
+      "inputs": [
+        "Production.Standard.Final.Boundary.Contracts.Laws",
+        "Production.Standard.Final.Boundary.World"
+      ]
+    },
+    {
+      "slot": "live.rust",
+      "kind": "proof",
+      "area": "environment",
+      "work": "Exhibit a resolved executable unit with defined Rust behavior on the baseline, independently of Thor success.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "PartC.Platform",
+        "PartC.Tree",
+        "Production.Standard.Final.Boundary.Contracts.Crate",
+        "Production.Standard.Final.Boundary.Contracts.Outcomes",
+        "Production.Standard.Final.Boundary.Contracts.Specification.resolve",
+        "Production.Standard.Final.Boundary.Contracts.Specification.rust",
+        "Production.Standard.Final.Boundary.Contracts.Specification.site",
+        "Production.Standard.Final.Boundary.Contracts.Trace",
+        "Production.Standard.Final.External.Site.baseline",
+        "Production.Standard.Provision.kit"
+      ]
+    },
+    {
+      "slot": "live.odin",
+      "kind": "proof",
+      "area": "environment",
+      "work": "Exhibit a normal reading of an actual executable Odin entry on the baseline with a permitted caller.",
+      "inputs": [
+        "PartC.Context.start",
+        "PartC.Platform",
+        "PartC.Shared",
+        "PartC.Tree",
+        "Production.Program",
+        "Production.Program.accepts",
+        "Production.Standard.Final.Boundary.Contracts.Decision",
+        "Production.Standard.Final.Boundary.Contracts.Decision.accepted",
+        "Production.Standard.Final.Boundary.Contracts.OdinRequest",
+        "Production.Standard.Final.Boundary.Contracts.OdinRequest.decision",
+        "Production.Standard.Final.Boundary.Contracts.OdinRequest.service",
+        "Production.Standard.Final.Boundary.Contracts.Output.executable",
+        "Production.Standard.Final.Boundary.Contracts.Service",
+        "Production.Standard.Final.Boundary.Contracts.Service.normal",
+        "Production.Standard.Final.Boundary.Contracts.Specification.site",
+        "Production.Standard.Final.Boundary.Contracts.reading",
+        "Production.Standard.Final.Boundary.Contracts.selected",
+        "Production.Standard.Final.External.Site.baseline",
+        "Production.Standard.Final.External.limits",
+        "Production.Standard.Final.External.roots",
+        "Production.Standard.Provision.defaultTool",
+        "ThorInput.Bytes",
+        "ThorShipCall.Call"
+      ]
+    },
+    {
+      "slot": "link.built",
+      "kind": "proof",
+      "area": "revision",
+      "work": "Resolve the pinned workspace and build its complete original files on every equipped host.",
+      "inputs": [
+        "PartC.Platform",
+        "Production.Scope.Profile",
+        "Production.Standard.Final.Boundary.Contracts.Crate",
+        "Production.Standard.Final.Boundary.Contracts.Specification.site",
+        "Production.Standard.Final.Boundary.Correspondence.Resolved",
+        "Production.Standard.Final.Boundary.build",
+        "Production.Standard.Final.Boundary.equipment",
+        "Production.Standard.Final.External.Site.baseline",
+        "Production.Standard.Provision.Artifact"
+      ]
+    },
+    {
+      "slot": "link.defined",
+      "kind": "proof",
+      "area": "revision",
+      "work": "Prove defined Rust execution for all fair requests, including invalid source and paired checks.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Revision.sources",
+        "Production.Standard.Final.Boundary.Contracts.Crate",
+        "Production.Standard.Final.Boundary.Contracts.Outcomes",
+        "Production.Standard.Final.Boundary.Contracts.Specification.rust",
+        "Production.Standard.Final.Boundary.Contracts.Trace",
+        "Production.Standard.Final.Boundary.Correspondence.Request",
+        "Production.Standard.Final.Boundary.Correspondence.Resolved",
+        "Production.Standard.Final.Boundary.encode",
+        "Production.Standard.Provision.kit"
+      ]
+    },
+    {
+      "slot": "link.loaded",
+      "kind": "proof",
+      "area": "revision",
+      "work": "Show the loaded image is exactly what the requested recipe built.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Standard.Final.Boundary.Correspondence.Request",
+        "Production.Standard.Final.Boundary.Correspondence.start",
+        "Production.Standard.Final.Boundary.Host.view",
+        "Production.Standard.Final.Boundary.ProcessView.State",
+        "Production.Standard.Final.Boundary.World.host",
+        "Production.Standard.Final.Boundary.build",
+        "Production.Standard.Provision.Artifact",
+        "Production.Standard.Provision.Artifact.bytes",
+        "ThorInput.Bytes"
+      ]
+    },
+    {
+      "slot": "link.observedRuns",
+      "kind": "proof",
+      "area": "observer",
+      "work": "Preserve progress and every physical trace in both directions after annotation.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Standard.Final.Boundary.Contracts.Progress",
+        "Production.Standard.Final.Boundary.Contracts.Runs",
+        "Production.Standard.Final.Boundary.Contracts.Trace",
+        "Production.Standard.Final.Boundary.Correspondence.Request",
+        "Production.Standard.Final.Boundary.Correspondence.observed",
+        "Production.Standard.Final.Boundary.Correspondence.start",
+        "Production.Standard.Final.Boundary.Host.view",
+        "Production.Standard.Final.Boundary.ProcessView.State",
+        "Production.Standard.Final.Boundary.World",
+        "Production.Standard.Final.Boundary.World.host",
+        "Production.Standard.Final.Boundary.build",
+        "Production.Standard.Provision.Artifact",
+        "ThorInput.Bytes"
+      ]
+    },
+    {
+      "slot": "link.services",
+      "kind": "proof",
+      "area": "revision",
+      "work": "Match all dependency reads, replies and resource indices, including failed launches and retries.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Standard.Final.Boundary.Correspondence.Request",
+        "Production.Standard.Final.Boundary.Correspondence.Services",
+        "Production.Standard.Final.Boundary.build",
+        "Production.Standard.Provision.Artifact"
+      ]
+    },
+    {
+      "slot": "link.emitted",
+      "kind": "proof",
+      "area": "revision",
+      "work": "Independently interpret the final launch or the standalone receipt without repair, extra flags or link failure.",
+      "inputs": [
+        "PartC.Answer",
+        "PartC.Answer.done",
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "PartC.Target",
+        "Production.Native.evaluate",
+        "Production.Options",
+        "Production.Revision.sources",
+        "Production.Schedule.Fair",
+        "Production.Standard.Decision",
+        "Production.Standard.Final.Boundary.Contracts.Specification.native",
+        "Production.Standard.Final.Boundary.Correspondence.Emission",
+        "Production.Standard.Final.Boundary.Correspondence.endpoint",
+        "Production.Standard.Final.Endpoint.tools",
+        "Production.Standard.Final.book",
+        "Production.Standard.Final.reviewedSource",
+        "Production.Standard.Tools",
+        "Production.Standard.Tools.equipment",
+        "Production.Standard.Tools.processor"
+      ]
+    },
+    {
+      "slot": "link.returned",
+      "kind": "proof",
+      "area": "revision",
+      "work": "Check the executable and edited files on the same physical exit, including unchanged entries on reapplication.",
+      "inputs": [
+        "PartC.Answer.done",
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "PartC.Input.argv",
+        "PartC.Target",
+        "Production.Argv.Command",
+        "Production.Argv.parse",
+        "Production.Client.Exit",
+        "Production.Client.Request",
+        "Production.Corrections.permits",
+        "Production.Native.Record",
+        "Production.Origins.Prepared",
+        "Production.Schedule.Fair",
+        "Production.Scope.Entry",
+        "Production.Standard.Final.Boundary.Correspondence.Returned",
+        "Production.Standard.Final.Boundary.Correspondence.endpoint",
+        "Production.Standard.Final.Boundary.build",
+        "Production.Standard.Final.Boundary.equipment",
+        "Production.Standard.Final.Endpoint.tools",
+        "Production.Standard.Provision.Artifact",
+        "Production.Standard.Tools.processor",
+        "ThorShipPlan.Action.build"
+      ]
+    },
+    {
+      "slot": "ordinaryDomain",
+      "kind": "proof",
+      "area": "domain",
+      "work": "Establish positive and negative source examples for each ordinary command on one fair baseline attempt.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.past",
+        "PartC.Attempt.platform",
+        "PartC.Edit",
+        "PartC.Input",
+        "PartC.Input.cwd",
+        "PartC.Input.mk",
+        "PartC.Input.overlays",
+        "PartC.Input.source",
+        "PartC.Input.stdin",
+        "PartC.Platform",
+        "Production.Argv.Command",
+        "Production.Cause",
+        "Production.Client.Request",
+        "Production.Options",
+        "Production.Pilot.forbidden",
+        "Production.Pilot.source",
+        "Production.Schedule.Fair",
+        "Production.Standard.Behavior",
+        "Production.Standard.Book",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.invalid",
+        "Production.Standard.Decision.valid",
+        "Production.Standard.Final.Boundary.Contracts.Specification",
+        "Production.Standard.Final.Boundary.Contracts.Specification.native",
+        "Production.Standard.Final.Boundary.Contracts.Specification.site",
+        "Production.Standard.Final.Boundary.World",
+        "Production.Standard.Final.Boundary.equipment",
+        "Production.Standard.Final.External.Site.baseline",
+        "Production.Standard.Final.book",
+        "Production.Standard.Final.reviewedSource",
+        "Production.Witness.plain",
+        "ThorShipPlan.Action",
+        "ThorShipPlan.Action.build",
+        "ThorShipPlan.Action.run",
+        "ThorShipPlan.Action.vet",
+        "ThorShipPlan.name"
+      ]
+    },
+    {
+      "slot": "coverage.read",
+      "kind": "proof",
+      "area": "source",
+      "work": "Construct a reading of every admitted request, including early faults.",
+      "inputs": [
+        "PartC.Input",
+        "PartC.Platform",
+        "Production.Origins.Prepared",
+        "Production.Scope.Entry",
+        "Production.Standard.Final.Reading"
+      ]
+    },
+    {
+      "slot": "coverage.grounded",
+      "kind": "proof",
+      "area": "source",
+      "work": "Connect every reading to original syntax, locations and justified diagnostics.",
+      "inputs": [
+        "PartC.Input",
+        "PartC.Platform",
+        "Production.Origins.Prepared",
+        "Production.Scope.Entry",
+        "Production.Standard.Final.Grounded",
+        "Production.Standard.Final.Reading"
+      ]
+    },
+    {
+      "slot": "coverage.classified",
+      "kind": "proof",
+      "area": "source",
+      "work": "Give every reading a decision or a derivation of static divergence.",
+      "inputs": [
+        "PartC.Input",
+        "PartC.Platform",
+        "Production.Origins.Prepared",
+        "Production.Scope.Entry",
+        "Production.Standard.Decision",
+        "Production.Standard.Final.Reading",
+        "Production.Standard.Final.Result"
+      ]
+    },
+    {
+      "slot": "coverage.faults",
+      "kind": "proof",
+      "area": "source",
+      "work": "Require a rejection if the source rules require a mandatory error.",
+      "inputs": [
+        "PartC.Input",
+        "PartC.Platform",
+        "Production.Cause",
+        "Production.Origins.Prepared",
+        "Production.Scope.Entry",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.invalid",
+        "Production.Standard.Final.Project",
+        "Production.Standard.Final.Project.judges",
+        "Production.Standard.Final.Reading.elaborated",
+        "Production.Standard.Final.Result",
+        "Production.Standard.General.Spec.Calculus.FailureKind.reject",
+        "Production.Standard.General.Spec.Calculus.Outcome.stopped"
+      ]
+    },
+    {
+      "slot": "coverage.agreement",
+      "kind": "proof",
+      "area": "source",
+      "work": "Reconcile all readings with the chosen decision, configuration, host work and behavior.",
+      "inputs": [
+        "PartC.Input",
+        "PartC.Platform",
+        "Production.Origins.Prepared",
+        "Production.Origins.Prepared.settings",
+        "Production.Scope.Entry",
+        "Production.Standard.Decision",
+        "Production.Standard.Final.Agrees",
+        "Production.Standard.Final.Reading",
+        "Production.Standard.Final.Result",
+        "Production.Standard.Final.book",
+        "Production.Standard.Final.collect"
+      ]
+    },
+    {
+      "slot": "coverage.literals",
+      "kind": "proof",
+      "area": "domain",
+      "work": "Establish correct meanings for all nested warning-only literal programs directly from input.",
+      "inputs": [
+        "Production.Standard.Final.book",
+        "Production.Standard.Literal.Rule"
+      ]
+    },
+    {
+      "slot": "commands.valid",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Deliver a preserving target on every valid invocation, from every permitted history.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Options",
+        "Production.Schedule.Fair",
+        "Production.Standard.Behavior",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.valid",
+        "Production.Standard.Output"
+      ]
+    },
+    {
+      "slot": "commands.invalid",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Refuse with original diagnostics or prove deferred standalone rejection and paired refusal.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Cause",
+        "Production.Options",
+        "Production.Schedule.Fair",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.invalid",
+        "Production.Standard.Refusal"
+      ]
+    },
+    {
+      "slot": "commands.build",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Publish one matching linked image at the requested path with correct executable behavior.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Argv.Command",
+        "Production.Client.Request",
+        "Production.Options",
+        "Production.Options.tool",
+        "Production.Schedule.Fair",
+        "Production.Standard.Behavior",
+        "Production.Standard.Build",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.valid",
+        "Production.Standard.Delivered",
+        "ThorShipPlan.Action.build"
+      ]
+    },
+    {
+      "slot": "commands.run",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Pass the requested arguments and streams to the right program and propagate its outcome.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Argv.Command",
+        "Production.Client.Request",
+        "Production.Options",
+        "Production.Options.tool",
+        "Production.Schedule.Fair",
+        "Production.Standard.Behavior",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.valid",
+        "Production.Standard.Delivered",
+        "Production.Standard.Run",
+        "ThorShipPlan.Action.run"
+      ]
+    },
+    {
+      "slot": "commands.vet",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Bind the actual report and status to real source accesses, chronological traces and replay evidence.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "PartC.Target",
+        "Production.Argv.Command",
+        "Production.Client.Request",
+        "Production.Client.Vetted",
+        "Production.Options",
+        "Production.Schedule.Fair",
+        "Production.Standard.Behavior",
+        "Production.Standard.Behavior.memory",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.valid",
+        "Production.Standard.Delivered",
+        "ThorShipPlan.Action.vet"
+      ]
+    },
+    {
+      "slot": "commands.rejected",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Reject mandatory errors without a binary, child or verdict.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Argv.Command",
+        "Production.Cause",
+        "Production.Client.Request",
+        "Production.Options",
+        "Production.Schedule.Fair",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.invalid",
+        "Production.Standard.Rejected",
+        "ThorShipPlan.Action",
+        "ThorShipPlan.Action.build",
+        "ThorShipPlan.Action.run",
+        "ThorShipPlan.Action.vet"
+      ]
+    },
+    {
+      "slot": "commands.edits",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Authorize and explain edits, preserve all configurations and prove stable application.",
+      "inputs": [
+        "PartC.Answer",
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "PartC.Input.argv",
+        "PartC.Target",
+        "Production.Argv.Command",
+        "Production.Argv.parse",
+        "Production.Client.Exit",
+        "Production.Native.Record",
+        "Production.Options",
+        "Production.Schedule.Fair",
+        "Production.Standard.Decision",
+        "Production.Standard.Editing.Policy",
+        "Production.Standard.Tools.processor"
+      ]
+    },
+    {
+      "slot": "commands.locals",
+      "kind": "proof",
+      "area": "compiler",
+      "work": "Establish executable behavior of the nested literal family with no compiler precondition.",
+      "inputs": [
+        "PartC.Attempt",
+        "PartC.Attempt.choices",
+        "PartC.Attempt.platform",
+        "PartC.Input",
+        "Production.Schedule.Fair",
+        "Production.Standard.Literal.Block",
+        "Production.Standard.Literal.Request",
+        "Production.Standard.OrdinaryLiteral",
+        "Production.Standard.Tools.equipment"
+      ]
+    },
+    {
+      "slot": "commands.ordinary",
+      "kind": "proof",
+      "area": "domain",
+      "work": "Give generation and check readings for the ordinary example.",
+      "inputs": [
+        "Production.Pilot.source",
+        "Production.Standard.Example"
+      ]
+    },
+    {
+      "slot": "commands.warning",
+      "kind": "proof",
+      "area": "domain",
+      "work": "Give generation and check readings for the warning-only example.",
+      "inputs": [
+        "Production.Standard.Example",
+        "Production.Witness.unused"
+      ]
+    },
+    {
+      "slot": "commands.mandatory",
+      "kind": "proof",
+      "area": "domain",
+      "work": "Give the mandatory refusal example for generation and its checked counterpart.",
+      "inputs": [
+        "PartC.Input",
+        "PartC.Platform",
+        "Production.Cause",
+        "Production.Options",
+        "Production.Pilot.forbidden",
+        "Production.Standard.Decision",
+        "Production.Standard.Decision.invalid",
+        "Production.Witness.plain",
+        "Production.paired"
+      ]
+    }
+  ]
+}

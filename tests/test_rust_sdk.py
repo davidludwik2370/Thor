@@ -83,14 +83,15 @@ work::fn(text:string)->string{return pure.clone(strings.trim_prefix(text,"value 
 import "core:time"
 work::fn(d:time.Duration)->f64{return time.duration_seconds(d)}
 '''))
-        # Query a generated tree to locate the actual matching SDK instead of
-        # hard-coding the developer's Odin installation path.
-        result=self.invoke('rust',command='transpile')
+        # Use the checked path to verify that an overlay invalidates the
+        # existing private mirror even after an ordinary check.
+        result=self.invoke('rust',command='check')
         self.assertEqual(result.returncode,0,result.stderr)
         manifest=json.loads((self.root/'rust/thor-manifest.json').read_text())
         sdk=Path(manifest['odin_environment']['ODIN_ROOT'])
         native_directory=self.original_sdk()/'core/time'
         original=native_directory/'time.odin'
+        self.assertTrue((sdk/'core/time/time.odin').is_file())
         before=original.read_bytes()
         replacement=self.root/'time-replacement.odin'
         raw=before.decode()
@@ -161,15 +162,21 @@ work::fn(d:time.Duration)->f64{return time.duration_seconds(d)}
         self.assertEqual(before,(target/'time.odin').read_bytes())
 
     def test_generated_sdk_maps_point_to_original_native_files(self):
-        self.source.write_text(self.program('d:=time.Second;_=work(d)', '''
+        # Numeric-only calls can use the installed SDK directly. A checked
+        # string call forces publication of a mixed, self-contained view.
+        self.source.write_text(self.program('d:=time.Second;_=work(d);x:="abc";_=flag(x)', '''
 import "core:time"
+import "core:strings"
 work::fn(d:time.Duration)->f64{return time.duration_seconds(d)}
+flag::fn(x:string)->bool{return strings.has_prefix(x,"ab")}
 '''))
         result=self.invoke('rust',command='transpile')
         self.assertEqual(result.returncode,0,result.stderr)
         manifest=json.loads((self.root/'rust/thor-manifest.json').read_text())
-        sdk=Path(manifest['odin_environment']['ODIN_ROOT'])
-        generated=sdk/'core/time/time.odin'
+        self.assertEqual(manifest['odin_environment'],{})
+        files=list((self.root/'rust').glob('.thor-sdk-standalone-*/odin/core/time/time.odin'))
+        self.assertEqual(len(files),1,files)
+        generated=files[0]
         mapping=json.loads(Path(str(generated)+'.map.json').read_text())
         self.assertTrue(any(Path(name).parts[-3:]==('core','time','time.odin')
                             for name in mapping['sources']),mapping)

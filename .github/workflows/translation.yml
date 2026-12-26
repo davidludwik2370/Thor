@@ -1,0 +1,72 @@
+name: Translation proofs
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  translation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select the reviewed Odin revision
+        id: sdk
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          profile = json.loads(Path('rust/data/noalloc-io-sdk.json').read_text())
+          revision = profile.get('revision') or profile['reviewed_sdk_revision']
+          if not re.fullmatch(r'[0-9a-f]{40}', revision):
+              raise ValueError('Expected a pinned Odin revision')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('revision=' + revision, file=f)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: odin-lang/Odin
+          ref: ${{ steps.sdk.outputs.revision }}
+          path: .ci-odin
+          lfs: true
+          persist-credentials: false
+      - name: Install Lean and build Odin and Thor
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y elan llvm-18-dev clang-18
+          # The indexing proof reduces the actual emitter source in the kernel.
+          # Keep the 180-second per-file gate used by the local audit.
+          elan default leanprover/lean4:v4.37.0
+          lean --version
+          LLVM_CONFIG=llvm-config-18 make -C .ci-odin release
+          echo "$GITHUB_WORKSPACE/.ci-odin" >> "$GITHUB_PATH"
+          python3 tools/build_compiler.py
+      - name: Build the first parent for ordinary build comparisons
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/reference" HEAD^1
+          cd "$RUNNER_TEMP/reference"
+          python3 tools/build_compiler.py
+      - name: Check proof coverage, kernel, native translations, project replay and ordinary builds
+        run: |
+          ref="$RUNNER_TEMP/reference"
+          floor="docs/validation/translation-floor.json"
+          args=()
+          if [[ -f "$ref/$floor" ]]; then
+            args+=(--previous-floor "$ref/$floor")
+          fi
+          python3 tools/translation_gate.py run --sdk "$GITHUB_WORKSPACE/.ci-odin" \
+            --baseline "$ref/rust/target/release/thor-rust" --baseline-root "$ref" \
+            --output "$RUNNER_TEMP/translation-report" "${args[@]}"
+      - name: Publish translation evidence and remaining assumptions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: translation-evidence
+          path: ${{ runner.temp }}/translation-report
+          if-no-files-found: error

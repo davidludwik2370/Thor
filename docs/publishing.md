@@ -87,9 +87,8 @@ normalization is regenerated from its largest image. A 1024-pixel PNG is a usefu
 source; resizing cannot restore detail missing from a small source icon. Normal
 image-decoder limits still apply to malformed or exceptionally large inputs.
 
-The native publisher reads `thor.toml` directly. The frozen `thor-python`
-reference additionally needs Pillow for icons, and `tomli` on Python 3.10 for
-TOML files; these are not native Thor installation requirements.
+The native publisher reads `thor.toml` directly and handles icons without
+requiring Python or Pillow.
 
 ## Options and outputs
 

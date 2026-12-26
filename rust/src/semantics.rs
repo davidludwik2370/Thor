@@ -5,6 +5,14 @@ use serde::Serialize;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+#[path = "binding_policy.rs"]
+mod binding_policy;
+#[path = "resolver_policy.rs"]
+pub(crate) mod resolver_policy;
+#[path = "overload_policy.rs"]
+mod overload_policy;
+#[path = "dispatch_policy.rs"]
+mod dispatch_policy;
 #[path = "nodetable.rs"]
 mod nodetable;
 use nodetable::NodeTable;
@@ -347,6 +355,9 @@ pub struct Resolver<'a> {
     missing_packages: RefCell<BTreeSet<std::path::PathBuf>>,
     missing_symbols: RefCell<BTreeSet<ImportDemand>>,
     track_import_demands: Cell<bool>,
+    // A missing import can affect even a positive answer via a fallback.
+    // Carry this bit with all layers until discovery can observe the miss.
+    untracked_miss: Cell<bool>,
     types: NodeTable<Type>,
     base_types: Option<Arc<NodeTable<Type>>>,
     active: HashSet<Ref>,
@@ -404,37 +415,8 @@ impl Metadata {
 }
 
 pub(crate) type RecordFields = Arc<[(String, Type)]>;
-pub fn is_scope(source: &Source, id: NodeId) -> bool {
-    let node = source.node(id);
-    // Declaration-form #switch is lowered to `when` branches, whose
-    // declarations inhabit the enclosing scope rather than a case scope.
-    if node.kind == "Case" && node.parent.and_then(|p| source.node(p).parent)
-        .is_some_and(|p| source.node(p).kind == "CompileSwitch") { return false; }
-    if node.kind == "Block"
-        && node.parent.is_some_and(|parent| {
-            matches!(
-                source.node(parent).kind.as_str(),
-                "When" | "CompileSwitch" | "ForeignBlock"
-            )
-        })
-    {
-        return false;
-    }
-    matches!(
-        node.kind.as_str(),
-        "Block"
-            | "Procedure"
-            | "ProcedureType"
-            | "File"
-            | "StructType"
-            | "For"
-            | "If"
-            | "Range"
-            | "Switch"
-            | "TypeSwitch"
-            | "Case"
-    )
-}
+// Declaration-form #switch, when and foreign blocks are transparent.
+pub use crate::ast::frontend_rules::opens as is_scope;
 pub fn scope(source: &Source, id: NodeId) -> NodeId {
     source
         .ancestors(id)
@@ -587,6 +569,7 @@ impl<'a> Resolver<'a> {
             missing_packages: RefCell::new(BTreeSet::new()),
             missing_symbols: RefCell::new(BTreeSet::new()),
             track_import_demands: Cell::new(false),
+            untracked_miss: Cell::new(false),
             types: NodeTable::new(sources.iter().map(|source| source.nodes.len())),
             base_types: None,
             active: HashSet::new(),
@@ -637,13 +620,13 @@ impl<'a> Resolver<'a> {
                         let signature = source.ancestors(id).find(|id| {
                             matches!(
                                 source.node(*id).kind.as_str(),
-                                "ProcedureType" | "StructType" | "BitFieldType"
+                                "ProcedureType" | "StructType" | "UnionType" | "BitFieldType"
                             )
                         });
                         let Some(signature) = signature else {
                             continue;
                         };
-                        if matches!(source.node(signature).kind.as_str(), "StructType" | "BitFieldType") {
+                        if matches!(source.node(signature).kind.as_str(), "StructType" | "UnionType" | "BitFieldType") {
                             if source.node(id).parent != source.role(signature, "params") {
                                 continue;
                             }
@@ -666,7 +649,7 @@ impl<'a> Resolver<'a> {
                     }
                     "PolyType" => {
                         if let Some(prototype) = source.ancestors(id).find(|id| {
-                            ["ProcedureType", "StructType"]
+                            ["ProcedureType", "StructType", "UnionType"]
                                 .contains(&source.node(*id).kind.as_str())
                         }) {
                             owner = source
@@ -699,7 +682,17 @@ impl<'a> Resolver<'a> {
                     if name == "_" {
                         continue;
                     }
-                    let value = values.get(index).copied().or_else(|| {
+                    // In a mixed RHS list a preceding call may occupy several
+                    // slots. Only the first initializer is known positionally.
+                    // Defer the others until signatures are available.
+                    let value = if index > 0 && values.len() > 1
+                        && values.len() < source.group(id, "names").len()
+                        && node.kind == "Declaration"
+                    {
+                        None
+                    } else {
+                        values.get(index).copied()
+                    }.or_else(|| {
                         if values.len() == 1 {
                             Some(values[0])
                         } else {
@@ -739,8 +732,14 @@ impl<'a> Resolver<'a> {
                         .push(this.symbols.len());
                     if owner == NodeId(0) {
                         let package = this.index.package_for[file];
-                        Arc::make_mut(&mut this.index).package_symbols[package]
-                            .entry(symbol.name.clone()).or_default().push(this.symbols.len());
+                        let local = this.file_private_declaration(symbol.reference);
+                        let index = Arc::make_mut(&mut this.index);
+                        let table = if local {
+                            &mut index.file_locals
+                        } else {
+                            &mut index.package_symbols[package]
+                        };
+                        table.entry(symbol.name.clone()).or_default().push(this.symbols.len());
                     }
                     Arc::make_mut(&mut this.symbols).push(symbol);
                 }
@@ -748,9 +747,11 @@ impl<'a> Resolver<'a> {
         }
         // Marker groups only matter when at least one binding is immutable.
         // Borrow paths and names instead of copying them for every SDK symbol.
-        fn group_key<'s>(sources: &'s [Source], symbol: &'s Symbol) -> (&'s std::path::Path, Option<NodeId>, &'s str) {
-            let source = &sources[symbol.reference.file];
-            if symbol.scope.0 == 0 {
+        fn group_key<'s>(r: &Resolver<'s>, symbol: &'s Symbol) -> (&'s std::path::Path, Option<NodeId>, &'s str) {
+            let source = &r.sources[symbol.reference.file];
+            // Private conditional declarations only share a marker with
+            // alternatives in their own file, even at package level.
+            if symbol.scope.0 == 0 && !r.file_private_declaration(symbol.reference) {
                 (source.path.parent().unwrap_or(&source.path), None, symbol.name.as_str())
             } else {
                 (source.path.as_path(), Some(symbol.scope), symbol.name.as_str())
@@ -758,11 +759,13 @@ impl<'a> Resolver<'a> {
         }
         let mut groups: HashMap<_, Vec<usize>> = HashMap::new();
         for symbol in this.symbols.iter().skip(symbol_start).filter(|symbol| symbol.immutable) {
-            groups.entry(group_key(sources, symbol)).or_default();
+            groups.entry(group_key(&this, symbol)).or_default();
         }
-        for (index, symbol) in this.symbols.iter().enumerate().skip(symbol_start) {
-            if let Some(ids) = groups.get_mut(&group_key(sources, symbol)) {
-                ids.push(index);
+        if !groups.is_empty() {
+            for (index, symbol) in this.symbols.iter().enumerate().skip(symbol_start) {
+                if let Some(ids) = groups.get_mut(&group_key(&this, symbol)) {
+                    ids.push(index);
+                }
             }
         }
         for ids in groups.values(){
@@ -805,12 +808,27 @@ impl<'a> Resolver<'a> {
         }
         for owner in self.index.scopes(reference) {
             if let Some(ids) = self.scopes.get(&Ref { file: reference.file, node: owner }).and_then(|names| names.get(name)) {
-                let range_header = matches!(source.node(owner).kind, crate::kind::Kind::Range)
-                    && ["expr", "init"].iter().any(|role| {
-                        source.role(owner, role).is_some_and(|expr| {
-                            source.node(expr).span.contains(source.node(reference.node).span)
-                        })
-                    });
+                let site = source.node(reference.node).span;
+                // Synthetic comprehension bodies can span the entire range,
+                // including its iterable. Use tree membership, not byte overlap.
+                let inside = |id| id == reference.node || source.is_descendant(reference.node, id);
+                let binder_header = match source.node(owner).kind {
+                    crate::kind::Kind::Range | crate::kind::Kind::TypeSwitch => {
+                        let in_body = if source.node(owner).kind == "Range" {
+                            source.role(owner, "body").is_some_and(inside)
+                        } else {
+                            source.ancestors(reference.node).any(|id| {
+                                let arm = source.node(id);
+                                arm.kind == "Case"
+                                    && arm.parent.and_then(|p| source.node(p).parent) == Some(owner)
+                                    && arm.spans.get("colon").is_some_and(|colon| site.start >= colon.end)
+                            })
+                        };
+                        let at_name = !in_body && source.group(owner, "names").iter().copied().any(inside);
+                        crate::ast::frontend_rules::header(at_name, in_body)
+                    }
+                    _ => false,
+                };
                 let own_decl = source.ancestors(reference.node).find(|id| {
                     matches!(source.node(*id).kind, crate::kind::Kind::Declaration)
                         && source.node(*id).mutable
@@ -828,22 +846,19 @@ impl<'a> Resolver<'a> {
                         })
                 });
                 if let Some(id) = ids.iter().find(|id| {
-                    !(range_header && self.symbols[**id].reference.node==owner)
-                        && Some(self.symbols[**id].reference.node) != own_decl
-                        && (owner == NodeId(0)
-                            || !matches!(source.node(self.symbols[**id].reference.node).kind, crate::kind::Kind::Declaration)
-                            || !source.node(self.symbols[**id].reference.node).mutable
-                            || source.node(reference.node).span.start
-                                >= source.node(self.symbols[**id].reference.node).span.end
-                            || source
-                                .group(self.symbols[**id].reference.node, "names")
-                                .contains(&reference.node))
-                        && !own_field.is_some_and(|field| {
-                            source
-                                .group(field, "names")
-                                .contains(&self.symbols[**id].name_node)
-                        })
-                        && self.active_definition(self.symbols[**id].reference)
+                    let symbol = &self.symbols[**id];
+                    let decl = symbol.reference.node;
+                    let node = source.node(decl);
+                    let ordered = node.kind == "Declaration" && node.mutable;
+                    binding_policy::visible(
+                        binder_header && decl == owner,
+                        Some(decl) == own_decl,
+                        owner == NodeId(0),
+                        ordered,
+                        site.start >= node.span.end,
+                        ordered && site.start < node.span.end && source.group(decl, "names").contains(&reference.node),
+                        own_field.is_some_and(|field| source.group(field, "names").contains(&symbol.name_node)),
+                    ) && self.active_definition(symbol.reference)
                 }) {
                     return Some(*id);
                 }
@@ -893,32 +908,51 @@ impl<'a> Resolver<'a> {
     pub(crate) fn end_symbol_queries(&self, previous: bool) {
         if !previous { self.symbol_queries.replace(None); }
     }
+    /// Resolve an ordered batch under one fixed set of bindings. Results
+    /// use the same symbol IDs as individual queries, including misses.
+    pub fn resolve_symbols(&self, sites: &[Ref]) -> Vec<Option<usize>> {
+        let previous = self.begin_symbol_queries();
+        let answers = sites.iter().map(|&site| self.symbol(site)).collect();
+        self.end_symbol_queries(previous);
+        answers
+    }
     pub fn symbol(&self, reference: Ref) -> Option<usize> {
         // A demanded import does not mutate this resolver's source graph.
         // Keep both positive and negative answers until this fixed-input pass
         // ends. Discovery creates a new resolver after loading dependencies;
         // the outstanding package set is never cleared by a cache hit.
         if let Some(value) = self.symbol_queries.borrow().as_ref()
-            .and_then(|queries| queries.get(&reference)
-                .or_else(|| self.base_symbol_queries.as_ref()?.get(&reference))).copied() {
+            .and_then(|queries| resolver_policy::probe(queries.get(&reference),
+                || self.base_symbol_queries.as_ref()?.get(&reference))).copied() {
             crate::profile::count("lookup.symbol_hits", 1);
             return value;
         }
+        let epoch = self.incomplete_plans.get();
         let value = self.symbol_uncached(reference);
+        // A cut in a nested condition also makes the outer answer tentative.
+        if !resolver_policy::publish(epoch == self.incomplete_plans.get(), true, false) {
+            return value;
+        }
         if let Some(queries) = self.symbol_queries.borrow_mut().as_mut() {
             queries.insert(reference, value);
         }
         value
     }
     fn symbol_uncached(&self, reference: Ref) -> Option<usize> {
+        let source = &self.sources[reference.file];
+        let node = source.node(reference.node);
+        // As in declaration registration, an anonymous field is never a
+        // reference. Older packets can give it a nonempty span on its type.
+        if node.kind == "Ident" && source.names.get(node.name) == "_" {
+            return None;
+        }
         if let Some(symbol) = self.using_symbols.get(&reference) {
             return Some(*symbol);
         }
-        let source = &self.sources[reference.file];
-        match source.node(reference.node).kind.as_str() {
+        match node.kind.as_str() {
             "Ident" | "PolyType" => {
-                let name = if source.node(reference.node).kind == "PolyType" {
-                    source.names.get(source.node(reference.node).name)
+                let name = if node.kind == "PolyType" {
+                    source.names.get(node.name)
                 } else {
                     source.text(reference.node).trim_start_matches('$')
                 };
@@ -931,6 +965,8 @@ impl<'a> Resolver<'a> {
                             crate::lower::unquote(&selection.path)
                                 .ok()
                                 .and_then(|path| self.package_symbol(reference, &path, name))
+                                .filter(|id| !selection.wildcard
+                                    || self.exported_declaration(self.symbols[*id].reference))
                         })
                 })
             }
@@ -968,10 +1004,10 @@ impl<'a> Resolver<'a> {
     pub(crate) fn replay_import(&self, demand: &ImportDemand) -> Option<usize> {
         self.package_symbol_for(demand.file, &demand.path, &demand.name, demand.owner)
     }
-    fn package_symbol_for(&self, file: usize, path: &str, name: &str, site: Option<Ref>) -> Option<usize> {
+    fn import_package(&self, file: usize, path: &str) -> Option<usize> {
         let key = (file, path.to_string());
         let cached = self.import_packages.borrow().get(&key).copied();
-        let package = if let Some(package) = cached { package } else {
+        if let Some(package) = cached { return package; }
         let source = &self.sources[file];
         let directory = if let Some((collection, suffix)) = path.split_once(':') {
             source.collection_roots.get(collection)?.join(suffix)
@@ -988,11 +1024,15 @@ impl<'a> Resolver<'a> {
         });
         self.import_packages.borrow_mut().insert(key, package);
         package
-        };
+    }
+    fn package_symbol_for(&self, file: usize, path: &str, name: &str, site: Option<Ref>) -> Option<usize> {
+        let package = self.import_package(file, path);
         let found=package.and_then(|package|self.index.package_symbols[package].get(name)
             .and_then(|symbols|symbols.iter().find(|id|self.active_definition(self.symbols[**id].reference))).copied());
-        if found.is_none() {
-            if self.track_import_demands.get() && !["base:builtin", "base:intrinsics"].contains(&path) {
+        if found.is_none() && !["base:builtin", "base:intrinsics"].contains(&path) {
+            if !self.track_import_demands.get() {
+                self.untracked_miss.set(true);
+            } else {
                 if let Some(package)=package {
                     if let Some((directory,_))=self.index.packages.iter().find(|(_,id)|**id==package){
                         self.missing_packages.borrow_mut().insert(directory.clone());
@@ -1019,8 +1059,27 @@ impl<'a> Resolver<'a> {
     pub(crate) fn demanded_symbols(&self) -> Vec<ImportDemand> {
         self.missing_symbols.borrow().iter().cloned().collect()
     }
-    pub(crate) fn track_import_demands(&self, enabled: bool) -> bool {
-        self.track_import_demands.replace(enabled)
+    pub(crate) fn track_import_demands(&mut self, enabled: bool) -> bool {
+        let previous = self.track_import_demands.replace(enabled);
+        if resolver_policy::reset_for_tracking(enabled, previous, self.untracked_miss.get()) {
+            // Only closed plans are known to predate the first hidden miss.
+            // Keep those, never the graph-local or tentative answers.
+            let closed = self.take_closed_calls();
+            self.invalidate_queries();
+            self.adopt_closed_calls(closed);
+            self.untracked_miss.set(false);
+        }
+        previous
+    }
+    /// A change during a query means at least one nested answer was tentative.
+    pub(crate) fn resolution_epoch(&self) -> u64 {
+        self.incomplete_plans.get()
+    }
+    fn pending_imports(&self) -> bool {
+        self.has_demanded_packages() || !self.missing_symbols.borrow().is_empty()
+    }
+    pub(crate) fn cache_exportable(&self) -> bool {
+        resolver_policy::exportable(self.untracked_miss.get(), self.pending_imports())
     }
     pub(crate) fn has_demanded_packages(&self) -> bool {
         !self.missing_packages.borrow().is_empty()
@@ -1413,48 +1472,84 @@ impl<'a> Resolver<'a> {
         }
         result
     }
-    pub(crate) fn file_private_declaration(&self, declaration: Ref) -> bool {
+    // Odin's file tag sets a default. A declaration-level @(private)
+    // (with or without ="package") can widen that default to package scope.
+    fn declaration_privacy(&self, declaration: Ref) -> Option<&'static str> {
         let source = &self.sources[declaration.file];
-        self.attributes(declaration).iter().any(|(name,value)| name == "private"
-            && value.is_some_and(|value| crate::lower::unquote(self.sources[value.file].text(value.node))
-                .ok().as_deref() == Some("file")))
-            || source.info["file_tags"].as_array().into_iter().flatten().filter_map(|tag|tag.as_str())
-                .any(|tag| tag.contains("private") && tag.split_whitespace().any(|word|word == "file"))
-    }
-    pub fn private_call_reason(&self, callee: Ref) -> Option<String> {
-        let symbol = &self.symbols[self.symbol(callee)?];
-        let owner = &self.sources[symbol.reference.file];
-        let caller = &self.sources[callee.file];
-        let mut visibility = None;
-        for (name, value) in self.attributes(symbol.reference) {
-            if name == "private" {
-                visibility = Some(
-                    value
-                        .and_then(|r| crate::lower::unquote(self.sources[r.file].text(r.node)).ok())
-                        .unwrap_or("package".into()),
-                );
-            }
-        }
-        if visibility.is_none() {
-            for tag in owner.info["file_tags"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|tag| tag.as_str())
-            {
-                if tag.contains("private") {
-                    visibility = Some(
-                        if tag.split_whitespace().any(|word| word == "file") {
-                            "file"
-                        } else {
-                            "package"
-                        }
-                        .into(),
-                    );
+        for attribute in source.group(declaration.node, "attributes") {
+            for item in source.group(*attribute, "elems") {
+                let name = source.role(*item, "field").unwrap_or(*item);
+                if source.text(name) == "private" {
+                    let value = source.role(*item, "value")
+                        .and_then(|node| crate::lower::unquote(source.text(node)).ok());
+                    return Some(if value.as_deref() == Some("file") { "file" } else { "package" });
                 }
             }
         }
-        match visibility.as_deref() {
+        if source.info["private_file"] == true {
+            Some("file")
+        } else if source.info["private"] == true {
+            Some("package")
+        } else {
+            None
+        }
+    }
+    // Wildcards expose only public declarations. Inspect attribute keys,
+    // never comments, attribute values or unrelated identifiers.
+    pub(crate) fn exported_declaration(&self, declaration: Ref) -> bool {
+        let source = &self.sources[declaration.file];
+        self.declaration_privacy(declaration).is_none()
+            && !source.ancestors(declaration.node).any(|node| {
+                source.node(node).kind == "ForeignBlock"
+                    && self.declaration_privacy(Ref { node, ..declaration }).is_some()
+            })
+    }
+    pub(crate) fn file_private_declaration(&self, declaration: Ref) -> bool {
+        self.declaration_privacy(declaration) == Some("file")
+    }
+    // Only consult inaccessible names after ordinary resolution failed.
+    // A hidden candidate can explain a miss, never supply a call plan.
+    fn hidden_callee(&self, callee: Ref) -> Option<usize> {
+        if self.index.file_locals.is_empty() { return None; }
+        let source = &self.sources[callee.file];
+        let find = |name: &str, package: usize| {
+            self.index.file_locals.get(name)?.iter().copied().find(|id| {
+                let decl = self.symbols[*id].reference;
+                decl.file != callee.file && self.index.package_for[decl.file] == package
+                    && self.active_definition(decl)
+            })
+        };
+        match source.node(callee.node).kind.as_str() {
+            "Ident" => {
+                let name = source.text(callee.node);
+                find(name, self.index.package_for[callee.file]).or_else(|| {
+                    source.selections.iter()
+                        .filter(|s| s.wildcard || s.names.iter().any(|item| item == name))
+                        .find_map(|s| {
+                            let path = crate::lower::unquote(&s.path).ok()?;
+                            find(name, self.import_package(callee.file, &path)?)
+                        })
+                })
+            }
+            "Selector" => {
+                let base = source.role(callee.node, "expr")?;
+                if source.node(base).kind != "Ident" ||
+                    self.lookup(Ref { node: base, ..callee }, source.text(base)).is_some() {
+                    return None;
+                }
+                let field = source.role(callee.node, "field")?;
+                self.index.imports[callee.file].get(source.text(base))?.iter()
+                    .find_map(|path| find(source.text(field), self.import_package(callee.file, path)?))
+            }
+            "Paren" => self.hidden_callee(Ref { node: source.role(callee.node, "expr")?, ..callee }),
+            _ => None,
+        }
+    }
+    pub fn private_call_reason(&self, callee: Ref) -> Option<String> {
+        let symbol = &self.symbols[self.symbol(callee).or_else(|| self.hidden_callee(callee))?];
+        let owner = &self.sources[symbol.reference.file];
+        let caller = &self.sources[callee.file];
+        match self.declaration_privacy(symbol.reference) {
             Some("file") if caller.path != owner.path => Some(format!(
                 "Procedure '{}' is private to its file.",
                 symbol.name
@@ -1496,9 +1591,10 @@ impl<'a> Resolver<'a> {
             self.incomplete_plans.set(self.incomplete_plans.get().wrapping_add(1));
             return Type::Unknown;
         }
+        let epoch = self.incomplete_plans.get();
         let typ = self.infer(reference);
         self.active.remove(&reference);
-        if !typ.is_unknown() {
+        if resolver_policy::publish(epoch == self.incomplete_plans.get(), !typ.is_unknown(), false) {
             self.types.insert(reference, typ.clone());
         }
         typ
@@ -1539,6 +1635,10 @@ impl<'a> Resolver<'a> {
                 },
                 "float" => Type::Scalar {
                     name: "f64".into(),
+                    untyped: true,
+                },
+                "imaginary" => Type::Scalar {
+                    name: if s.text(r.node).ends_with('i') { "complex128" } else { "quaternion256" }.into(),
                     untyped: true,
                 },
                 "rune" => Type::Scalar {
@@ -1585,6 +1685,14 @@ impl<'a> Resolver<'a> {
                         } else {
                             self.type_of(reference)
                         };
+                        return if constant { typ } else { typ.defaulted() };
+                    }
+                    if sym.index > 0 && self.sources[sym.reference.file].node(sym.reference.node).kind == "Declaration" {
+                        let constant = sym.constant;
+                        let Some((value, slot)) = self.mixed_initializer(sym.reference, sym.index, &Substitutions::new()) else {
+                            return Type::Unknown;
+                        };
+                        let typ = self.result_type(value, slot, &mut HashSet::new());
                         return if constant { typ } else { typ.defaulted() };
                     }
                     if s.node(sym.reference.node).kind == "Range" {
@@ -1821,7 +1929,7 @@ impl<'a> Resolver<'a> {
                     return b;
                 }
                 if let Some(typ)=typefacts::arithmetic_shape(&n.op,&a,&b){return typ;}
-                if s.thor && a.is_unknown() && b.record_like() || a.untyped() && !b.untyped() {
+                if s.thor && a.is_unknown() && b.record_like() || typefacts::promote_right(&a, &b) {
                     b
                 } else {
                     a
@@ -1830,7 +1938,8 @@ impl<'a> Resolver<'a> {
             "Ternary" | "WhenExpr" | "OrElse" => {
                 let a = child("x").map(|r| self.type_of(r)).unwrap_or(Type::Unknown);
                 let b = child("y").map(|r| self.type_of(r)).unwrap_or(Type::Unknown);
-                if a.is_unknown() || a.untyped() && !b.untyped() {
+                if a.is_unknown() || (n.kind == "Ternary" && typefacts::promote_right(&a, &b))
+                    || a.untyped() && !b.untyped() {
                     b
                 } else {
                     a
@@ -2302,6 +2411,38 @@ mod index_tests {
     use super::*;
     use serde_json::json;
     #[test]
+    fn generated_visibility_matches_lexical_specification() {
+        for mask in 0u32..128 {
+            let bit = |i| (mask >> i) & 1u32 != 0u32;
+            let visible = binding_policy::visible(bit(0), bit(1), bit(2), bit(3), bit(4), bit(5), bit(6));
+            let hidden = bit(0) || bit(1) || bit(6) || (!bit(2) && bit(3) && !bit(4) && !bit(5));
+            assert_eq!(visible, !hidden, "facts {mask}");
+        }
+    }
+
+    #[test]
+    fn generated_ranking_keeps_exactly_the_undominated_families() {
+        // Vary order, ties, siblings and repeated instantiations. Distinct
+        // payloads expose an accidental sort, deduplication or substitution.
+        for len in 0u32..=5 {
+            for mut code in 0..9u32.pow(len) {
+                let plans = (0..len).map(|slot| {
+                    let symbol = code % 9;
+                    code /= 9;
+                    (symbol / 3, (symbol % 3, slot))
+                }).collect::<Vec<_>>();
+                let want = plans.iter().filter(|(_, (family, _))| {
+                    plans.iter().any(|(score, (other, _))| {
+                        family == other && plans.iter().all(|(rival, _)| rival <= score)
+                    })
+                }).map(|(_, payload)| *payload).collect::<Vec<_>>();
+                let got = overload_policy::rank(plans, |p| p.0);
+                assert_eq!(got, want);
+            }
+        }
+    }
+
+    #[test]
     fn primitive_query_names_preserve_spelling_hash_and_protocol() {
         use std::hash::{DefaultHasher, Hash, Hasher};
         for spelling in ["int", "byte", "string16", "quaternion256", "u24be", "future_λ"] {
@@ -2337,6 +2478,32 @@ mod index_tests {
             panic!("a new semantic epoch retained the old layout cache");
         }
     }
+    #[test]
+    fn anonymous_slots_are_not_uses_of_overlapping_source_text() {
+        // Old packets cover the first byte of an unnamed type with a
+        // synthetic name. Keep an actual one-letter type at the same span.
+        let source = Source::from_frontend("/example.thor".into(), "i :: 1\ni".into(), json!({
+            "nodes":[{"kind":"File","start":0,"end":8,"parent":-1},
+                {"kind":"Declaration","start":0,"end":6,"parent":0,
+                 "lists":{"names":[[0,1]],"values":[[5,6]]}},
+                {"kind":"Ident","start":0,"end":1,"parent":1,"name":"i"},
+                {"kind":"Literal","start":5,"end":6,"parent":1,"op":"integer"},
+                {"kind":"Field","start":7,"end":8,"parent":0,"lists":{"names":[[7,8]]}},
+                {"kind":"Ident","start":7,"end":8,"parent":4,"name":"_"},
+                {"kind":"Ident","start":7,"end":8,"parent":4,"name":"i"}],
+            "features":[],"edits":[],"selections":[]
+        }), true).unwrap();
+        let sources = [source];
+        let resolver = Resolver::new(&sources);
+        let slot = Ref { file: 0, node: NodeId(5) };
+        let actual = Ref { file: 0, node: NodeId(6) };
+        let target = resolver.symbol(actual).expect("real name must resolve");
+        let queries = resolver.resolve_symbols(&[slot, actual, actual, slot]);
+        if queries != [None, Some(target), Some(target), None] {
+            panic!("a placeholder acquired the type's binding: {queries:?}");
+        }
+    }
+
     #[test]
     fn pending_imports_do_not_disable_fixed_input_symbol_queries_or_cross_resolvers() {
         let source = Source::from_frontend("/example.thor".into(), "missing".into(), json!({
@@ -2428,6 +2595,240 @@ mod index_tests {
             panic!("untracked answer suppressed a demand-tracking query");
         }
     }
+    fn missing_selection() -> (Vec<Source>, Ref) {
+        // No filesystem dependence. The collection is deliberately absent.
+        let source = Source::from_frontend("/example.thor".into(), "missing".into(), json!({
+            "nodes":[{"kind":"File","start":0,"end":7,"parent":-1},
+                     {"kind":"Ident","start":0,"end":7,"parent":0,"name":"missing"}],
+            "features":[],"edits":[],"selections":[{"start":0,"end":7,"wildcard":false,
+                "package_name":"pkg","path":"\"absent:pkg\"","names":["missing"],"positions":[]}]
+        }), true).unwrap();
+        (vec![source], Ref {file:0, node:NodeId(1)})
+    }
+
+    fn require_demand(resolver: &mut Resolver<'_>, site: Ref) {
+        resolver.track_import_demands(true);
+        for _ in 0..2 {
+            let answer = resolver.symbol(site);
+            let demands = resolver.demanded_symbols();
+            if answer.is_some() || demands.len() != 1 || demands[0].name != "missing"
+                || demands[0].path != "absent:pkg" {
+                panic!("a memoized miss hid an import demand: {demands:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn resolver_policy_agrees_with_complete_guard_tables() {
+        for mask in 0..8u8 {
+            let (a, b, c) = (mask & 1 != 0, mask & 2 != 0, mask & 4 != 0);
+            if resolver_policy::reset_for_tracking(a, b, c) != (mask == 5)
+                || resolver_policy::can_freeze(a, b, c) != (mask == 3)
+                || resolver_policy::publish(a, b, c) != (mask == 3)
+                || resolver_policy::exportable(a, b) != (mask & 3 == 0) {
+                panic!("resolver policy mismatch for {mask}");
+            }
+        }
+        for delta in [None, Some(None), Some(Some(7))] {
+            for inherited in [None, Some(None), Some(Some(8))] {
+                let mut reads = 0;
+                let answer = resolver_policy::probe(delta, || {
+                    reads += 1;
+                    inherited
+                });
+                if answer != delta.or(inherited) || reads != usize::from(delta.is_none()) {
+                    panic!("absent and negative cache entries are distinct");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn resolver_input_identity_and_compile_time_digest() {
+        let (sources, _) = missing_selection();
+        let mut cache = crate::evaluationcache::EvaluationCache::new(std::path::Path::new("."), false);
+        let first = cache.source_key(&sources).unwrap();
+        for mask in 0..16u8 {
+            let mut next = if mask & 1 != 0 { missing_selection().0 } else { sources.clone() };
+            let current = &mut next[0];
+            if mask & 2 != 0 { current.shared_native = true; }
+            if mask & 4 != 0 { current.collection_roots.insert("alias".into(), "/new".into()); }
+            if mask & 8 != 0 { current.support_collection = "other".into(); }
+            let same = resolver_policy::same_source(&sources[0], current);
+            let digest = cache.source_key(&next).unwrap();
+            let saved = Resolver::new(&sources).freeze();
+            let resumed = saved.try_resume(&next, &[]);
+            // Re-parsing identical bytes can reuse a content key, never node IDs.
+            if same != (mask == 0) || resumed.is_some() != same || (digest == first) != (mask <= 1) {
+                panic!("wrong snapshot or digest identity for {mask}");
+            }
+        }
+        let saved = Resolver::new(&sources).freeze();
+        let resumed = saved.try_resume(&sources, &["-debug".into()]);
+        if resumed.is_some() { panic!("configuration changed during resume"); }
+    }
+
+    #[test]
+    fn resolver_clean_hits_survive_tracking_but_pending_demands_cannot_escape() {
+        let (sources, site) = missing_selection();
+        let mut resolver = Resolver::new(&sources);
+        resolver.begin_symbol_queries();
+        let unrelated = Ref {file:0,node:NodeId(0)};
+        let _ = resolver.symbol(unrelated);
+        let original = resolver.track_import_demands(true);
+        let nested = resolver.track_import_demands(true);
+        if original || !nested || !resolver.symbol_queries.borrow().as_ref().unwrap().contains_key(&unrelated) {
+            panic!("clean cache was discarded");
+        }
+        resolver.track_import_demands(nested);
+        require_demand(&mut resolver, site);
+        resolver.track_import_demands(original);
+        if resolver.can_freeze() || resolver.cache_exportable() {
+            panic!("a pending symbol cannot be exported, even without a package directory");
+        }
+        require_demand(&mut resolver, site);
+    }
+
+    #[test]
+    fn resolver_import_retry_preserves_previously_closed_plans_only() {
+        let (sources, site) = missing_selection();
+        let mut r = Resolver::new(&sources);
+        r.metadata = Some(Metadata::default());
+        let plan = CallPlan {
+            procedure: site, signature: site, arguments: vec![], bindings: Substitutions::new(),
+        };
+        let mut closed = ClosedCalls::new();
+        closed.entry(site).or_default().insert(Substitutions::new(), vec![plan]);
+        r.adopt_closed_calls(closed);
+        let key = (Substitutions::new(), false);
+        r.metadata.as_mut().unwrap().local_calls.entry(site).or_default().insert(key,vec![]);
+        let _ = r.symbol(site);
+        if r.cache_exportable() { panic!("new plans must stay local after a miss"); }
+        require_demand(&mut r, site);
+        let reusable = r.take_closed_calls();
+        if !reusable.contains_key(&site) || !r.metadata.as_ref().unwrap().local_calls.is_empty() {
+            panic!("retry must keep only the plan closed before the miss");
+        }
+    }
+
+    #[test]
+    fn resolver_tracking_recomputes_indirect_queries_across_all_layers() {
+        let (sources, site) = missing_selection();
+        let mut r = Resolver::new(&sources);
+        r.begin_symbol_queries();
+        let _ = r.symbol(site);
+        // Model a successful outer fallback that depended on the failed lookup.
+        let outer = Ref { file: 0, node: NodeId(0) };
+        r.types.insert(outer, Type::Unknown);
+        r.symbol_queries.borrow_mut().as_mut().unwrap().insert(outer, Some(0));
+        if r.cache_exportable() { panic!("unobserved dependency treated as closed"); }
+        let seed = r.freeze();
+        let check = |resolver: &mut Resolver<'_>| {
+            require_demand(resolver, site);
+            if resolver.types.get(&outer).is_some() || resolver.base_types.is_some()
+                || resolver.base_metadata.is_some() || resolver.base_symbol_queries.is_some()
+                || resolver.symbol_queries.borrow().as_ref().unwrap().contains_key(&outer) {
+                panic!("fallback escaped invalidation");
+            }
+        };
+        check(&mut seed.fork());
+        let mut serial = seed.try_resume(&sources, &[]).unwrap();
+        check(&mut serial);
+    }
+
+    #[test]
+    fn resolver_new_context_does_not_inherit_witnesses() {
+        let (sources, site) = missing_selection();
+        let mut r = Resolver::new(&sources);
+        r.prepare_contexts();
+        r.context_hints.insert(site, ContextHint {
+            annotation: site, values: vec![], witnesses: vec![], plain_array: false,
+        });
+        r.parameter_witnesses.insert(site, ParameterWitness {
+            declaration: site, annotation: site, used: vec![],
+        });
+        r.remember_evaluation(site, json!({"kind":"integer","value":"1"}));
+        r.prepare_contexts();
+        if !r.context_hints.is_empty() || !r.parameter_witnesses.is_empty() {
+            panic!("recomputed context retained witnesses from a previous input");
+        }
+    }
+
+
+    #[test]
+    fn resolver_untracked_miss_cannot_mask_a_dependency() {
+        let (sources, site) = missing_selection();
+        let mut cold = Resolver::new(&sources);
+        require_demand(&mut cold, site);
+        let mut warm = Resolver::new(&sources);
+        warm.begin_symbol_queries();
+        let _ = warm.symbol(site);
+        if !warm.demanded_symbols().is_empty() { panic!("import was observed too early"); }
+        require_demand(&mut warm, site);
+    }
+
+    #[test]
+    fn resolver_discovery_after_fork_and_resume() {
+        let (sources, site) = missing_selection();
+        let parent = Resolver::new(&sources);
+        parent.begin_symbol_queries();
+        let _ = parent.symbol(site);
+        let frozen = parent.freeze();
+        for _ in 0..2 {
+            let mut worker = frozen.fork();
+            require_demand(&mut worker, site);
+        }
+        let mut resumed = frozen.try_resume(&sources, &[]).unwrap();
+        require_demand(&mut resumed, site);
+    }
+
+    #[test]
+    fn resolver_recursion_cutoff_must_not_publish_a_tentative_symbol() {
+        let raw = "when false {N::1};N";
+        let source = Source::from_frontend("/example.thor".into(),raw.into(),json!({
+            "nodes":[{"kind":"File","start":0,"end":19,"parent":-1},
+                {"kind":"When","start":0,"end":17,"parent":0,
+                 "roles":{"cond":[5,10],"body":[11,17]}},
+                {"kind":"Ident","name":"false","start":5,"end":10,"parent":1},
+                {"kind":"Block","start":11,"end":17,"parent":1},
+                {"kind":"Declaration","mutable":false,"start":12,"end":16,"parent":3,
+                 "lists":{"names":[[12,13]],"values":[[15,16]]}},
+                {"kind":"Ident","name":"N","start":12,"end":13,"parent":4},
+                {"kind":"Literal","op":"integer","start":15,"end":16,"parent":4},
+                {"kind":"Ident","name":"N","start":18,"end":19,"parent":0}],
+            "features":[],"edits":[],"selections":[]
+        }), true).unwrap();
+        let sources = vec![source];
+        let r = Resolver::new(&sources);
+        let condition = Ref {file:0,node:NodeId(2)};
+        let site = Ref {file:0,node:NodeId(7)};
+        let direct = r.symbol(site);
+        r.begin_symbol_queries();
+        r.conditions.borrow_mut().insert(condition);
+        let tentative = r.symbol(site);
+        r.conditions.borrow_mut().remove(&condition);
+        let final_id = r.symbol(site);
+        if direct.is_some() || tentative.is_none() { panic!("did not exercise a conditional cutoff"); }
+        if final_id != direct { panic!("tentative conditional result escaped the recursion guard"); }
+        for specialized in [false, true] {
+            let mut r = Resolver::new(&sources);
+            r.metadata = Some(Metadata::default());
+            r.begin_symbol_queries();
+            r.conditions.borrow_mut().insert(condition);
+            let bindings = Substitutions::new();
+            let before = r.incomplete_plans.get();
+            let _ = if specialized { r.specialized_type(site, &bindings) } else { r.type_of(site) };
+            r.conditions.borrow_mut().remove(&condition);
+            if before == r.incomplete_plans.get() || r.types.get(&site).is_some()
+                || r.metadata.as_ref().unwrap().specialized_type(site, &bindings).is_some() {
+                panic!("recursive query leaked a type with specialized={specialized}");
+            }
+            let after = r.symbol(site);
+            if after != direct { panic!("recursive type changed the selected declaration"); }
+        }
+    }
+
+
     #[test]
     fn shared_indexes_do_not_cache_flag_selected_definitions() {
         let raw = "when ODIN_DEBUG {N::1}else{N::2};N";

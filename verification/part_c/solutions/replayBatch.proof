@@ -1,0 +1,3 @@
+apply List.map_congr_left
+intro q _
+exact ThorShipStore.fresh ..

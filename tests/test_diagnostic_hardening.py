@@ -6,10 +6,10 @@ import unittest
 
 from tests import test_diagnostics as diagnostics
 from tests import test_thor as base
-from thorlang.hygiene import qualify
-from thorlang.sourcemap import MappingBuilder
-from thorlang.sourcemap import SourceMap
-from thorlang.diagnostics import Diagnostics, backend_error_flags, whole_word_span
+from tests.oracles.hygiene import qualify
+from tests.oracles.sourcemap import MappingBuilder
+from tests.oracles.sourcemap import SourceMap
+from tests.oracles.diagnostics import Diagnostics, backend_error_flags, whole_word_span
 
 
 class DiagnosticHardeningTests(unittest.TestCase):

@@ -158,8 +158,9 @@ to_string :: proc(kind: Token_Kind) -> string {
 		return tokens[kind]
 	}
 	if .B_Custom_Keyword_Begin < kind {
-		n := int(u16(kind)-u16(Token_Kind.B_Custom_Keyword_Begin))
-		if n < len(custom_keyword_tokens) {
+		// scan numbers the first custom keyword one past the marker.
+		n := u32(kind) - u32(Token_Kind.B_Custom_Keyword_Begin) - 1
+		if u64(n) < u64(len(custom_keyword_tokens)) {
 			return custom_keyword_tokens[n]
 		}
 	}

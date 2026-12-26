@@ -17,6 +17,14 @@ use std::{
 };
 #[path = "backend.rs"]
 mod backend;
+#[path = "delivery.rs"]
+mod delivery;
+#[path = "delivery_plan.rs"]
+mod delivery_plan;
+#[path = "scalar.rs"]
+mod scalar;
+#[path = "scalar_directory.rs"]
+mod scalar_directory;
 #[path = "evaluationexec.rs"]
 mod evaluationexec;
 #[path = "evaluationrequest.rs"]
@@ -109,8 +117,7 @@ struct IndexedSources {
 impl IndexedSources {
     fn prefix_matches(&self, sources: &[Source]) -> bool {
         self.sources.len() <= sources.len() && self.sources.iter().zip(sources).all(|(old, current)| {
-            old.shares_syntax(current) && old.shared_native == current.shared_native
-                && old.collection_roots == current.collection_roots
+            crate::semantics::resolver_policy::same_source(old, current)
         })
     }
     fn can_extend(&self, sources: &[Source]) -> bool {
@@ -131,7 +138,10 @@ pub struct Project {
     pub frontend: Frontend,
     pub sources: Vec<Source>,
     pub destination: PathBuf,
+    #[cfg(unix)]
+    output_lease: std::cell::RefCell<Option<delivery::Lease>>,
     pub outputs: BTreeMap<PathBuf, (usize, Emitted)>,
+    pub emit_certificate: bool,
     pub errors: HashMap<String, String>,
     pub editor_info: Vec<Value>,
     fn_safety_diagnostics: Vec<Value>,
@@ -297,6 +307,28 @@ pub(crate) fn package_files(entry: &Path, skip_support_tests: bool, overlays: &B
     files.dedup();
     Ok(files)
 }
+pub enum Prepared {
+    General(Project),
+    Built(i32),
+}
+
+// Compare after publication, when every current name exists. On Unix
+// distinguish two links to the same SDK file from two spellings of one
+// entry. Generated regular files have just been atomically replaced.
+#[cfg(unix)]
+fn published_id(path: &Path) -> std::io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = fs::symlink_metadata(path)?;
+    Ok((meta.dev(), meta.ino()))
+}
+#[cfg(not(unix))]
+fn published_id(path: &Path) -> std::io::Result<PathBuf> {
+    match canonicalize(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && sdkmirror::is_link(path) => Ok(path.to_owned()),
+        other => other,
+    }
+}
+
 impl Project {
     /// Attribute metadata and syntax destruction separately. Keep cleanup
     /// serial: concurrent frees contended with the host allocator in profiling.
@@ -306,7 +338,19 @@ impl Project {
         let _phase = crate::profile::span("project.syntax_teardown");
         drop(sources);
     }
-    pub fn new(mut options: Options) -> Result<Self> {
+    pub fn new(options: Options) -> Result<Self> {
+        Self::prepare(options)?.load_sources()
+    }
+    /// Only the CLI may consume a closed file without constructing an arena.
+    /// The library, publish and policy clients always receive full projects.
+    pub fn start(options: Options) -> Result<Prepared> {
+        let mut project = Self::prepare(options)?;
+        if let Some(target) = project.scalar_file()? {
+            return project.compile(&target).map(Prepared::Built);
+        }
+        project.load_sources().map(Prepared::General)
+    }
+    fn prepare(mut options: Options) -> Result<Self> {
         options.fn_safety = options.fn_safety.enforced(&options.flags);
         let _phase = crate::profile::span("project.load");
         options.entry = absolute(&options.entry)?;
@@ -395,7 +439,7 @@ impl Project {
             options.no_sanitize || options.odin_compatible,
         )?;
         memory.bundled_linker_runtime(&options.root, &frontend.odin, &options.flags);
-        let mut project = Self {
+        Ok(Self {
             publish_layout: None,
             native_override: None,
             collected_diagnostics: None,
@@ -405,6 +449,7 @@ impl Project {
             sources: vec![],
             destination,
             outputs: BTreeMap::new(),
+            emit_certificate: false,
             errors: HashMap::new(),
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
@@ -430,11 +475,16 @@ impl Project {
             resolver_index: std::cell::RefCell::new(None),
             resolver_state: std::cell::RefCell::new(None),
             permission_cache: std::cell::RefCell::default(),
+            #[cfg(unix)]
+            output_lease: Default::default(),
             parsed_imports: HashMap::new(),
             collections,
             common,
             file_entry,
-        };
+        })
+    }
+    fn load_sources(self) -> Result<Self> {
+        let mut project = self;
         let entry = project.options.entry.clone();
         project.discover(&entry, &mut HashSet::new())?;
         if project.sources.is_empty() {
@@ -582,6 +632,12 @@ impl Project {
         });
         Ok(())
     }
+    /// Detached replay needs the declarations acquired while following
+    /// no-alloc call edges, as well as the ordinary type-query sources.
+    pub fn inspect_record_inputs(&mut self) -> Result<()> {
+        self.inspect_sources()?;
+        self.check_no_alloc()
+    }
     pub(crate) fn resolver(&self) -> Resolver<'_> {
         Self::resolver_for(&self.sources, &self.options.flags, &self.resolver_index, &self.resolver_state)
     }
@@ -592,8 +648,8 @@ impl Project {
     }
     fn resolver_for<'a>(sources: &'a [Source], flags: &[String], index: &std::cell::RefCell<Option<IndexedSources>>,
         state: &std::cell::RefCell<Option<crate::semantics::ResolverSeed>>) -> Resolver<'a> {
-        if let Some(saved) = state.borrow_mut().take().filter(|saved| saved.matches(sources, flags)) {
-            return saved.resume(sources);
+        if let Some(resolver) = state.borrow_mut().take().and_then(|saved| saved.try_resume(sources, flags)) {
+            return resolver;
         }
         let cached = index.borrow_mut().take();
         if let Some(cached) = cached {
@@ -621,8 +677,7 @@ impl Project {
         let ready = self.source_facts.as_ref().is_some_and(|facts| {
             facts.same_flags(&self.options.flags, self.frontend.test) && facts.sources.len() == self.sources.len()
                 && facts.sources.iter().zip(&self.sources).all(|(old, current)| {
-                    old.shares_syntax(current) && old.shared_native == current.shared_native
-                        && old.collection_roots == current.collection_roots
+                    crate::semantics::resolver_policy::same_source(old, current)
                 })
         });
         if !ready {
@@ -672,13 +727,23 @@ impl Project {
             resolver.set_evaluations(self.evaluated.clone());
             if let Some(plan) = &self.evaluation { crate::specialization::Specializations::apply_bindings(&plan.bindings, &mut resolver); }
             resolver.callback_instances = callback_instances.clone();
+            let analysis = crate::fnsafety::analyze(&mut resolver, self.options.fn_safety, self.evaluation.as_ref());
             let contract_sites = if crate::memory_verdict::claim::present(&self.sources) {
                 let collect = self.options.command != "vet"
                     && self.options.vet.as_ref().is_some_and(|checks| checks.iter().any(|s| matches!(s.as_str(), "lifetime" | "leak")))
                     && !self.options.flags.iter().any(|f| f == "-no-bounds-check");
-                crate::memory_verdict::claim::validate(&mut resolver, collect)?
+                let checked = analysis.as_ref().ok().filter(|a| a.diagnostics.is_empty()).map(|a| &a.proofs);
+                crate::memory_verdict::claim::validate(&mut resolver, collect, checked)
+                    .map_err(|mut contract| {
+                        // The caller may fail because its callee has no
+                        // completed proof. Keep the callee's source diagnostic
+                        // visible alongside the contract site in that case.
+                        if let Err(failure) = &analysis {
+                            contract.diagnostics.extend_from_slice(&failure.diagnostics);
+                        }
+                        contract
+                    })?
             } else { None };
-            let analysis = crate::fnsafety::analyze(&mut resolver, self.options.fn_safety, self.evaluation.as_ref());
             self.retain_resolver(resolver);
             self.contract_sites = contract_sites;
             match analysis {
@@ -881,7 +946,12 @@ impl Project {
             self.destination=canonicalize(&scratch.0)?.join("source");
             diagnostic_workspace=Some(scratch);
         }
-        let sdk = sdkmirror::SdkMirror::plan(
+        let standalone = self.options.command == "transpile" && self.evaluation.is_none()
+            && self.options.overlays.is_empty() && fn_safety_failure.is_none();
+        if standalone {
+            sdkmirror::standalone_calls(&mut resolver, &mut purity)?;
+        }
+        let mut sdk = sdkmirror::SdkMirror::plan(
             &resolver,
             &purity,
             &mut self.collections,
@@ -890,7 +960,6 @@ impl Project {
             (&self.options.root.join("runtime"), &self.backend_runtime),
             self.evaluation.as_ref(),
         )?;
-        self.native_environment = sdk.environment.clone();
         let first = self
             .sources
             .iter()
@@ -963,25 +1032,7 @@ impl Project {
                 "output directory cannot contain original source files",
             ));
         }
-        if sdkmirror::is_link(&self.destination) {
-            return Err(Error::new("output directory must not be a symlink"));
-        }
-        let manifest_path = self.destination.join("thor-manifest.json");
-        let old = if manifest_path.is_file() {
-            serde_json::from_slice::<Value>(&fs::read(&manifest_path)?).map_err(|_| {
-                Error::new(format!(
-                    "invalid generated-output manifest: {}",
-                    manifest_path.display()
-                ))
-            })?
-        } else if self.destination.is_dir() && fs::read_dir(&self.destination)?.next().is_some() {
-            return Err(Error::new(format!(
-                "output directory is not empty and is not managed by Thor: {}",
-                self.destination.display()
-            )));
-        } else {
-            json!({})
-        };
+        let old = self.previous_outputs()?;
         self.outputs = planned.into_iter().collect();
         self.memory.finish(
             &mut self.outputs,
@@ -991,6 +1042,11 @@ impl Project {
             &self.options.root,
             &memory_map,
         )?;
+        if standalone {
+            sdk.expose_packages(&self.destination, &project_collection,
+                &self.sources[first].support_collection, &mut self.outputs)?;
+        }
+        self.native_environment = sdk.environment.clone();
         let _publish = crate::profile::span("emit.publish");
         let raw_sources: Vec<_> = self
             .sources
@@ -1023,62 +1079,8 @@ impl Project {
         for artifacts in artifacts {
             files.extend(artifacts?);
         }
-        let generated: Vec<_> = files
-            .keys()
-            .chain(sdk.links.keys())
-            .map(|path| {
-                path.strip_prefix(&self.destination)
-                    .unwrap()
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .collect();
-        let mut manifest = json!({"thor_version":VERSION,"engine":"rust","migration_complete":false,"entry":self.options.entry,"source_map_version":1,"debug_map_version":1,
-            "generated":generated,"odin_flags":self.native_flags(),"odin_environment":self.native_environment,"debug_roots":[],"shared_maps":[]});
-        if self.options.flags.iter().any(|flag| flag == "-debug") {
-            let mut roots = vec![self.options.root.join("runtime")];
-            if let Some(root) = self
-                .sources
-                .iter()
-                .find_map(|source| source.info["odin_root"].as_str())
-            {
-                roots.extend(["base", "core", "vendor"].map(|name| Path::new(root).join(name)));
-            }
-            manifest["debug_roots"] = json!(roots);
-            manifest["debug_aliases"] = json!(runtimeview::debug_aliases(&self.options.root,&self.backend_runtime)?);
-        }
-        if self.memory.enabled() {
-            manifest["memory_debug"] = json!({"tracking":self.memory.tracking,"address_sanitizer":self.memory.address,"source_map_version":1,"llvm_symbolizer":self.memory.symbolizer});
-        }
-        // Lower every source before publishing any of them. Ownership is
-        // recorded first so an interrupted first write stays recoverable.
-        fs::create_dir_all(&self.destination)?;
-        for path in files.keys().chain(sdk.links.keys()) {
-            self.validate_output(path)?;
-        }
-        atomic_write(&manifest_path, &serde_json::to_vec_pretty(&manifest)?)?;
-        for (path, data) in &files {
-            atomic_write(path, data)?;
-        }
-        for (path, target) in &sdk.links {
-            sdkmirror::write_link(path, target)?;
-        }
-        for relative in old["generated"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|v| v.as_str())
-        {
-            let path = self.destination.join(relative);
-            if files.contains_key(&path)
-                || sdk.links.contains_key(&path)
-                || self.validate_output(&path).is_err()
-            {
-                continue;
-            }
-            if path.is_file() || sdkmirror::is_link(&path) {
-                sdkmirror::remove_file_or_link(&path)?;
-            }
+        if self.emit_certificate {
+            files.insert(self.destination.join("thor-certificate.json"), self.translation_certificate()?);
         }
         let target = if self.file_entry {
             self.outputs
@@ -1095,15 +1097,21 @@ impl Project {
                 .map(|(path, _)| path.parent().unwrap().to_path_buf())
                 .ok_or_else(|| Error::new("entry package excluded by target"))
         }?;
+        self.publish_files(old, files, &sdk.links, self.file_entry.then_some(target.as_path()))?;
         if let Some(mut failure)=fn_safety_failure {
             let mut command=Command::new(&self.frontend.odin);
             command.envs(&self.native_environment).arg("check").arg(&target);
             if self.file_entry {command.arg("-file");}
             let flags=self.native_flags();
-            command.args(flags.iter().filter(|flag|!flag.starts_with("-out:")));
-            if self.frontend.test && !flags.iter().any(|f| f.starts_with("-build-mode:")) {
-                command.arg("-build-mode:test");
-            } else if !flags.iter().any(|f| f == "-no-entry-point") {
+            // This is an Odin check even when the user requested a build.
+            // Build-only flags (including -o and -build-mode) otherwise
+            // stop Odin before it reports the underlying source error.
+            command.args(flags.iter().filter(|flag| {
+                let name = flag.trim_start_matches('-').split(':').next().unwrap_or_default();
+                crate::cli::catalog().native_flags.iter().find(|info| info.name == name)
+                    .is_none_or(|info| info.commands.iter().any(|action| action == "check"))
+            }));
+            if !flags.iter().any(|f| f == "-no-entry-point") {
                 // This auxiliary check diagnoses source expressions. Requiring
                 // a main would hide the original error in library fragments.
                 command.arg("-no-entry-point");
@@ -1189,7 +1197,11 @@ impl Project {
                     .as_array()
                     .is_some_and(|rows| !rows.is_empty())
         }));
-        if packages.is_empty() && !general {
+        // Even a plain selective import needs to distinguish live globals
+        // from constants. Load only the selected SDK packages on that path.
+        let selective = include_general && !general
+            && self.sources.iter().any(|s| !s.selections.is_empty());
+        if packages.is_empty() && !general && !selective {
             return Ok(());
         }
         let Some(odin_root) = self
@@ -1218,11 +1230,13 @@ impl Project {
             }
         }
         for source in &self.sources {
-            if !general || source.shared_native || source.path.starts_with(self.options.root.join("runtime")) {
+            if (!general && (!selective || source.selections.is_empty()))
+                || source.shared_native || source.path.starts_with(self.options.root.join("runtime")) {
                 continue;
             }
             for node in &source.nodes {
-                if node.kind != "Import" {
+                if node.kind != "Import"
+                    || (!general && !source.selections.iter().any(|s| s.path == node.op)) {
                     continue;
                 }
                 let import = unquote(&node.op)?;
@@ -1275,6 +1289,158 @@ impl Project {
         }
         Ok(())
     }
+    fn previous_outputs(&self) -> Result<Value> {
+        if sdkmirror::is_link(&self.destination) {
+            return Err(Error::new("output directory must not be a symlink"));
+        }
+        #[cfg(unix)]
+        delivery::reserve(self)?;
+        let manifest_path = self.destination.join("thor-manifest.json");
+        let old = if manifest_path.is_file() {
+            serde_json::from_slice::<Value>(&fs::read(&manifest_path)?).map_err(|_| {
+                Error::new(format!(
+                    "invalid generated-output manifest: {}",
+                    manifest_path.display()
+                ))
+            })?
+        } else if self.destination.is_dir() && fs::read_dir(&self.destination)?.next().is_some() {
+            return Err(Error::new(format!(
+                "output directory is not empty and is not managed by Thor: {}",
+                self.destination.display()
+            )));
+        } else {
+            json!({})
+        };
+        Ok(old)
+    }
+
+    /// Both lowerers use the same ownership record, atomic publication,
+    /// obsolete-file cleanup and native flags.
+    fn publish_files(&self, old: Value, files: BTreeMap<PathBuf, Vec<u8>>,
+                     links: &BTreeMap<PathBuf, PathBuf>, single: Option<&Path>) -> Result<()> {
+        let manifest_path = self.destination.join("thor-manifest.json");
+        let generated: Vec<_> = files
+            .keys()
+            .chain(links.keys())
+            .map(|path| {
+                path.strip_prefix(&self.destination)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        let mut manifest = json!({"thor_version":VERSION,"engine":"rust","migration_complete":false,"entry":self.options.entry,"source_map_version":1,"debug_map_version":1,
+            "generated":generated,"odin_flags":self.native_flags(),"odin_environment":self.native_environment,"debug_roots":[],"shared_maps":[]});
+        if self.options.flags.iter().any(|flag| flag == "-debug") {
+            let mut roots = vec![self.options.root.join("runtime")];
+            if let Some(root) = self
+                .sources
+                .iter()
+                .find_map(|source| source.info["odin_root"].as_str())
+            {
+                roots.extend(["base", "core", "vendor"].map(|name| Path::new(root).join(name)));
+            }
+            manifest["debug_roots"] = json!(roots);
+            manifest["debug_aliases"] = json!(runtimeview::debug_aliases(&self.options.root,&self.backend_runtime)?);
+        }
+        if self.memory.enabled() {
+            manifest["memory_debug"] = json!({"tracking":self.memory.tracking,"address_sanitizer":self.memory.address,"source_map_version":1,"llvm_symbolizer":self.memory.symbolizer});
+        }
+        // Lower every source before publishing any of them. Ownership is
+        // recorded first so an interrupted first write stays recoverable.
+        fs::create_dir_all(&self.destination)?;
+        for path in files.keys().chain(links.keys()) {
+            self.validate_output(path)?;
+        }
+        // Keep ownership of obsolete outputs until their removal completes.
+        // Otherwise a failed write followed by a retry can leave a retired
+        // .odin file in the directory passed to the backend.
+        let obsolete: Vec<_> = old["generated"].as_array().into_iter().flatten()
+            .filter_map(Value::as_str)
+            .filter_map(|relative| {
+                let path = self.destination.join(relative);
+                if path == manifest_path || files.contains_key(&path)
+                    || links.contains_key(&path) || self.validate_output(&path).is_err() {
+                    return None;
+                }
+                Some((relative, path))
+            }).collect();
+        let complete = serde_json::to_vec_pretty(&manifest)?;
+        if obsolete.is_empty() {
+            atomic_write(&manifest_path, &complete)?;
+        } else {
+            let owned = manifest["generated"].as_array_mut().expect("generated path list");
+            owned.extend(obsolete.iter().map(|(relative, _)| Value::from(*relative)));
+            atomic_write(&manifest_path, &serde_json::to_vec_pretty(&manifest)?)?;
+        }
+        for (path, data) in &files {
+            atomic_write(path, data)?;
+        }
+        for (path, target) in links {
+            sdkmirror::write_link(path, target)?;
+        }
+        if !obsolete.is_empty() {
+            // A case-only rename on a folding volume leaves the old
+            // spelling pointing at the new file. Never retire that file.
+            let live = files.keys().chain(links.keys()).chain([&manifest_path])
+                .map(|path| published_id(path)).collect::<std::io::Result<HashSet<_>>>()?;
+            for (_, path) in obsolete {
+                // Parent links can change while the SDK is materialized.
+                if self.validate_output(&path).is_ok() && (path.is_file() || sdkmirror::is_link(&path)) {
+                    if live.contains(&published_id(&path)?) {
+                        continue;
+                    }
+                    sdkmirror::remove_file_or_link(&path)?;
+                }
+            }
+            atomic_write(&manifest_path, &complete)?;
+        }
+        // Odin opens the entry directly with -file. Sibling sources cannot
+        // participate. Imported packages remain directory inputs.
+        if let Some(path) = single {
+            if !files.contains_key(path) || !path.is_file() {
+                return Err(Error::new(format!("Missing generated Odin file: {}", path.display())));
+            }
+        }
+        delivery::packages(files.keys().chain(links.keys())
+            .filter(|path| Some(path.as_path()) != single))
+    }
+
+    fn scalar_file(&mut self) -> Result<Option<PathBuf>> {
+        let o = &self.options;
+        if !self.file_entry || o.command != "build" || o.entry.extension().is_none_or(|s| s != "thor")
+            || o.odin_compatible || o.native_policy_probe || o.native_policy_only || o.maps
+            || o.editor_info || o.vet.is_some() || !o.overlays.is_empty() || self.memory.enabled()
+            || o.cache_report || o.clear_cache || o.entry.starts_with(o.root.join("runtime"))
+            || o.entry.ancestors().any(|p| p.join("thor-manifest.json").is_file())
+            || !o.flags.iter().all(|s| s.starts_with("-out:") || matches!(s.as_str(),
+                "-build-mode:obj" | "-no-entry-point" | "-use-single-module" |
+                "-o:speed" | "-o:size" | "-o:none" | "-disable-assert" |
+                "-no-bounds-check" | "-no-type-assert"))
+        {
+            return Ok(None);
+        }
+        let library = o.flags.iter().any(|s| s == "-build-mode:obj");
+        if library != o.flags.iter().any(|s| s == "-no-entry-point")
+            || fs::metadata(&o.entry)?.len() > 65536
+        {
+            return Ok(None);
+        }
+        let raw = crate::platform_io::read(&o.entry)?;
+        let Some(bytes) = scalar::translate(&raw, library) else { return Ok(None) };
+        if o.entry.starts_with(&self.destination) {
+            return Err(Error::new("output directory cannot contain original source files"));
+        }
+        let old = self.previous_outputs()?;
+        self.backend_runtime = runtimeview::prepare(&o.root, false)?;
+        self.collections.insert("__thor_runtime".into(), o.root.join("runtime"));
+        self.collections.insert("__thor_project".into(), self.destination.clone());
+        let target = self.destination.join(self.generated_file(&o.entry)?);
+        self.publish_files(old, BTreeMap::from([(target.clone(), bytes)]), &BTreeMap::new(), Some(&target))?;
+        crate::profile::count("emit.scalar_files", 1);
+        Ok(Some(target))
+    }
+
     fn validate_output(&self, path: &Path) -> Result<()> {
         let relative = path
             .strip_prefix(&self.destination)
@@ -1346,9 +1512,29 @@ impl Project {
     /// Keep that basename even when --output-dir chooses an unrelated directory.
     fn generated_relative(&self, path: &Path) -> Result<PathBuf> {
         let relative=path.strip_prefix(&self.common).map_err(|_|Error::new("source outside project root"))?;
-        Ok(if self.destination.file_name()!=self.common.file_name() {
+        let directory = if self.destination.file_name()!=self.common.file_name() {
             PathBuf::from(self.common.file_name().unwrap_or_default()).join(relative)
-        } else {relative.to_path_buf()})
+        } else {relative.to_path_buf()};
+        // A native collection root can contain characters that Odin rejects
+        // inside a quoted import. Moving that root under the project collection
+        // must give both its sources and their importers the same legal path.
+        // Escape the prefix too, so a real sibling cannot impersonate an alias.
+        let mut result = PathBuf::new();
+        for part in &directory {
+            let text = part.to_str().ok_or_else(|| Error::new("non-UTF-8 package directory"))?;
+            if text.starts_with("__thor_dir_") || text.contains(|ch: char|
+                ch.is_control() || "\"'\x60\\!$%^&*()=[]{};:#|,<>?\u{feff}".contains(ch)) {
+                result.push(format!("__thor_dir_{}", sha256(text.as_bytes())));
+            } else {
+                result.push(part);
+            }
+        }
+        Ok(result)
+    }
+    fn generated_file(&self, path: &Path) -> Result<PathBuf> {
+        let parent = path.parent().ok_or_else(|| Error::new("source has no directory"))?;
+        Ok(self.generated_relative(parent)?.join(path.file_name().ok_or_else(||
+            Error::new("source has no filename"))?).with_extension("odin"))
     }
     pub fn compile(&mut self, target: &Path) -> Result<i32> {
         let _phase = crate::profile::span("backend.final");
@@ -1364,17 +1550,7 @@ impl Project {
         if let Some(path)=crate::memory::bundled_debug_path(&self.options.root,&self.frontend.odin,&self.options.flags,env::var_os("PATH").as_deref())? {
             command.env("PATH",path);
         }
-        command
-            .arg(if action == "vet" && self.frontend.test {
-                "build"
-            } else if action == "vet" || action == "strip-semicolon" {
-                "check"
-            } else if matches!(action, "run" | "test" | "publish") {
-                "build"
-            } else {
-                action
-            })
-            .arg(target);
+        command.arg(delivery_plan::verb(action, self.frontend.test)).arg(target);
         if self.file_entry {
             command.arg("-file");
         }
@@ -1400,8 +1576,16 @@ impl Project {
             let name = cwd.file_name().unwrap_or_default().to_string_lossy();
             cwd.join(format!("{name}{}", env::consts::EXE_SUFFIX))
         } else {
-            self.destination
-                .join(format!("program{}", env::consts::EXE_SUFFIX))
+            // The source tree preserves package basenames. In particular,
+            // "program" can already be the directory holding the emitted Odin.
+            // Keep the usual executable name unless a directory occupies it.
+            let mut path = self.destination.join(format!("program{}", env::consts::EXE_SUFFIX));
+            let mut index = 0;
+            while path.is_dir() {
+                index += 1;
+                path = self.destination.join(format!("program-{index}{}", env::consts::EXE_SUFFIX));
+            }
+            path
         };
         if action == "build"
             && explicit.is_none()
@@ -1413,10 +1597,7 @@ impl Project {
         {
             return Err(Error::new("The default output would overwrite a Thor launcher; choose another name with -out:name."));
         }
-        if matches!(action, "build" | "run" | "test") && explicit.is_none() {
-            command.arg(format!("-out:{}", binary.display()));
-        }
-        if action == "vet" && self.frontend.test && explicit.is_none() {
+        if delivery_plan::needs_output(action, self.frontend.test) && explicit.is_none() {
             command.arg(format!("-out:{}", binary.display()));
         }
         if action == "test" {
@@ -1445,8 +1626,14 @@ impl Project {
                 oversized: false,
             }
         } else {
+            let check = scalar_directory::prepare(self)?;
+            let mut retry = false;
             self.run_backend(&mut command, |command| {
                 evaluationexec::compile_odin(command, std::time::Duration::ZERO, |command, _| {
+                    if let Some(boundary) = &check {
+                        boundary.verify(command, retry)?;
+                        retry = true;
+                    }
                     let output = command.output()?;
                     Ok(evaluationexec::Captured {
                         status: output.status,
@@ -1648,6 +1835,15 @@ impl Project {
         }
         Ok(0)
     }
+    /// Odin can report an older directory-entry spelling after a case-only
+    /// rename. Resolve misses by file identity, never by folding two names
+    /// that could designate different files on a case-sensitive volume.
+    pub(crate) fn emitted_at(&self, path: &Path) -> Option<(&PathBuf, &(usize, Emitted))> {
+        self.outputs.get_key_value(path).or_else(|| {
+            let id = published_id(path).ok()?;
+            self.outputs.iter().find(|(p, _)| published_id(p).is_ok_and(|actual| actual == id))
+        })
+    }
     pub fn translate(&self, errors: &[Value]) -> Vec<Value> {
         // Vet diagnostics already use original source coordinates/messages.
         // Avoid rescanning emitted helpers and rebuilding a resolver for them.
@@ -1675,7 +1871,7 @@ impl Project {
             let mut mapped = None;
             let mut expression_texts=vec![];
             let file=error["pos"]["file"].as_str().map(PathBuf::from);
-            if let Some((index,emitted))=file.as_ref().and_then(|file|self.outputs.get(file)){
+            if let Some((_,(index,emitted)))=file.as_ref().and_then(|file|self.emitted_at(file)){
                 let offset=error["pos"]["offset"].as_u64().unwrap_or(0) as usize;
                 let count=error["pos"]["end_column"].as_u64().unwrap_or(0).saturating_sub(error["pos"]["column"].as_u64().unwrap_or(0)) as usize;
                 let length=emitted.text.get(offset..).map(|rest|rest.chars().take(count.max(1)).map(char::len_utf8).sum()).unwrap_or(1);
@@ -1683,20 +1879,52 @@ impl Project {
                     if origin.exact && self.sources[*index].path == Path::new(&origin.file) {
                         origin.span = crate::diagnostic::whole_word_span(&self.sources[*index].raw, origin.span);
                     }
-                    let source=&self.sources[*index];let (line,column)=source.position(origin.span.start);let (end_line,end_column)=source.position(origin.span.end);
+                    let source=&self.sources[*index];
                     if error["msgs"][0].as_str().is_some_and(|message|message.contains("'where' clause")) {
+                        // Odin locates a failed predicate by its first generated token.
+                        // Keep comma-separated predicates distinct, including nested expansions.
+                        if let Some((first,last,clause)) = emitted.regions.iter()
+                            .filter(|(a,b,o)| o.kind == "where-clause" && *a <= offset && offset < *b
+                                && source.path == Path::new(&o.file))
+                            .min_by_key(|(a,b,_)| b - a) {
+                            origin = clause.clone();
+                            expression_texts.push((emitted.text[*first..*last].to_string(),source.slice(origin.span).to_string()));
+                        }
                         for (first,last,expression) in &emitted.expansions {
                             if expression.span==origin.span&&expression.file==origin.file {
                                 expression_texts.push((emitted.text[*first..*last].to_string(),source.slice(origin.span).to_string()));
                             }
                         }
                     }
+                    let (line,column)=source.position(origin.span.start);let (end_line,end_column)=source.position(origin.span.end);
                     error["pos"]=json!({"file":origin.file,"offset":origin.span.start,"end_offset":origin.span.end,"line":line,"column":column,"end_line":end_line,"end_column":end_column});
                     mapped = Some(origin);
                 }
             }
             if let Some(messages)=error["msgs"].as_array_mut(){for message in messages{
-                if let Some(text)=message.as_str(){let mut text=self.remap_references(text);for (generated,original) in &expression_texts{if text.trim()==generated.trim(){let indent=&text[..text.len()-text.trim_start().len()];text=format!("{indent}{original}");break;}}for (token,replacement) in &self.errors{if text.contains(token){text=replacement.clone();break;}}*message=json!(text);}
+                if let Some(text) = message.as_str() {
+                    let mut text = self.remap_references(text);
+                    // Odin pretty-prints the failed predicate, including spaces
+                    // around operators. Only compare complete expansions mapped
+                    // to this exact source span. Preserve quoted text verbatim.
+                    let tokens = crate::diagnosticcleanup::tokens;
+                    for (generated, original) in &expression_texts {
+                        if !text.trim().is_empty() && (text.trim() == generated.trim()
+                            || tokens(&text) == tokens(generated))
+                        {
+                            let indent = &text[..text.len() - text.trim_start().len()];
+                            text = format!("{indent}{original}");
+                            break;
+                        }
+                    }
+                    for (token, replacement) in &self.errors {
+                        if text.contains(token) {
+                            text = replacement.clone();
+                            break;
+                        }
+                    }
+                    *message = json!(text);
+                }
             }}
             if fn_safety_guard {
                 error["code"] = json!("thor/fn-safety-unverified");

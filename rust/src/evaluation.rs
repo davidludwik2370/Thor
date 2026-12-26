@@ -99,7 +99,8 @@ pub enum Mode {
     #[default]
     Value,
     Condition,
-    Case(usize),
+    // Original case index and, for lazy comma lists, one demanded alternative.
+    Case(usize, Option<usize>),
 }
 impl FileView {
     pub fn retains(&self, source: &crate::ast::Source, node: NodeId) -> bool {
@@ -359,7 +360,14 @@ impl Plan {
                         .first()
                         .map(|id| source.text(*id))
                         .ok_or_else(|| Error::new("evaluation target omitted its name"))?;
-                    if source.path.parent() == caller.path.parent() {
+                    let sibling = source.path.parent() == caller.path.parent();
+                    // A group can expose a member whose spelling is meaningful
+                    // only in the defining file. Resolve it there. A different
+                    // file can also shadow the member with its own private name.
+                    let indirect = callee.file != target.file
+                        && (caller.text(callee.node) != name
+                            || r.file_private_declaration(Ref { file: target.file, node: declaration }));
+                    if sibling && !indirect {
                         name.into()
                     } else {
                         let bridge = format!(
@@ -369,22 +377,31 @@ impl Plan {
                         );
                         let view = plan.files.get_mut(&source.path).unwrap();
                         if !view.bridges.iter().any(|item| item.name == bridge) {
+                            let visibility = if source.info["private_file"] == true {
+                                "@(private)\n"
+                            } else {
+                                ""
+                            };
                             view.bridges.push(Bridge {
                                 scope: scope(source, declaration),
                                 origin: declaration,
                                 name: bridge.clone(),
-                                code: format!("\n{bridge} :: proc{{{name}}}\n"),
+                                code: format!("\n{visibility}{bridge} :: proc{{{name}}}\n"),
                             });
                         }
-                        let alias =
-                            format!("{}evaluation_dependency_{}", caller.prefix, target.file);
-                        let path = dependency_path(caller, source.path.parent().unwrap());
-                        plan.files
-                            .get_mut(&caller.path)
-                            .unwrap()
-                            .imports
-                            .insert(alias.clone(), path);
-                        format!("{alias}.{bridge}")
+                        if sibling {
+                            bridge
+                        } else {
+                            let alias =
+                                format!("{}evaluation_dependency_{}", caller.prefix, target.file);
+                            let path = dependency_path(caller, source.path.parent().unwrap());
+                            plan.files
+                                .get_mut(&caller.path)
+                                .unwrap()
+                                .imports
+                                .insert(alias.clone(), path);
+                            format!("{alias}.{bridge}")
+                        }
                     }
                 }
             };
@@ -411,13 +428,19 @@ impl Plan {
     }
 }
 pub(crate) fn request_roots(source: &crate::ast::Source, expression: Ref, mode: Mode) -> Vec<Ref> {
-    if let Mode::Case(index) = mode {
+    if let Mode::Case(index, alternative) = mode {
         let case = &source.node(expression.node).data["cases"][index];
         let mut roots = case["matches"]
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(Span::from_wire)
+            .enumerate()
+            .filter_map(|(i, raw)| {
+                if alternative.is_some_and(|selected| i != selected) {
+                    return None;
+                }
+                Span::from_wire(raw)
+            })
             .filter_map(|span| source.at(span, expression.node))
             .map(|node| Ref {
                 file: expression.file,
@@ -585,11 +608,7 @@ impl<'a, 'r> Extraction<'a, 'r> {
         if !name.is_empty() {
             return Some(name.into());
         }
-        unquote(&node.op)
-            .ok()?
-            .rsplit(['/', ':'])
-            .next()
-            .map(str::to_string)
+        unquote(&node.op).ok().map(|path| source.import_basename(&path).to_owned())
     }
     fn selection_import(&self, file: usize, name: &str) -> Option<Ref> {
         let source = &self.r.sources[file];

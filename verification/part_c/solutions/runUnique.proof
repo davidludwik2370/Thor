@@ -1,0 +1,11 @@
+induction hx generalizing y with
+| halt hit =>
+  cases hy with
+  | halt other => cases hit.symm.trans other; rfl
+  | next other _ => cases hit.symm.trans other
+| next hit _ ih =>
+  cases hy with
+  | halt other => cases hit.symm.trans other
+  | next other tail =>
+    cases hit.symm.trans other
+    exact ih _ tail

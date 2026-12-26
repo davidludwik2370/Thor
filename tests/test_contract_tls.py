@@ -314,6 +314,40 @@ example :: proc(xs, ys: []int, count: int) {}
                 self.assertEqual(error['range']['start'], self.position(changed, token, 0), error)
                 self.assertEqual(path.read_text(), text)
 
+    def test_worker_argument_points_to_earlier_release_not_a_pending_worker(self):
+        good = '''package main
+import w "thor:workers"
+Pair :: struct { left, right: []int }
+inspect :: proc(p: Pair) { _ = p.right[0] }
+main :: proc() {
+    a := make([]int, 1)
+    b := make([]int, 1)
+    payload := Pair{a, b}
+    /* 😀 */ job := w.read(payload, inspect)
+    w.wait(job)
+    delete(a)
+    delete(b)
+}
+'''
+        client, path = self.open(good, vet=False)
+        uri = path.as_uri()
+        client.diagnostic(uri, empty=True)
+        bad = good.replace('    delete(a)\n', '').replace('job :=', 'delete(a); job :=')
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 2},
+                                              'contentChanges': [{'text': bad}]})
+        errors = client.diagnostic(uri, contains='already released or moved')
+        error = next(e for e in errors if 'already released or moved' in e['message'])
+        self.assertNotIn('conflicting workers', error['message'])
+        self.assertEqual(error['range']['start'], self.position(bad, 'payload, inspect', 0))
+        self.assertEqual(error['range']['end'], self.position(bad, 'payload, inspect', len('payload')))
+        location = error['relatedInformation'][0]['location']
+        self.assertEqual(location['uri'], uri)
+        self.assertEqual(location['range']['start'], self.position(bad, 'delete(a)', 0))
+        self.assertEqual(location['range']['end'], self.position(bad, 'delete(a)', len('delete(a)')))
+        client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': 3},
+                                              'contentChanges': [{'text': good}]})
+        client.diagnostic(uri, empty=True)
+
     def test_worker_callback_points_to_operation_and_borrow(self):
         from tests.test_worker_interactions import INLINE
         client, path = self.open(INLINE, vet=False)

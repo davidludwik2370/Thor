@@ -91,7 +91,10 @@ parse_comprehension :: proc(p:^Parser,open:tokenizer.Token,type:^ast.Expr,closin
     close:=expect_token(p,closing)
     start:=type.pos if type!=nil else open.pos
     stop:=end_pos(close)
-    returned:=ast.new(ast.Return_Stmt,output.pos,end_pos(for_token))
+    // A map produces two results. Keep the key inside the synthetic
+    // return's source extent just like the value and ordinary results.
+    first_result:=key.pos if key!=nil else output.pos
+    returned:=ast.new(ast.Return_Stmt,first_result,end_pos(for_token))
     returned.results=thor_exprs_run(output)
     if key!=nil {returned.results=make([]^ast.Expr,2);returned.results[0],returned.results[1]=key,output}
     body:=ast.new(ast.Block_Stmt,open.pos,stop)

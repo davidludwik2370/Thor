@@ -184,6 +184,9 @@ impl Execution<'_, '_> {
             } else {
                 return Ok(None);
             }
+        } else if allow_slice && self.text(at).starts_with('{') {
+            // The declaration has supplied and validated the []int type.
+            elems.len()
         } else if src.thor && self.text(at).starts_with('[') && self.text(at).ends_with(']') {
             elems.len()
         } else if let Some(n) = expected {
@@ -203,7 +206,12 @@ impl Execution<'_, '_> {
                 }
                 _ => e,
             };
-            if self.kind(literal) != "Literal" || src.node(literal.node).op != "integer" {
+            // Explicit []int fixes the element type. A runtime local
+            // can supply its value but cannot justify static storage.
+            let local = allow_slice && !self.static_slices.contains(&at)
+                && self.kind(e) == "Ident"
+                && matches!(frame.get(self.text(e)), Some(Value::Int(_) | Value::IntLocal(_)));
+            if !local && (self.kind(literal) != "Literal" || src.node(literal.node).op != "integer") {
                 return Err(self.gap(
                     e,
                     "An array element needs a verified integer value and initialization order.",
@@ -215,6 +223,18 @@ impl Execution<'_, '_> {
             }
         }
         Ok(Some(Contents { len, entries }))
+    }
+
+    pub(super) fn is_static_backing(&self, id: usize) -> bool {
+        self.static_backings.get(&self.allocations[id].site) == Some(&id)
+    }
+
+    pub(super) fn require_writable(&self, at: Ref, id: usize) -> Result<()> {
+        if self.is_static_backing(id) {
+            return Err(Stop::Violation(Event::at(self.r, at,
+                "Cannot write through a view of read-only static slice data.")));
+        }
+        Ok(())
     }
 
     pub(super) fn fixed_local(
@@ -263,11 +283,28 @@ impl Execution<'_, '_> {
             return Ok(Some(Value::Fixed(id)));
         }
         let expected = ty.and_then(|t| self.fixed_length(t));
-        if ty.is_some() && expected.is_none() {
+        let int_slice = |t| self.kind(t) == "ArrayType"
+            && self.s(t).node(t.node).op.is_empty()
+            && self.role(t, "len").is_none()
+            && self.role(t, "elem").is_some_and(|e| self.r.native_builtin(e, "int"));
+        let slice_literal = init.is_some_and(|v| {
+            if self.kind(v) != "Compound" { return false; }
+            match (ty, self.role(v, "type")) {
+                (None, Some(t)) => int_slice(t),
+                (Some(t), None) => int_slice(t) && self.text(v).starts_with('{'),
+                (Some(t), Some(rhs)) => int_slice(t) && int_slice(rhs),
+                _ => false,
+            }
+        });
+        if ty.is_some() && expected.is_none() && !slice_literal {
             return Ok(None);
         }
-        let slice_literal = ty.is_none() && init.is_some_and(|v| self.kind(v) == "Compound"
-            && self.role(v, "type").is_some_and(|t| self.kind(t) == "ArrayType" && self.role(t, "len").is_none()));
+        let permanent = slice_literal && init.is_some_and(|v| self.static_slices.contains(&v));
+        if permanent {
+            if let Some(&id) = self.static_backings.get(&at) {
+                return Ok(Some(Value::Slice { id, start: 0, len: self.allocations[id].len }));
+            }
+        }
         let value = if let Some(v) = init {
             let Some(data) = self.array_contents(v, expected, slice_literal, frame, depth)? else {
                 return Ok(None);
@@ -296,14 +333,12 @@ impl Execution<'_, '_> {
             entries: value.entries,
             elements: values::Elements::Integers,
         });
-        self.record(
-            at,
-            format!(
-                "Create local array '{}' (storage {}).",
-                self.text(at),
-                id + 1
-            ),
-        );
+        if permanent {
+            self.static_backings.insert(at, id);
+            self.record(at, format!("Use static slice data for '{}' (storage {}).", self.text(at), id + 1));
+        } else {
+            self.record(at, format!("Create local array '{}' (storage {}).", self.text(at), id + 1));
+        }
         Ok(Some(if slice_literal {
             Value::Slice { id, start: 0, len: value.len }
         } else {
@@ -365,6 +400,7 @@ impl Execution<'_, '_> {
         if count>0 {
             self.live(dst,to)?;
             self.live(src,from)?;
+            self.require_writable(dst,to)?;
         }
         for i in 0..count {
             self.step(at,depth)?;

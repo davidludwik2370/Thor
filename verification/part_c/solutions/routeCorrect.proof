@@ -1,0 +1,9 @@
+induction rs with
+| nil => exact rest (by simp)
+| cons c cs ih =>
+  cases c with
+  | finish y => exact casesOK y (by simp)
+  | miss =>
+    apply ih (fun y h => casesOK y (List.mem_cons_of_mem _ h))
+    intro all
+    exact rest (by simpa using all)

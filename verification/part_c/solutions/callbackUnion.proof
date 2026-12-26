@@ -1,0 +1,7 @@
+obtain ⟨xs,h,ha,pa⟩ := left
+obtain ⟨ys,g,_,pb⟩ := right
+cases h
+cases g
+refine ⟨_,rfl,by simp [ha],?_⟩
+intro k hk
+exact (List.mem_append.mp hk).elim (pa k) (pb k)

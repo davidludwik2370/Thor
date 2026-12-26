@@ -1,0 +1,6 @@
+obtain ⟨aok,tg⟩ := ThorParsedHeap.sequence ok first
+obtain ⟨bok,ug⟩ := ThorParsedHeap.sequence tg second
+refine ⟨?_,tg,ug⟩
+unfold series at *
+rw [List.foldlM_append,aok]
+exact bok

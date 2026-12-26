@@ -1,9 +1,8 @@
 # Rust migration guard audit, 2026-11-11
 
-The native compiler remains the default `thor` implementation. `thor-python`
-retains the reference implementation for comparisons. This audit changes Rust
-analysis, scheduling and diagnostics; it adds no language features and makes no
-changes to Odin.
+This historical audit describes the compiler on 2026-11-11. References to
+`thor-python` and comparison commands below apply only to the
+[archived checkout](python-retirement.md).
 
 ## Confirmed failures corrected
 

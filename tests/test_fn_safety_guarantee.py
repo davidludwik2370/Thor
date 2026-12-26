@@ -423,7 +423,7 @@ main::proc(){_=pick(1)}'''
         generated.write_text(text+'\ntrigger_unchecked_instantiation::proc(){_=pick("bad")}\n')
         # This check deliberately runs the backend without another Thor source
         # analysis, simulating a specialization introduced by native inference.
-        from thorlang.driver import frontend_binary
+        from tests.oracles.frontend import frontend_binary
         _,executable=frontend_binary('odin')
         result=subprocess.run([str(executable),'check',str(generated.parent),'-thread-count:1',
             '-collection:thor='+str(native.ROOT/'runtime'),

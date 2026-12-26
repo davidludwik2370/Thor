@@ -1,0 +1,52 @@
+import HandoffCases
+import P3ClaimInventory
+
+namespace Production.Standard.Final.Binding.Review
+open Lean ClaimInventory Boundary Boundary.Correspondence
+set_option autoImplicit false
+
+-- The conclusion is the original independently stated user guarantee.
+-- The same host and language operations must occur on both sides.
+example : ∀ e o, Duties e o →
+    Audit.Guarantee (deploy e.host) (Rust.language e.rust) (Odin.language e.odin) :=
+  handoff
+example : ∀ e, (∃ o, Duties e o) ↔ ProductionStatement (documented e) := exactSlots
+
+run_meta do
+  let env ← getEnv
+  let prohibited := [``ProductionStatement,``Audit.Guarantee,``Observer,``Duties,
+    ``Contracts.Laws,``Contracts.Live,``Correspondence.Link,``OrdinaryDomain,
+    ``Claim,``Coverage,``Correct,``Final.book,``reviewedSource,``Native.evaluate,``Revision.sources]
+  checkRoute ``documented [``inventory,``External.bytesAt,``Deployment.supported,
+    ``Rust.elaborate,``Rust.machine,``Rust.startState,``Rust.product,``Rust.decode,
+    ``Odin.inherited,``Odin.identity,``Odin.service,``Odin.sort,``Odin.retained,
+    ``Odin.memory,``Odin.publish,``Odin.publishOne,``Odin.check,``Odin.program,
+    ``Odin.produce,``Odin.respond] prohibited
+  checkFields (← dependencies env ``documented) [
+    (``Imports,"host rust odin"),
+    (``Provisioning,"manifest baseline *width *present *available"),
+    (``Capabilities,"collections extra supplied"),
+    (``Rust.Primitives,"Body Registers typecheck script enter snapshot instruction obligatory cargo"),
+    (``Rust.Typed,"kit unit body"),
+    (``Odin.Primitives,"platform Unit elaborate exports procedures start required effects link report"),
+    (``Odin.Typed,"job unit"),
+    (``Odin.Native,"values declarations storage entry"),
+    (``Odin.NativeABI,"atom conversions machine layout tags scalars containers text tests strict buffer field project location locationType split callback sorter"),
+    (``Odin.StorageOps,"pointerBytes decode address reserve beginRegion copyBacking endRegion")]
+  checkRoute ``Duties [``documented,``specifications,``Deployment.issue,``Before,``After,
+    ``OrdinaryDomain,``Reading,``Commands,``Contracts.Laws,``reviewedSource,``endpoint]
+    [``ProductionStatement,``Audit.Guarantee]
+  let fields (n : Name) (group : String) :=
+    (getStructureFields env n).toList.map fun name =>
+      if name == `ordinaryDomain then "ordinaryDomain" else group ++ "." ++ name.toString
+  let slots := ["observer"] ++ fields ``Before "live" ++ fields ``After "link" ++
+    fields ``Reading "coverage" ++ fields ``Commands "commands"
+  IO.println ("B10 duties " ++ (toJson slots).compress)
+  for name in [``handoff,``exactSlots,``Cases.rejectingRust,``Cases.unavailableOdin,
+      ``Cases.providerStillConforms,``Cases.keepsSample,``Cases.flatCannotBuild] do
+    let axioms ← collectAxioms name
+    for a in axioms do
+      unless [``propext,``Classical.choice,``Quot.sound].contains a do
+        throwError "Unexpected axiom {a} in {name}"
+
+end Production.Standard.Final.Binding.Review

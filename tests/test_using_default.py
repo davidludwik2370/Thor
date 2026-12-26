@@ -5,7 +5,7 @@ import unittest
 
 from tests import test_thor as base
 from tests import test_diagnostics as diagnostic_base
-from thorlang.sourcemap import SourceMap
+from tests.oracles.sourcemap import SourceMap
 
 
 class UsingDefaultTests(unittest.TestCase):

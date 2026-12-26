@@ -16,6 +16,33 @@ fn atom(typ: &Type) -> bool {
     )
 }
 
+impl<'a, 'r> Lower<'a, 'r> {
+    // The path evaluator handles single, directly constructed slice
+    // literals. Query the same storage decision as emission, once per
+    // source file, before forking paths. The evaluator still checks the
+    // actual element type and values before using any of these sites.
+    pub(crate) fn static_slice_values(
+        file: usize,
+        resolver: &'r mut Resolver<'a>,
+    ) -> HashSet<NodeId> {
+        let mut lower = Self::unprepared(file, resolver, None);
+        let source = lower.source;
+        let mut values = HashSet::new();
+        for (index, node) in source.nodes.iter().enumerate() {
+            if node.kind != "Declaration" || !node.immutable {
+                continue;
+            }
+            let id = NodeId(index);
+            if let [value] = source.group(id, "values") {
+                if source.node(*value).kind == "Compound" && lower.readonly_data(id).is_some() {
+                    values.insert(*value);
+                }
+            }
+        }
+        values
+    }
+}
+
 impl Lower<'_, '_> {
     pub(super) fn readonly_data(&mut self, id: NodeId) -> Option<&'static str> {
         if self.has_scoped && !crate::scoped::names(self.source,id).is_empty() {return None;}

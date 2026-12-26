@@ -1,0 +1,1205 @@
+{
+  "procedure_count": 180,
+  "procedures": {
+    "frontier": [
+      "frontend/parser/parser.odin:173 parse_file",
+      "frontend/parser/parser.odin:165 is_package_name_reserved",
+      "frontend/main.odin:480 parse_source",
+      "frontend/main.odin:80 filename_excluded"
+    ],
+    "lexical": [
+      "frontend/tokenizer/tokenizer.odin:156 read_rune",
+      "frontend/tokenizer/tokenizer.odin:183 advance_rune",
+      "frontend/tokenizer/tokenizer.odin:203 peek_rune",
+      "frontend/tokenizer/tokenizer.odin:208 peek_byte",
+      "frontend/tokenizer/tokenizer.odin:215 skip_whitespace",
+      "frontend/tokenizer/tokenizer.odin:237 is_letter",
+      "frontend/tokenizer/tokenizer.odin:248 is_digit",
+      "frontend/tokenizer/tokenizer.odin:256 scan_comment",
+      "frontend/tokenizer/tokenizer.odin:307 scan_file_tag",
+      "frontend/tokenizer/tokenizer.odin:324 scan_identifier",
+      "frontend/tokenizer/tokenizer.odin:334 scan_string",
+      "frontend/tokenizer/tokenizer.odin:414 scan_raw_string",
+      "frontend/tokenizer/tokenizer.odin:445 digit_val",
+      "frontend/tokenizer/tokenizer.odin:457 scan_escape",
+      "frontend/tokenizer/tokenizer.odin:511 scan_rune",
+      "frontend/tokenizer/tokenizer.odin:543 scan_number",
+      "frontend/tokenizer/tokenizer.odin:662 scan",
+      "frontend/tokenizer/interpolation.odin:11 seek",
+      "frontend/tokenizer/interpolation.odin:24 scan_interpolated",
+      "frontend/tokenizer/token.odin:144 is_newline",
+      "frontend/tokenizer/token.odin:149 token_to_string",
+      "frontend/tokenizer/token.odin:156 to_string",
+      "frontend/tokenizer/token.odin:170 is_literal",
+      "frontend/tokenizer/token.odin:173 is_operator",
+      "frontend/tokenizer/token.odin:184 is_assignment_operator",
+      "frontend/tokenizer/token.odin:187 is_keyword",
+      "frontend/tokenizer/semicolon.odin:4 next_semicolon"
+    ],
+    "headers": [
+      "frontend/parser/file_tags.odin:34 get_build_os_from_string",
+      "frontend/parser/file_tags.odin:57 get_build_arch_from_string",
+      "frontend/parser/file_tags.odin:68 parse_file_tags",
+      "frontend/parser/file_tags.odin:264 match_build_tags"
+    ],
+    "boundaries": [
+      "frontend/parser/parser.odin:137 end_pos",
+      "frontend/parser/parser.odin:278 peek_token_kind",
+      "frontend/parser/parser.odin:296 peek_token",
+      "frontend/parser/parser.odin:312 skip_possible_newline",
+      "frontend/parser/parser.odin:320 skip_possible_newline_for_literal",
+      "frontend/parser/parser.odin:342 next_token0",
+      "frontend/parser/parser.odin:363 consume_comment",
+      "frontend/parser/parser.odin:381 consume_comment_group",
+      "frontend/parser/parser.odin:400 consume_comment_groups",
+      "frontend/parser/parser.odin:421 advance_token",
+      "frontend/parser/parser.odin:443 expect_token",
+      "frontend/parser/parser.odin:458 expect_token_after",
+      "frontend/parser/parser.odin:473 expect_operator",
+      "frontend/parser/parser.odin:488 allow_token",
+      "frontend/parser/parser.odin:496 end_of_line_pos",
+      "frontend/parser/parser.odin:508 expect_closing_brace_of_field_list",
+      "frontend/parser/parser.odin:512 expect_closing_token_of_field_list",
+      "frontend/parser/parser.odin:536 expect_closing_parentheses_of_field_list",
+      "frontend/parser/parser.odin:557 is_non_inserted_semicolon",
+      "frontend/parser/parser.odin:566 is_blank_ident_string",
+      "frontend/parser/parser.odin:569 is_blank_ident_token",
+      "frontend/parser/parser.odin:575 is_blank_ident_node",
+      "frontend/parser/parser.odin:610 is_semicolon_optional_for_node",
+      "frontend/parser/parser.odin:677 record_optional_semicolon",
+      "frontend/parser/parser.odin:690 expect_semicolon",
+      "frontend/parser/parser.odin:743 new_blank_ident",
+      "frontend/parser/parser.odin:751 parse_ident"
+    ],
+    "expressions": [
+      "frontend/parser/precedence.odin:6 token_precedence",
+      "frontend/parser/precedence.odin:36 binary_continues",
+      "frontend/parser/parser.odin:2445 parse_inlining_or_tailing_operand",
+      "frontend/parser/parser.odin:2489 parse_operand",
+      "frontend/parser/parser.odin:3337 is_literal_type",
+      "frontend/parser/parser.odin:3371 parse_value",
+      "frontend/parser/parser.odin:3378 parse_elem_list",
+      "frontend/parser/parser.odin:3429 parse_literal_value",
+      "frontend/parser/parser.odin:3454 parse_call_expr",
+      "frontend/parser/parser.odin:3541 empty_selector_expr",
+      "frontend/parser/parser.odin:3553 parse_atom_expr",
+      "frontend/parser/parser.odin:3782 parse_expr",
+      "frontend/parser/parser.odin:3785 parse_unary_expr",
+      "frontend/parser/parser.odin:3862 parse_binary_expr",
+      "frontend/parser/parser.odin:3957 parse_expr_list",
+      "frontend/parser/parser.odin:3970 parse_lhs_expr_list",
+      "frontend/parser/parser.odin:3973 parse_rhs_expr_list",
+      "frontend/parser/thor_expressions.odin:93 thor_membership_range_follows",
+      "frontend/parser/thor_expressions.odin:121 thor_parse_membership_rhs",
+      "frontend/parser/thor_expressions.odin:325 thor_parse_fallback_paren",
+      "frontend/parser/thor_expressions.odin:354 parse_interpolation",
+      "frontend/parser/comprehensions.odin:8 thor_comprehension_follows",
+      "frontend/parser/comprehensions.odin:29 parse_comprehension",
+      "frontend/parser/thor_expressions.odin:425 thor_case_comparison",
+      "frontend/parser/thor_expressions.odin:428 thor_case_list",
+      "frontend/parser/thor_expressions.odin:453 parse_switch_expression"
+    ],
+    "types": [
+      "frontend/parser/parser.odin:1746 parse_type_or_ident",
+      "frontend/parser/parser.odin:1760 parse_type",
+      "frontend/parser/parser.odin:1803 new_ast_field",
+      "frontend/parser/parser.odin:1841 convert_to_ident_list",
+      "frontend/parser/parser.odin:1877 is_token_field_prefix",
+      "frontend/parser/parser.odin:1908 parse_field_prefixes",
+      "frontend/parser/parser.odin:1964 check_field_flag_prefixes",
+      "frontend/parser/parser.odin:1988 parse_var_type",
+      "frontend/parser/parser.odin:2022 check_procedure_name_list",
+      "frontend/parser/parser.odin:2054 parse_ident_list",
+      "frontend/parser/parser.odin:2089 parse_field_list",
+      "frontend/parser/parser.odin:2296 parse_results",
+      "frontend/parser/parser.odin:2326 string_to_calling_convention",
+      "frontend/parser/parser.odin:2336 parse_proc_tags",
+      "frontend/parser/parser.odin:2357 is_expr_generic",
+      "frontend/parser/parser.odin:2388 is_field_list_generic",
+      "frontend/parser/parser.odin:2408 parse_proc_type",
+      "frontend/parser/thor_expressions.odin:140 thor_signature_token",
+      "frontend/parser/thor_expressions.odin:149 thor_fn_follows",
+      "frontend/parser/thor_expressions.odin:173 thor_fn_has_results",
+      "frontend/parser/thor_expressions.odin:399 thor_set_type_follows",
+      "frontend/parser/thor_expressions.odin:412 parse_set_type"
+    ],
+    "bindings": [
+      "frontend/parser/parser.odin:1206 parse_attribute",
+      "frontend/parser/parser.odin:1277 parse_foreign_block_decl",
+      "frontend/parser/parser.odin:1293 parse_foreign_block",
+      "frontend/parser/parser.odin:1337 parse_foreign_decl",
+      "frontend/parser/parser.odin:3977 parse_simple_stmt",
+      "frontend/parser/parser.odin:4125 parse_value_decl",
+      "frontend/parser/local_plan.odin:6 thor_record_owner",
+      "frontend/parser/local_plan.odin:11 thor_record_separator",
+      "frontend/parser/parser.odin:4211 parse_import_decl"
+    ],
+    "control": [
+      "frontend/parser/parser.odin:766 parse_stmt_list",
+      "frontend/parser/parser.odin:796 parse_block_stmt",
+      "frontend/parser/parser.odin:804 parse_when_stmt",
+      "frontend/parser/parser.odin:865 convert_stmt_to_expr",
+      "frontend/parser/parser.odin:876 parse_if_stmt",
+      "frontend/parser/parser.odin:955 parse_control_statement_semicolon_separator",
+      "frontend/parser/parser.odin:967 parse_for_stmt",
+      "frontend/parser/parser.odin:1106 parse_case_clause",
+      "frontend/parser/parser.odin:1131 parse_switch_stmt",
+      "frontend/parser/parser.odin:1394 parse_unrolled_for_loop",
+      "frontend/parser/parser.odin:1491 parse_stmt",
+      "frontend/parser/parser.odin:1769 parse_body",
+      "frontend/parser/parser.odin:1785 convert_stmt_to_body",
+      "frontend/parser/thor_expressions.odin:9 thor_typed_for_follows",
+      "frontend/parser/thor_expressions.odin:30 thor_parse_typed_for_header",
+      "frontend/parser/thor_expressions.odin:72 thor_for_condition_has_separator",
+      "frontend/parser/thor_expressions.odin:167 thor_exprs_run",
+      "frontend/parser/thor_expressions.odin:179 thor_fn_expression_start",
+      "frontend/parser/thor_expressions.odin:197 thor_fn_literal_at_tail",
+      "frontend/parser/thor_expressions.odin:208 thor_fn_rewind_list",
+      "frontend/parser/thor_expressions.odin:214 thor_fn_rewind",
+      "frontend/parser/thor_expressions.odin:240 thor_fn_tail_expression",
+      "frontend/parser/thor_expressions.odin:272 thor_fn_implicit_return",
+      "frontend/parser/thor_expressions.odin:511 parse_compile_switch"
+    ],
+    "projection": [
+      "frontend/main.odin:98 span",
+      "frontend/main.odin:117 spans",
+      "frontend/main.odin:124 attributed_start",
+      "frontend/main.odin:129 visit",
+      "frontend/parser/thor_expressions.odin:306 thor_span",
+      "frontend/parser/thor_expressions.odin:309 thor_spans",
+      "frontend/parser/thor_expressions.odin:314 thor_call"
+    ],
+    "opaque-syntax": [
+      "frontend/parser/parser.odin:4270 parse_asm_register",
+      "frontend/parser/parser.odin:4285 parse_asm_operand",
+      "frontend/parser/parser.odin:4465 parse_asm_operands",
+      "frontend/parser/parser.odin:4480 parse_asm_ident",
+      "frontend/parser/parser.odin:4493 parse_asm_instruction",
+      "frontend/parser/parser.odin:4544 parse_asm_signature",
+      "frontend/parser/parser.odin:4570 parse_asm_spec",
+      "frontend/parser/parser.odin:4623 parse_asm_template"
+    ],
+    "later-or-support": [
+      "frontend/main.odin:70 collect_error",
+      "frontend/main.odin:75 collect_warning",
+      "frontend/main.odin:410 main",
+      "frontend/main.odin:440 worker_request",
+      "frontend/main.odin:464 read_frame_part",
+      "frontend/main.odin:472 write_frame_part",
+      "frontend/parser/parser.odin:103 default_warning_handler",
+      "frontend/parser/parser.odin:108 default_error_handler",
+      "frontend/tokenizer/tokenizer.odin:142 default_error_handler",
+      "frontend/parser/parser.odin:114 warn",
+      "frontend/parser/parser.odin:121 error",
+      "frontend/tokenizer/tokenizer.odin:148 error",
+      "frontend/parser/parser.odin:157 default_parser",
+      "frontend/parser/parser.odin:582 fix_advance_to_next_stmt",
+      "frontend/parser/parser.odin:658 expect_semicolon_newline_error",
+      "frontend/parser/declarations.odin:14 file_redeclarations",
+      "frontend/tokenizer/tokenizer.odin:54 _global_keyword_spin_lock",
+      "frontend/tokenizer/tokenizer.odin:61 _global_keyword_spin_unlock",
+      "frontend/tokenizer/tokenizer.odin:66 keyword_hash",
+      "frontend/tokenizer/tokenizer.odin:74 keyword_lut_init",
+      "frontend/tokenizer/tokenizer.odin:102 init",
+      "frontend/tokenizer/tokenizer.odin:130 offset_to_pos"
+    ]
+  },
+  "explicit_visitor_types": {
+    "frontier": [
+      "File",
+      "Package_Decl"
+    ],
+    "expressions": [
+      "Auto_Cast",
+      "Basic_Directive",
+      "Basic_Lit",
+      "Binary_Expr",
+      "Call_Expr",
+      "Comp_Lit",
+      "Deref_Expr",
+      "Field_Value",
+      "Ident",
+      "Implicit",
+      "Implicit_Selector_Expr",
+      "Index_Expr",
+      "Matrix_Index_Expr",
+      "Or_Branch_Expr",
+      "Or_Else_Expr",
+      "Or_Return_Expr",
+      "Paren_Expr",
+      "Proc_Group",
+      "Selector_Expr",
+      "Slice_Expr",
+      "Ternary_If_Expr",
+      "Ternary_When_Expr",
+      "Type_Assertion",
+      "Type_Cast",
+      "Unary_Expr"
+    ],
+    "types": [
+      "Array_Type",
+      "Bit_Field_Field",
+      "Bit_Field_Type",
+      "Bit_Set_Type",
+      "Distinct_Type",
+      "Dynamic_Array_Type",
+      "Ellipsis",
+      "Enum_Type",
+      "Field",
+      "Field_List",
+      "Fixed_Capacity_Dynamic_Array_Type",
+      "Helper_Type",
+      "Map_Type",
+      "Matrix_Type",
+      "Multi_Pointer_Type",
+      "Pointer_Type",
+      "Poly_Type",
+      "Proc_Type",
+      "Struct_Type",
+      "Typeid_Type",
+      "Union_Type"
+    ],
+    "bindings": [
+      "Assign_Stmt",
+      "Attribute",
+      "Foreign_Block_Decl",
+      "Foreign_Import_Decl",
+      "Import_Decl",
+      "Proc_Lit",
+      "Using_Stmt",
+      "Value_Decl"
+    ],
+    "control": [
+      "Block_Stmt",
+      "Branch_Stmt",
+      "Case_Clause",
+      "Defer_Stmt",
+      "Expr_Stmt",
+      "For_Stmt",
+      "If_Stmt",
+      "Range_Stmt",
+      "Return_Stmt",
+      "Switch_Stmt",
+      "Type_Switch_Stmt",
+      "Unroll_Range_Stmt",
+      "When_Stmt"
+    ],
+    "opaque-syntax": [
+      "Asm_Template",
+      "Undef"
+    ]
+  },
+  "export_fields": {
+    "Info": [
+      "kind",
+      "start",
+      "end",
+      "parent",
+      "op",
+      "name",
+      "struct_flags",
+      "field_tag",
+      "subtype_field",
+      "calling_convention",
+      "mutable",
+      "using_field",
+      "variadic",
+      "by_ptr",
+      "diverging",
+      "partial",
+      "optional_ok",
+      "optional_allocator_error",
+      "bounds_check",
+      "type_assert_check",
+      "roles",
+      "lists"
+    ],
+    "Output": [
+      "odin_root",
+      "private",
+      "private_file",
+      "target_specific",
+      "test_mode",
+      "excluded",
+      "nodes",
+      "edits",
+      "selections",
+      "comments",
+      "diagnostics",
+      "immutables",
+      "scoped",
+      "mut_parameters",
+      "ro_parameters",
+      "auto_parameters",
+      "do_tokens",
+      "optional_semicolons",
+      "selection_tags",
+      "file_tags",
+      "features",
+      "declaration_separators",
+      "migration_identifiers",
+      "migration_file_tags"
+    ]
+  },
+  "grammar_families": {
+    "lexical": [
+      "Grouped",
+      "Lexical",
+      "Lines"
+    ],
+    "headers": [
+      "Headers",
+      "Preamble",
+      "Prepared"
+    ],
+    "boundaries": [
+      "Closing",
+      "Ending",
+      "Stop",
+      "Terminates"
+    ],
+    "expressions": [
+      "Actuals",
+      "ArgEnd",
+      "ArmEnding",
+      "Arms",
+      "CaseTest",
+      "CaseTests",
+      "Collection",
+      "Embedded",
+      "ExitWord",
+      "ExprValues",
+      "FormatTrace",
+      "GeneratedBindings",
+      "GeneratedSource",
+      "GeneratedValue",
+      "Generator",
+      "Head",
+      "InfixRhs",
+      "Interpolated",
+      "Operators",
+      "Post",
+      "Primary",
+      "Scalar",
+      "Selector",
+      "Subscript",
+      "SwitchForm",
+      "UnaryWord"
+    ],
+    "types": [
+      "Anonymous",
+      "Binders",
+      "BitMember",
+      "BitMembers",
+      "Calling",
+      "Conditions",
+      "ElementType",
+      "ExplicitType",
+      "Fallback",
+      "FieldEnd",
+      "FieldPrefix",
+      "Labels",
+      "Layout",
+      "ListMode",
+      "RecordField",
+      "RecordFields",
+      "Signature",
+      "Slot",
+      "Slots",
+      "Tagged",
+      "Ty",
+      "TypeParams",
+      "TypeSuffix",
+      "VariantList"
+    ],
+    "bindings": [
+      "Body",
+      "Decorations",
+      "Entry",
+      "Imports",
+      "Initializer",
+      "InlineRoutine",
+      "LocalBinding",
+      "Names",
+      "Phrase",
+      "Picks",
+      "Procedure",
+      "Routine",
+      "Selection",
+      "ValueTerm",
+      "Variable"
+    ],
+    "control": [
+      "ArmBody",
+      "Branches",
+      "CodeBlock",
+      "Command",
+      "ForClauses",
+      "GuardExpr",
+      "HeaderStmt",
+      "Iterates",
+      "LoopName",
+      "LoopVar",
+      "Members",
+      "PostStmt",
+      "Prologue",
+      "Returns",
+      "Rows",
+      "Sentence",
+      "SwitchSubject"
+    ],
+    "local-source": [
+      "Clause",
+      "Declaration",
+      "Delimiter",
+      "Earlier",
+      "Fields",
+      "Group",
+      "Halt",
+      "Initializers",
+      "ListText",
+      "Locals",
+      "Name",
+      "SequenceText",
+      "TypeText",
+      "ValueText",
+      "Within",
+      "Written"
+    ],
+    "frontier": [
+      "Dialect",
+      "Entries",
+      "FileEvidence",
+      "FileSyntax"
+    ],
+    "projection": [
+      "MarkKind",
+      "MarkSequence",
+      "PositionEvidence",
+      "TokenGaps",
+      "TriviaBytes"
+    ]
+  },
+  "grammar_constructors": {
+    "Lexical": [
+      "endCode",
+      "endComment",
+      "newlineComment",
+      "commentByte",
+      "commentStart",
+      "blockStart",
+      "nest",
+      "unnest",
+      "closeBlock",
+      "blockByte",
+      "escape",
+      "quotedByte",
+      "close",
+      "closeTriple",
+      "wordByte",
+      "whitespace",
+      "newline",
+      "symbol",
+      "single",
+      "triple",
+      "interpolation"
+    ],
+    "Selection": [
+      "last",
+      "more"
+    ],
+    "Imports": [
+      "plain",
+      "star",
+      "alias"
+    ],
+    "Picks": [
+      "plain",
+      "alias"
+    ],
+    "Names": [
+      "one",
+      "many",
+      "owner",
+      "owners"
+    ],
+    "Scalar": [
+      "ref",
+      "lit",
+      "quoted"
+    ],
+    "Stop": [
+      "semi",
+      "close"
+    ],
+    "Ending": [
+      "direct",
+      "separated"
+    ],
+    "Closing": [
+      "direct",
+      "separated"
+    ],
+    "Returns": [
+      "explicit",
+      "implicit"
+    ],
+    "ArgEnd": [
+      "paren",
+      "brace",
+      "square"
+    ],
+    "Actuals": [
+      "empty",
+      "last",
+      "more",
+      "named",
+      "namedMore"
+    ],
+    "Subscript": [
+      "all",
+      "lower",
+      "upper",
+      "both",
+      "matrix"
+    ],
+    "ElementType": [
+      "name",
+      "member",
+      "id",
+      "pointer",
+      "slice",
+      "fixed"
+    ],
+    "Generator": [
+      "plain",
+      "ref",
+      "typed",
+      "grouped"
+    ],
+    "GeneratedValue": [
+      "plain",
+      "spread",
+      "pair"
+    ],
+    "GeneratedBindings": [
+      "one",
+      "two"
+    ],
+    "GeneratedSource": [
+      "unfiltered",
+      "filtered"
+    ],
+    "Collection": [
+      "loop"
+    ],
+    "ExitWord": [
+      "panic",
+      "returnValue",
+      "breakLoop",
+      "continueLoop"
+    ],
+    "Post": [
+      "done",
+      "stop",
+      "call",
+      "generate",
+      "compound",
+      "index",
+      "subscript",
+      "field",
+      "deref",
+      "propagate",
+      "assertType",
+      "assertFull",
+      "method"
+    ],
+    "InfixRhs": [
+      "fallback",
+      "single",
+      "many",
+      "member",
+      "range",
+      "list"
+    ],
+    "Operators": [
+      "done",
+      "stop",
+      "contextual",
+      "binaryOp",
+      "alternate"
+    ],
+    "FormatTrace": [
+      "done",
+      "take"
+    ],
+    "Interpolated": [
+      "text",
+      "manual"
+    ],
+    "Embedded": [
+      "empty",
+      "field"
+    ],
+    "UnaryWord": [
+      "positive",
+      "complement",
+      "logicalNot",
+      "address",
+      "unpack"
+    ],
+    "Primary": [
+      "comprehension",
+      "array",
+      "map",
+      "interpolated",
+      "select",
+      "autoCast",
+      "compound",
+      "scalar",
+      "group",
+      "negate",
+      "context",
+      "uninitialized",
+      "polyName",
+      "setType",
+      "convert",
+      "prefixOp"
+    ],
+    "CaseTest": [
+      "plain",
+      "compare"
+    ],
+    "CaseTests": [
+      "fallback",
+      "last",
+      "next"
+    ],
+    "ArmEnding": [
+      "semi",
+      "close"
+    ],
+    "Arms": [
+      "done",
+      "arm"
+    ],
+    "SwitchForm": [
+      "ordinary",
+      "compileTime",
+      "nonExhaustive"
+    ],
+    "Selector": [
+      "none",
+      "value"
+    ],
+    "Head": [
+      "directiveName",
+      "convertFull",
+      "procedure",
+      "directive",
+      "primary",
+      "switchForm"
+    ],
+    "ExprValues": [
+      "single",
+      "more"
+    ],
+    "Binders": [
+      "single",
+      "polyName",
+      "more"
+    ],
+    "ValueTerm": [
+      "term",
+      "ordinary",
+      "bracket",
+      "directive"
+    ],
+    "FieldPrefix": [
+      "blank",
+      "named"
+    ],
+    "Fallback": [
+      "absent",
+      "present"
+    ],
+    "Anonymous": [
+      "punctuation",
+      "endName",
+      "more"
+    ],
+    "ListMode": [
+      "named",
+      "anon"
+    ],
+    "FieldEnd": [
+      "comma",
+      "close",
+      "tagged"
+    ],
+    "Layout": [
+      "stop",
+      "flag"
+    ],
+    "TypeSuffix": [
+      "plain",
+      "apply"
+    ],
+    "Ty": [
+      "name",
+      "typeId",
+      "generic",
+      "specialize",
+      "pointer",
+      "many",
+      "distinct",
+      "dynamic",
+      "slice",
+      "array",
+      "map",
+      "matrix",
+      "layout",
+      "set",
+      "bits",
+      "bitsAs",
+      "bitField",
+      "named",
+      "qualified",
+      "variadic",
+      "abi",
+      "callback",
+      "enumeration",
+      "record",
+      "variants"
+    ],
+    "BitMember": [
+      "mk"
+    ],
+    "BitMembers": [
+      "empty",
+      "last",
+      "more"
+    ],
+    "TypeParams": [
+      "bare",
+      "generic"
+    ],
+    "VariantList": [
+      "empty",
+      "last",
+      "more"
+    ],
+    "RecordField": [
+      "mk"
+    ],
+    "RecordFields": [
+      "empty",
+      "last",
+      "more"
+    ],
+    "Slot": [
+      "mk",
+      "inferred"
+    ],
+    "Slots": [
+      "empty",
+      "last",
+      "more"
+    ],
+    "Signature": [
+      "none",
+      "diverging",
+      "single",
+      "multiple"
+    ],
+    "Variable": [
+      "inferred",
+      "typed",
+      "bare"
+    ],
+    "LocalBinding": [
+      "mk"
+    ],
+    "Sentence": [
+      "localVar",
+      "assign",
+      "result",
+      "invoke",
+      "switchTail",
+      "implicit",
+      "skip",
+      "leave",
+      "bare",
+      "deferred",
+      "ifDo"
+    ],
+    "Rows": [
+      "empty",
+      "last",
+      "next"
+    ],
+    "Members": [
+      "endBlock",
+      "next",
+      "last"
+    ],
+    "LoopName": [
+      "value",
+      "address"
+    ],
+    "LoopVar": [
+      "plain",
+      "typed",
+      "grouped"
+    ],
+    "Iterates": [
+      "one",
+      "two"
+    ],
+    "ArmBody": [
+      "empty",
+      "next",
+      "last"
+    ],
+    "Branches": [
+      "done",
+      "arm"
+    ],
+    "SwitchSubject": [
+      "none",
+      "value"
+    ],
+    "HeaderStmt": [
+      "bind",
+      "change"
+    ],
+    "Prologue": [
+      "empty",
+      "stmt"
+    ],
+    "GuardExpr": [
+      "empty",
+      "test"
+    ],
+    "PostStmt": [
+      "empty",
+      "step"
+    ],
+    "ForClauses": [
+      "endless",
+      "clauses"
+    ],
+    "Labels": [
+      "endFile",
+      "stop",
+      "tag"
+    ],
+    "Tagged": [
+      "absent",
+      "present"
+    ],
+    "Conditions": [
+      "absent",
+      "present"
+    ],
+    "Calling": [
+      "standard",
+      "quoted"
+    ],
+    "Procedure": [
+      "define",
+      "prototype",
+      "bare"
+    ],
+    "InlineRoutine": [
+      "composed",
+      "literal"
+    ],
+    "ExplicitType": [
+      "full"
+    ],
+    "Command": [
+      "localBinding",
+      "returned",
+      "discard",
+      "implied",
+      "simple",
+      "nested",
+      "deferIt",
+      "cond",
+      "both",
+      "loop",
+      "each",
+      "select",
+      "count",
+      "countDo",
+      "eachDo",
+      "guardInit",
+      "chained",
+      "typeSelect",
+      "compileSelect",
+      "bounds"
+    ],
+    "CodeBlock": [
+      "flat",
+      "nested"
+    ],
+    "Routine": [
+      "define"
+    ],
+    "Initializer": [
+      "definition",
+      "typeAlias",
+      "scalar",
+      "routine",
+      "expression",
+      "signature",
+      "prototype",
+      "procedure",
+      "typed",
+      "mark"
+    ],
+    "Entry": [
+      "decl",
+      "lib",
+      "external",
+      "marked",
+      "guarded"
+    ],
+    "Decorations": [
+      "done",
+      "label",
+      "group",
+      "separate"
+    ],
+    "Phrase": [
+      "fileBinding",
+      "composed",
+      "decl",
+      "signature",
+      "use",
+      "pick",
+      "decorated",
+      "external",
+      "conditional"
+    ],
+    "Body": [
+      "empty",
+      "region",
+      "entry",
+      "use",
+      "pick",
+      "decl"
+    ],
+    "Preamble": [
+      "done",
+      "tag"
+    ],
+    "Grouped": [
+      "nil",
+      "last",
+      "single",
+      "finalPair",
+      "pair",
+      "triple"
+    ],
+    "Lines": [
+      "nil",
+      "keep",
+      "drop"
+    ],
+    "Headers": [
+      "done",
+      "tag"
+    ],
+    "Prepared": [
+      "skip",
+      "keep"
+    ],
+    "Terminates": [
+      "semi",
+      "diverging"
+    ],
+    "Entries": [
+      "done",
+      "add"
+    ],
+    "FileSyntax": [
+      "packageFile"
+    ],
+    "Dialect": [
+      "thor",
+      "odin"
+    ],
+    "FileEvidence": [
+      "inactive",
+      "active"
+    ],
+    "TriviaBytes": [
+      "done",
+      "blank",
+      "note"
+    ],
+    "TokenGaps": [
+      "last",
+      "semi",
+      "next"
+    ],
+    "MarkKind": [
+      "immutable",
+      "scoped",
+      "automatic",
+      "mutableParam",
+      "readOnlyParam",
+      "other"
+    ],
+    "MarkSequence": [
+      "done",
+      "step"
+    ],
+    "PositionEvidence": [
+      "mk"
+    ],
+    "Name": [
+      "plain",
+      "marked"
+    ],
+    "Group": [
+      "last",
+      "more"
+    ],
+    "Halt": [
+      "eof",
+      "before"
+    ],
+    "Initializers": [
+      "one",
+      "more"
+    ],
+    "Delimiter": [
+      "mark",
+      "header"
+    ],
+    "Clause": [
+      "inferred",
+      "explicit",
+      "bare"
+    ],
+    "Declaration": [
+      "intro"
+    ],
+    "Locals": [
+      "last",
+      "trailing",
+      "more"
+    ],
+    "Earlier": [
+      "nil",
+      "entry",
+      "use",
+      "pick"
+    ],
+    "Within": [
+      "nil",
+      "step"
+    ],
+    "Fields": [
+      "nil",
+      "next"
+    ],
+    "TypeText": [
+      "name",
+      "field",
+      "ptr",
+      "slice",
+      "dynamic",
+      "fixed",
+      "map"
+    ],
+    "ValueText": [
+      "scalar",
+      "paren",
+      "negate",
+      "call",
+      "arg",
+      "index",
+      "infixOp"
+    ],
+    "ListText": [
+      "one",
+      "more"
+    ],
+    "Written": [
+      "bare",
+      "typed",
+      "inferred"
+    ],
+    "SequenceText": [
+      "last",
+      "trailing",
+      "more"
+    ]
+  },
+  "misses": {
+    "types": [
+      "enum-base",
+      "global-enum",
+      "soa",
+      "global-soa",
+      "simd",
+      "global-simd",
+      "packed-record",
+      "global-align",
+      "union",
+      "global-union",
+      "by-ptr",
+      "global-by-ptr",
+      "global-subtype"
+    ],
+    "control": [
+      "label",
+      "loop-label",
+      "fallthrough",
+      "reverse",
+      "unroll"
+    ],
+    "expressions": [
+      "auto-assert",
+      "directive"
+    ],
+    "bindings": [
+      "global-names",
+      "inline"
+    ],
+    "projection": [
+      "type-assert-flag"
+    ]
+  },
+  "sha256": {
+    "frontend/main.odin": "91aaa29ebd3a90e23793aa3141f8d6776f21be589de1771fadf398cce7c27763",
+    "frontend/parser/comprehensions.odin": "1388f8d4e8504b6c7488d08672605b5cead29106eacc2c26df5ea96cda2f029f",
+    "frontend/parser/declarations.odin": "a94651eede35e837e1272d2a49da7fb16c5c73b98c86eca95132f8189fc9e41e",
+    "frontend/parser/file_tags.odin": "63d0142126ce71ba6c777209c341a70b2b6d9742d4c44b7893ae4f07fb411bcd",
+    "frontend/parser/local_plan.odin": "8e852b4ca97619032f08975c81ec7298b02d21489f8281c05a66972399be9e3f",
+    "frontend/parser/parser.odin": "a35b847c7be0acf82993b34e067e8421de136989ea0947f17a58f04b8d80b47f",
+    "frontend/parser/precedence.odin": "34226baa4e4d37c8d93c090f571c6188199345870336b8c897be623f7a2b653c",
+    "frontend/parser/thor_expressions.odin": "46352f702b080af82b2532287c249575b5ef5fd29b8b5b300cbedfc5691a8487",
+    "frontend/tokenizer/interpolation.odin": "4aa5655639618c8c319237694913d5f5644d14a224c149f09beb8a834491f377",
+    "frontend/tokenizer/semicolon.odin": "33fd9cfddd6e7a60f89ba5520df930eec51f1973459a895c5de8b5be7508b118",
+    "frontend/tokenizer/token.odin": "395e6ebeea3e0387b57dac613579c633c7fea27cbcb4d147d1c4ac8c6760b7c4",
+    "frontend/tokenizer/tokenizer.odin": "f75a639a6a5e78dfd76600f5db23bd826dbc6080555fca8d67e37b7a438d7eea",
+    "proofs/ThorFrontGrammar.lean": "ec1a214a007c2f28cd623ec9a9a916cef5a5979c29a8431ef927db2bb687be7b",
+    "proofs/ThorFrontParse.lean": "9d2ce905587b1e8af50f0926cbc31a2d12ebc85e8a23ab39bd462059ceb1fd13",
+    "proofs/ThorFrontLex.lean": "236e9415e904e9491c9fff3e05209fe7a165bb4b4b48b9e2c721172fee0fbafb",
+    "proofs/ThorFrontParser.lean": "c97af206a9487b5946e30d4389aa16aa454085dc57c96f8a982e069eac9320ec",
+    "proofs/ThorLocalSource.lean": "e78721e7d9ce05418748762fa08ac453c2699168e5b17b2d9f922607361235ed",
+    "tests/translation_local_source.lean": "d363626c6ed1c1a70dbd164ba1f4cea636e1352108b98f2894852c9cf9b223ae",
+    "tests/test_translation_parser.py": "fe246acde1047e725d077bb718f5ea3a0e0a47233b927a4133fe3dc79caf75f4",
+    "tests/test_translation_frames.py": "373bd0b3a41d4768fa826c456be6a332d12e1cbd950b827002655a850536dce1",
+    "docs/validation/grammar-audit/cases.json": "19488f3038957354f8bfb588c49d73bd2bdd86d79dc0c76e6dacc7aa99f4c87e",
+    "docs/validation/grammar-audit/Gap.lean": "8a6acb0f33c92a745cc2d286f44da876ab8d3334ab1c5151f9a59b9daaadb9ce",
+    "docs/validation/grammar-audit/Constructors.lean": "c151d9af9a51afc0e7a4e2217e22348db1642cc02399c0fac4e8d58d5646fb45",
+    "docs/validation/grammar-audit/replay.py": "52818130d76f87a3af0926cd78de9bc4d135e550612c1a594066c79e9786d7dc",
+    "docs/validation/grammar-audit/results.json": "d7ab735c183ab623a277d9ca4b15838fb9738acfab16c64f473ca14bacbe7b16"
+  }
+}

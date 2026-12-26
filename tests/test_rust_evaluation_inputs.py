@@ -7,9 +7,9 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from thorlang.compiler import Source
-from thorlang.dependencies import Inputs, file_digest, signature
-from thorlang.driver import frontend_binary
+from tests.oracles.frontend import Source
+from tests.oracles.dependencies import Inputs, file_digest, signature
+from tests.oracles.frontend import frontend_binary
 from tests.native_paths import rust_binary
 from tests import test_rust_compiler as native
 
@@ -41,8 +41,8 @@ class RustEvaluationInputTests(unittest.TestCase):
         # the archived Unix stat tuple. Borrow only that platform representation
         # while retaining independent reference dependency/invalidation logic.
         if os.name=='nt':
-            with patch('thorlang.dependencies.signature',side_effect=self.snapshot_signature), \
-                 patch('thorlang.dependencies.os.walk',side_effect=self.reference_walk):
+            with patch('tests.oracles.dependencies.signature',side_effect=self.snapshot_signature), \
+                 patch('tests.oracles.dependencies.os.walk',side_effect=self.reference_walk):
                 return self.reference_operations(operations,data,collections)
         return self.reference_operations(operations,data,collections)
 

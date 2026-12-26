@@ -1,0 +1,106 @@
+open ThorShipReads (World Query Trace capture valid)
+open ThorShipStore (Key probe fetch)
+
+-- The address may collide. Even a read that returned "missing" must
+-- still agree before replay can be substituted for execution.
+--! C4.1 leaf
+theorem exactKey {α : Type} (s : ThorShipStore.Store α) (slot : Nat)
+    (a b : Key) (w : World) (x y : α) (rs : Trace)
+    (stored : s.lookup slot = some (a,x,rs))
+    (hit : probe s slot b w = some y) : a = b ∧ x = y ∧ valid w rs := by
+  sorry
+
+--! C4.2 leaf exactKey
+theorem changedReply {α : Type} (s : ThorShipStore.Store α) (slot : Nat)
+    (key : Key) (w : World) (x : α) (rs : Trace)
+    (stored : s.lookup slot = some (key,x,rs))
+    (q : Query) (v : ThorShipReads.Value) (dep : (q,v) ∈ rs) (change : w q ≠ some v) :
+    probe s slot key w = none := by
+  sorry
+
+abbrev CacheRequest := Nat × Key × World
+def fromStore {α : Type} (p : ThorShipStore.Program α)
+    (history : List ThorShipStore.Event) (q : CacheRequest) :=
+  fetch p history q.1 q.2.1 q.2.2
+
+--! C4.3 leaf
+theorem replayBatch {α : Type} (p : ThorShipStore.Program α)
+    (history : List ThorShipStore.Event) (queries : List CacheRequest) :
+    queries.map (fromStore p history) =
+      queries.map (fun q => ThorShipReads.run q.2.2 (p q.2.1)) := by
+  sorry
+
+-- Two writers and an observer see one legal interleaving. Linearization
+-- of physical renames, aborts and replacements is required separately.
+inductive Weave {α : Type} : List α → List α → List α → Prop where
+  | nil : Weave [] [] []
+  | left {a xs ys zs} : Weave xs ys zs → Weave (a::xs) ys (a::zs)
+  | right {a xs ys zs} : Weave xs ys zs → Weave xs (a::ys) (a::zs)
+
+--! C4.4 leaf
+theorem concurrentPrefix {α : Type} (xs ys before after : List α)
+    (ok : Weave xs ys (before ++ after)) :
+    ∃ i j, i ≤ xs.length ∧ j ≤ ys.length ∧ i+j = before.length ∧
+      Weave (xs.take i) (ys.take j) before ∧ Weave (xs.drop i) (ys.drop j) after := by
+  sorry
+
+--! C4.4 join replayBatch concurrentPrefix
+theorem interruptedReads {α : Type} (p : ThorShipStore.Program α)
+    (xs ys before after : List ThorShipStore.Event) (queries : List CacheRequest)
+    (ok : Weave xs ys (before ++ after)) :
+    (queries.map (fromStore p (before ++ [.interrupt])) = queries.map (fromStore p [])) ∧
+    ∃ i j, i+j = before.length ∧ Weave (xs.take i) (ys.take j) before := by
+  obtain ⟨i,j,_,_,len,prefixOK,_⟩ := concurrentPrefix _ _ _ _ ok
+  exact ⟨(replayBatch ..).trans (replayBatch ..).symm,i,j,len,prefixOK⟩
+
+-- History can change private paths. Never use path equality as a substitute
+-- for reading and interpreting the actual warm target. Rejection preserves
+-- the complete ordered diagnostic stream.
+def Replays (c : Compiler) (a : Attempt) (fresh warm : Answer Target) :=
+  match fresh,warm with
+  | .done x,.done y => Preserves c.odin c.odin a.platform x y
+  | .refused xs,.refused ys => xs = ys
+  | _,_ => False
+
+-- A fresh execution is free to choose a different legal work order.
+-- It must have the identical external inputs and no earlier publication.
+def ColdMatch (c : Compiler) :=
+  ∀ a x, demanded c.allowed c.source a x →
+    ∃ b, b.platform = a.platform ∧ c.allowed b x ∧ b.past = [] ∧
+      Replays c a (c.fresh b x) (c.ordinary a x)
+
+def FinalLanguage (t : Language Target) :=
+  (∀ p y, ¬t.rejects p y) ∧
+  (∀ p y, t.valid p y → t.host p y y.hostTrace) ∧
+  (∀ p y i, t.valid p y → t.permits p y i → ∃ o, t.observes p y i o) ∧
+  (∀ p y i o, t.valid p y → t.permits p y i → t.required p y i o → t.observes p y i o)
+
+--! C4.5 leaf composeSemantics
+theorem warmValid (c : Compiler) (base : Law c.allowed c.source c.odin c.fresh)
+    (replay : ColdMatch c) (a : Attempt) (x : Input) (admitRun : c.allowed a x)
+    (v : c.source.valid a.platform x) :
+    ∃ y, c.ordinary a x = .done y ∧ Preserves c.source c.odin a.platform x y := by
+  sorry
+
+--! C4.5 leaf
+theorem warmRefusal (c : Compiler) (base : Law c.allowed c.source c.odin c.fresh)
+    (final : FinalLanguage c.odin) (replay : ColdMatch c) (a : Attempt) (x : Input)
+    (admitRun : c.allowed a x) (bad : c.source.rejects a.platform x) :
+    ∃ ds, c.ordinary a x = .refused ds ∧ ds ≠ [] ∧ c.source.diagnoses a.platform x ds := by
+  sorry
+
+--! C4.5 join warmValid warmRefusal
+theorem warmLaw (c : Compiler) (base : Law c.allowed c.source c.odin c.fresh)
+    (final : FinalLanguage c.odin) (replay : ColdMatch c) :
+    Law c.allowed c.source c.odin c.ordinary where
+  available a x h v := by
+    obtain ⟨y,hit,_⟩ := warmValid c base replay a x h v
+    exact ⟨y,hit⟩
+  behavior a x y h v hit := by
+    obtain ⟨z,found,safe⟩ := warmValid c base replay a x h v
+    cases hit.symm.trans found
+    exact safe
+  refused a x h bad := by
+    obtain ⟨ds,hit,nonempty,diagnosed⟩ := warmRefusal c base final replay a x h bad
+    rw [hit]
+    exact ⟨nonempty,diagnosed⟩

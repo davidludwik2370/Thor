@@ -43,7 +43,7 @@ class RustDiskCacheTests(unittest.TestCase):
         warm=json.loads((self.root/'beta.json').read_text())['counters']
         self.assertGreater(warm.get('parser.syntax_cache_hits',0),0)
         self.assertLessEqual(warm.get('parser.processes',0),2,warm)
-        self.assertFalse(entries(expected,'parser-v1'))
+        self.assertFalse(entries(expected,'parser-v*'))
 
     def test_killing_a_cold_build_allows_the_next_build_to_warm_the_cache(self):
         self.source.write_text('package main\nimport "core:fmt"\n'

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from tests.native_paths import thor_launcher
-from thorlang.sourcemap import MappingBuilder, SourceMap, position
+from tests.oracles.sourcemap import MappingBuilder, SourceMap, position
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +20,7 @@ class MapTests(unittest.TestCase):
         mapping = SourceMap([[0,len(raw),'/source.thor',10,10+len(raw),'source',True]],
                             [[3,12,'/source.thor',13,22]],
                             [[3,len(raw),'source-call-target','/source.thor',13,10+len(raw)]])
-        from thorlang.sourcemap import Origin
+        from tests.oracles.sourcemap import Origin
         changed, result = mapping.rewrite(raw, [(0,2,'',Origin('/source.thor',10,12)),
                                                (12,12,'\n_ = unused\n',Origin('/source.thor',13,19,'unused-local'))])
         self.assertEqual(changed, ' unused:=7\n_ = unused\n;tail😀'.encode())

@@ -28,16 +28,15 @@ pub(crate) struct ResolverSeed {
     bound_constants: BTreeMap<(Ref, String), (Type, serde_json::Value)>,
     using_symbols: HashMap<Ref, usize>,
     contexts_ready: bool,
+    untracked_miss: bool,
 }
 impl<'a> Resolver<'a> {
     pub(crate) fn can_freeze(&self) -> bool {
-        self.active.is_empty()
-            && self.planning.is_empty()
-            && self.conditions.borrow().is_empty()
-            && !self.has_demanded_packages()
-            && self.base_types.is_none()
-            && self.base_metadata.is_none()
-            && self.base_symbol_queries.is_none()
+        resolver_policy::can_freeze(
+            self.base_types.is_none() && self.base_metadata.is_none() && self.base_symbol_queries.is_none(),
+            self.active.is_empty() && self.planning.is_empty() && self.conditions.borrow().is_empty(),
+            self.pending_imports(),
+        )
     }
     pub(crate) fn freeze(self) -> ResolverSeed {
         // The caller checks this before consuming the serial resolver. Never
@@ -48,6 +47,7 @@ impl<'a> Resolver<'a> {
         crate::profile::count("resolver.frozen_snapshots", 1);
         ResolverSeed {
             sources: self.sources.to_vec(),
+            untracked_miss: self.untracked_miss.get(),
             symbols: self.symbols,
             scopes: self.scopes,
             index: self.index,
@@ -79,13 +79,14 @@ impl ResolverSeed {
     pub(crate) fn matches(&self, sources: &[Source], flags: &[String]) -> bool {
         self.flags == flags && self.sources.len() == sources.len()
             && self.sources.iter().zip(sources).all(|(old, current)|
-                old.shares_syntax(current) && old.shared_native == current.shared_native
-                    && old.collection_roots == current.collection_roots
-                    && old.support_collection == current.support_collection)
+                crate::semantics::resolver_policy::same_source(old, current))
     }
     /// Transfer the completed state to the next serial phase, without cloning
     /// query tables or retaining a reference into Project's movable source list.
-    pub(crate) fn resume(self, sources: &[Source]) -> Resolver<'_> {
+    pub(crate) fn try_resume<'a>(self, sources: &'a [Source], flags: &[String]) -> Option<Resolver<'a>> {
+        self.matches(sources, flags).then(|| self.resume(sources))
+    }
+    fn resume(self, sources: &[Source]) -> Resolver<'_> {
         crate::profile::count("resolver.resumed_snapshots", 1);
         Resolver {
             sources, symbols: self.symbols, scopes: self.scopes, index: self.index,
@@ -93,6 +94,7 @@ impl ResolverSeed {
             canonical_paths: RefCell::new(self.paths),
             missing_packages: RefCell::new(BTreeSet::new()),
             missing_symbols: RefCell::new(BTreeSet::new()), track_import_demands: Cell::new(false),
+            untracked_miss: Cell::new(self.untracked_miss),
             types: Arc::try_unwrap(self.types).unwrap_or_else(|_| panic!("live resolver workers")),
             metadata: self.metadata.map(|m| Arc::try_unwrap(m).unwrap_or_else(|_| panic!("live resolver metadata"))),
             type_pool: RefCell::new(Arc::try_unwrap(self.pool).unwrap_or_else(|_| panic!("live resolver type pool"))),
@@ -124,6 +126,7 @@ impl ResolverSeed {
             missing_packages: RefCell::new(BTreeSet::new()),
             missing_symbols: RefCell::new(BTreeSet::new()),
             track_import_demands: Cell::new(false),
+            untracked_miss: Cell::new(self.untracked_miss),
             types: NodeTable::new(self.sources.iter().map(|source| source.nodes.len())),
             base_types: Some(self.types.clone()),
             active: HashSet::new(),

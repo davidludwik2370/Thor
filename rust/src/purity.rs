@@ -1025,7 +1025,7 @@ impl<'a, 'r> Purity<'a, 'r> {
             let name = source.names.get(node.name);
             if !name.is_empty() { return name == self.text(base); }
             crate::lower::unquote(&node.op).ok().is_some_and(|path| {
-                path.rsplit(['/', ':']).next() == Some(self.text(base))
+                source.import_basename(&path) == self.text(base)
             })
         })
     }

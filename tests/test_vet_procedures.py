@@ -131,7 +131,7 @@ main::proc(){}
 '''
         for engine in compiler_engines():
             self.write(text)
-            compiler = native.PYTHON if engine == 'python' else native.RUST
+            compiler = native.RUST
             result = subprocess.run([str(compiler),'test',str(self.app),'--vet=unused','-json-errors',
                                      '--output-dir',str(self.output)],cwd=self.root,capture_output=True,text=True,timeout=90)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)

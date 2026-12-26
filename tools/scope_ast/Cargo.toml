@@ -1,0 +1,14 @@
+[package]
+name = "thor-scope-ast"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+# Review tooling only. Keep these dependencies out of the compiler bootstrap.
+[dependencies]
+syn = { version = "=2.0.118", features = ["full", "visit"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }
+
+[profile.dev]
+debug = 0
+incremental = false

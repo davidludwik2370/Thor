@@ -1,5 +1,11 @@
 # Thor language specification
 
+The [language rules](language-rules.md) define the current behavior of Thor
+extensions and how they compose with Odin. Their [machine-readable inventory](semantics.json)
+identifies the obligation, test cases and exact scope of each proof. The
+references below specify details. Current rules and references take precedence
+over the historical requirements at the end.
+
 ## Executable extension contracts
 
 Start with the [Odin compatibility requirement](extension-contracts.md#odin-compatibility-and-migration),
@@ -21,11 +27,6 @@ The [transpiler coverage inventory](transpiler-conformance.md) maps these rules 
 The accepted Integer/Rational extension and its staged implementation are
 specified separately in [Arbitrary precision](arbitrary-precision.md). All five
 stages are implemented, including compile-time evaluation and formatting.
-
-This is the canonical plain-text reference for the original T01–T23 tasks,
-moved out of the former root `thor.odin` so playground edits cannot remove the
-reference. The source block was preserved from the user's relocated specification;
-its status and transitive-call paragraph reflect the implemented language.
 
 Collection comprehensions are specified in [their reference](comprehensions.md).
 The exhaustive [attribute and directive reference](attributes-and-directives.md)
@@ -50,16 +51,19 @@ implementation checkpoints and the compiler → TLS → diagnostics workflow.
 | Arrays, intervals and operators | Inferred array literals produce fixed arrays. Membership evaluates its operands once. Struct operators require eligible fields, preserve their field order, and skip explicit padding. | [Expression rules](language-guide.md#expressions-arrays-and-ranges), [struct operations](struct-arithmetic.md), [padding tests](../tests/test_struct_padding.py) |
 | Strings, sets and comprehensions | Formatting evaluates each interpolated expression once. A set deduplicates keys. A comprehension evaluates its output for each iteration that passes its filter. | [String lifetimes](fstring-lifetimes.md), [comprehensions](comprehensions.md), [executable feature tour](../tests/test_readme_examples.py) |
 | Control flow and optional results | A switch expression yields the selected arm's values. An optional fallback runs only on failure. Discards in a multi-value fallback must match the destination. | [Switch results](../tests/test_switch_results.py), [optional fallback lists](../tests/test_or_else_lists.py) |
-| Generic calls and callbacks | Type and callback defaults may depend on earlier arguments. Passing a callback as a value must preserve the declared purity contract. A multi-result type query preserves named outputs. | [Callback tests](../tests/test_pure_callbacks.py), [dependent defaults and named pmap results](../tests/test_readme_examples.py) |
+| Generic calls and callbacks | A `result_type_of` type default can depend on earlier arguments. An inline callback default can reference an enclosing type parameter. Passing a callback as a value must preserve the declared purity contract. A multi-result type query preserves named outputs. | [Callback tests](../tests/test_pure_callbacks.py), [dependent defaults and named pmap results](../tests/test_readme_examples.py) |
 | Ownership, cleanup and allocation | A scoped binding schedules shallow cleanup at scope exit. Big-number values and pure results have their documented ownership rules. An allocation-free contract checks ordinary call paths and exempts fatal reporting. | [Scoped owners](scoped-owners.md), [arbitrary precision](arbitrary-precision.md), [allocation-free rules](no-alloc.md) |
 | Attributes, directives and vet | Automatic caller metadata refers to the call site. A runtime barrier controls optional folding. A vet suppression applies to its named checks. Definite and unverified memory findings have distinct reporting rules. | [Attribute and directive reference](attributes-and-directives.md), [vet rules](lifetime-vet.md), [conformance suite](../tests/test_extension_contracts.py) |
 | Standard-library additions | `basic.pmap` preserves job order, including with a runtime callback. The basic API defines argument order, result shape, allocation and cleanup for each helper. | [Basic API](../runtime/basic/README.md), [parallel mapping](../tests/test_rust_parallel.py), [tested README examples](../tests/test_readme_examples.py) |
 
 ## Original implementation requirements
 
-The numbered task order below is retained as the implementation history; all
-T01–T23 are complete. Current limitations are described in the guides and
-[audit report](hardening-2026-10.md).
+The following block records the original T01–T23 requirements. All are
+implemented. Deferred items describe that point in the project. In particular,
+ordinary procedures now support [scoped cleanup](language-rules.md#scope-owner)
+and [explicit ownership contracts](language-rules.md#contract-check). Both
+apply in regular builds. General implicit ownership checking remains outside
+the requirements for ordinary procedures.
 
 ```text
 0. STATUS AND SCOPE
@@ -370,8 +374,9 @@ Numeric power (post-v1 extension):
   a typed int ** typed f64 is a compile error, requiring an explicit cast.
 - Return the common operand type. Float exponents may be fractional or negative;
   use core:math pow semantics, including its IEEE special values. Define 0**0 as 1.
-- Integer exponents must be nonnegative. Reject negative compile-time powers;
-  negative runtime integer exponents panic even when assertions are disabled.
+- For integer `**` and `**=`, reject a negative constant exponent even when
+  the base is a runtime value. Negative runtime integer exponents panic
+  even when assertions are disabled.
   Runtime integer multiplication uses Odin's normal fixed-width overflow behavior.
   Untyped integer constants remain exact up to Odin's 128-bit integer range.
 - Evaluate base then exponent exactly once, including right-associated chains.
@@ -878,6 +883,10 @@ Examples:
   existing suppression of optional fn evaluation with -debug.
 - Automatically evaluate a declared fn call when its argument values and required
   types are compile-time known. Calls with runtime inputs remain ordinary calls.
+- An optional call cannot use a nested call blocked by #runtime as a known
+  argument. Independently eligible arguments can still fold. A prefix on
+  the whole expression suppresses optional folds in its operand. Explicit
+  #run keeps its own demand, including when nested in a runtime expression.
 - Compile-time-known inputs include literals, Odin constants, supported constant
   expressions, and earlier evaluated results. Do not require optimizer-style
   propagation through arbitrary mutable runtime control flow.
@@ -932,6 +941,9 @@ Persistent cache:
 - Hash sequence contents recursively, not pointer addresses. Include type and
   nil/empty distinctions that can affect behavior.
 - Changes to a transitive callee or referenced constant must invalidate callers.
+- Reusing the scalar result of #run preserves the demand of its arguments.
+  For a fixed configuration, the generated type witness must retain the
+  same nested evaluations as a fresh build.
 - Cache only successful complete results. Publish entries atomically; incomplete
   or incompatible entries are misses. Bound cache corruption to a recomputation
   or reported failure, not silent generation of a different value.

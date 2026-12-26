@@ -1,0 +1,183 @@
+{
+  "control": "x := 1; _ = x",
+  "record": "T :: struct { x: int }; t := T{x=1}; _ = t",
+  "enum-base": "T :: enum u8 { A, B }; _ = T.A",
+  "flags": "T :: struct #packed { x: u8 }; _ = size_of(T)",
+  "soa": "T :: struct { x, y: int }; a: #soa[3]T; _ = a",
+  "simd": "v: #simd[4]f32; _ = v",
+  "matrix": "m: matrix[2,2]f32; _ = m[0,1]",
+  "enum-array": "T :: enum { A, B }; a: [T]int; _ = a[.A]",
+  "dynamic": "v := make([dynamic]int); defer delete(v); append(&v,1)",
+  "multiline": "x := []int{\n  1,\n  2,\n}; _ = x",
+  "map-keys": "m := make(map[string]int); defer delete(m); m[\"a\"] = 1; x, ok := m[\"a\"]; _,_ = x,ok",
+  "type-switch": "x: any = 42; switch v in x { case int: _ = v; case: }",
+  "type-assert": "x: any = 42; v, ok := x.(int); _,_ = v,ok",
+  "auto-assert": "U :: union {int,string}; x: U = 42; v: int = x.?; _ = v",
+  "type-assert-flag": "x: any = 42; #type_assert v := x.(int); _ = v",
+  "bounds-flag": "a := [1]int{1}; #bounds_check v := a[0]; _ = v",
+  "where": "f :: proc(x: $T) -> T where size_of(T)>0 { return x }; _ = f(1)",
+  "type-default": "f :: proc(x: int, y := 1) -> int { return x+y }; _ = f(1)",
+  "callback-default": "f :: proc(x: int, cb := proc(v:int)->int{return v}) -> int {return cb(x)}; _ = f(1)",
+  "quoted-callback": "f := proc \"c\" (n:i32)->i32 {return n}; _ = f(1)",
+  "named-return": "f :: proc() -> (value: int) { value=1; return }; _ = f()",
+  "overloads": "f :: proc(x:int){}; g :: proc(x:f32){}; h :: proc{f,g}; h(int(1))",
+  "by-ptr": "f :: proc(#by_ptr x: [32]int) { _ = x[0] }; f({})",
+  "no-alias": "f :: proc(#no_alias x: ^int) { _ = x^ }; v := 4; f(&v)",
+  "variadic": "f :: proc(xs: ..int) { _ = xs }; f(1,2)",
+  "inline": "f :: #force_inline proc(n:int)->int{return n}; _ = f(1)",
+  "label": "outer: for i in 0..<3 { if i == 1 { break outer } }",
+  "fallthrough": "x := 1; switch x { case 1: fallthrough; case 2: x = 2 }",
+  "reverse": "a := [3]int{1,2,3}; #reverse for i in a { _ = i }",
+  "unroll": "#unroll for i in 0..<3 { _ = i }",
+  "branch": "if x := 1; x > 0 { _ = x } else { _ = x }",
+  "defer-block": "x := 0; defer { x = 1 }; _ = x",
+  "when": "when true { x := 1; _ = x }",
+  "typed-loop": "for i: int in 0..<3 { _ = i }",
+  "nested-iteration": "for i in 0..<3 { for j in i..<3 { if i == j do continue; _ = j } }",
+  "range": "ok := 1 in 0..<3; _ = ok",
+  "named-arg": "f :: proc(n:int){}; f(n=3)",
+  "slice": "a := [3]int{1,2,3}; _ = a[1:]; _ = a[-1]",
+  "swizzle": "p := [3]f32{1,2,3}; _ = p.xy",
+  "contract-free-fn": "f :: fn(n:int)->int { n+1 }; _ = f(1)",
+  "interpolation": "n := 3; s ~:= f\"{n:04d}\"; _ = s",
+  "switch-expression": "n := 1; s := switch n { case < 2: 3; case: 4 }; _ = s",
+  "implicit-switch": "f :: fn(n:int)->int { switch n { case < 2: 3; case: 4 } }; _ = f(1)",
+  "comprehension": "xs := [i*i for i in 0..<4]; defer delete(xs)",
+  "literal": "n := 0x1f; m := 1.5e-2; _,_ = n,m",
+  "imaginary": "x := 1.0i; _ = x",
+  "hex-float": "x := 0h3f800000; _ = x",
+  "bit-set": "T :: bit_set[0..<8;u8]; x := T{1}; _ = x",
+  "anonymous": "f := proc() -> int { return 1 }; _ = f()",
+  "comptime": "f :: fn(n:int)->int { n+1 }; x := #run f(3); _ = x",
+  "intrinsics": "x := size_of(int); y := align_of(int); _,_ = x,y",
+  "unicode": "π := 3; /* hello */ _ = π",
+  "early-return": "f :: proc(n:int) -> int { if n == 0 do return 1; return n }; _ = f(1)",
+  "packed-record": "R :: struct #align(8) { a: i32 }; _ = size_of(R)",
+  "union": "U :: union #no_nil { int, string }; x: U = 1; _ = x",
+  "cast": "x := 3; y := cast(i32) x; _ = y",
+  "initializer": "T :: struct {a: int, b: int}; x := T{a=1,b=2}; _ = x",
+  "pointer": "x := 1; p := &x; p^ = 2",
+  "doc-comment": "// doc\nx := 1 // trailing\n_ = x",
+  "suffix": "x := 0; x += 1; _ = x",
+  "global-overloads": [
+    "f :: proc(x:int){}\ng :: proc(x:f32){}\nh :: proc{f,g}",
+    "h(int(1))"
+  ],
+  "global-enum": [
+    "E :: enum u8 { Red, Blue }",
+    "_ = E.Red"
+  ],
+  "global-simd": [
+    "V :: #simd[4]f32",
+    "x: V; _ = x"
+  ],
+  "global-align": [
+    "R :: struct #align(8) { x:i32 }",
+    "_ = size_of(R)"
+  ],
+  "global-soa": [
+    "T :: struct { x, y: int }\nRows :: #soa[3]T",
+    "a: Rows; _ = a"
+  ],
+  "global-names": [
+    "x, y :: 1, 2",
+    "_ = x+y"
+  ],
+  "global-var": [
+    "x, y := 1, 2",
+    "_ = x+y"
+  ],
+  "global-immutable": [
+    "x: int > 3",
+    "_ = x"
+  ],
+  "global-assert": [
+    "#assert(size_of(int) > 0)",
+    ""
+  ],
+  "global-import": [
+    "import \"core:fmt\" / println, print",
+    "print(1); println(2)"
+  ],
+  "global-attribute": [
+    "@(private=\"file\")\nf :: proc() {}",
+    "f()"
+  ],
+  "global-where": [
+    "f :: proc(x: $T)->T where size_of(T) > 0 { return x }",
+    "_ = f(1)"
+  ],
+  "global-contract": [
+    "@(contract={.read(xs), .return_view(xs)})\nsuffix :: proc(xs: []int) -> []int { if len(xs)<2 {return xs}; return suffix(xs[1:]) }",
+    "v := [2]int{1,2}; _ = suffix(v[:])"
+  ],
+  "global-by-ptr": [
+    "f :: proc(#by_ptr x: [32]int) { _ = x[0] }",
+    "f({})"
+  ],
+  "global-inline": [
+    "f :: #force_inline proc(n:int)->int{return n}",
+    "_ = f(1)"
+  ],
+  "global-immutable-inferred": [
+    "x :> 3",
+    "_ = x"
+  ],
+  "global-conditional": [
+    "when true { f :: proc(){} } else { f :: proc(){} }",
+    "f()"
+  ],
+  "global-proc-group": [
+    "f :: proc(x:int){}\ng :: proc(x:f32){}",
+    "h :: proc{f,g}; h(int(1))"
+  ],
+  "global-union": [
+    "U :: union #no_nil { int, string }",
+    "x: U = 1; _ = x"
+  ],
+  "global-bit-field": [
+    "F :: bit_field u8 { x: u8 | 3, y: u8 | 5 }",
+    "f: F; _ = f.x"
+  ],
+  "global-subtype": [
+    "T :: struct { x: int }\nR :: struct { #subtype t: T, y: int }",
+    "r: R; _ = r.y"
+  ],
+  "global-typeid": [
+    "id :: proc($T: typeid, x:T) -> T {return x}",
+    "_ = id(int,1)"
+  ],
+  "global-generic": [
+    "Box :: struct($T: typeid) { n: T }",
+    "x := Box(int){n=1}; _ = x.n"
+  ],
+  "global-type-tag": [
+    "T :: #type int",
+    "x:T; _ = x"
+  ],
+  "global-tagged-field": [
+    "T :: struct { x: int `json:\"value\"` }",
+    "x:T; _ = x"
+  ],
+  "inline-callback": "f := proc(v:int)->int {return v}; _ = f(1)",
+  "scoped": "t ~:= make([]int, 1); t[0] = 1",
+  "alias": "T :: distinct int; x := T(1); _ = x",
+  "cast-callback": "f := proc(x:int)->int{return x}; g := cast(proc(int)->int) f; _ = g(1)",
+  "loop-label": "outer: for { break outer }",
+  "outer-when": "when true { x := 1; _ = x } else { x := 2; _ = x }",
+  "fstring-width": "n := 3; w := 5; s ~:= f\"{n:{w}d}\"; _ = s",
+  "params": [
+    "f :: proc(#ro v: []int) -> int {return len(v)}",
+    "x := [1]int{3}; _ = f(x[:])"
+  ],
+  "directive": "f :: proc(n:int) -> int { return n }; v := #force_inline f(3); _ = v",
+  "builtins": "x := #location(); _ = x",
+  "set-literal": "s := set[int]{1,2,2}; defer delete(s); _ = len(s)",
+  "local-immutable": "x :> 3; _ = x",
+  "local-typed": "x: int = 3; _ = x",
+  "grouped-bindings": "x,y := 1,2; _,_ = x,y",
+  "global-init": [
+    "a,b: int = 1,2",
+    "_ = a + b"
+  ]
+}

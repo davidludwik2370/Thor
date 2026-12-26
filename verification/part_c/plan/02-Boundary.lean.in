@@ -1,0 +1,211 @@
+-- Raw inputs, common external circumstances, and externally visible observations.
+-- None contains an AST supplied by the compiler, a success bit or a certificate.
+abbrev Site := String × Nat × Nat
+abbrev Tree := List (String × Bytes)
+
+structure Input where
+  cwd : String
+  argv : List String
+  overlays : List Entry
+  stdin : Bytes
+  source : ThorShipReads.World
+
+structure Platform where
+  host : String × String
+  environment : List (String × String)
+  tools : Tree
+  sdk : Tree
+  resources : ThorShipReads.World
+  -- Fix external choices and allocation failures, not the decisions of the compiler.
+  external : Nat → Bytes
+  budget : Nat → Nat
+
+inductive Edit where
+  | beginWrite (slot : String) (epoch : Nat)
+  | chunk (epoch : Nat) (bytes : Bytes)
+  | commit (slot : String) (epoch : Nat)
+  | evict (slot : String)
+  | cancel (epoch : Nat)
+  | restart
+
+structure Attempt where
+  platform : Platform
+  past : List Edit
+  -- Competing operations and the scheduler are explicit, including interruption.
+  concurrent : Nat → List Edit
+  choices : Nat → Nat
+
+structure Notice where
+  phase : String
+  rule : String
+  primary : Site
+  related : List Site
+  message : String
+  deriving DecidableEq
+
+structure Layout where
+  identity : String
+  width : Nat
+  alignment : Nat
+  fields : List (String × Nat × String)
+  deriving DecidableEq
+
+structure Public where
+  modules : List String
+  types : List Layout
+  signatures : List (String × String × List String × List String)
+  reflection : List (String × String)
+  deriving DecidableEq
+
+-- External addresses are logical object, generation and interior offset.
+-- Reusing an address never identifies two allocation generations.
+structure Ref where
+  object : Nat
+  generation : Nat
+  offset : Nat
+  deriving DecidableEq
+
+structure Value where
+  ty : String
+  bits : Bytes
+  references : List (Nat × Ref)
+  deriving DecidableEq
+
+structure Shared where
+  objects : List (Ref × Value)
+  owners : List (Ref × Nat)
+  loans : List (Ref × Nat × Bool)
+  callbacks : List (Ref × String × List Ref)
+  pins : List (Ref × Nat)
+  external : Bytes
+  deriving DecidableEq
+
+inductive Context where
+  | start (args : List String) (state : Shared)
+  | invoke (symbol : String) (args : List Value) (state : Shared)
+
+inductive Effect where
+  | visible (operation : String) (args : List Value) (state : Shared)
+  | call (name : String) (args results : List Value)
+  | release (owner : Ref)
+  | io (port : String) (bytes : Bytes)
+  | worker (workerId : Nat) (action : String) (refs : List Ref)
+  deriving DecidableEq
+
+inductive Stop where
+  | returned (values : List Value)
+  | trapped (origin : Site) (why : String)
+  | failed (reason : String)
+  | exit (code : Int)
+  deriving DecidableEq
+
+inductive Observation where
+  | finite (effects : List Effect) (outcome : Stop) (state : Shared)
+  | silent (effects : List Effect)
+  | infinite (effects : Nat → Effect)
+
+structure Target where
+  files : Tree
+  settings : List String
+  command : Option ThorShipCall.Call
+  -- All backend attempts, in order, including retries.
+  launches : List (ThorShipCall.Call × Tree)
+  hostTrace : List Effect
+  origins : List (Site × Site)
+
+-- The source is judged against Platform and raw inputs, never Attempt.past
+-- or a particular native result.  A required possibility is stronger than
+-- the one-way condition on unspecified choices.
+structure Language (X : Type) extends
+    ThorBoundary.Meaning X Platform Context Public Observation where
+  required : Platform → X → Context → Observation → Prop
+  rejects : Platform → X → Prop
+  diagnoses : Platform → X → List Notice → Prop
+  host : Platform → X → List Effect → Prop
+
+structure Preserves {X Y : Type} (s : Language X) (t : Language Y) (c : Platform)
+    (x : X) (y : Y) : Prop extends ThorBoundary.Refines s.toMeaning t.toMeaning c x y where
+  required : ∀ i, s.permits c x i → ∀ o, s.required c x i o → t.required c y i o
+  host : ∀ h, t.host c y h → s.host c x h
+
+--! C2.8 leaf
+theorem composeSemantics {X Y Z : Type} {a : Language X} {b : Language Y} {d : Language Z}
+    {c : Platform} {x : X} {y : Y} {z : Z}
+    (left : Preserves a b c x y) (right : Preserves b d c y z) : Preserves a d c x z := by
+  sorry
+
+-- Neither an internal error nor an exhausted model search is rejection.
+inductive Answer (X : Type) where
+  | done (x : X)
+  | refused (diagnostics : List Notice)
+  | failed (internal : String)
+  | diverged
+
+def Answer.thenDo {X Y : Type} (r : Answer X) (next : X → Answer Y) : Answer Y :=
+  match r with
+  | .done x => next x
+  | .refused ds => .refused ds
+  | .failed e => .failed e
+  | .diverged => .diverged
+
+abbrev Pass (X Y : Type) := Attempt → X → Answer Y
+def pipeline {X Y Z : Type} (f : Pass X Y) (g : Pass Y Z) : Pass X Z :=
+  fun a x => (f a x).thenDo (g a)
+
+-- Only require a pass on reachable inputs. In particular this guard
+-- cannot be used to restrict the initial set of valid Thor programs.
+abbrev Domain (X : Type) := Attempt → X → Prop
+def afterPass {X Y : Type} (p : Domain X) (f : Pass X Y) : Domain Y :=
+  fun a y => ∃ x, p a x ∧ f a x = .done y
+
+structure Law {X Y : Type} (p : Domain X) (s : Language X) (t : Language Y)
+    (f : Pass X Y) : Prop where
+  available : ∀ a x, p a x → s.valid a.platform x → ∃ y, f a x = .done y
+  behavior : ∀ a x y, p a x → s.valid a.platform x → f a x = .done y →
+    Preserves s t a.platform x y
+  refused : ∀ a x, p a x → s.rejects a.platform x →
+    match f a x with
+    | .done y => t.rejects a.platform y ∧
+        ∀ ds, t.diagnoses a.platform y ds → s.diagnoses a.platform x ds
+    | .refused ds => ds ≠ [] ∧ s.diagnoses a.platform x ds
+    | _ => False
+
+--! C6.2 leaf
+theorem composeAvailable {X Y Z : Type} {p : Domain X} {s : Language X}
+    {t : Language Y} {u : Language Z} {f : Pass X Y} {g : Pass Y Z}
+    (l : Law p s t f) (r : Law (afterPass p f) t u g)
+    (a : Attempt) (x : X) (h : p a x) (v : s.valid a.platform x) :
+    ∃ z, pipeline f g a x = .done z := by
+  sorry
+
+--! C2.8 join composeSemantics
+theorem composeBehavior {X Y Z : Type} {p : Domain X} {s : Language X}
+    {t : Language Y} {u : Language Z} {f : Pass X Y} {g : Pass Y Z}
+    (l : Law p s t f) (r : Law (afterPass p f) t u g)
+    (a : Attempt) (x : X) (z : Z) (h : p a x) (v : s.valid a.platform x)
+    (ok : pipeline f g a x = .done z) : Preserves s u a.platform x z := by
+  obtain ⟨y,hy⟩ := l.available a x h v
+  have first := l.behavior a x y h v hy
+  rw [pipeline,hy,Answer.thenDo] at ok
+  exact composeSemantics first (r.behavior a y z ⟨x,h,hy⟩ first.valid ok)
+
+--! C6.4 leaf
+theorem composeRejection {X Y Z : Type} {p : Domain X} {s : Language X}
+    {t : Language Y} {u : Language Z} {f : Pass X Y} {g : Pass Y Z}
+    (l : Law p s t f) (r : Law (afterPass p f) t u g)
+    (a : Attempt) (x : X) (h : p a x) (bad : s.rejects a.platform x) :
+    match pipeline f g a x with
+    | .done z => u.rejects a.platform z ∧
+        ∀ ds, u.diagnoses a.platform z ds → s.diagnoses a.platform x ds
+    | .refused ds => ds ≠ [] ∧ s.diagnoses a.platform x ds
+    | _ => False := by
+  sorry
+
+--! C7.4 join composeAvailable composeBehavior composeRejection
+theorem chain {X Y Z : Type} {p : Domain X} {s : Language X}
+    {t : Language Y} {u : Language Z} {f : Pass X Y} {g : Pass Y Z}
+    (l : Law p s t f) (r : Law (afterPass p f) t u g) :
+    Law p s u (pipeline f g) where
+  available := composeAvailable l r
+  behavior := composeBehavior l r
+  refused := composeRejection l r

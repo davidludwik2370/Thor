@@ -21,15 +21,15 @@ macro_rules! kinds {
     }
 }
 kinds! {
-    MatrixType, MatrixIndex, ArrayType, Assignment, Attribute, AutoCast, Binary, BitFieldType, BitSetType, Block, Call,
-    Case, CaseComparison, Cast, CompileSwitch, CompileSwitchExpr, Comprehension, ComprehensionBody,
+    MatrixType, MatrixIndex, ArrayType, Assignment, Attribute, AutoCast, Binary, BitFieldType, BitSetType, Block, Branch, Call,
+    Case, CaseComparison, Cast, Comment, CompileSwitch, CompileSwitchExpr, Comprehension, ComprehensionBody,
     Compound, Declaration, Defer, Deref, Directive, DistinctType, DynamicArrayType,
     Ellipsis, EnumType, ExpressionStatement, FallbackList, Field, FieldValue, Fields, File, For,
     ForeignBlock, ForeignImport, HelperType, Ident, If, Implicit, ImplicitSelector, Import,
     Index, Interpolation, Literal, MapType, MultiPointerType, OrBranch, OrElse,
     OrPanic, OrReturn, Other, Package, Paren, PointerType, PolyType, Procedure,
-    ProcedureGroup, ProcedureType, Range, Return, Run, Runtime, Selector, SetType, Slice,
-    StructType, Switch, SwitchExpr, SwitchResults, Ternary, TypeAssertion, TypeSwitch,
+    ProcedureGroup, ProcedureType, Range, Return, Run, Runtime, Selector, SelectorCall, SetType, Slice,
+    StructType, Switch, SwitchBreak, SwitchExpr, SwitchResults, Ternary, TypeAssertion, TypeSwitch,
     TypeidType, Unary, UnionType, Unsafe, Using, When, WhenExpr,
 }
 impl Deref for Kind {

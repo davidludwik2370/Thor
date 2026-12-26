@@ -5,9 +5,9 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from thorlang.cache import EvaluationCache
-from thorlang.compiler import Source
-from thorlang.driver import frontend_binary
+from tests.oracles.cache import EvaluationCache
+from tests.oracles.frontend import Source
+from tests.oracles.frontend import frontend_binary
 from tests import test_rust_evaluation_cache as storage
 from tests.native_paths import native_test_compiler
 

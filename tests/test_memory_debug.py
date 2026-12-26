@@ -9,10 +9,10 @@ import sys
 import tempfile
 import unittest
 
-from thorlang.compiler import ThorError
-from thorlang.memory_debug import MemoryDebug
-from thorlang.memorymap import Locations, decode, encode, read_binary
-from thorlang.symbolizer import Symbolizer
+from tests.oracles.frontend import ThorError
+from tests.oracles.memory_debug import MemoryDebug
+from tests.oracles.memorymap import Locations, decode, encode, read_binary
+from tests.oracles.symbolizer import Symbolizer
 
 ROOT = Path(__file__).resolve().parents[1]
 THOR = Path(os.environ.get("THOR_TEST_COMPILER", ROOT / "thor"))
@@ -236,6 +236,40 @@ main :: proc() {
         result = self.run_program(env={'ASAN_OPTIONS': 'external_symbolizer_path=/tmp/llvm-symbolizer-thor-missing'})
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('heap-use-after-free', result.stderr)
+
+    def test_instrumentation_uses_attribute_keys(self):
+        text = """package main
+@(export, link_name="naked_bear")
+first :: proc() {}
+@(export, link_name="x_no_sanitize_address")
+second :: proc() {}
+@(export, /* naked */ link_name="other")
+third :: proc() {}
+@(no_sanitize_address)
+plain :: proc() {}
+main :: proc() { first(); second(); third(); plain() }
+"""
+        self.build(text)
+        generated = next(self.output.rglob('main.odin')).read_text()
+        for name in ('first', 'second', 'third', 'plain', 'main'):
+            body = generated.split(name + ' :: proc()', 1)[1].split('}', 1)[0]
+            self.assertEqual('_debug_entry' in body, name != 'plain', name)
+        self.assertEqual(generated.count('memory_start.begin('), 1)
+        result = self.run_program()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_quoted_hook_and_local_name(self):
+        for prefix, expected in [
+            ('@(export, no_sanitize_address, link_name = `__asan_default_options`)\ncustom :: proc "c" () -> cstring {return ""}\n', 0),
+            ('', 1),
+        ]:
+            with self.subTest(prefix=prefix):
+                self.build('package main\n' + prefix +
+                           'main :: proc() { __asan_default_options := 1; _ = __asan_default_options }\n')
+                generated = next(self.output.rglob('main.odin')).read_text()
+                self.assertEqual(generated.count('asan_options :: proc'), expected)
+                result = self.run_program()
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_user_sanitizer_hooks_and_function_opt_out_are_respected(self):
         self.build('''package main

@@ -1,0 +1,3 @@
+induction inner generalizing s with
+| nil => rfl
+| cons c cs ih => simp only [List.cons_append,unwind,ih,List.append_assoc]

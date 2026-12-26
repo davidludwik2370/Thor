@@ -25,7 +25,7 @@ class RustProjectTemplateTests(unittest.TestCase):
         self.template.write_bytes(self.starter)
 
     def invoke(self, engine, args, *, cwd=None, env=None):
-        command = [str(native.RUST)] if engine == 'rust' else [sys.executable, str(native.PYTHON)]
+        command = [str(native.RUST)]
         return subprocess.run([*command, 'new', *args], cwd=cwd or self.root,
                               env=env, capture_output=True, text=True, timeout=30)
 
@@ -143,11 +143,11 @@ class RustProjectTemplateTests(unittest.TestCase):
             self.assertEqual(log.read_text().splitlines(), ['--new-window', str(parent/'opened'),
                                                            str(parent/'opened/opened.thor')])
 
-    def test_created_project_runs_on_both_engines(self):
+    def test_created_project_runs_with_native_compiler(self):
         result = self.invoke('rust', ['runnable', '--template', str(self.template)])
         self.assertEqual(result.returncode, 0, result.stderr)
         project = self.root/'runnable'
-        for compiler in ([native.PYTHON,native.RUST] if native.reference_enabled() else [native.RUST]):
+        for compiler in (native.RUST,):
             result = subprocess.run([str(compiler), 'run', str(project)], cwd=project,
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout+result.stderr)

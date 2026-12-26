@@ -1,0 +1,1 @@
+simp [decideAll,List.findSome?_append,pre]; rfl

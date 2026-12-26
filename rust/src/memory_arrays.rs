@@ -438,7 +438,7 @@ impl Check<'_, '_> {
                 // relocate storage while other arguments are being read.
                 let ok=rest.iter().all(|&v|self.assertion_operand(child(v),depth+1));
                 if ok && self.deferred.contains(s.text(owner.node)) {
-                    if let Some(state)=self.coverage.reclaimed.get_mut(&at) {*state=Some(true);}
+                    self.coverage.reclaimed.observe(at, true);
                 }
                 ok
             }
@@ -454,9 +454,7 @@ impl Check<'_, '_> {
                 // even when allocation first occurs on a later iteration.
                 // No copies, escaping views or early resets can pass this proof.
                 if ok && name == "append" && self.deferred.contains(s.text(owner.node)) {
-                    if let Some(state) = self.coverage.reclaimed.get_mut(&at) {
-                        *state = Some(true);
-                    }
+                    self.coverage.reclaimed.observe(at, true);
                 }
                 ok
             }

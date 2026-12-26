@@ -10,7 +10,7 @@ class RustEditorInfoTests(unittest.TestCase):
     setUp = native.RustCompilerTests.setUp
 
     def invoke(self, engine, overlay=None):
-        compiler = native.PYTHON if engine == 'python' else native.RUST
+        compiler = native.RUST
         args = [str(compiler), 'check', str(self.source), '--output-dir', str(self.root/engine),
                 '--cache-dir', str(self.root/'cache'), '--editor-info', '-json-errors']
         if overlay:
@@ -29,14 +29,9 @@ class RustEditorInfoTests(unittest.TestCase):
             path = self.app/name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
-        reference = self.invoke('python', overlay) if native.reference_enabled() else None
         rust, actual_packet, actual = self.invoke('rust', overlay)
-        if reference is not None:self.assertEqual(rust.returncode,reference[0].returncode,rust.stderr+'\n'+reference[0].stderr)
         self.assertEqual(rust.returncode != 0, fail, rust.stderr)
         self.assertIn(str(self.source), actual)
-        for path, row in (reference[2] if reference else {}).items():
-            if Path(path).is_relative_to(self.app):
-                self.assertEqual(actual.get(path), row)
         self.assertEqual(self.source.read_text(), source)
         return actual[str(self.source)], actual_packet
 

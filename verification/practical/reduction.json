@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "host": "darwin_arm64",
+  "compiler": "b229ecc3572459967fce9b0b67c47b602c55559e7acbb32ff5d19c89c5bf569b",
+  "generator": 1,
+  "histories": [
+    "cold",
+    "warm"
+  ],
+  "policy": "normal",
+  "mutations": "5285d992b785d4d8981bcaadd9afcee5b61ea72b02dff5becf749e460169f988",
+  "diagnostic": {
+    "seed": 0,
+    "fault": "out-of-scope",
+    "original": "74f40df7c1646d2e17a4d5ff6fc3f9fbf5d2db506788a99165fd454b67c7eb92",
+    "source": "package main\nf :: fn(a: []int) -> int {\n    { source := a[:] }\n    return source[0]\n}\nmain :: proc() {}\n",
+    "steps": [
+      [
+        "remove-callers",
+        2558,
+        1743
+      ],
+      [
+        "retain-parameter-and-slice",
+        1743,
+        110
+      ],
+      [
+        "simplify-view",
+        110,
+        109
+      ],
+      [
+        "shorten-name",
+        109,
+        104
+      ]
+    ],
+    "site": [
+      4,
+      12
+    ],
+    "command": "build",
+    "profiles": [
+      "checked",
+      "release"
+    ],
+    "prior": "thor/fn-safety-unverified",
+    "fixed": "Undeclared name: source"
+  },
+  "output": {
+    "seeds": [
+      0,
+      1,
+      11
+    ],
+    "reduced": [
+      0
+    ],
+    "steps": [
+      [
+        "drop-seeds",
+        3,
+        2
+      ],
+      [
+        "drop-seeds",
+        2,
+        1
+      ]
+    ],
+    "witness": [
+      0,
+      0,
+      "('16 7|6,5,7,8,12,10,9,',)",
+      "['14 7|6,5,7,8,12,10,9,']"
+    ],
+    "command": "run",
+    "profile": "checked",
+    "change": "first-index",
+    "signature": "4d021973c60c7da42b8997e400e9db2563f0351092e942041e222c49493e6f79"
+  }
+}

@@ -41,7 +41,7 @@ class BranchLocationTests(unittest.TestCase):
     verify = identity.NativeSourceIdentityTests.verify
 
     def test_native_numeric_token_boundaries(self):
-        from thorlang.hygiene import tokens
+        from tests.oracles.hygiene import tokens
         parsed=[token for _,_,token in tokens(b'12345 -12 .75 1_000.25e-12 0x1e+3 0h3f800000 2i 1..=2')]
         self.assertEqual(parsed,[
             b'12345',b'-',b'12',b'.75',b'1_000.25e-12',b'0x1e',b'+',b'3',
@@ -228,7 +228,7 @@ main::proc(){
                         result=subprocess.run([str(compiler),'run',str(source),'--output-dir',str(root/engine),
                             '-thread-count:1',*flags],cwd=root,capture_output=True,text=True,timeout=60)
                         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-                        from thorlang.sourceidentity import hash_bytes
+                        from tests.oracles.sourceidentity import hash_bytes
                         def normalize(text):
                             for path in [baseline,source]:
                                 for spelling in dict.fromkeys([str(path),path.as_posix()]):

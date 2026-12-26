@@ -168,7 +168,7 @@ impl Project {
                     .filter_map(|node| {
                         let explicit = source.names.get(node.name);
                         if !explicit.is_empty() {Some(explicit.to_string())} else {
-                            unquote(&node.op).ok().and_then(|path| path.rsplit(['/',':']).next().map(str::to_string))
+                            unquote(&node.op).ok().map(|path| source.import_basename(&path).to_owned())
                         }
                     }).collect::<HashSet<_>>();
                 source
@@ -381,8 +381,8 @@ impl Project {
             // Follow only declarations behind names this analysis requested.
             // Batch their transitive name dependencies before another graph.
             while !demands.is_empty() {
-                let resolver = self.resolver();
-                lookahead.expand(&resolver, &demands);
+                let mut resolver = self.resolver();
+                lookahead.expand(&mut resolver, &demands);
                 let mut packages = resolver.demanded_packages();
                 packages.retain(|directory| !inspected.contains(directory)
                     && !self.sources.iter().any(|source| source.path.parent() == Some(directory)));
@@ -503,7 +503,7 @@ impl Project {
                         let path = unquote(&import.op)?;
                         let explicit = source.names.get(import.name);
                         let alias = if explicit.is_empty() {
-                            path.rsplit(['/', ':']).next().unwrap_or("")
+                            source.import_basename(&path)
                         } else {
                             explicit
                         };

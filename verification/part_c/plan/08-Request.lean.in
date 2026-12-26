@@ -1,0 +1,75 @@
+-- No dependence on an unchanged wall clock or mtime. A read error is not
+-- evidence of absence, and aliases resolving to different directories
+-- are observable replies.
+--! C5.1 leaf
+theorem traceDeterministic (w : World) (rs : Trace) (ok : valid w rs = true) (q : Query)
+    (a b : ThorShipReads.Value) (one : (q,a) ∈ rs) (two : (q,b) ∈ rs) : a = b := by
+  sorry
+
+--! C5.2 leaf
+theorem overlayOnly (img : Image) (e d : Entry) (added : e ∈ img.overlay)
+    (same : e.key = d.key) (distinct : (img.overlay.map Entry.key).Nodup)
+    (active : d ∈ ThorFrontDiscovery.files img) : d = e := by
+  sorry
+
+--! C5.3 leaf
+theorem toolAndEnv (call : ThorShipCall.Call) (keys : List String) (a b : World)
+    (exe : Bytes) (env : List (Option String)) (rs : Trace)
+    (first : capture a (ThorShipCall.observe call keys) = some ((exe,env),rs))
+    (second : valid b rs = true) :
+    b (.tool call.1) = some (.data exe) ∧
+    ThorShipReads.run b (ThorShipCall.observe call keys) = some (exe,env) := by
+  sorry
+
+--! C5.4 leaf
+theorem replaySelection (r : ThorShipInput.Request) (ds : List (String × Bool))
+    (a b : World) (img : Image) (rs : Trace)
+    (first : capture a (ThorShipInput.snapshot r ds) = some (img,rs))
+    (second : valid b rs = true) :
+    ThorShipReads.run b (ThorShipInput.snapshot r ds) = some img ∧
+    ∀ e, e ∈ img.disk ↔ ThorC1Input.Listed b ds e := by
+  sorry
+
+--! C6.1 leaf
+theorem disjointVerdicts {X Y : Type} (p : Domain X) (s : Language X)
+    (t : Language Y) (f : Pass X Y) (h : Law p s t f)
+    (noTargetErrors : ∀ a y, ¬t.rejects a y) (a : Attempt) (x : X)
+    (inScope : p a x) (ok : s.valid a.platform x) : ¬s.rejects a.platform x := by
+  sorry
+
+-- Complete diagnostic provenance. Do not select only the most convenient
+-- line or drop the first invalid source offset.
+def inside (sourceFiles : Tree) (site : Site) : Prop :=
+  ∃ raw, sourceFiles.lookup site.1 = some raw ∧ site.2.1 ≤ site.2.2 ∧ site.2.2 ≤ raw.length
+
+def reported (files : Tree) (ds : List Notice) :=
+  ∀ d ∈ ds, d.message ≠ "" ∧ inside files d.primary ∧ ∀ p ∈ d.related, inside files p
+
+--! C6.5 leaf
+theorem diagnosticMap (files : Tree) (f : Site → Site) (ds : List Notice)
+    (target : Tree) (mapped : ∀ i, inside target i → inside files (f i))
+    (good : reported target ds) :
+    reported files (ds.map fun d => {d with primary := f d.primary, related := d.related.map f}) := by
+  sorry
+
+--! C7.1 leaf
+theorem orderedHandoff (manifest disk : Tree)
+    (distinct : (disk.map Prod.fst).Nodup)
+    (order : disk.map Prod.fst = manifest.map Prod.fst)
+    (images : ∀ k v, (k,v) ∈ manifest → disk.lookup k = some v) : disk = manifest := by
+  sorry
+
+--! C7.2 leaf
+theorem effectiveCall (req : ThorShipInput.Request) (opts : ThorShipCall.Options)
+    (call : ThorShipCall.Call) (launch : ThorShipCall.call req opts = some call) :
+    call.1 = opts.program ∧ call.2.2 = opts.environment ∧
+    ∃ verb, call.2.1 = [verb] ++ ThorShipCall.header opts ++ ThorShipCall.extra req opts := by
+  sorry
+
+--! C7.3 leaf
+theorem retries (initial : ThorShipCall.Call) (n : Nat) :
+    let c := Nat.repeat ThorShipCall.retry n initial
+    c.1 = initial.1 ∧ c.2.2 = initial.2.2 ∧
+    c.2.1.filter (fun s => s != "-use-separate-modules" && s != "-use-single-module") =
+      initial.2.1.filter (fun s => s != "-use-separate-modules" && s != "-use-single-module") := by
+  sorry

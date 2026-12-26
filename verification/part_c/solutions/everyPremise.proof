@@ -1,0 +1,4 @@
+intro n h
+induction h with
+| refl => exact init
+| step _ edgeProof ih => exact closed _ _ ih edgeProof

@@ -1,0 +1,14 @@
+have join (a b : List ParseStep) (s t : List Checkpoint) (h : speculative s a = some t) :
+    speculative s (a ++ b) = speculative t b := by
+  induction a generalizing s with
+  | nil => cases h; rfl
+  | cons op ops ih =>
+    cases s with
+    | nil => cases op <;> contradiction
+    | cons v vs =>
+      cases op with
+      | save => exact ih _ h
+      | advance w => exact ih _ h
+      | rollback => cases vs <;> first | contradiction | exact ih _ h
+      | commit => cases vs <;> first | contradiction | exact ih _ h
+exact join ops (.rollback::tail) _ _ (framesUntouched ops _ _ done (x::bottom))

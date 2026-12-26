@@ -198,6 +198,54 @@ theorem exact_on_plans (size : Extent) (e : Env) (h : Heap) (p : Plan)
   | free src next ih =>
     simp [lower, Safe, PlanSafe, ih e (retire h (e src).id) wf]
 
+-- A failed safety certificate is not a witness. Stop at the first gap,
+-- checked trap or fork (the arms of a fork need not both be feasible).
+-- In particular a stale subview and a *live* partial release are gaps.
+def rejects (h : Heap) : Tree → Bool
+  | .step op id valid rest =>
+    match check op valid (h id) with
+    | .reject => true
+    | .allow => rejects (if op = .release then retire h id else h) rest
+    | _ => false
+  | _ => false
+
+-- Independent of the operation table. A definite fault must be reached
+-- through an uninterrupted straight-line prefix with every guard satisfied.
+def Fault (size : Extent) (e : Env) (h : Heap) : Plan → Prop
+  | .done | .gap | .fork _ _ => False
+  | .copy dst src next => Fault size (bind e dst (e src)) h next
+  | .slice dst src lo hi next =>
+    (lo ≤ hi ∧ hi ≤ (e src).len) ∧ h (e src).id = true ∧
+      Fault size (bind e dst (subview (e src) lo hi)) h next
+  | .useAt src i next =>
+    i < (e src).len ∧ (h (e src).id = false ∨ Fault size e h next)
+  | .free src next =>
+    h (e src).id = false ∨ ((e src).start = 0 ∧ (e src).len = size (e src).id) ∧
+      Fault size e (retire h (e src).id) next
+
+theorem rejection_exact (size : Extent) (e : Env) (h : Heap) (p : Plan) :
+    rejects h (lower size e p) = true ↔ Fault size e h p := by
+  induction p generalizing e h with
+  | done | gap | fork => simp [lower, rejects, Fault]
+  | copy dst src next ih => exact ih _ _
+  | slice dst src lo hi next ih =>
+    by_cases ok : lo ≤ hi ∧ hi ≤ (e src).len <;> cases live : h (e src).id <;>
+      simp [lower, rejects, check, Fault, live, ok, ih]
+  | useAt src i next ih =>
+    by_cases ok : i < (e src).len <;> cases live : h (e src).id <;>
+      simp [lower, rejects, check, Fault, live, ok, ih]
+  | free src next ih =>
+    by_cases ok : (e src).start = 0 ∧ (e src).len = size (e src).id <;>
+      cases live : h (e src).id <;> simp [lower, rejects, check, Fault, live, ok, ih]
+
+theorem rejection_excludes_certificate (t : Tree) (h : Heap) :
+    rejects h t = true → certifies h t = false := by
+  induction t generalizing h with
+  | step op id valid rest ih =>
+    cases effect : check op valid (h id) <;> simp [rejects, certifies, effect]
+    exact ih _
+  | _ => simp [rejects]
+
 -- A differential test, independent of the generated Rust match. Two fresh
 -- buffers are the only initialized slots. Every other slot is assigned before
 -- use. The printer is test infrastructure, outside the proof boundary.
@@ -228,7 +276,10 @@ def statements : Plan → Option String
 
 def emitFixture (p : Plan) : IO Unit := do
   let some body := statements p | throw (IO.userError "Unsupported fixture")
-  IO.println s!"{fixture p}\t{body}"
+  let verdict := if fixture p then "safe"
+                 else if rejects liveInputs (lower sizes initial p) then "unsafe"
+                 else "undetermined"
+  IO.println s!"{verdict}\t{body}"
 
 def fixtures : IO Unit := do
   for owner in [0, 1] do

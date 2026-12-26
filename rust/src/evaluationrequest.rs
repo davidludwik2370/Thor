@@ -69,7 +69,8 @@ impl Project {
         let mode = match mode {
             crate::evaluation::Mode::Value => json!(["value"]),
             crate::evaluation::Mode::Condition => json!(["condition"]),
-            crate::evaluation::Mode::Case(index) => json!(["case", index]),
+            crate::evaluation::Mode::Case(index, None) => json!(["case", index]),
+            crate::evaluation::Mode::Case(index, Some(i)) => json!(["case", index, i]),
         };
         let flags = self
             .options

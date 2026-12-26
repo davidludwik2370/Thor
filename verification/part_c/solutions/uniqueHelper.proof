@@ -1,0 +1,15 @@
+constructor
+· intro ok
+  unfold lookupHelper at ok
+  split at ok
+  · rename_i k v eq
+    cases ok
+    have h := (List.mem_filter.mp (show (k,body) ∈ files.filter (fun x => x.1 == name)
+      from eq.symm ▸ List.mem_cons_self)).2
+    simp at h
+    simpa [h] using eq
+  · contradiction
+· intro h
+  unfold lookupHelper
+  rw [h]
+  rfl

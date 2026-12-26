@@ -1,0 +1,5 @@
+induction drops generalizing s with
+| nil => simp
+| cons r rs ih =>
+  rw [List.foldl_cons,ih,releasedViews]
+  simp [and_assoc]

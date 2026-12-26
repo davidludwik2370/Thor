@@ -371,9 +371,7 @@ impl Check<'_, '_> {
             // directly. The caller's own cleanup is tracked separately.
             let site = child(*expr);
             self.coverage.checked(site);
-            if let Some(v @ None) = self.coverage.reclaimed.get_mut(&site) {
-                *v = Some(true);
-            }
+            self.coverage.reclaimed.observe(site, true);
         }
         Some(ok)
     }
@@ -1080,8 +1078,7 @@ impl Check<'_, '_> {
                     node: *node,
                     ..decl
                 };
-                if let Some(credit @ None) = self.coverage.reclaimed.get_mut(&site) {
-                    *credit = Some(true);
+                if self.coverage.reclaimed.observe(site, true) {
                     self.coverage.checked(site);
                 }
             }
@@ -1151,8 +1148,7 @@ impl Check<'_, '_> {
         let mut candidates: Vec<_> = self
             .coverage
             .reclaimed
-            .iter()
-            .filter_map(|(&site, v)| v.is_none().then_some(site))
+            .unseen()
             .collect();
         // Cleanup proofs share a work budget, so visit sites in source order.
         candidates.sort_unstable();
@@ -1182,7 +1178,7 @@ impl Check<'_, '_> {
             }
             if self.number_cleanup_proved(at, logical) {
                 self.coverage.checked(at);
-                self.coverage.reclaimed.insert(at, Some(true));
+                self.coverage.reclaimed.observe(at, true);
             }
         }
     }

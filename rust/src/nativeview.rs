@@ -308,6 +308,11 @@ impl View<'_, '_, '_> {
             }
         }
         let mut code = self.template(id, edits)?;
+        // An implicit fn return has the expression's span, with no keyword
+        // for template() to copy. Keep any ordered evaluation before it.
+        if kind == "Return" && self.s().node(id).data["implicit_return"] == true {
+            code = Code::concat([self.g("return ", id), code]);
+        }
         if kind == "Declaration" && crate::unused_attributes::marked(self.s(), id) {
             let n = self.s().node(id);
             let local = self

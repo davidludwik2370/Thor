@@ -54,15 +54,12 @@ impl Execution<'_, '_> {
                 HeapOwner::Slice(i) => self.allocations[i].freed,
                 HeapOwner::Record(i) => !self.record_live(i),
             };
-            if let Some(state)=self.coverage.reclaimed.get_mut(&site) {
-                *state=Some(state.unwrap_or(true) && released);
-            }
+            self.coverage.reclaimed.observe(site, released);
             self.coverage.checked(site);
         }
         for &(site, arena) in &self.arena_allocations {
             let destroyed = arena.is_some_and(|id| self.arenas.generations[id] == State::Destroyed);
-            let state = self.coverage.reclaimed.get_mut(&site).expect("tracked allocation site");
-            *state = Some(state.unwrap_or(true) && destroyed);
+            self.coverage.reclaimed.observe(site, destroyed);
             self.coverage.checked(site);
         }
     }

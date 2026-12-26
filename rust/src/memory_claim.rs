@@ -70,16 +70,17 @@ pub(crate) fn replay_call(s: &Source, decl: NodeId) -> Option<&'static str> {
     }
     let c = parse(s, decl).ok()?;
     if c.access.len() != 1
-        || c.access.get(&0) != Some(&Access::Read)
         || !c.guards.is_empty()
         || !c.owners.is_empty()
         || !c.result_fields.is_empty()
     {
         return None;
     }
-    match c.output? {
-        Output::Owned => Some("callOwner"),
-        Output::From(indices, false) if indices == [0] => Some("callView"),
+    match (c.access.get(&0)?, c.output) {
+        (Access::Consume, None) => Some("consume"),
+        (Access::Take, Some(Output::Owned)) => Some("transfer"),
+        (Access::Read, Some(Output::Owned)) => Some("callOwner"),
+        (Access::Read, Some(Output::From(indices, false))) if indices == [0] => Some("callView"),
         _ => None,
     }
 }

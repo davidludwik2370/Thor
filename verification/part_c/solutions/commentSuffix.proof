@@ -1,0 +1,14 @@
+suffices h : rest <:+ cs ∧ rest.length < cs.length from
+  ⟨(List.suffix_iff_eq_drop.mp h.1).symm,h.2⟩
+unfold commentTail at ok
+split at ok
+· cases ok
+  exact ⟨(List.drop_suffix _ _).trans ⟨[47,47],rfl⟩, by simp; omega⟩
+· rename_i bs; cases ok
+  exact ⟨(List.dropWhile_suffix _).trans ⟨[35,33],rfl⟩, by
+    have := (List.dropWhile_suffix (l := bs) (· != 10)).length_le
+    simp; omega⟩
+· rename_i xs
+  have h := List.suffix_iff_eq_drop.mpr (blockSuffix xs rest 0 ok).symm
+  exact ⟨h.trans ⟨[47,42],rfl⟩, by simp; have := h.length_le; omega⟩
+· contradiction

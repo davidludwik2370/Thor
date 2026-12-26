@@ -3,11 +3,11 @@
 use sha2::{Digest, Sha256};
 use std::{env, fs, path::{Path, PathBuf}, process::Command};
 
-fn sources(directory:&Path, files:&mut Vec<PathBuf>) -> std::io::Result<()> {
+fn sources(directory:&Path, extension:&str, files:&mut Vec<PathBuf>) -> std::io::Result<()> {
     for entry in fs::read_dir(directory)? {
         let entry=entry?;
-        if entry.file_type()?.is_dir(){sources(&entry.path(),files)?;}
-        else if entry.path().extension().is_some_and(|s|s=="rs"){files.push(entry.path());}
+        if entry.file_type()?.is_dir(){sources(&entry.path(),extension,files)?;}
+        else if entry.path().extension().is_some_and(|s|s==extension){files.push(entry.path());}
     }
     Ok(())
 }
@@ -23,8 +23,13 @@ fn main() {
         println!("cargo:rustc-link-arg-bin=thor-rust={flag}");
     }
     println!("cargo:rerun-if-changed=src");
-    let mut files=vec![PathBuf::from("build.rs"),PathBuf::from("Cargo.toml"),PathBuf::from("Cargo.lock")];
-    sources(Path::new("src"),&mut files).expect("compiler sources");
+    // include_str! makes Cargo rebuild the binary, but its embedded
+    // lifetime-cache revision must also change on a data-only edit.
+    println!("cargo:rerun-if-changed=data");
+    let mut files=vec![PathBuf::from("build.rs"),PathBuf::from("Cargo.toml"),
+                       PathBuf::from("Cargo.lock"),PathBuf::from("../cli/help.json")];
+    sources(Path::new("src"),"rs",&mut files).expect("compiler sources");
+    sources(Path::new("data"),"json",&mut files).expect("compiler data");
     files.sort();
     let mut hash=Sha256::new();
     for file in files {

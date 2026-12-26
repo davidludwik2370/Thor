@@ -1,0 +1,14 @@
+have aux (last : ThorC1Position.State) (bs : Bytes) (pos : Nat) (prev : Bool) (ts : Tokens)
+    (done : ThorC1ScanBoundary.Surface.emit opt eof last bs pos prev ts = some out) :
+    out.final.position = last ∧ (eof = true → out.final.previous = false) := by
+  clear got
+  induction ts generalizing bs pos prev out with
+  | nil =>
+    simp [ThorC1ScanBoundary.Surface.emit,Option.bind_eq_some_iff] at done
+    grind
+  | cons t ts ih =>
+    simp [ThorC1ScanBoundary.Surface.emit,Option.bind_eq_some_iff,guard] at done
+    rcases done with ⟨_,_,_,h|h⟩ <;> obtain ⟨_,_,child,rest,rfl⟩ := h <;> exact ih child _ _ _ rest
+simp [fragment,ThorC1ScanBoundary.Surface.render,guard,Option.bind_eq_some_iff] at got
+obtain ⟨_,_,_,_,_,h⟩ := got
+exact aux _ _ _ _ _ h

@@ -15,16 +15,8 @@ class RustDiagnosticTextTests(unittest.TestCase):
         for flags in [[], ['-terse-errors'], ['-error-pos-style:unix'],
                       ['-terse-errors', '-error-pos-style:unix']]:
             with self.subTest(flags=flags):
-                if native.reference_enabled():
-                    reference = self.invoke('python', command='check', flags=flags)
                 actual = self.invoke('rust', command='check', flags=flags)
-                if native.reference_enabled():
-                    self.assertEqual(reference.returncode, 1, reference.stderr)
                 self.assertEqual(actual.returncode, 1, actual.stderr)
-                if native.reference_enabled():
-                    self.assertEqual(actual.stdout, reference.stdout)
-                if native.reference_enabled():
-                    self.assertEqual(actual.stderr, reference.stderr)
                 location = (rf'{re.escape(str(self.source))}:4:\d+:' if '-error-pos-style:unix' in flags
                             else rf'{re.escape(str(self.source))}\(4:\d+\):')
                 self.assertRegex(actual.stderr, location + r'\nError: ')
@@ -78,12 +70,6 @@ class RustDiagnosticTextTests(unittest.TestCase):
         overlay.write_text(json.dumps({'Replace':{str(self.source):str(replacement)}}))
         for flags in [['--overlay',str(overlay)], ['--overlay='+str(overlay),'-error-pos-style:unix']]:
             with self.subTest(flags=flags):
-                if native.reference_enabled():
-                    reference=self.invoke('python',command='check',flags=flags)
                 actual=self.invoke('rust',command='check',flags=flags)
-                if native.reference_enabled():
-                    self.assertEqual((reference.returncode,actual.returncode),(1,1),actual.stderr)
-                if native.reference_enabled():
-                    self.assertEqual(actual.stderr,reference.stderr)
                 self.assertIn('value:=or_panic',actual.stderr)
                 self.assertRegex(actual.stderr, r':\nError: ')

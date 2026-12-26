@@ -1,0 +1,1 @@
+simp [jobs,ThorParsedLibrary.same,Function.comp_def]

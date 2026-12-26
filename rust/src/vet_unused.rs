@@ -240,7 +240,7 @@ fn unused_imports(resolver: &mut Resolver<'_>, file: usize, names: &HashSet<Node
         };
         let explicit = source.names.get(node.name);
         let namespace = if explicit.is_empty() {
-            path.rsplit(['/', ':']).next().unwrap_or("")
+            source.import_basename(&path)
         } else {
             explicit
         }
@@ -372,6 +372,37 @@ fn unused_imports(resolver: &mut Resolver<'_>, file: usize, names: &HashSet<Node
         });
     }
     fixes
+}
+
+// An import may be dead while its line breaks are observable. The default
+// argument supplying a caller location can live in a different source file.
+fn preserve_import_positions(sources: &[Source], fixes: &mut Vec<Fix>) {
+    if fixes.is_empty() || !sources.iter().any(|s| !s.shared_native &&
+        ["#caller_location", "#location", "#line"].iter().any(|key| s.raw.contains(key))) {
+        return;
+    }
+    fixes.retain_mut(|fix| {
+        if fix.rule != "import" { return true; }
+        let source = &sources[fix.file];
+        let removed = source.slice(fix.span);
+        let newline = if removed.contains("\r\n") { "\r\n" } else { "\n" };
+        let lines = |s: &str| s.bytes().filter(|b| *b == b'\n').count();
+        let Some(extra) = lines(removed).checked_sub(lines(&fix.replacement)) else {
+            return false;
+        };
+        fix.replacement.push_str(&newline.repeat(extra));
+        // Keep a following same-line call at its original column. If a
+        // retained comment makes that impossible, leave the import alone.
+        if !removed.ends_with('\n') && source.raw[fix.span.end..].lines().next()
+            .is_some_and(|tail| !tail.trim().is_empty()) {
+            let tail = |s: &str| s.rsplit('\n').next().unwrap_or("").chars().count();
+            let Some(pad) = tail(removed).checked_sub(tail(&fix.replacement)) else {
+                return false;
+            };
+            fix.replacement.push_str(&" ".repeat(pad));
+        }
+        true
+    });
 }
 
 // Removing an unused namespace can still remove the last path to a package's
@@ -719,6 +750,7 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
     }
     if import_fixes.iter().any(|fix| fix.rule == "import") {
         retain_observable_imports(project, &resolver, &mut import_fixes);
+        preserve_import_positions(resolver.sources, &mut import_fixes);
     }
     let mut analysis = Analysis {
         fixes: import_fixes,

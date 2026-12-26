@@ -205,7 +205,7 @@ integer_text :: proc(value:big.Integer,verb:rune,precision:int,alternate:bool)->
         case 'x','X':strings.write_string(&b,"0x")
         }
     }
-    assert(precision<max(int)-400,"format precision overflow")
+    if precision>=max(int)-400 {panic("format precision overflow")}
     for _ in len(magnitude)..<precision {strings.write_byte(&b,'0')}
     strings.write_string(&b,magnitude)
     return strings.clone(strings.to_string(b))
@@ -241,7 +241,7 @@ native_into :: proc(builder:^strings.Builder,value:$T,$verb:rune,$precision:int,
         if len(text)>0 && (text[0]=='-'||text[0]=='+'||text[0]==' '){prefix=1}
         if len(text)>=prefix+2 && (text[prefix]=='0'&&(text[prefix+1]=='b'||text[prefix+1]=='o'||text[prefix+1]=='x'||text[prefix+1]=='X'||text[prefix+1]=='z') || text[:2]=="U+"){prefix+=2}
         padding:=max(0,precision-(len(text)-prefix))
-        assert(padding<max(int)-len(text),"format precision overflow")
+        if padding>=max(int)-len(text) {panic("format precision overflow")}
         length:=len(text)
         if resize(&builder.buf,length+padding)!=nil {panic("format allocation failed")}
         for i:=length-1;i>=prefix;i-=1 {builder.buf[i+padding]=builder.buf[i]}

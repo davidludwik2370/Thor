@@ -45,9 +45,7 @@ impl Inputs {
                 .iter()
                 .zip(resolver.sources)
                 .all(|(old, current)| {
-                    old.shares_syntax(current)
-                        && old.shared_native == current.shared_native
-                        && old.collection_roots == current.collection_roots
+                    crate::semantics::resolver_policy::same_source(old, current)
                 })
             && self.flags == flags
             && self.resolver_flags == resolver.flags
@@ -66,8 +64,7 @@ impl Inputs {
         if self.callbacks != resolver.callback_instances || resolver.sources.len() < count || self.flags != flags || self.resolver_flags != resolver.flags
             || self.editor != editor || self.logical_mode != Self::logical_mode(resolver) { return false; }
         if !self.sources.iter().zip(resolver.sources).all(|(old,current)|
-            old.shares_syntax(current) && old.shared_native == current.shared_native
-                && old.collection_roots == current.collection_roots) { return false; }
+            crate::semantics::resolver_policy::same_source(old, current)) { return false; }
         let old_packages = self.sources.iter().filter_map(|source|source.path.parent()).collect::<std::collections::HashSet<_>>();
         if resolver.sources[count..].iter().any(|source|source.path.parent().is_some_and(|p|old_packages.contains(p))) {
             return false;
@@ -150,14 +147,15 @@ impl Cache {
         let mut summaries = self.retry.take().filter(|(inputs,_)| inputs.extends(resolver,flags,editor))
             .map(|(_,cache)|cache).unwrap_or_default();
         let inputs = Inputs::new(resolver, flags, editor);
+        let epoch = resolver.resolution_epoch();
         let facts = if discovering {
             Privileges::discover_cached(resolver, flags, editor, &mut summaries)
         } else {
             Privileges::analyze_project(resolver, flags, editor, None)
         };
-        if !resolver.has_demanded_packages() {
+        if resolver.cache_exportable() && epoch == resolver.resolution_epoch() {
             self.completed = Some((inputs, facts.clone()));
-        } else if discovering {
+        } else if discovering && resolver.has_demanded_packages() {
             self.retry = Some((inputs,summaries));
         }
         facts
@@ -320,6 +318,27 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn symbol_only_miss_is_not_a_complete_namespace() {
+        let source = Source::from_frontend("/main.thor".into(), "absent".into(), serde_json::json!({
+            "nodes":[{"kind":"File","start":0,"end":6,"parent":-1},
+                     {"kind":"Ident","start":0,"end":6,"parent":0,"name":"absent"}],
+            "features":[],"edits":[],"selections":[{"start":0,"end":6,"wildcard":false,
+                "package_name":"pkg","path":"\"absent:pkg\"","names":["absent"],"positions":[]}]
+        }), true).unwrap();
+        let sources = vec![source];
+        for tracking in [false, true] {
+            let mut resolver = Resolver::new(&sources);
+            resolver.track_import_demands(tracking);
+            let _ = resolver.symbol(Ref {file:0, node:crate::ast::NodeId(1)});
+            let mut cache = Cache::default();
+            let _ = cache.discover(&mut resolver, &[], false, None);
+            if resolver.has_demanded_packages() || cache.completed.is_some() {
+                panic!("missing symbol was published without a package path");
+            }
+        }
+    }
+
     #[test]
     fn missing_dependency_prevents_publication_of_partial_facts() {
         let directory = std::env::temp_dir().join(format!(

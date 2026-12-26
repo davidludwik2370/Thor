@@ -52,8 +52,8 @@ write_spec :: proc(
     $alternate:bool,
 ) {
     #assert(!grouping || (intrinsics.type_is_integer(T) || intrinsics.type_is_float(T) || T==big.Integer || T==big.Rational) && (verb=='v'&&T!=big.Rational&&T!=rune||verb=='d'||verb=='i'||verb=='f'||verb=='F'||verb=='e'||verb=='E'||verb=='g'||verb=='G'||verb=='%'||verb=='m'||verb=='M'), "Grouping requires a decimal numeric format.")
-    assert(width >= 0, "format width must be nonnegative")
-    assert(fill >= 0 && fill <= 0x10ffff && !(0xd800 <= fill && fill <= 0xdfff), "format fill must be a Unicode scalar")
+    if width < 0 {panic("format width must be nonnegative")}
+    if fill < 0 || fill > 0x10ffff || (0xd800 <= fill && fill <= 0xdfff) {panic("format fill must be a Unicode scalar")}
     context.allocator=allocator
     when intrinsics.type_is_string(T) && (verb=='v'||verb=='s') {
         validate_render(T,verb,precision)
@@ -74,6 +74,7 @@ write_spec :: proc(
         if len(text)>0 && text[0]!='-' && text[0]!='+' && text!="NaN" {
             // Native floats/big numbers can need a sign added after rendering.
             // Insert in the caller-owned scratch instead of allocating a string.
+            if len(text)==max(int) {panic("format width overflow")}
             if resize(&rendered.builder.buf,len(text)+1)!=nil {panic("format allocation failed")}
             for i:=len(text);i>0;i-=1 {rendered.builder.buf[i]=rendered.builder.buf[i-1]}
             rendered.builder.buf[0]='+' when plus else ' '
@@ -103,10 +104,12 @@ write_spec :: proc(
     prefix:=sign
     if len(signed)>=sign+2 && signed[sign]=='0' && (signed[sign+1]=='x'||signed[sign+1]=='X'||signed[sign+1]=='o'||signed[sign+1]=='b'||signed[sign+1]=='z'||signed[sign+1]=='h') {prefix+=2}
     encoded,fill_size:=utf8.encode_rune(pad_fill)
-    assert(padding<=(max(int)-len(signed)-separators)/fill_size,"format width overflow")
+    if separators>max(int)-len(signed) || padding>(max(int)-len(signed)-separators)/fill_size {
+        panic("format width overflow")
+    }
     total:=len(signed)+separators+padding*fill_size
     used:=len(builder.buf)
-    assert(total<=max(int)-used,"format width overflow")
+    if total>max(int)-used {panic("format width overflow")}
     // A direct borrowed string/byte view can also be a view of this builder.
     // Preserve it before a grow that could release the original backing data.
     alias_copy:string

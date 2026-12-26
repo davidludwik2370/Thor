@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from tests import test_thor as base
-from thorlang import values
+from tests.oracles import values
 from tests.cache_paths import entries
 
 

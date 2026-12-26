@@ -438,9 +438,3 @@ main::proc(){_=lib.value}
                 native=subprocess.run(['odin','build',str(self.source),*shlex.split(flags),'-out:'+str(self.root/('native-mode-output'+suffix))],
                     cwd=self.root,capture_output=True,text=True,timeout=45)
                 self.execute(translated,status=0 if native.returncode==0 else 1)
-
-    @unittest.skipUnless(COMPILER==rust_binary(),'Reference launcher uses the published release executable')
-    def test_python_launcher_uses_the_same_source_independent_translation(self):
-        result=subprocess.run([str(ROOT/'thor-python'),'migrate','--command','odin test ./missing -o:speed'],
-            cwd=self.root,capture_output=True,text=True,timeout=10)
-        self.assertEqual((result.returncode,result.stdout),(0,'thor test ./missing -o:speed --odin-compatible\n'),result.stderr)

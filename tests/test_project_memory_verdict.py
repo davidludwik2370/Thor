@@ -38,6 +38,46 @@ class ProjectMemoryVerdictTests(unittest.TestCase):
         self.assertEqual(packet['memory_safety']['verdict'], verdict, packet['memory_safety'])
         return packet['memory_safety']
 
+    def test_returned_static_slice_storage(self):
+        declarations = """view :: proc() -> []int {
+    data :> []int{11, 22, 33}
+    return data[1:]
+}
+table :: proc() -> []int {
+    data: []int > {6, 7}
+    return data
+}
+"""
+        for flags in [(), ('-disable-assert',)]:
+            with self.subTest(flags=flags):
+                self.check(
+                    'first :> view()\nsecond :> view()\nother :> table()\n'
+                    '_ = first[0]\n_ = second[1]\n_ = other[0]',
+                    'safe', declarations=declarations, flags=flags)
+
+    def test_returned_local_slice_storage(self):
+        # Use only vet for stale inputs. Constant elements cannot promote
+        # a mutable binding or extend the lifetime of an ordinary alias.
+        for decl, result in [
+                ('data := []int{11, 22}', 'data'),
+                ('data: []int = {11, 22}', 'data[1:]'),
+                ('data := []int{11, 22}; alias :> data', 'alias'),
+                ('data :> []int{n, 22}', 'data'),
+        ]:
+            with self.subTest(decl=decl):
+                declarations = ('import "core:fmt"\n'
+                                'view :: proc(n: int) -> []int { ' + decl +
+                                '; return ' + result + ' }')
+                report = self.check('xs :> view(11)\nfmt.println(xs[0])', 'unsafe',
+                                    declarations=declarations)
+                self.assertIn('left scope', report['trace'][-1]['message'])
+
+    def test_static_slice_does_not_confer_ownership(self):
+        report = self.check('data :> []int{11, 22}\ndelete(data)', 'unsafe')
+        self.assertIn('static slice data', report['trace'][-1]['message'])
+        report = self.check('data := []int{11, 22}\nother := data\ndefer delete(other)', 'unsafe')
+        self.assertIn('local array', report['trace'][-1]['message'])
+
     def test_empty_checked_and_unchecked_release_policy(self):
         for flags in [(), ('-disable-assert',)]:
             with self.subTest(flags=flags):

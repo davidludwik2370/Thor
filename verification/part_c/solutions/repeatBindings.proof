@@ -1,0 +1,3 @@
+cases left.symm.trans right
+obtain ⟨c,fs,r,h⟩ := ThorC15Driver.linked left
+exact ⟨c,fs,r,h,h,fun _ => rfl⟩

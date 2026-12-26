@@ -31,7 +31,10 @@ impl Lower<'_, '_> {
             let common=self.interval_common(id,parts.clone());let type_of=self.native("type_of");
             let valid=Code::concat([self.g(format!("{type_of}({}default_value((",self.prefix),id),common.clone(),self.g(")==(",id),common,self.g("))) == bool",id)]).annotated("range-type");
             let predicate=self.interval_predicate(id,interval,parts);
-            return Ok(Code::concat([self.g("((",id),valid,self.g(") && (",id),predicate,self.g("))",id)]));
+            // Keep the entire predicate associated with its Thor expression.
+            // The component spans alone cannot recover a failed where clause.
+            let test = Code::concat([self.g("((",id),valid,self.g(") && (",id),predicate,self.g("))",id)]);
+            return Ok(test.expansion(&self.source.path, self.source.node(id).span));
         }
         let (name,args)=self.closed(id,"range_contains",Some("bool"),|this|{
             this.querying+=1;

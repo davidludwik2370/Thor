@@ -14,14 +14,12 @@ class RustLocalEvaluationTests(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.compare(self.program('A::struct{x:int};B::struct{x,y:int};fmt.println(generic(A),generic(B))',
                     'import "core:fmt"\nwork::proc(n:int)->int{return n+1}\n'
-                    'generic::proc($T:typeid)->int{return #run work(size_of(T))}'),flags=flags,output='9 17\n',
-                    reference_failure='Cannot resolve the nominal type' if flags==native.UNCHECKED else None)
+                    'generic::proc($T:typeid)->int{return #run work(size_of(T))}'),flags=flags,output='9 17\n')
 
     def test_distinct_local_types_with_the_same_shape(self):
         self.compare(self.program('A::distinct int;B::distinct int;fmt.println(generic(A),generic(B))',
             'import "core:fmt"\nwork::proc(n:int)->int{return n+1}\n'
-            'generic::proc($T:typeid)->int{return #run work(size_of(T))}'),output='9 9\n',
-            reference_failure='Undeclared name: A',reference_specialized_gap=[{'kind':'integer','value':'9'},{'kind':'integer','value':'9'}])
+            'generic::proc($T:typeid)->int{return #run work(size_of(T))}'),output='9 9\n',specialized=[{'kind':'integer','value':'9'},{'kind':'integer','value':'9'}])
 
     def test_equal_shaped_local_records_keep_distinct_native_identity(self):
         self.compare(self.program('A::struct{x:int};B::struct{x:int};fmt.println(generic(A,A),generic(A,B))',
@@ -44,8 +42,7 @@ class RustLocalEvaluationTests(unittest.TestCase):
             'import "core:fmt"\nwork::proc(n:int)->int{return n+1}\n'
             'generic::proc($T:typeid)->int{return #run work(size_of(T))}\n'
             'outer::proc($N:int)->int{Local::struct{values:[N]int};return generic(Local)}'),output='17 33\n',
-            reference_specialized_gap={'reference':[{'kind':'integer','value':'17'}],
-                                       'rust':[{'kind':'integer','value':'17'},{'kind':'integer','value':'33'}]})
+            specialized=[{'kind':'integer','value':'17'},{'kind':'integer','value':'33'}])
 
     def test_structural_sequence_of_local_nominal_elements(self):
         self.compare(self.program('Local::struct{x:int};fmt.println(generic([3]Local))',
@@ -61,18 +58,14 @@ class RustLocalEvaluationTests(unittest.TestCase):
                         'generic::proc($T:typeid)->int{return #run work(size_of(T)>0)}\n'
                         'outer::proc($N:int)->int{Local::'+definition+';return generic(Local)}'),
                         flags=flags,output='9 9\n',
-                        reference_failure=('Undeclared name: Local' if definition=='distinct int' else
-                            'Cannot resolve the nominal type' if flags==native.UNCHECKED else None),
-                        reference_specialized_gap={'reference':([] if definition=='distinct int' else [{'kind':'integer','value':'9'}]),
-                            'rust':[{'kind':'integer','value':'9'},{'kind':'integer','value':'9'}]})
+                        specialized=[{'kind':'integer','value':'9'},{'kind':'integer','value':'9'}])
 
     def test_unused_outer_constant_distinguishes_local_sequence_elements(self):
         self.compare(self.program('fmt.println(outer(2),outer(4))',
             'import "core:fmt"\nwork::proc(b:bool)->int{return b?9:7}\n'
             'generic::proc($T:typeid)->int{return #run work(size_of(T)>0)}\n'
             'outer::proc($N:int)->int{Local::struct{x:int};return generic([2]Local)}'),output='9 9\n',
-            reference_specialized_gap={'reference':[{'kind':'integer','value':'9'}],
-                'rust':[{'kind':'integer','value':'9'},{'kind':'integer','value':'9'}]})
+            specialized=[{'kind':'integer','value':'9'},{'kind':'integer','value':'9'}])
 
     def test_local_generic_record_type(self):
         self.compare(self.program('Local::struct($E:typeid){value:E};fmt.println(generic(Local(int)),generic(Local(i16)))',

@@ -1,0 +1,149 @@
+import P3FinalClaim
+
+-- B2. Check the public statement alone. Importing a file or citing a
+-- theorem about a separate model must never count as a data dependency.
+namespace ClaimInventory
+open Lean Production Production.Standard
+open Production.Standard.General.Spec
+open Production.Standard.Provision
+
+-- Follow definitions, types and constructors. Exclude proof bodies and
+-- stop at Lean's own libraries. This is a structural inventory, not an
+-- assertion that every reachable definition affects observable behavior.
+def dependencies (env : Environment) (root : Name) : MetaM NameSet := do
+  let mut pending := [root]
+  let mut seen : NameSet := {}
+  let mut result : NameSet := {}
+  while !pending.isEmpty do
+    let name := pending.head!
+    pending := pending.tail!
+    if seen.contains name then continue
+    seen := seen.insert name
+    let some c := env.find? name | throwError "Unresolved dependency {name}"
+    let some i := env.getModuleIdxFor? name | throwError "Unindexed dependency {name}"
+    let mod := env.header.moduleNames[i.toNat]!
+    if [`Init,`Lean,`Std].contains mod.getRoot || c.isTheorem then continue
+    result := result.insert name
+    pending := c.getUsedConstantsAsSet.toList ++ pending
+  return result
+
+-- Exact boundary records. Rows are grouped by the B3 decisions in
+-- claim-dependencies.md. Include proof fields so they cannot silently
+-- turn into new data. An asterisk marks a proof, including a proof
+-- inside a data structure. A predicate that returns Prop is data.
+private def records : List (Name × String) := [
+  -- Public interface
+  (``Final.Claim, "*coverage *commands"),
+  (``Final.Coverage, "*read *grounded *classified *faults *agreement *literals"),
+  (``Correct, "*valid *invalid *build *run *vet *rejected *edits *locals *ordinary *warning *mandatory"),
+  -- Source reading
+  (``Final.Project, "trees basis ops program data diagnostics"),
+  (``Calculus.Program, "source tasks launch exports publicNames files policies references"),
+  (``Calculus.Launch, "kind globals globalLog arguments testInput testClose admitted"),
+  (``Calculus.Procedure, "header enclosing captured path hook annotations contract tree unresolvedResults"),
+  (``Calculus.Task, "key path dependencies lex instances ty asGuard assertion tree"),
+  (``Calculus.NamesAt, "project answers declarations environment cursor promoted select projectField location locationType"),
+  -- Elaboration and calls
+  (``Calculus.Basis, "machine names calls constants scalars tests text containers installed builders odin settings file *consistent *truth *callbacks"),
+  (``Calculus.CallsAt, "phase choices inlineAt addressOf decode *inverse store known split *single *arity"),
+  (``Selection.Input, "target tags layouts group typing order dimensions extent *uniqueExtent surrounding clauses constants"),
+  (``Selection.ConstantsAt, "boolean typeAt dataAt comparisons"),
+  (``Phases.Environment, "native defs context *linked config"),
+  (``Phases.Call, "atUse selection demand actuals"),
+  (``Effects.Model, "project layout clauses truth tags program host"),
+  (``General.Control.Project, "pointerBytes *positive table entry encode"),
+  (``General.Functions.Program, "permissions head body edges effects"),
+  (``General.Source.Sequence.Config, "mode debug"),
+  (``General.Source.Sequence.Fold.TypeTokens, "token *unique"),
+  (``General.Source.Sequence.Fold.Incoming.Layout, "types representation *faithful image represents callback"),
+  (``General.Source.Sequence.Fold.Origin.Environment, "context modules definition"),
+  (``General.Source.Sequence.Fold.Operands, "store args captures"),
+  (``General.Functions.Body, "machine labels inputs publish"),
+  (``General.Lifetime.Uses, "direct flows unknown"),
+  -- Values, services and storage
+  (``Calculus.Machine, "types actions domain write cell allocator release blank zero number"),
+  (``General.Spec.Native, "defaultType literalFits assignable layout integerLayout bitSetKey"),
+  (``Actions, "read cast literal"),
+  (``Calculus.Scalars, "facts bits word *roundTrip arithmetic mathPow exact fields build integer bytes literal contents text raw view address invalid cells containsKey keyAllowed ordered"),
+  (``Calculus.Tests, "members labels status render text name retire"),
+  (``Calculus.Text, "reserve bytes width supports format finish discard"),
+  (``Calculus.Containers, "index nativeIndex keyTypes elements allocate replace range number"),
+  (``Calculus.Builder, "input cols dst view empty storage"),
+  (``Calculus.Stream, "source fields access fetch"),
+  (``Calculus.Installed, "forms catalogue sorting sorter"),
+  (``Calculus.Primitive, "needs results effects permission apply"),
+  (``Sorted.NativeSort, "sizeOf length allocate copyInto contextAllocator smoothsort decode truth"),
+  (``Calculus.EntryOps, "outer scratch publish close"),
+  (``General.Agreement.Activation.Stack.Data, "paths inputs outputs flag"),
+  -- Installation
+  (``Final.Endpoint, "station provisioned *baseline"),
+  (``Final.Resources, "backend runtime sdk budget"),
+  (``Provision.Kit, "host tools sdk environment"),
+  (``Process.Station, "depot read compiler engine parent State rust start step"),
+  (``Deployment, "registry site *width *defaultReady"),
+  (``Catalog, "available collections extra"),
+  (``Process.Engine, "State load tick"),
+  (``Process.Parent, "State step")]
+
+def checkRoute (root : Name) (required : List Name) (forbidden : List Name := []) : MetaM Unit := do
+  let names ← dependencies (← getEnv) root
+  for n in required do
+    unless names.contains n do throwError "{root} no longer reaches {n}"
+  for n in forbidden do
+    if names.contains n then throwError "Unexpected dependency from {root} to {n}"
+
+def checkFields (claim : NameSet) (records : List (Name × String)) : MetaM Unit := do
+  let env ← getEnv
+  for (key,fields) in records do
+    unless claim.contains key do throwError "Detached input {key}"
+    let found ← (getStructureFields env key).toList.mapM fun field => do
+      let c ← getConstInfo (key ++ field)
+      return (if ← Meta.isProp c.type then "*" else "") ++ toString field
+    let actual := String.intercalate " " found
+    unless actual == fields do throwError "Review the bindings for {key}. Found {actual}"
+
+run_meta do
+  let env ← getEnv
+  let claim ← dependencies env ``Final.Claim
+  checkFields claim records
+  checkRoute ``Scope.Entry [``Origins.prepare, ``Physical.effective, ``Argv.parse, ``Physical.files]
+    [``Final.Reading, ``Production.Syntax.Project, ``Production.Native.evaluate]
+  checkRoute ``Final.Endpoint.tools [``Process.Station.tools, ``Final.supplied, ``Final.resources,
+    ``Provision.kit, ``PartC.Platform.resources, ``PartC.Platform.budget]
+  checkRoute ``Final.supplied [``Final.resources, ``Provision.kit]
+    [``PartC.Input, ``PartC.Attempt, ``PartC.Platform.external, ``Scope.Profile, ``Final.Reading,
+     ``Final.Claim, ``Production.Native.evaluate, ``Revision.sources]
+  checkRoute ``Final.Coverage [
+    ``Scope.Entry, ``Production.Syntax.Project, ``Frontend.packet,
+    ``Final.Grounded, ``Final.Result, ``Final.Agrees, ``Editing.Equivalent,
+    ``Final.possibleLog, ``Final.paired,
+    ``Calculus.Specification, ``Calculus.accepted, ``Calculus.FailureOf, ``Literal.Rule]
+    [``Revision.sources, ``Production.Native.evaluate, ``Correct, ``Process.Station]
+  checkRoute ``Calculus.accepted [
+    ``Calculus.Scheduled, ``Calculus.Linked, ``Calculus.Derivation, ``Calculus.principal,
+    ``Forms.origin, ``Selection.selects, ``Phases.decision, ``Effects.Linked,
+    ``Calculus.activate, ``Calculus.promotes, ``Calculus.Procedure.unresolvedResults,
+    ``Calculus.mandatory, ``General.Functions.obligations,
+    ``Calculus.Update.Selected, ``Calculus.Update.strict, ``Calculus.Update.lazyBool,
+    ``Calculus.schedule, ``Calculus.argumentAt, ``Calculus.regionAt,
+    ``General.Control.postpone, ``Effects.respectsInputs, ``Effects.readOnlyConflict,
+    ``Contract.obligations, ``Calculus.behavior]
+  checkRoute ``Process.Station.tools [
+    ``Installation.equipment, ``Provision.engine, ``Process.Driver.drive, ``Process.Engine.runs,
+    ``Process.Parent.Outcome, ``Process.Kernel.instruction, ``Provision.Host.processor]
+    [``Final.Reading, ``Calculus.Specification, ``Correct]
+  checkRoute ``Correct [
+    ``Revision.sources, ``Production.Native.evaluate, ``Production.Native.buildArgs, ``Schedule.Fair,
+    ``Standard.Output, ``Refusal, ``Standard.Build, ``Standard.Run, ``Client.Vetted, ``Editing.Policy]
+  checkRoute ``Standard.Output [``Preserved, ``Standard.Direct, ``Standard.Checked]
+  checkRoute ``Standard.Direct [``Production.Native.ObservedFiles, ``Odin.direct]
+  checkRoute ``Standard.Run [``Standard.Executable, ``Client.Waits]
+  checkRoute ``Client.Vetted [``Vetting.Sound, ``Vetting.Replay.consistent]
+  checkRoute ``Editing.Policy [``Editing.Across, ``Editing.Stable]
+  let mut modules : NameSet := {}
+  for n in claim.toList do
+    let some idx := env.getModuleIdxFor? n | throwError "No module for {n}"
+    modules := modules.insert env.header.moduleNames[idx.toNat]!
+  IO.println s!"B2 dependency inventory: {records.length} records, {claim.toList.length} reachable declarations in {modules.toList.length} modules."
+
+end ClaimInventory

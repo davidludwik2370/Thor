@@ -20,6 +20,11 @@ impl Resolver<'_> {
             crate::profile::count("resolver.context_reuses", 1);
             return;
         }
+        // Rebuild from the new inputs. An ambiguous or absent plan produces
+        // no witness and must not inherit one from a previous preparation.
+        self.context_hints.clear();
+        self.parameter_witnesses.clear();
+        let epoch = self.incomplete_plans.get();
         let calls = self
             .sources
             .iter()
@@ -188,9 +193,11 @@ impl Resolver<'_> {
                 }
             }
         }
-        self.types.clear();
+        // Symbol queries during preparation saw only a prefix of the witnesses.
+        self.invalidate_queries();
         if memoized { self.metadata = Some(Metadata::default()); }
-        self.contexts_ready = !self.has_demanded_packages();
+        self.contexts_ready = resolver_policy::publish(
+            epoch == self.incomplete_plans.get(), true, self.pending_imports());
     }
     fn context_identifiers(source: &Source, node: NodeId, used: &mut BTreeSet<String>) {
         let n = source.node(node);

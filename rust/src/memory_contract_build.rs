@@ -25,7 +25,11 @@ pub(crate) fn present(sources: &[Source]) -> bool {
         })
 }
 
-pub(crate) fn validate(r: &mut Resolver<'_>, collect: bool) -> Result<Option<Box<ContractSites>>> {
+pub(crate) fn validate(
+    r: &mut Resolver<'_>,
+    collect: bool,
+    checked_fns: Option<&crate::fnsafety::Proofs>,
+) -> Result<Option<Box<ContractSites>>> {
     let _phase = crate::profile::span("analysis.contracts");
     let mut specs = vec![];
     for (file, s) in r.sources.iter().enumerate().filter(|(_, s)| candidates(s)) {
@@ -64,7 +68,7 @@ pub(crate) fn validate(r: &mut Resolver<'_>, collect: bool) -> Result<Option<Box
         return Ok(None);
     }
     let prev = r.begin_symbol_queries();
-    let result = check(r, specs, collect);
+    let result = check(r, specs, collect, checked_fns);
     r.end_symbol_queries(prev);
     result
 }
@@ -135,7 +139,12 @@ fn usage(s: &Source, at: Ref) -> Use {
     Use::Escape(at)
 }
 
-fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>, collect: bool) -> Result<Option<Box<ContractSites>>> {
+fn check(
+    r: &mut Resolver<'_>,
+    specs: Vec<(Ref, Contract)>,
+    collect: bool,
+    checked_fns: Option<&crate::fnsafety::Proofs>,
+) -> Result<Option<Box<ContractSites>>> {
     let mut procedures = HashMap::new();
     let mut names = HashSet::new();
     for symbol in r.symbols.iter() {
@@ -191,6 +200,7 @@ fn check(r: &mut Resolver<'_>, specs: Vec<(Ref, Contract)>, collect: bool) -> Re
     let mut proof = Proof {
         r,
         procedures: &procedures,
+        checked_fns,
         shapes: &mut shapes,
         summaries: HashMap::new(),
         induction: HashMap::new(),

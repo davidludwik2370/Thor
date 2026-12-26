@@ -1,0 +1,36 @@
+theorem compilerCorrect : ProductionStatement (Binding.documented external) :=
+  ⟨by sorry, fun _recipe => ⟨{
+    consistent := by sorry
+    rust := by sorry
+    odin := by sorry
+  }, fun _world _laws => ⟨{
+    built := by sorry
+    defined := by sorry
+    loaded := by sorry
+    observedRuns := by sorry
+    services := by sorry
+    emitted := by sorry
+    returned := by sorry
+  }, by sorry, {
+    coverage := {
+      read := by sorry
+      grounded := by sorry
+      classified := by sorry
+      faults := by sorry
+      agreement := by sorry
+      literals := by sorry
+    }
+    commands := {
+      valid := by sorry
+      invalid := by sorry
+      build := by sorry
+      run := by sorry
+      vet := by sorry
+      rejected := by sorry
+      edits := by sorry
+      locals := by sorry
+      ordinary := by sorry
+      warning := by sorry
+      mandatory := by sorry
+    }
+  }⟩⟩⟩

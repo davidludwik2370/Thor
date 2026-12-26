@@ -1,0 +1,157 @@
+-- Scanner diagnostics belong to the committed reader. On any supported
+-- fragment an earlier peek is observationally silent, even at the end.
+open ThorC15Cursor (replay installed collect)
+open ThorC1ScanBoundary.Surface (issues fragment Cursor Options Result atByte)
+
+--! C1.5b leaf
+theorem fullConsumption (pos : Nat) (raw : Bytes) (ops : List ThorC15Cursor.Action)
+    (all : (collect raw.length raw).length ≤ ops.count none) :
+    (replay installed pos raw ops).2 = issues pos raw := by
+  sorry
+
+--! C1.5b leaf
+theorem endPosition (opt : Options) (raw : Bytes) (cur : Cursor) (eof : Bool) (out : Result)
+    (got : fragment opt cur raw eof = some out) :
+    out.final.position = raw.foldl ThorC1Position.byte cur.position ∧
+    (eof = true → out.final.previous = false) := by
+  sorry
+
+--! C1.5c leaf fullConsumption
+theorem fragmentFailure (opt : Options) (raw : Bytes) (cur : Cursor) (eof : Bool)
+    (ops : List ThorC15Cursor.Action) (all : (collect raw.length raw).length ≤ ops.count none)
+    (fault : (replay installed cur.position.offset raw ops).2 ≠ []) :
+    fragment opt cur raw eof = none := by
+  sorry
+
+--! C1.5c leaf
+theorem literalCount (xs : Bytes) (p q : Nat) (u v : Nat)
+    (one : (ThorC15Digits.body ThorC15Escape.installed xs.length p 0 xs).toOption = some u)
+    (two : (ThorC15Digits.body ThorC15Escape.installed xs.length q 0 xs).toOption = some v) :
+    u = v ∧ ThorFrontLex.Units xs u := by
+  sorry
+
+abbrev Op := ThorC15Parse.State × String × Nat
+
+def rankProgram (ops : List Op) :=
+  (ThorC15Parse.read ThorC15Parse.source).map fun p =>
+    ops.map (fun x => ThorC15Parse.evaluate p x.1 x.2.1 x.2.2)
+
+--! C1.5d leaf
+theorem ranks (ops : List Op) :
+    rankProgram ops = some (ops.map fun x =>
+      let c := ThorC15Parse.context x.1
+      (ThorFrontParser.nativeRank c x.2.1, ThorFrontParser.continues c x.2.1 x.2.2)) := by
+  sorry
+
+-- Speculative branches may rewind, including edits created by nested
+-- interpolations. The selected branch sees the state at entry.
+structure Checkpoint where
+  cursor : Cursor
+  rows : List ThorIndexFrontend.Row
+  edits : List (Site × Bytes)
+  comments : List (Nat × Nat)
+  diagnostics : List Notice
+
+inductive ParseStep where
+  | save
+  | advance (next : Checkpoint)
+  | rollback
+  | commit
+
+def speculative : List Checkpoint → List ParseStep → Option (List Checkpoint)
+  | s, [] => some s
+  | x::xs, .save::ops => speculative (x::x::xs) ops
+  | _::xs, .advance y::ops => speculative (y::xs) ops
+  | _::x::xs, .rollback::ops => speculative (x::xs) ops
+  | x::_::xs, .commit::ops => speculative (x::xs) ops
+  | _, _ => none
+
+--! C1.5e leaf
+theorem framesUntouched (ops : List ParseStep) (xs ys : List Checkpoint)
+    (done : speculative xs ops = some ys) (bottom : List Checkpoint) :
+    speculative (xs ++ bottom) ops = some (ys ++ bottom) := by
+  sorry
+
+--! C1.5e leaf framesUntouched
+theorem rewind (ops : List ParseStep) (x y : Checkpoint)
+    (done : speculative [x] ops = some [y]) (bottom : List Checkpoint) (tail : List ParseStep) :
+    speculative (x::bottom) (.save::(ops ++ .rollback::tail)) = speculative (x::bottom) tail := by
+  sorry
+
+-- Packet transport is byte-exact. A short result and a trailing response
+-- cannot be interpreted as a successful parse of a different request.
+def unpack (ns : List Nat) (payload : Bytes) : Option (List Bytes) :=
+  match ns with
+  | [] => if payload.isEmpty then some [] else none
+  | n::rest => do
+    guard (n ≤ payload.length)
+    return payload.take n :: (← unpack rest (payload.drop n))
+
+--! C1.5f leaf
+theorem unpackExact (ns : List Nat) (payload : Bytes) (rows : List Bytes) :
+    unpack ns payload = some rows ↔ rows.map List.length = ns ∧ rows.flatten = payload := by
+  sorry
+
+--! C1.5f join unpackExact
+theorem packetUnique (ns : List Nat) (payload : Bytes) (rows : List Bytes)
+    (round : rows.map List.length = ns) (content : rows.flatten = payload) :
+    unpack ns payload = some rows :=
+  (unpackExact ..).mpr ⟨round,content⟩
+
+def enabledFiles (img : Image) (dir : String) :=
+  (ThorFrontDiscovery.listing img dir).filterM
+    (choose (ThorC1ScanBoundary.Physical.config img) img.testing)
+
+--! C1.5g leaf
+theorem exactListing (img : Image) (dir : String) (xs : List Entry)
+    (loaded : enabledFiles img dir = some xs) (e : Entry) :
+    e ∈ xs ↔ e ∈ ThorFrontDiscovery.listing img dir ∧
+      choose (ThorC1ScanBoundary.Physical.config img) img.testing e = some true := by
+  sorry
+
+--! C1.5g join exactListing selection
+theorem listedOrigin (img : Image) (dir : String) (xs : List Entry)
+    (loaded : enabledFiles img dir = some xs) (e : Entry) (mem : e ∈ xs) :
+    ∃ data tags, ThorC1ScanBoundary.Prologue.read
+      (ThorC1ScanBoundary.Physical.config img) img.testing e.raw = some (data,tags) ∧
+      Located e.raw 0 data ∧ tags.offset = data.packageAt := by
+  have active := ((exactListing img dir xs loaded e).mp mem).2
+  obtain ⟨_,data,tags,_,seen,loc,shift,_⟩ := selection _ _ _ active
+  exact ⟨data,tags,seen,loc,shift⟩
+
+-- Do not assume a graph or a successful body lowering for lexical lookup.
+--! C1.5h leaf
+theorem repeatBindings (img : Image) (root : String) (flags : ThorFrontFiles.Flags)
+    (a b : ThorC1Bindings.Prefix) (f : Nat)
+    (left : ThorC1Bindings.frontend img root flags = some a)
+    (right : ThorC1Bindings.frontend img root flags = some b) :
+    ∃ c fs, ThorC1Bindings.read img root flags = some (c,fs) ∧
+      ThorC15Driver.Linked c fs a ∧ ThorC15Driver.Linked c fs b ∧
+      (∀ n, a.2.1.trace.lookup (f,n) = b.2.1.trace.lookup (f,n)) := by
+  sorry
+
+--! C1.5i leaf
+theorem reachedOnce (img : Image) (root : String) (flags : ThorFrontFiles.Flags) (n m : Nat)
+    (w : ThorFrontCatalog.World) (fs : ThorSemanticScope.Files) (es : List ThorParsedGraph.Entry)
+    (hit : ThorParsedGraph.construct img root flags n m = some (w,fs,es))
+    (e f : ThorParsedGraph.Entry) (a : e ∈ es) (b : f ∈ es) (sameKey : e.1 = f.1) :
+    e = f ∧ ThorFrontBodies.Reached w e.1 := by
+  sorry
+
+open ThorParsedPermission (Decision)
+open ThorParsedReview (decideAll problem)
+
+--! C1.5j leaf
+theorem firstMandatory (xs ys : List Decision) (d : ThorSemanticProgram.Diagnostic)
+    (pre : xs.findSome? problem = none) :
+    decideAll (xs ++ .reject d :: ys) = .reject d := by
+  sorry
+
+--! C1.5j leaf
+theorem unresolvedIsNotAllow (xs ys : List Decision) :
+    decideAll (xs ++ .unknown :: ys) ≠ .allow := by
+  sorry
+
+--! C1.6 proved
+theorem modelDecisions (r : ThorParsedDelivery.Request) (img : Image) (h : ThorParsedHost.History) :
+    ThorC1Driver.Claim r img h := ThorC1Driver.composition r img h

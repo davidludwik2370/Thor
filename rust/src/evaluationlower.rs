@@ -20,8 +20,8 @@ impl Lower<'_, '_> {
                 }
                 parts.push(self.g("}", id));
                 Code::concat(parts)
-            } else if let crate::evaluation::Mode::Case(index) = request.mode {
-                self.evaluation_case_condition(id, index)?
+            } else if let crate::evaluation::Mode::Case(index, alternative) = request.mode {
+                self.evaluation_case_test(id, index, alternative)?
             } else {
                 self.render(id, None, matches!(request.mode,crate::evaluation::Mode::Condition))?
             };

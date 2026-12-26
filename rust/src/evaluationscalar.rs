@@ -269,7 +269,7 @@ impl Scheduler<'_> {
                     explicit == name.as_str()
                         || explicit.is_empty()
                             && unquote(&node.op).ok().is_some_and(|path| {
-                                path.rsplit(['/', ':']).next() == Some(name.as_str())
+                                self.source(site).import_basename(&path) == name.as_str()
                             })
                 })
             || procedures.iter().any(|procedure| {

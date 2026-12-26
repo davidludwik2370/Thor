@@ -31,9 +31,7 @@ class TestRunnerStorageTests(unittest.TestCase):
         stream=io.StringIO()
         with contextlib.ExitStack() as stack:
             stack.enter_context(patch.object(test_compiler,'ROOT',root))
-            stack.enter_context(patch.object(test_compiler,'inventory',return_value={'modules':{},'tests':{}}))
             stack.enter_context(patch.object(test_compiler.importlib,'import_module',return_value=module))
-            stack.enter_context(patch.object(test_compiler,'native_only',contextlib.nullcontext))
             stack.enter_context(patch.object(sys,'argv',['test_compiler.py','--output',str(output)]))
             stack.enter_context(contextlib.redirect_stdout(stream))
             stack.enter_context(contextlib.redirect_stderr(stream))

@@ -187,7 +187,7 @@ d:=f"{[]u8{65,66,67}:.2x}";assert(d=="4142");delete(d)
                 self.invoke(self.program('_=f"{1:'+spec+'}"'),command='check',fail=message)
 
     def test_overlong_format_numbers_fail_cleanly_before_python_integer_conversion(self):
-        from thorlang.formatting import parse_format
+        from tests.oracles.formatting import parse_format
         def reject(message):raise RuntimeError(message)
         for suffix in ['9'*5000+'d','.'+'9'*5000+'f']:
             with self.subTest(suffix=suffix[:10]):

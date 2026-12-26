@@ -1,0 +1,2 @@
+rw [ThorC15Cursor.replayExact _ _ _ raw.length _ (Nat.le_refl _),ThorC15Cursor.observations,
+  List.take_of_length_le all,(ThorC1ScanBoundary.Surface.diagnostics ..).1]

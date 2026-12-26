@@ -1,0 +1,9 @@
+induction n using Nat.strongRecOn generalizing q with
+| ind n ih =>
+  have step := rules (m.kind q) a x q h init rfl
+  cases got : m.step a q <;> rw [got] at step
+  · rename_i next
+    obtain ⟨inv,lt⟩ := step
+    obtain ⟨y,run,exit⟩ := ih (i.height a x next) (Nat.lt_of_lt_of_le lt bound) next inv (Nat.le_refl _)
+    exact ⟨y,.next got run,exit⟩
+  · exact ⟨_,.halt got,step⟩

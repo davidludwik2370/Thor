@@ -9,7 +9,7 @@ import os
 import sys
 from unittest.mock import patch
 
-from thorlang import project_template
+import shutil
 
 from tests.native_paths import thor_launcher, directory_alias, is_directory_alias
 ROOT=Path(__file__).resolve().parents[1]
@@ -88,17 +88,6 @@ class ProjectTemplateTests(unittest.TestCase):
             self.assertNotEqual(result.returncode,0)
             self.assertTrue(is_directory_alias(parent/'existing'))
 
-    def test_new_creates_in_current_directory_without_odin_or_extra_files(self):
-        with tempfile.TemporaryDirectory(prefix='thor-new-') as temporary:
-            root=Path(temporary)
-            result=subprocess.run([sys.executable,str(ROOT/'thor-python'),'new','my-project'],cwd=root,
-                env={**os.environ,'PATH':str(root/'no-tools')},capture_output=True,text=True)
-            self.assertEqual(result.returncode,0,result.stderr)
-            project=root/'my-project'
-            self.assertEqual({p.relative_to(project).as_posix() for p in project.rglob('*') if p.is_file()},
-                             {'my-project.thor','.vscode/tasks.json','.vscode/launch.json'})
-            self.assertFalse((project/'.thor-cache').exists())
-
     def test_custom_template_bytes_gitignore_and_explicit_odin(self):
         with tempfile.TemporaryDirectory(prefix='thor-new-') as temporary:
             root=Path(temporary)
@@ -141,28 +130,37 @@ class ProjectTemplateTests(unittest.TestCase):
             for task in json.loads((root/'example/.vscode/tasks.json').read_text())['tasks']:
                 self.assertEqual(Path(task['args'][-1]),compiler.resolve())
 
+    @unittest.skipIf(os.name == 'nt', 'POSIX editor shim')
     def test_new_default_does_not_open_and_open_flag_opens_named_source(self):
         with tempfile.TemporaryDirectory(prefix='thor-new-') as temporary:
-            root=Path(temporary)
-            with patch.object(project_template,'open_project') as opened:
-                self.assertEqual(project_template.main(['plain','--parent',str(root)]),0)
-                opened.assert_not_called()
-                self.assertEqual(project_template.main(['opened','--parent',str(root),'--open']),0)
-                opened.assert_called_once_with(root.resolve()/'opened')
-            with patch.object(project_template.shutil,'which',return_value='/tools/code'),patch.object(project_template.subprocess,'run') as run:
-                run.return_value.returncode=0
-                project_template.open_project(root/'opened')
-                self.assertEqual(run.call_args.args[0],['/tools/code','--new-window',str(root/'opened'),str(root/'opened/opened.thor')])
+            root = Path(temporary).resolve()
+            editor = root/'code'
+            log = root/'editor.log'
+            editor.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$EDITOR_LOG"\n')
+            editor.chmod(0o755)
+            for name, flags in [('plain', []), ('opened', ['--open'])]:
+                result = subprocess.run([str(thor_launcher()), 'new', name, '--parent', str(root), *flags],
+                    env={**os.environ, 'PATH': str(root)+os.pathsep+os.environ['PATH'], 'EDITOR_LOG': str(log)},
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(log.exists(), bool(flags))
+            self.assertEqual(log.read_text().splitlines(), ['--new-window', str(root/'opened'),
+                                                            str(root/'opened/opened.thor')])
 
+    @unittest.skipIf(os.name == 'nt', 'Unix mkthor launcher')
     def test_mkthor_delegates_to_new_with_thor_parent_and_editor_opening(self):
-        from thorlang import driver
-        with patch.object(driver,'main',return_value=0) as new:
-            self.assertEqual(project_template.mkthor_main(['example']),0)
-            new.assert_called_once_with(['new','--parent',str(Path.home()/'Code/Thor'),'--open','example'])
-            new.reset_mock()
-            project_template.mkthor_main(['example','--no-open','--parent','/tmp/elsewhere'])
-            self.assertNotIn('--open',new.call_args.args[0])
-            self.assertEqual(new.call_args.args[0][-2:],['--parent','/tmp/elsewhere'])
+        with tempfile.TemporaryDirectory(prefix='thor-mkthor-') as directory:
+            root = Path(directory)
+            launcher = root/'mkthor'
+            shutil.copy2(ROOT/'mkthor', launcher)
+            command = root/'thor'
+            command.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+            command.chmod(0o755)
+            for flags in ([], ['--no-open', '--parent', '/tmp/elsewhere']):
+                out = subprocess.check_output([str(launcher), 'example', *flags],
+                    env={**os.environ, 'HOME': str(root)}, text=True)
+                self.assertEqual(out.splitlines(), ['new', '--parent', str(root/'Code/Thor'),
+                    *([] if flags else ['--open']), 'example', *flags])
 
     def test_new_help_is_available_without_compiling(self):
         for args in [['help','new'],['help']]:

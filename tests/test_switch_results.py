@@ -98,6 +98,31 @@ c,d::#switch{case true:5,"typed";case:undefined}
 #assert(c==5&&d=="typed")
 ''','A,B::#switch 2{case 2:2,"ok";case:undefined,undefined}\n'))
 
+    def test_static_break_captures_destinations_without_stores(self):
+        source = self.program('''
+data := [2]int{10,20}
+table := make(map[int]int)
+defer delete(table)
+trace := 0
+data[key(&trace,1,0)],table[key(&trace,2,42)],data[key(&trace,3,-1)] =
+    #switch {case true: break;case:99,98,97}
+if trace!=123 || len(table)!=0 || data[0]!=10 || data[1]!=20 {panic("skipped store")}
+cell(&data[0], &trace)^ = (#switch {case false: 11;case: break})
+if trace!=1234 || data[0]!=10 {panic("pointer destination")}
+skip(&data, &trace)
+if trace!=12345 || data[1]!=20 {panic("generic destination")}
+data[key(&trace,6,1)] = #switch {case true: 17;case: break}
+if trace!=123456 || data[1]!=17 {panic("ordinary store")}
+''','''
+key :: proc(trace:^int,tag,result:int)->int {trace^=trace^*10+tag;return result}
+cell :: proc(value,trace:^int)->^int {trace^=trace^*10+4;return value}
+skip :: proc(data:^$T,trace:^int) {data^[key(trace,5,-1)] = #switch {case true:break;case:77}}
+''')
+        for flags in ((), ('-disable-assert',),
+                      ('-disable-assert', '-no-bounds-check', '-no-type-assert', '-o:speed')):
+            with self.subTest(flags=flags):
+                self.invoke(source, flags=flags)
+
     def test_compile_switch_skip_and_multi_result_return(self):
         self.invoke(self.program('''
 a,b:=f();assert(a==1&&b=="yes")

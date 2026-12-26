@@ -593,6 +593,7 @@ impl Project {
             sources,
             destination,
             outputs: BTreeMap::new(),
+            emit_certificate: false,
             errors: HashMap::new(),
             editor_info: vec![],
             fn_safety_diagnostics: vec![],
@@ -621,6 +622,8 @@ impl Project {
             resolver_index: self.resolver_index.clone(),
             resolver_state: std::cell::RefCell::new(None),
             permission_cache: std::cell::RefCell::default(),
+            #[cfg(unix)]
+            output_lease: Default::default(),
             parsed_imports: HashMap::new(),
         })
     }

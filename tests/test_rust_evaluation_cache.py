@@ -9,7 +9,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
-from thorlang.cache import EvaluationCache, canonical
+from tests.oracles.cache import EvaluationCache, canonical
 from tests.native_paths import rust_binary
 from tests.cache_paths import record
 from tests import test_rust_compiler as native
