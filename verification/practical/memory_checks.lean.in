@@ -1,0 +1,88 @@
+import ThorCheckedFn
+import ThorContracts
+import VetFlow
+import VetVerdict
+
+/- Stage 1. Distinguish hypotheses of existing lemmas. These are observations
+   about their domains, not examples of a compiler or runtime failure. -/
+namespace MemoryAudit
+
+-- A length projection alone cannot certify a live header.
+def empty : ThorLive.Heap := fun _ => none
+def zero : ThorLive.Heap := fun _ => some ⟨[], 0, true⟩
+def view : ThorLive.View := ⟨0, 0, 0, false, false⟩
+example : ThorCheckedFn.extent empty = ThorCheckedFn.extent zero := rfl
+example : ThorLive.payload zero view = some [] ∧ ThorLive.payload empty view = none := by decide
+
+-- graph_exact checks every supplied alias. The list itself must be complete.
+open ThorRegions in
+example :
+    let b : Block := ⟨0, .bytes, 2, 2, true, true⟩
+    let h : Heap := replace (fun _ => b) 0 b
+    let old : Ref := ⟨0, 0, .bytes, 1, 1, false⟩
+    let now := {old with epoch := 1}
+    graph h [now] = true ∧ graph h [now, old] = false := by decide
+
+-- Accounting for a name is separate from validating a returned owner.
+open ThorHandoff in
+example :
+    let result := Result.node view .nil .nil
+    discharge zero [0] result = true ∧ snapshot zero result = none := by decide
+example :
+    let tmp : ThorContracts.Scratch := ⟨[0], [], [], .nil⟩
+    tmp.checkExit = true ∧ {tmp with named := [0]}.checkExit = false := by decide
+example :
+    let v : ThorContracts.Scratch := ⟨[0], [0], [(0,true)], .node [] .nil .nil⟩
+    v.checkExit = true ∧ {v with outgoing := [(0,false)]}.checkExit = false := by decide
+
+-- A selected continuation is weaker than all continuations.
+open VetFn in
+example :
+    let keep := Body.give (.owned 0)
+    let drop := Body.free (.owned 0) .scalar
+    check [] 0 (.alloc (.branch keep drop)) = true ∧
+    check [] 0 (.alloc (.branch keep .scalar)) = false := by decide
+open VetFn in
+example :
+    let t := Actions.alloc (.later (.owned 0) .done)
+    check [] 0 (normalize (.path t .scalar)) = true ∧
+    check [] 0 (normalize (.path t (.give (.owned 0)))) = false := by decide
+
+-- A correctly checked finite callback list is relative to the supplied key.
+open VetFn in
+example :
+    let sig : Signature := ⟨[], .word, false⟩
+    let a : Key := ⟨1, [], [], sig⟩
+    let b : Key := ⟨2, [], [], sig⟩
+    let caller : Key := ⟨0, [], [[a.target,b.target]], sig⟩
+    let site : Link := ⟨some 0, [a], sig, [], []⟩
+    checkedTargets caller {site with targets := [a,b]} = true ∧
+    checkedTargets caller site = false ∧
+    checkedTargets {caller with callbacks := [[a.target]]} site = true := by decide
+
+-- The graph checker requires dependency order. A self edge cannot be
+-- justified with its own membership, even if the result shape agrees.
+open VetFn in
+example :
+    let sig : Signature := ⟨[], .word, false⟩
+    let k : Key := ⟨1, [], [], sig⟩
+    let l : Link := ⟨none, [k], sig, [], []⟩
+    let use : Routes := .path (.call l .done) .scalar
+    let leaf : Entry := ⟨k, .path .done .scalar⟩
+    checkGraph [⟨{k with declaration := 0}, use⟩, leaf] = true ∧
+    checkGraph [⟨k, use⟩] = false := by decide
+open VetFn in
+example :
+    check [] 0 (.use (.part (.input 0)) false .scalar) = true ∧
+    check [] 0 (.use (.part (.input 0)) true .scalar) = false := by decide
+
+open VetVerdict
+def report (s : Search) (alt : Bool) := decideProject true s.witness s.closed alt
+example : report (.split .finished .gap) false = .openGoal ∧
+    report (.split .finished .gap) true = .proved := by decide
+example : report (.candidate false) false = .openGoal ∧
+    report (.split .gap (.candidate true)) true = .violation := by decide
+example : decideProject false false true true = .openGoal := by decide
+example : ([] : List Bool).foldl observe none = none ∧
+    [true,false,true].foldl observe none = some false := by decide
+end MemoryAudit

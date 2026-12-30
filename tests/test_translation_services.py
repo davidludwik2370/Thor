@@ -190,7 +190,7 @@ class Services(unittest.TestCase):
 
     def test_collect(self):
         self.check_file(COLLECT, ('x*2', 'x*3'), ('3,5,9', '9,3,5'), ('first(ns)', 'first(ys)'),
-                        ('append_one', 'append_many'), ('4,12,', '4,11,'),
+                        ('default_value((type_of(', 'altered_value((type_of('), ('append_one', 'append_many'), ('4,12,', '4,11,'),
                         ('finish_slice', 'finish_array'), ('defer delete(ys)', 'delete(ns)'))
         self.check_file(COLLECT.replace('3,5,9', '0,0,17,4').replace('*2', '*123'))
         self.check_file(COLLECT.replace('3,5,9', '999999999').replace('*2','*999999999'))

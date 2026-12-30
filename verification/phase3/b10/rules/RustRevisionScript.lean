@@ -59,9 +59,10 @@ private def watches (fs : Files) : Bool := Id.run do
   let some src := Cargo.read fs "rust/build.rs" | return false
   let some r := run plan src fs ["rust"] false env service | return false
   let some d := directives "thor-rust" r.stdout | return false
-  return r.error.isNone && d.link.isEmpty && d.watch.length == 305 &&
+  return r.error.isNone && d.link.isEmpty && d.watch.length == 306 &&
     d.watch.take 6 == ["src","data","../cli/help.json","Cargo.lock","Cargo.toml","build.rs"] &&
     d.watch.contains "src/lib.rs" && d.watch.contains "src/main.rs" &&
+    d.watch.contains "src/memory_product.rs" &&
     !d.watch.contains "examples/frontend_observer.rs" &&
     d.environment == [("THOR_COMPILER_REVISION",String.join (List.replicate 32 "0a"))]
 

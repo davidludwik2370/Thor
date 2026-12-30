@@ -61,12 +61,23 @@ class CacheStorageTests(unittest.TestCase):
             self.assertIsInstance(result, str)
             self.assertEqual(len(result), 64)
             return result
-        before=identity();stdlib.write_text('package math\nPI::3\n')
-        self.assertNotEqual(before,identity())
-        before=identity();runtime.write_text('package pure\nSCHEMA::2\n')
-        self.assertNotEqual(before,identity())
-        before=identity();compiler.write_bytes(compiler.read_bytes()+b'# locally rebuilt compiler\n')
-        self.assertNotEqual(before,identity())
+        before=identity()
+        stdlib.write_text('package math\nPI::3\n')
+        after=identity()
+        self.assertNotEqual(before,after)
+        before=identity()
+        runtime.write_text('package pure\nSCHEMA::2\n')
+        after=identity()
+        self.assertNotEqual(before,after)
+        before=identity()
+        # Install the rebuilt binary at the same path without truncating
+        # an image the OS can still have mapped from the previous probe.
+        replacement=compiler.with_name('rebuilt'+compiler.suffix)
+        replacement.write_bytes(compiler.read_bytes()+b'# locally rebuilt compiler\n')
+        shutil.copymode(compiler,replacement)
+        replacement.replace(compiler)
+        after=identity()
+        self.assertNotEqual(before,after)
 
 
 class CacheTests(unittest.TestCase):

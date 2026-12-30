@@ -277,6 +277,16 @@ def b : Decl := ⟨reads,[{touches := [.write 0 1]}],false,false⟩
         self.assertEqual(result['production'], 'owners')
         script = self.engine[1].read_text()
         self.assertIn('ThorCheckedFn.same_input admitted', script)
+        # Check both sides of the literal boundary and a final partial
+        # block. Distinct contents catch overlapping source/target names.
+        raw = bytes(range(256)) * 16
+        for src in (raw, raw + b'!'):
+            dst = src[::-1] + b'\x00\xff'
+            lean, path = self.engine
+            path.write_text(reader.definitions(src, dst, self.source) +
+                            '#eval IO.println (toString src)\n#eval IO.println (toString dst)\n')
+            output = lean(str(path))
+            self.assertEqual([bytes(json.loads(line)) for line in output.splitlines()], [src, dst])
 
     def test_worker_package(self):
         package = packages.Packages.emit(self, JOB)

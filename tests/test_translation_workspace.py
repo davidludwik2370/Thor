@@ -619,7 +619,8 @@ main :: proc() { _ = load() }
         self.assertTrue(plan.expanded)
         self.assertIn('<pure-library>', [x.text for x in plan.target])
         field = SDK_VALIDATORS[system][1][0]
-        for change in [raw.replace(field, ',other:', 1), raw.replace('Depth+1', 'Depth+2', 1)]:
+        for change in [raw.replace(field, ',other:', 1), raw.replace('Depth+1', 'Depth+2', 1),
+                       raw.replace('Depth+1,Site,4)', 'Depth+1,Site,3)', 1)]:
             self.assertNotEqual(raw, change)
             with self.assertRaises(Mismatch):
                 canon(change, True, expanded=True)

@@ -320,7 +320,7 @@ main :: proc(){ _ = pick(4) }
     ('''package main
 Bad :: struct { x: [2]Bad }
 main :: proc(){_ = size_of(Bad)}
-''', 'main.thor(2:1)', "Illegal declaration cycle"),
+''', 'main.thor(2:23)', "Recursive value layout has no finite size"),
 )
 
 

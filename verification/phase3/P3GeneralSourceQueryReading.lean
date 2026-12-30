@@ -1,3 +1,4 @@
+import P3GeneralPlacement
 import P3GeneralSourceDemand
 
 namespace Production.Standard.General.Source.Raw
@@ -113,5 +114,72 @@ theorem Body.queryBoundary {s cmd} (before after : Rows s cmd) (r : Routine s cm
   · intro u hu e used
     apply Routine.requiresQuery _ (typed u hu) used
     simp [withNotes,hu]
+
+namespace QueryPlacement
+open ThorFrontParse (Tree)
+set_option autoImplicit false
+variable {α : Type}
+
+-- The result query consumes a grouped ordinary call. Read its resolved
+-- callee from the same child table as Body.examine. A failed query
+-- supplies no skipping rule. An enclosing path may include any decisions.
+def resultEdge (t : Tree) (xs : Types.Children) : Option Placement.Edge := do
+  let .query ← role t xs "callee" | none
+  let _ ← Types.queryCall t
+  return .unevaluated
+
+theorem checkedOperand {c env t xs answer use}
+    (ok : Body.examine c env t xs = some (answer,use))
+    (decode cmd ctx left right form r s) (off keep : _root_.Production.Standard.General.Source.Sequence.Steps α) (next) :
+    (∃ call, Types.queryCall t = some call ∧ Body.expression c env call = some use.operand) ∧
+    use.typeOnly ∧ use.sinks = [] ∧
+    (resultEdge t xs).bind (fun e =>
+      Placement.compile decode cmd ctx (left ++ e :: right) form r s off keep next) = some off := by
+  obtain ⟨head,typed,empty,call,_,_,shape,original,_⟩ := Body.examined ok
+  refine ⟨⟨call,shape,original⟩,typed,empty,?_⟩
+  simp only [resultEdge,head,shape,Bind.bind,Option.bind_some,Option.pure_def]
+  exact Placement.skipped decode cmd ctx left right form r s off keep next
+
+theorem noShape {t xs} (bad : Types.queryCall t = none) : resultEdge t xs = none := by
+  unfold resultEdge
+  cases role t xs "callee" with
+  | none => rfl
+  | some p => cases p <;> simp [bad]
+
+-- Builtins use the original callee binding and grouped operands. Do not
+-- grant the exception to an ordinary procedure with the same spelling.
+def nativeEdge (s : Universe) (a : Catalog.Answers) (u : Frontend.Unit)
+    (bs : Frames) (t : Tree) : Option Placement.Edge := do
+  guard ((header t).kind == "Call" && ((header t).wire.roles.lookup "ellipsis").isNone)
+  let h ← child t "callee"
+  let .inl name ← binding s a u h bs | none
+  let args ← group t "args"
+  guard ((["type_of","size_of","align_of"].contains name && args.length == 1) ||
+    (name == "offset_of" && args.length == 2))
+  return .unevaluated
+
+theorem nativeOperand {s a u bs t h name args}
+    (plain : (header t).kind = "Call") (single : (header t).wire.roles.lookup "ellipsis" = none)
+    (head : child t "callee" = some h) (bound : binding s a u h bs = some (.inl name))
+    (actual : group t "args" = some args)
+    (arity : (["type_of","size_of","align_of"].contains name && args.length == 1) ||
+      (name == "offset_of" && args.length == 2))
+    (decode cmd ctx left right form r store) (off keep : _root_.Production.Standard.General.Source.Sequence.Steps α) (next) :
+    (nativeEdge s a u bs t).bind (fun e =>
+      Placement.compile decode cmd ctx (left ++ e :: right) form r store off keep next) = some off := by
+  have hit : nativeEdge s a u bs t = some .unevaluated := by
+    simp only [nativeEdge,plain,single,head,actual,bound,Bind.bind,Option.bind_some,
+      beq_self_eq_true,Option.isNone_none,Bool.and_self,guard,arity]
+    rfl
+  rw [hit]
+  exact Placement.skipped decode cmd ctx left right form r store off keep next
+
+theorem shadowed {s a u bs t h e} (head : child t "callee" = some h)
+    (bound : binding s a u h bs = some (.inr e)) : nativeEdge s a u bs t = none := by
+  unfold nativeEdge
+  cases g : ((header t).kind == "Call" && ((header t).wire.roles.lookup "ellipsis").isNone) <;>
+    simp [guard,head,bound]
+
+end QueryPlacement
 
 end Production.Standard.General.Source.Raw

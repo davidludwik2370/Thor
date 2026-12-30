@@ -312,8 +312,23 @@ impl Check<'_, '_> {
                     }
                     let symbol = &self.r.symbols[id];
                     let source = &self.r.sources[symbol.reference.file];
+                    let name_node = symbol.name_node;
+                    // Value parameters of the enclosing specialization are
+                    // constants even before a concrete instantiation supplies
+                    // their value. Only non-reference scalar types qualify.
+                    if symbol.parameter && source.node(symbol.name_node).kind == "PolyType" {
+                        if let Some(node) = symbol.annotation {
+                            let ty = self.r.specialized_type(Ref {node, ..symbol.reference}, &frame.bindings);
+                            if matches!(ty.storage_shape(), Type::Enum(_))
+                                || matches!(ty.storage_shape(), Type::Scalar {name,..}
+                                    if !matches!(name.as_str(), "rawptr"|"any"|"typeid"|"cstring"|"cstring16"))
+                            {
+                                return Value::default();
+                            }
+                        }
+                    }
                     if source
-                        .ancestors(symbol.name_node)
+                        .ancestors(name_node)
                         .any(|node| source.node(node).kind == "Procedure")
                         && !self.r.denotes_type(at)
                     {

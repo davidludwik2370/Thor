@@ -970,12 +970,15 @@ Helper compilation and execution have no deadline by default or with
 `--run-timeout 0`. Positive limits set a deadline in seconds, for
 example `--run-timeout 0.5`. With a positive execution limit, helper compilation
 allows at least 30 seconds.
-Independent automatic calls to global, non-generic `fn` declarations can share
-a helper in batches of up to 32 compatible scalar results. Each call retains its
-own result-cache key and scratch lifetime. Batch failures return to individual
-evaluation in source order. Explicit `#run`, conditional and loop execution,
-local captures, variadic calls and positive per-call deadlines keep individual
-helpers. Native helper compilation stays serial to bound memory use.
+Up to 32 independent calls to global, non-generic `fn` declarations can share
+one native helper when they return the same supported scalar type, slice of
+scalars or dynamic array of scalars. Each call keeps its own cache identity.
+The helper serializes each owned collection before freeing that call's scratch
+storage. With caching enabled, adjacent declarations such as
+`a ~:= #run row(1)` and `b ~:= #run row(2)` can also share a helper when
+their arguments are literals. A batch failure falls back to individual calls
+in source order. Conditional and loop execution, local captures and positive
+per-call deadlines keep individual helpers. Helper compilation stays serial.
 
 Successful helper results use the shared bounded per-user cache. Keys include emitted transitive code/types/constants/arguments, native
 flags/defines, compiler binary/version, Thor/frontend/runtime and installed

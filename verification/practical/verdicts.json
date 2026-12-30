@@ -1,0 +1,1138 @@
+{
+  "modules": {
+    "VtReach": "7b3506c306b50e07385a7673096730f0316a2e7091b10707f4fb6788fab94ae5",
+    "VtProbe": "c7aa74e7012ae1bc6f7d512bba2eac3d63e133dca6d2b322f4c7a842058682a3",
+    "VtQueue": "c8ac582d27249b59552943ca63d447120eb91a1f1a9750260223a60a5be7ebd9",
+    "VtSearch": "69e091b5c11c06f3aa2d2af83bb23661e8f008891eedef16613187c7e98640d7",
+    "VtRights": "247f883b7db18440b59823493246cd23a730403340105f4ba8169f522dd51342",
+    "VtRegion": "dea216e0e7d569e910db82546f2e809d0373f938026b1ae90304a51895f76038",
+    "VtTable": "f8db01bdce7081389dd8f4d9b30778851d7f54818b5d9c5984e025e0cd8fd681",
+    "VtComposition": "ae1b33f72ed239f13aa784f4a904595ffa7443400283fad55946ab4d80c59029",
+    "VtAlternative": "08b12122b1ac0b315a544002def9a1060505d32d32ff58e0cadf41f95940b30f",
+    "VtRoutes": "c51e498b58f5ea9eb360d73c0af3bd600779a520fc6d2f5f3020c95467d7695f",
+    "VtSelection": "048c3c3289e14a8eedd0e9e2c96f540a51ead3df18aa6b693eb97546dca99ebd",
+    "VtStartup": "3941230d018ee680f527555da926a752c888e08de0a9e51884a2332c3e9adb55",
+    "VtDecision": "3a1300ffd4130af51bb736e247e1a800b49aa4b3a28d5cd19ae2ab745ea7eb33",
+    "VtReasons": "b98ab554d6f7151b7f8836be4a3704d36f9a6d78db43d2f007289491f669cd0c",
+    "VtReport": "84f22c016de0ebf18a8fc6c91a9f438d96825d8790dc9104b6d525dc9bd46285",
+    "VtSeparation": "e0e4119690e071d73cab2f511118e3649280be090da574f7a9aa2c7a9ee51e20",
+    "VtAdvisory": "7aca63159df59c8a1d96c831144704e1cadec7c05c57e366c48eccd3fa0f25f4",
+    "VtGuarantee": "ee7ee530f3de5044b1acda2c8e666468bca461d27a778d5ec299830eb1f7c643",
+    "VtCases": "27fdef7fed8201c54f4237d362bdc2a5d645d85ec25bc2b974a7339d29ffd861",
+    "VtPathChecks": "e9ea267f1e524ab0dfdaa8f54cb85182ec64cd1afb9638b83f21be23121d17d9",
+    "VtMethodChecks": "5552a13797d170f296048edaa8eb290c88c00b8b5bee119662e8eee3598dafc2",
+    "VtInputChecks": "60b2dcc3b06517ec5eed1665c88f3fad6238bb98bdc8892bcd488018098982bf",
+    "VtCallChecks": "07fa57ae38e234e748e643a0a5f72098440a004e1a9b2ef5c4d2ec1043ca8a6b",
+    "VtDeliveryChecks": "130c6845c9844bd870f3c857f16d76af69c542707f54e32c4b1785346ee904cd",
+    "VtPolicyChecks": "9fa268a3fd08a19d633c96a8560564c9ccffe81311c69f8bf23c0aa421b9a3b6",
+    "VtProjectChecks": "fdfec7bbf3d39929cd1a92e5705a84f868771afaccd657134f04658dd9114353",
+    "VtGrid": "be3988f0a9e2faa30a748eb570edc2df0aee212ded601448b0e3eb67ff12e324"
+  },
+  "foundation": {
+    "phase_two": "04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d",
+    "modules": 561,
+    "sources": "389c79955b7f5bca3bc89a8963f125dce3713f8913ba6024e2d2a43d58d55bfa"
+  },
+  "functions": "2143bdb7c747025f17213fc48649238ab385fdd9cdcec785addd877eea957576",
+  "policy": "4c5aac1157f0ac98b415f155bb0acd2e9bde49edcfe78cfd0c585232a0d4af63",
+  "claims": {
+    "Practical.Verdicts.Reach.map": "VtReach",
+    "Practical.Verdicts.Reach.all": "VtReach",
+    "Practical.Verdicts.Reach.inductiveRegion": "VtReach",
+    "Practical.Verdicts.Reach.access": "VtReach",
+    "Practical.Verdicts.Reach.safe": "VtReach",
+    "Practical.Verdicts.Reach.advance": "VtReach",
+    "Practical.Verdicts.Reach.failed": "VtReach",
+    "Practical.Verdicts.Probe.both": "VtProbe",
+    "Practical.Verdicts.Probe.weaken": "VtProbe",
+    "Practical.Verdicts.Probe.failClosed": "VtProbe",
+    "Practical.Verdicts.Probe.selected": "VtProbe",
+    "Practical.Verdicts.Probe.segment": "VtProbe",
+    "Practical.Verdicts.Probe.inspected": "VtProbe",
+    "Practical.Verdicts.Queue.lift": "VtQueue",
+    "Practical.Verdicts.Queue.blocked": "VtQueue",
+    "Practical.Verdicts.Queue.meaning": "VtQueue",
+    "Practical.Verdicts.Queue.replay": "VtQueue",
+    "Practical.Verdicts.Queue.reason": "VtQueue",
+    "Practical.Verdicts.Queue.exactVisits": "VtQueue",
+    "Practical.Verdicts.Queue.capped": "VtQueue",
+    "Practical.Verdicts.Search.actual": "VtSearch",
+    "Practical.Verdicts.Search.entry": "VtSearch",
+    "Practical.Verdicts.Search.present": "VtSearch",
+    "Practical.Verdicts.Search.queued": "VtSearch",
+    "Practical.Verdicts.Search.log": "VtSearch",
+    "Practical.Verdicts.Search.reason": "VtSearch",
+    "Practical.Verdicts.Search.consequences": "VtSearch",
+    "Practical.Verdicts.Search.sampled": "VtSearch",
+    "Practical.Verdicts.Search.full": "VtSearch",
+    "Practical.Verdicts.Search.closed": "VtSearch",
+    "Practical.Verdicts.Search.failed": "VtSearch",
+    "Practical.Verdicts.Search.noShortcut": "VtSearch",
+    "Practical.Verdicts.Rights.existsAny": "VtRights",
+    "Practical.Verdicts.Rights.rootOf": "VtRights",
+    "Practical.Verdicts.Rights.view": "VtRights",
+    "Practical.Verdicts.Rights.readableAt": "VtRights",
+    "Practical.Verdicts.Rights.permittedAt": "VtRights",
+    "Practical.Verdicts.Rights.exclusive": "VtRights",
+    "Practical.Verdicts.Rights.bound": "VtRights",
+    "Practical.Verdicts.Region.legalStep": "VtRegion",
+    "Practical.Verdicts.Region.everyChoice": "VtRegion",
+    "Practical.Verdicts.Region.unbounded": "VtRegion",
+    "Practical.Verdicts.Region.allLengths": "VtRegion",
+    "Practical.Verdicts.Table.member": "VtTable",
+    "Practical.Verdicts.Table.limit": "VtTable",
+    "Practical.Verdicts.Table.everyStart": "VtTable",
+    "Practical.Verdicts.Table.everyArm": "VtTable",
+    "Practical.Verdicts.Table.region": "VtTable",
+    "Practical.Verdicts.Table.sound": "VtTable",
+    "Practical.Verdicts.Table.omitted": "VtTable",
+    "Practical.Verdicts.Table.spent": "VtTable",
+    "Practical.Verdicts.Composition.permits": "VtComposition",
+    "Practical.Verdicts.Composition.fromGraph": "VtComposition",
+    "Practical.Verdicts.Composition.checkedStep": "VtComposition",
+    "Practical.Verdicts.Composition.safe": "VtComposition",
+    "Practical.Verdicts.Alternative.sound": "VtAlternative",
+    "Practical.Verdicts.Alternative.history": "VtAlternative",
+    "Practical.Verdicts.Alternative.exhausted": "VtAlternative",
+    "Practical.Verdicts.Alternative.independent": "VtAlternative",
+    "Practical.Verdicts.Alternative.violation": "VtAlternative",
+    "Practical.Verdicts.Alternative.gap": "VtAlternative",
+    "Practical.Verdicts.Alternative.incomplete": "VtAlternative",
+    "Practical.Verdicts.Alternative.keepFailure": "VtAlternative",
+    "Practical.Verdicts.Routes.selected": "VtRoutes",
+    "Practical.Verdicts.Routes.paid": "VtRoutes",
+    "Practical.Verdicts.Routes.noRestart": "VtRoutes",
+    "Practical.Verdicts.Selection.selected": "VtSelection",
+    "Practical.Verdicts.Selection.exactKey": "VtSelection",
+    "Practical.Verdicts.Selection.origin": "VtSelection",
+    "Practical.Verdicts.Selection.active": "VtSelection",
+    "Practical.Verdicts.Selection.provider": "VtSelection",
+    "Practical.Verdicts.Selection.same": "VtSelection",
+    "Practical.Verdicts.Startup.selectedEntry": "VtStartup",
+    "Practical.Verdicts.Startup.complete": "VtStartup",
+    "Practical.Verdicts.Startup.noMissing": "VtStartup",
+    "Practical.Verdicts.Startup.runtimeMatch": "VtStartup",
+    "Practical.Verdicts.Startup.message": "VtStartup",
+    "Practical.Verdicts.Decision.safe": "VtDecision",
+    "Practical.Verdicts.Decision.failure": "VtDecision",
+    "Practical.Verdicts.Decision.pending": "VtDecision",
+    "Practical.Verdicts.Decision.validated": "VtDecision",
+    "Practical.Verdicts.Decision.traceFree": "VtDecision",
+    "Practical.Verdicts.Decision.agrees": "VtDecision",
+    "Practical.Verdicts.Decision.unsafeWitness": "VtDecision",
+    "Practical.Verdicts.Decision.allEntries": "VtDecision",
+    "Practical.Verdicts.Decision.noIncomplete": "VtDecision",
+    "Practical.Verdicts.Reasons.unique": "VtReasons",
+    "Practical.Verdicts.Reasons.settings": "VtReasons",
+    "Practical.Verdicts.Reasons.eligibleEmpty": "VtReasons",
+    "Practical.Verdicts.Reasons.described": "VtReasons",
+    "Practical.Verdicts.Reasons.included": "VtReasons",
+    "Practical.Verdicts.Reasons.distinct": "VtReasons",
+    "Practical.Verdicts.Reasons.positive": "VtReasons",
+    "Practical.Verdicts.Reasons.clear": "VtReasons",
+    "Practical.Verdicts.Report.emitted": "VtReport",
+    "Practical.Verdicts.Report.sound": "VtReport",
+    "Practical.Verdicts.Report.ran": "VtReport",
+    "Practical.Verdicts.Report.started": "VtReport",
+    "Practical.Verdicts.Report.prediction": "VtReport",
+    "Practical.Verdicts.Report.configured": "VtReport",
+    "Practical.Verdicts.Report.consistent": "VtReport",
+    "Practical.Verdicts.Report.delivered": "VtReport",
+    "Practical.Verdicts.Separation.localEdit": "VtSeparation",
+    "Practical.Verdicts.Separation.compulsory": "VtSeparation",
+    "Practical.Verdicts.Separation.concrete": "VtSeparation",
+    "Practical.Verdicts.Separation.advice": "VtSeparation",
+    "Practical.Verdicts.Separation.mandatory": "VtSeparation",
+    "Practical.Verdicts.Separation.compileError": "VtSeparation",
+    "Practical.Verdicts.Separation.malformed": "VtSeparation",
+    "Practical.Verdicts.Separation.independent": "VtSeparation",
+    "Practical.Verdicts.Separation.original": "VtSeparation",
+    "Practical.Verdicts.Separation.changed": "VtSeparation",
+    "Practical.Verdicts.Advisory.current": "VtAdvisory",
+    "Practical.Verdicts.Advisory.observed": "VtAdvisory",
+    "Practical.Verdicts.Advisory.unseen": "VtAdvisory",
+    "Practical.Verdicts.Advisory.outstanding": "VtAdvisory",
+    "Practical.Verdicts.Advisory.definite": "VtAdvisory",
+    "Practical.Verdicts.Advisory.budget": "VtAdvisory",
+    "Practical.Verdicts.Advisory.separated": "VtAdvisory",
+    "Practical.Verdicts.Guarantee.begins": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.alternative": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.prefixComplete": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.noFailed": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.clear": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.certified": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.feasible": "VtGuarantee",
+    "Practical.Verdicts.Guarantee.project": "VtGuarantee",
+    "Practical.Verdicts.Cases.domain": "VtCases",
+    "Practical.Verdicts.Cases.exactState": "VtCases",
+    "Practical.Verdicts.PathChecks.fault": "VtPathChecks",
+    "Practical.Verdicts.PathChecks.noApproval": "VtPathChecks",
+    "Practical.Verdicts.PathChecks.realFork": "VtPathChecks",
+    "Practical.Verdicts.PathChecks.cannotDrop": "VtPathChecks",
+    "Practical.Verdicts.MethodChecks.both": "VtMethodChecks",
+    "Practical.Verdicts.CallChecks.callback": "VtCallChecks",
+    "Practical.Verdicts.CallChecks.inspected": "VtCallChecks",
+    "Practical.Verdicts.CallChecks.positioned": "VtCallChecks",
+    "Practical.Verdicts.CallChecks.row": "VtCallChecks",
+    "Practical.Verdicts.CallChecks.unbounded": "VtCallChecks",
+    "Practical.Verdicts.CallChecks.cannotIgnoreCaller": "VtCallChecks",
+    "Practical.Verdicts.ProjectChecks.complete": "VtProjectChecks"
+  },
+  "guards": [
+    "PathChecks.twoStarts",
+    "PathChecks.missingStart",
+    "PathChecks.firstLast",
+    "PathChecks.metered",
+    "PathChecks.onSecondStart",
+    "PathChecks.afterGap",
+    "PathChecks.exactPrefix",
+    "PathChecks.wrongEvent",
+    "PathChecks.liveAndRetired",
+    "PathChecks.lastVisit",
+    "MethodChecks.independent",
+    "MethodChecks.omitted",
+    "MethodChecks.fresh",
+    "MethodChecks.workLimit",
+    "MethodChecks.renewal",
+    "MethodChecks.cycles",
+    "MethodChecks.copyRegion",
+    "MethodChecks.partition",
+    "MethodChecks.argument",
+    "MethodChecks.permissions",
+    "MethodChecks.selectionOrder",
+    "MethodChecks.reissued",
+    "InputChecks.resolved",
+    "InputChecks.selection",
+    "InputChecks.duplicate",
+    "InputChecks.signature",
+    "InputChecks.undecided",
+    "InputChecks.providerSwitch",
+    "InputChecks.currentActivity",
+    "InputChecks.staleFlags",
+    "InputChecks.staleText",
+    "InputChecks.sameSelection",
+    "InputChecks.missingReview",
+    "InputChecks.unsupported",
+    "DeliveryChecks.delivery",
+    "DeliveryChecks.filled",
+    "DeliveryChecks.witnessed",
+    "DeliveryChecks.wrongAudit",
+    "DeliveryChecks.late",
+    "DeliveryChecks.lateAlternative",
+    "DeliveryChecks.noEntry",
+    "DeliveryChecks.configuration",
+    "DeliveryChecks.visible",
+    "DeliveryChecks.changedTrace",
+    "PolicyChecks.scoped",
+    "PolicyChecks.protectedEdit",
+    "PolicyChecks.mandatoryError",
+    "PolicyChecks.invalidPolicy",
+    "PolicyChecks.compulsoryTrace",
+    "PolicyChecks.missedRelease",
+    "PolicyChecks.coverage",
+    "ProjectChecks.samples",
+    "ProjectChecks.incomplete",
+    "ProjectChecks.activeContinuation"
+  ],
+  "handoffs": {
+    "program-selection/interaction": {
+      "classification": "P6",
+      "proofs": [
+        "Selection.selected",
+        "Selection.origin",
+        "Selection.same",
+        "Startup.complete",
+        "Guarantee.project"
+      ],
+      "control": "InputChecks.duplicate",
+      "scope": "Import traversal, effective files and a unique conventional main from a loaded executable request."
+    },
+    "phase-switch/interaction": {
+      "classification": "P6",
+      "proofs": [
+        "Selection.active",
+        "Selection.provider",
+        "Startup.noMissing",
+        "Startup.runtimeMatch",
+        "Separation.changed"
+      ],
+      "control": "InputChecks.providerSwitch",
+      "scope": "Resolved phase answers, active declarations, source bytes and the configuration of this review."
+    },
+    "attr-ignore/interaction": {
+      "classification": "P6",
+      "proofs": [
+        "Separation.advice",
+        "Separation.compulsory",
+        "Separation.mandatory",
+        "Separation.compileError",
+        "Separation.malformed",
+        "Separation.localEdit",
+        "Separation.independent",
+        "Separation.original"
+      ],
+      "control": "PolicyChecks.protectedEdit",
+      "scope": "Original declaration policy, compulsory errors and syntax-checked edit proposals. An edit conveys no execution proof for the changed source."
+    },
+    "vet-verdict/extent": {
+      "classification": "D6",
+      "proofs": [
+        "Probe.inspected",
+        "Queue.meaning",
+        "Queue.capped",
+        "Search.full",
+        "Search.sampled",
+        "Region.everyChoice",
+        "Table.sound",
+        "Routes.paid",
+        "Alternative.independent",
+        "Guarantee.prefixComplete",
+        "Guarantee.noFailed",
+        "Guarantee.feasible",
+        "Report.delivered"
+      ],
+      "control": "PathChecks.afterGap",
+      "scope": "Every admitted start and all finite prefixes of the fixed source machine. Faults require a replayable attempt."
+    },
+    "vet-verdict/interaction": {
+      "classification": "P6",
+      "proofs": [
+        "Composition.fromGraph",
+        "Composition.permits",
+        "Composition.checkedStep",
+        "Composition.safe",
+        "Alternative.keepFailure",
+        "Decision.noIncomplete",
+        "Advisory.observed",
+        "Advisory.separated"
+      ],
+      "control": "ProjectChecks.activeContinuation",
+      "scope": "Checked function prefixes, concrete continuations, remaining work and cleanup observations from one analysis."
+    }
+  },
+  "dependencies": {
+    "Practical.Verdicts.Reach.map": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Reach.all": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Reach.inductiveRegion": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Reach.access": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Reach.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reach.advance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reach.failed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Probe.both": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Probe.weaken": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Probe.failClosed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Probe.selected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Probe.segment": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Probe.inspected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.lift": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.blocked": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.meaning": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.replay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.reason": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.exactVisits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Queue.capped": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.actual": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.entry": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.present": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.queued": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.log": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.reason": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.consequences": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.sampled": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.failed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Search.noShortcut": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.existsAny": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.rootOf": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.view": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.readableAt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.permittedAt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.exclusive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Rights.bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Region.legalStep": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Region.everyChoice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Region.unbounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Region.allLengths": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.member": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.limit": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.everyStart": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.everyArm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.region": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.omitted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Table.spent": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Composition.permits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Composition.fromGraph": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Composition.checkedStep": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Composition.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.history": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.exhausted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.independent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.violation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.gap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.incomplete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Alternative.keepFailure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Routes.selected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Routes.paid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Routes.noRestart": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Selection.selected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Selection.exactKey": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Selection.origin": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Selection.active": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Selection.provider": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Selection.same": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Startup.selectedEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Startup.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Startup.noMissing": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Startup.runtimeMatch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Startup.message": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.failure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.pending": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.validated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.traceFree": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.agrees": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.unsafeWitness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.allEntries": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Decision.noIncomplete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.unique": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.settings": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.eligibleEmpty": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.described": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.included": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.distinct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.positive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Reasons.clear": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.emitted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.ran": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.started": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.prediction": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.configured": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.consistent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Report.delivered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.localEdit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.compulsory": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.concrete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.advice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.mandatory": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.compileError": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.malformed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.independent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.original": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Separation.changed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.current": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.observed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.unseen": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.outstanding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.definite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.budget": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Advisory.separated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.begins": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.alternative": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.prefixComplete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.noFailed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.clear": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.certified": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.feasible": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Guarantee.project": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.Cases.domain": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.Cases.exactState": [],
+    "Practical.Verdicts.PathChecks.fault": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.PathChecks.noApproval": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.PathChecks.realFork": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Verdicts.PathChecks.cannotDrop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.MethodChecks.both": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.CallChecks.callback": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.CallChecks.inspected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.CallChecks.positioned": [],
+    "Practical.Verdicts.CallChecks.row": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.CallChecks.unbounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.CallChecks.cannotIgnoreCaller": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Verdicts.ProjectChecks.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "statements": {
+    "Practical.Verdicts.Reach.map": "∀ {m : Production.Standard.Flow.Machine} {h : Production.Heap} {a b : Production.Standard.Flow.Config m → Prop} {e : PartC.Stop ⊕ Production.Standard.Flow.Move m}, Practical.Verdicts.Reach.step m h a e → (∀ (q : Production.Standard.Flow.Config m), a q → b q) → Practical.Verdicts.Reach.step m h b e",
+    "Practical.Verdicts.Reach.all": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m}, (∀ (i : Nat), Practical.Verdicts.Reach.edge m q i) → Practical.Verdicts.Reach.entire m q",
+    "Practical.Verdicts.Reach.inductiveRegion": "∀ {m : Production.Standard.Flow.Machine} {marked : Production.Standard.Flow.Config m → Prop}, (∀ (q : Production.Standard.Flow.Config m), marked q → ∀ (i : Nat), Practical.Verdicts.Reach.step m q.fst marked (Production.Standard.Flow.Path.action q i)) → ∀ {q : Production.Standard.Flow.Config m}, marked q → Practical.Verdicts.Reach.entire m q",
+    "Practical.Verdicts.Reach.access": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {e : Production.Standard.Flow.Move m}, Practical.Verdicts.Reach.entire m q → Production.Standard.Flow.Tried m q e → Production.Standard.Flow.passes q.fst e.access = Bool.true ∧ Practical.Verdicts.Reach.entire m e.after",
+    "Practical.Verdicts.Reach.safe": "∀ {m : Production.Standard.Flow.Machine} {initial : Production.Standard.Flow.Config m → Prop}, (∃ q, initial q) → (∀ (q : Production.Standard.Flow.Config m), initial q → Practical.Verdicts.Reach.entire m q) → Production.Vetting.Safe (Production.Standard.Flow.fromStarts m initial)",
+    "Practical.Verdicts.Reach.advance": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Reach.Point m} {e : Production.Standard.Flow.Move m}, Practical.Verdicts.Reach.actual m p → Production.Standard.Flow.Tried m p.fst e → Production.Standard.Flow.passes p.fst.fst e.access = Bool.true → Practical.Verdicts.Reach.actual m (Practical.Verdicts.Reach.move p e)",
+    "Practical.Verdicts.Reach.failed": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Reach.Point m} {e : Production.Standard.Flow.Move m}, Practical.Verdicts.Reach.actual m p → Production.Standard.Flow.Tried m p.fst e → ∀ {s : PartC.Site} {a : Production.Vetting.Access}, e.site = Option.some s → e.access = Option.some a → Production.Standard.Flow.Path.identifiable a = Bool.true → Production.Standard.Flow.permitted p.fst.fst a = Bool.false → Production.Vetting.Failure (Production.Standard.Flow.memory m) (p.snd ++ [s])",
+    "Practical.Verdicts.Probe.both": "∀ {m : Production.Standard.Flow.Machine} {plan : Practical.Verdicts.Probe.Plan m} {q : Production.Standard.Flow.Config m}, Practical.Verdicts.Reach.edge m q 0 → (plan.fork q.snd = Bool.true → Practical.Verdicts.Reach.edge m q 1) → Practical.Verdicts.Reach.entire m q",
+    "Practical.Verdicts.Probe.weaken": "∀ {m : Production.Standard.Flow.Machine} {a b : Prop} {r : Practical.Verdicts.Probe.Result m}, Practical.Verdicts.Probe.sound a r → (a → b) → Practical.Verdicts.Probe.sound b r",
+    "Practical.Verdicts.Probe.failClosed": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Reach.Point m} {e : Production.Standard.Flow.Move m}, Practical.Verdicts.Reach.actual m p → Production.Standard.Flow.Tried m p.fst e → ¬Production.Standard.Flow.passes p.fst.fst e.access = Bool.true → ∀ (target : Prop), Practical.Verdicts.Probe.sound target (Practical.Verdicts.Probe.failAt p e)",
+    "Practical.Verdicts.Probe.selected": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Reach.Point m} {i : Nat} {more : Practical.Verdicts.Reach.Point m → Practical.Verdicts.Probe.Result m}, Practical.Verdicts.Reach.actual m p → (∀ (b : Practical.Verdicts.Reach.Point m), Practical.Verdicts.Reach.actual m b → Practical.Verdicts.Probe.sound (Practical.Verdicts.Reach.entire m b.fst) (more b)) → Practical.Verdicts.Probe.sound (Practical.Verdicts.Reach.edge m p.fst i) (Practical.Verdicts.Probe.take p i more)",
+    "Practical.Verdicts.Probe.segment": "∀ {m : Production.Standard.Flow.Machine} (plan : Practical.Verdicts.Probe.Plan m) (n : Nat) (p : Practical.Verdicts.Reach.Point m), Practical.Verdicts.Reach.actual m p → Practical.Verdicts.Probe.sound (Practical.Verdicts.Reach.entire m p.fst) (Practical.Verdicts.Probe.linear plan n p)",
+    "Practical.Verdicts.Probe.inspected": "∀ {m : Production.Standard.Flow.Machine} (plan : Practical.Verdicts.Probe.Plan m) (steps : Nat) {t : Practical.Verdicts.Probe.Task m}, Practical.Verdicts.Probe.valid t → Practical.Verdicts.Probe.sound (Practical.Verdicts.Probe.needed t) (Practical.Verdicts.Probe.probe plan steps t)",
+    "Practical.Verdicts.Queue.lift": "∀ {m : Production.Standard.Flow.Machine} {a b : Prop} {f : Production.Vetting.Replay.Finish}, Practical.Verdicts.Queue.entails m a f → (a → b) → Practical.Verdicts.Queue.entails m b f",
+    "Practical.Verdicts.Queue.blocked": "∀ {m : Production.Standard.Flow.Machine} (plan : Practical.Verdicts.Probe.Plan m) (steps k : Nat) (todo : List (Practical.Verdicts.Probe.Task m)) (gap : Production.Native.Reason), (Practical.Verdicts.Queue.run plan steps k todo (Option.some gap)).answer ≠ Production.Vetting.Replay.Finish.exhausted",
+    "Practical.Verdicts.Queue.meaning": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Probe.Plan m} {n fuel : Nat} {ts : List (Practical.Verdicts.Probe.Task m)} {g : Option Production.Native.Reason}, Practical.Verdicts.Queue.present ts → Practical.Verdicts.Queue.entails m (Practical.Verdicts.Queue.obligations ts) (Practical.Verdicts.Queue.run p n fuel ts g).answer",
+    "Practical.Verdicts.Queue.replay": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Probe.Plan m} {n fuel : Nat} {ts : List (Practical.Verdicts.Probe.Task m)} {g : Option Production.Native.Reason}, Practical.Verdicts.Queue.present ts → Production.Vetting.Replay.visit ts.length fuel g.isSome (Practical.Verdicts.Queue.run p n fuel ts g).visits = Option.some (Practical.Verdicts.Queue.run p n fuel ts g).answer",
+    "Practical.Verdicts.Queue.reason": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Probe.Plan m} {n fuel : Nat} {ts : List (Practical.Verdicts.Probe.Task m)} {g : Option Production.Native.Reason}, (Practical.Verdicts.Queue.run p n fuel ts g).answer = Production.Vetting.Replay.Finish.unresolved → (Practical.Verdicts.Queue.run p n fuel ts g).reason.isSome = Bool.true",
+    "Practical.Verdicts.Queue.exactVisits": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Probe.Plan m} {n : Nat} {starts : List (Practical.Verdicts.Reach.Point m)}, Practical.Verdicts.Probe.valid (Practical.Verdicts.Probe.Task.roots starts) → Production.Vetting.Replay.visit 1 Production.Vetting.Replay.pathLimit Bool.false (Practical.Verdicts.Queue.review p n starts).visits = Option.some (Practical.Verdicts.Queue.review p n starts).answer",
+    "Practical.Verdicts.Queue.capped": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Probe.Plan m} {n : Nat} {starts : List (Practical.Verdicts.Reach.Point m)}, Practical.Verdicts.Probe.valid (Practical.Verdicts.Probe.Task.roots starts) → (Practical.Verdicts.Queue.review p n starts).answer = Production.Vetting.Replay.Finish.exhausted → (Practical.Verdicts.Queue.review p n starts).visits.length ≤ 32 ∧ List.count Production.Native.Visit.ended (Practical.Verdicts.Queue.review p n starts).visits = 1 + List.count Production.Native.Visit.fork (Practical.Verdicts.Queue.review p n starts).visits",
+    "Practical.Verdicts.Search.actual": "∀ {m : Production.Standard.Flow.Machine} {xs : List Production.Standard.Flow.Path.Start}, Practical.Verdicts.Probe.valid (Practical.Verdicts.Probe.Task.roots (Practical.Verdicts.Search.points m xs))",
+    "Practical.Verdicts.Search.entry": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {hist : List PartC.Site} {xs : List Production.Standard.Flow.Path.Start}, (q, hist) ∈ Practical.Verdicts.Search.points m xs → Production.Standard.Flow.Entry m q",
+    "Practical.Verdicts.Search.present": "∀ {m : Production.Standard.Flow.Machine} (s : Practical.Verdicts.Search.Search m), Practical.Verdicts.Probe.valid (Practical.Verdicts.Probe.Task.roots (Practical.Verdicts.Search.starts s))",
+    "Practical.Verdicts.Search.queued": "∀ {m : Production.Standard.Flow.Machine} (s : Practical.Verdicts.Search.Search m), Practical.Verdicts.Queue.present [Practical.Verdicts.Probe.Task.roots (Practical.Verdicts.Search.starts s)]",
+    "Practical.Verdicts.Search.log": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, Production.Vetting.Replay.visit 1 Production.Vetting.Replay.pathLimit Bool.false (Practical.Verdicts.Search.result s).visits = Option.some (Practical.Verdicts.Search.result s).answer",
+    "Practical.Verdicts.Search.reason": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, (Practical.Verdicts.Search.result s).answer = Production.Vetting.Replay.Finish.unresolved → (Practical.Verdicts.Search.result s).reason.isSome = Bool.true",
+    "Practical.Verdicts.Search.consequences": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, Practical.Verdicts.Queue.entails m (Practical.Verdicts.Probe.needed (Practical.Verdicts.Probe.Task.roots (Practical.Verdicts.Search.starts s))) (Practical.Verdicts.Search.result s).answer",
+    "Practical.Verdicts.Search.sampled": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, s.domain = Option.none → (Practical.Verdicts.Search.result s).answer ≠ Production.Vetting.Replay.Finish.exhausted",
+    "Practical.Verdicts.Search.full": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, (Practical.Verdicts.Search.result s).answer = Production.Vetting.Replay.Finish.exhausted → (∃ q, Production.Standard.Flow.Entry m q) ∧ ∀ (q : Production.Standard.Flow.Config m), Production.Standard.Flow.Entry m q → Practical.Verdicts.Reach.entire m q",
+    "Practical.Verdicts.Search.closed": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, (Practical.Verdicts.Search.result s).answer = Production.Vetting.Replay.Finish.exhausted → Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Search.failed": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m} {tr : List PartC.Site}, (Practical.Verdicts.Search.result s).answer = Production.Vetting.Replay.Finish.witnessed tr → Production.Vetting.Failure (Production.Standard.Flow.memory m) tr",
+    "Practical.Verdicts.Search.noShortcut": "∀ {m : Production.Standard.Flow.Machine} {s : Practical.Verdicts.Search.Search m}, (Practical.Verdicts.Search.result s).answer ≠ Production.Vetting.Replay.Finish.invariant",
+    "Practical.Verdicts.Rights.existsAny": "∀ {α : Type} {x : Option α} {f : α → Bool}, Option.any f x = Bool.true ↔ ∃ a, x = Option.some a ∧ f a = Bool.true",
+    "Practical.Verdicts.Rights.rootOf": "∀ {k : Practical.Verdicts.Rights.Method} {n : Practical.Verdicts.Rights.Notes} {h : Production.Heap} {w : Production.Window} {b : Bool}, Practical.Verdicts.Rights.policy k n h w b = Bool.true → ∃ r, Practical.Verdicts.Rights.authorizes h w b r = Bool.true",
+    "Practical.Verdicts.Rights.view": "∀ {h : Production.Heap} {w root : Production.Window} {b : Bool}, Practical.Verdicts.Rights.authorizes h w b root = Bool.true → w.present h.shared",
+    "Practical.Verdicts.Rights.readableAt": "∀ {k : Practical.Verdicts.Rights.Method} {n : Practical.Verdicts.Rights.Notes} {h : Production.Heap} {w : Production.Window} {b : Bool} {i count : Nat}, Practical.Verdicts.Rights.policy k n h w b = Bool.true → i + count ≤ w.size → ∃ result, Production.readable h w i count = Option.some result",
+    "Practical.Verdicts.Rights.permittedAt": "∀ {k : Practical.Verdicts.Rights.Method} {n : Practical.Verdicts.Rights.Notes} {h : Production.Heap} {a : Production.Vetting.Access}, Practical.Verdicts.Rights.check k n h a = Bool.true → Production.Vetting.legal h a",
+    "Practical.Verdicts.Rights.exclusive": "∀ {n : Practical.Verdicts.Rights.Notes} {h : Production.Heap} {w : Production.Window} {b : Bool}, Practical.Verdicts.Rights.policy Practical.Verdicts.Rights.Method.partition n h w b = Bool.true → b = Bool.false ∧ ∃ r others, n.piece = Option.some (r, others) ∧ Practical.Verdicts.Rights.within w r = Bool.true ∧ ∀ (x : Production.Window), x ∈ others → Practical.Verdicts.Rights.apart r x = Bool.true",
+    "Practical.Verdicts.Rights.bound": "∀ {n : Practical.Verdicts.Rights.Notes} {h : Production.Heap} {w : Production.Window}, Practical.Verdicts.Rights.policy Practical.Verdicts.Rights.Method.relative n h w Bool.true = Bool.true → ∃ p, n.call = Option.some p ∧ p.takes = Bool.true ∧ p.actual[p.index]? = Option.some w",
+    "Practical.Verdicts.Region.legalStep": "∀ {m : Production.Standard.Flow.Machine} {k : Practical.Verdicts.Rights.Method} {n : Practical.Verdicts.Rights.Notes} {h : Production.Heap} {e : PartC.Stop ⊕ Production.Standard.Flow.Move m} {b : Production.Standard.Flow.Config m → Bool}, Practical.Verdicts.Region.test k n h b e = Bool.true → Practical.Verdicts.Reach.step m h (fun q => b q = Bool.true) e",
+    "Practical.Verdicts.Region.everyChoice": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Verdicts.Probe.Plan m} {k : Practical.Verdicts.Rights.Method} {q : Production.Standard.Flow.Config m} {n : Practical.Verdicts.Rights.Notes} {b : Production.Standard.Flow.Config m → Bool}, Practical.Verdicts.Region.visit p k q n b = Bool.true → ∀ (i : Nat), Practical.Verdicts.Reach.step m q.fst (fun x => b x = Bool.true) (Production.Standard.Flow.Path.action q i)",
+    "Practical.Verdicts.Region.unbounded": "∀ {m : Production.Standard.Flow.Machine} (proof : Practical.Verdicts.Region.Local m), Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Region.allLengths": "∀ {m : Production.Standard.Flow.Machine} (s : Practical.Verdicts.Region.Symbolic m), Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Table.member": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m} {q : Production.Standard.Flow.Config m}, Practical.Verdicts.Table.cover t q = Bool.true → ∃ r, r ∈ t.rows ∧ q ∈ r.states",
+    "Practical.Verdicts.Table.limit": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m}, Practical.Verdicts.Table.check t = Bool.true → Practical.Verdicts.Table.work t ≤ 4096",
+    "Practical.Verdicts.Table.everyStart": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m} {q : Production.Standard.Flow.Config m}, Practical.Verdicts.Table.check t = Bool.true → Production.Standard.Flow.Entry m q → Practical.Verdicts.Table.cover t q = Bool.true",
+    "Practical.Verdicts.Table.everyArm": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m} {q : Production.Standard.Flow.Config m}, Practical.Verdicts.Table.check t = Bool.true → ∀ {r : Practical.Verdicts.Table.Row m}, r ∈ t.rows → q ∈ r.states → Practical.Verdicts.Region.visit t.plan t.method q (r.notes q) (Practical.Verdicts.Table.cover t) = Bool.true",
+    "Practical.Verdicts.Table.region": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m}, Practical.Verdicts.Table.check t = Bool.true → Nonempty (Practical.Verdicts.Region.Symbolic m)",
+    "Practical.Verdicts.Table.sound": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m}, Practical.Verdicts.Table.check t = Bool.true → Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Table.omitted": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m} {q : Production.Standard.Flow.Config m}, Production.Standard.Flow.Entry m q → ¬Practical.Verdicts.Table.cover t q = Bool.true → ¬Practical.Verdicts.Table.check t = Bool.true",
+    "Practical.Verdicts.Table.spent": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m}, 4096 < Practical.Verdicts.Table.work t → ¬Practical.Verdicts.Table.check t = Bool.true",
+    "Practical.Verdicts.Composition.permits": "∀ {d : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config d}, Practical.Verdicts.Composition.ProbeValid d q → ∀ {e : Production.Standard.Flow.Move d}, Production.Standard.Flow.Tried d q e → Production.Standard.Flow.passes q.fst e.access = Bool.true",
+    "Practical.Verdicts.Composition.fromGraph": "∀ {p : Practical.CheckedFn.Project.Project} {k : PartC.Callee}, Practical.CheckedFn.Project.Accepted p → Production.Standard.General.Functions.Reaches (Practical.CheckedFn.Project.model p) p.root k → ∀ {r : Practical.Calls.Graph.Node Nat}, Practical.Calls.Graph.find p.cat k = Option.some r → ∀ {i : (p.unitAt r.code).input}, (p.unitAt r.code).source.valid i → ∀ {q : Production.Standard.Flow.Config (p.unitAt r.code).machine}, Practical.CheckedFn.Kernel.Prefix (p.unitAt r.code).machine ((p.unitAt r.code).source.beginAt i) q → Practical.Verdicts.Composition.ProbeValid (p.unitAt r.code).machine q",
+    "Practical.Verdicts.Composition.checkedStep": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {inv : Production.Standard.Flow.Config m → Bool} {act : PartC.Stop ⊕ Production.Standard.Flow.Move m}, Practical.Verdicts.Composition.Justified q inv act → Practical.Verdicts.Reach.step m q.fst (fun x => inv x = Bool.true) act",
+    "Practical.Verdicts.Composition.safe": "∀ {m : Production.Standard.Flow.Machine} (c : Practical.Verdicts.Composition.Certificate m), Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Alternative.sound": "∀ {m : Production.Standard.Flow.Machine} {proof : Practical.Verdicts.Alternative.Proof m}, Practical.Verdicts.Alternative.check proof = Bool.true → Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Alternative.history": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m}, Production.Vetting.Replay.visit 1 Production.Vetting.Replay.pathLimit Bool.false (Practical.Verdicts.Alternative.output r).visits = Option.some (Practical.Verdicts.Alternative.output r).answer",
+    "Practical.Verdicts.Alternative.exhausted": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m}, (Practical.Verdicts.Alternative.output r).answer = Production.Vetting.Replay.Finish.exhausted → (Practical.Verdicts.Search.result r.primary).answer = Production.Vetting.Replay.Finish.exhausted ∧ Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Alternative.independent": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m}, (Practical.Verdicts.Alternative.output r).answer = Production.Vetting.Replay.Finish.invariant → (Practical.Verdicts.Search.result r.primary).answer = Production.Vetting.Replay.Finish.unresolved ∧ Practical.Verdicts.Alternative.check r.other = Bool.true ∧ (Practical.Verdicts.Alternative.output r).visits = [Production.Native.Visit.invariant] ∧ Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Verdicts.Alternative.violation": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m} {tr : List PartC.Site}, (Practical.Verdicts.Alternative.output r).answer = Production.Vetting.Replay.Finish.witnessed tr → Production.Vetting.Failure (Production.Standard.Flow.memory m) tr ∧ ∃ w, Production.Standard.Flow.Path.witness m w tr = Bool.true",
+    "Practical.Verdicts.Alternative.gap": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m}, (Practical.Verdicts.Alternative.output r).answer = Production.Vetting.Replay.Finish.unresolved ↔ (Practical.Verdicts.Search.result r.primary).answer = Production.Vetting.Replay.Finish.unresolved ∧ Practical.Verdicts.Alternative.check r.other = Bool.false",
+    "Practical.Verdicts.Alternative.incomplete": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m}, (Practical.Verdicts.Alternative.output r).answer = Production.Vetting.Replay.Finish.unresolved → (Practical.Verdicts.Alternative.output r).reason.isSome = Bool.true",
+    "Practical.Verdicts.Alternative.keepFailure": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m} {tr : List PartC.Site}, (Practical.Verdicts.Search.result r.primary).answer = Production.Vetting.Replay.Finish.witnessed tr → (Practical.Verdicts.Alternative.output r).answer = Production.Vetting.Replay.Finish.witnessed tr ∧ Practical.Verdicts.Alternative.check r.other = Bool.false",
+    "Practical.Verdicts.Routes.selected": "∀ {m : Production.Standard.Flow.Machine} {c : Practical.Verdicts.Table.Table m} {ts : List (Practical.Verdicts.Table.Table m)} {spent : Nat}, Practical.Verdicts.Routes.choose spent ts = Option.some c → Practical.Verdicts.Table.check c = Bool.true ∧ spent ≤ c.alreadySpent ∧ Practical.Verdicts.Table.work c ≤ 4096 ∧ ∃ t, t ∈ ts ∧ c = Practical.Verdicts.Routes.debit c.alreadySpent t",
+    "Practical.Verdicts.Routes.paid": "∀ {m : Production.Standard.Flow.Machine} {ts : List (Practical.Verdicts.Table.Table m)} {spent : Nat}, Practical.Verdicts.Alternative.check (Practical.Verdicts.Routes.route spent ts) = Bool.true → ∃ c, Practical.Verdicts.Routes.choose spent ts = Option.some c ∧ Production.Vetting.Safe (Production.Standard.Flow.memory m) ∧ spent ≤ c.alreadySpent ∧ Practical.Verdicts.Table.work c ≤ 4096 ∧ ∀ (q : Production.Standard.Flow.Config m), Production.Standard.Flow.Entry m q → Practical.Verdicts.Table.cover c q = Bool.true",
+    "Practical.Verdicts.Routes.noRestart": "∀ {m : Production.Standard.Flow.Machine} {ts : List (Practical.Verdicts.Table.Table m)} {spent : Nat}, 4096 ≤ spent → ¬Practical.Verdicts.Alternative.check (Practical.Verdicts.Routes.route spent ts) = Bool.true",
+    "Practical.Verdicts.Selection.selected": "∀ {s : Practical.Verdicts.Selection.Input} {w : ThorShipReads.World} {p : PartC.Platform} {i : Production.Origins.Prepared} {a : Production.Standard.General.Source.Sequence.Fold.Catalog.Answers}, Practical.Verdicts.Selection.load w p i a = Option.some s → s.request = i ∧ s.host = p.host ∧ ∃ img q pages, Production.Standard.General.Source.Raw.config p i = Option.some img ∧ Production.Physical.Walked w (Production.Standard.General.Source.Raw.follow p i img) i.root q ∧ q.pending = [] ∧ Production.Standard.General.Source.Raw.parse { disk := q.sources, overlay := img.overlay, collections := img.collections, system := img.system, arch := img.arch, testing := img.testing } q.sources = Option.some pages ∧ Production.Standard.General.Source.Raw.assemble p i pages w = Option.some s.files ∧ ∀ (u : Production.Frontend.Unit), u ∈ List.map Prod.fst pages ↔ u.file ∈ q.sources ∧ Production.Frontend.select { disk := q.sources, overlay := img.overlay, collections := img.collections, system := img.system, arch := img.arch, testing := img.testing } u.file = Option.some (Option.some u)",
+    "Practical.Verdicts.Selection.exactKey": "∀ {s : Practical.Verdicts.Selection.Input} {key : Practical.Verdicts.Selection.Key}, Practical.Verdicts.Selection.select s = Option.some key → key.globals = Practical.Verdicts.Selection.declarations s ∧ key.pages = List.map (fun x => x.fst.file) s.files.files ∧ key.cmd = Production.Standard.General.Requests.project s.request.command ∧ key.host = s.host ∧ key.root = s.request.root ∧ Production.Standard.General.Source.Raw.entry s.request s.files s.answers = Option.some key.main",
+    "Practical.Verdicts.Selection.origin": "∀ {s : Practical.Verdicts.Selection.Input} {key : Practical.Verdicts.Selection.Key}, Practical.Verdicts.Selection.select s = Option.some key → Production.Standard.General.Source.Raw.ready s.files.project s.answers = Bool.true ∧ ∃ e, s.request.entries.head? = Option.some e ∧ Production.Standard.General.Source.Raw.mainKey s.files s.answers e.dir = Option.some key.main ∧ Production.Standard.General.Source.Raw.Types.signature s.files s.answers key.main.fst = Option.some { key := key.main, pureFn := Bool.false, convention := \"odin\", inputs := [], outputs := [] }",
+    "Practical.Verdicts.Selection.active": "∀ {s : Practical.Verdicts.Selection.Input} {key : Practical.Verdicts.Selection.Key}, Practical.Verdicts.Selection.select s = Option.some key → ∀ {site : PartC.Site}, site ∈ key.globals ↔ ∃ u, u ∈ s.files.project.units ∧ ∃ f, f ∈ u.files ∧ ∃ d, d ∈ f.entries ∧ Production.Standard.General.Source.Sequence.Fold.Catalog.active s.answers d.path = Option.some Bool.true ∧ d.item.site = site",
+    "Practical.Verdicts.Selection.provider": "∀ {s : Practical.Verdicts.Selection.Input} {key : Practical.Verdicts.Selection.Key}, Practical.Verdicts.Selection.select s = Option.some key → ∀ {ref : Practical.Verdicts.Selection.ImportKey}, ref ∈ key.imports ↔ ∃ u, u ∈ s.files.project.units ∧ ∃ f, f ∈ u.files ∧ ∃ d, d ∈ f.imports ∧ Production.Standard.General.Source.Sequence.Fold.Catalog.active s.answers d.path = Option.some Bool.true ∧ Practical.Verdicts.Selection.reference d.item = ref",
+    "Practical.Verdicts.Selection.same": "∀ {w : ThorShipReads.World} {p : PartC.Platform} {i j : Production.Origins.Prepared}, Production.Standard.General.Requests.Same i j → ∀ (a : Production.Standard.General.Source.Sequence.Fold.Catalog.Answers), (Practical.Verdicts.Selection.load w p i a).bind Practical.Verdicts.Selection.select = (Practical.Verdicts.Selection.load w p j a).bind Practical.Verdicts.Selection.select",
+    "Practical.Verdicts.Startup.selectedEntry": "∀ {p : Practical.Verdicts.Startup.Project} {a : Practical.Verdicts.Startup.Audit}, Practical.Verdicts.Startup.early p a = Bool.true → (Practical.Verdicts.Startup.cmd p).action = ThorShipPlan.Action.vet ∧ Production.Vetting.Configuration.eligible (Practical.Verdicts.Startup.cmd p) = Bool.true ∧ Practical.Verdicts.Startup.mains p = 1 ∧ ∃ k, Practical.Verdicts.Startup.selected p = Option.some k ∧ a.inspected = Option.some k",
+    "Practical.Verdicts.Startup.complete": "∀ {p : Practical.Verdicts.Startup.Project} {a : Practical.Verdicts.Startup.Audit}, Practical.Verdicts.Startup.ready p a = Bool.true → ∃ k, a.inspected = Option.some k ∧ k.globals = Practical.Verdicts.Selection.declarations p.input ∧ k.pages = List.map (fun x => x.fst.file) p.input.files.files ∧ k.cmd = Production.Standard.General.Requests.project (Practical.Verdicts.Startup.cmd p) ∧ k.host = p.input.host ∧ Production.Standard.General.Source.Raw.ready p.input.files.project p.input.answers = Bool.true ∧ Production.Standard.General.Source.Raw.entry p.input.request p.input.files p.input.answers = Option.some k.main",
+    "Practical.Verdicts.Startup.noMissing": "∀ {p : Practical.Verdicts.Startup.Project} {a : Practical.Verdicts.Startup.Audit}, Practical.Verdicts.Startup.ready p a = Bool.true → ∀ {k : Practical.Verdicts.Selection.Key}, a.inspected = Option.some k → ∀ {u : Production.Standard.General.Source.Sequence.Fold.Catalog.Unit} {f : Production.Standard.General.Source.Sequence.Fold.Catalog.File} {d : Production.Standard.General.Source.Sequence.Fold.Catalog.Guarded Production.Standard.General.Names.Entry}, u ∈ p.input.files.project.units → f ∈ u.files → d ∈ f.entries → Production.Standard.General.Source.Sequence.Fold.Catalog.active p.input.answers d.path = Option.some Bool.true → d.item.site ∈ k.globals",
+    "Practical.Verdicts.Startup.runtimeMatch": "∀ {p : Practical.Verdicts.Startup.Project} {a : Practical.Verdicts.Startup.Audit}, Practical.Verdicts.Startup.ready p a = Bool.true → p.runtime ≠ [] → Practical.Verdicts.Startup.supported p = Bool.true ∧ (List.map Prod.fst p.runtime).Nodup ∧ a.reviewed = Option.some p.runtime",
+    "Practical.Verdicts.Startup.message": "∀ (p : Practical.Verdicts.Startup.Project) (a : Practical.Verdicts.Startup.Audit), (Practical.Verdicts.Startup.explain p a).fst ≠ \"\"",
+    "Practical.Verdicts.Decision.safe": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.safe ↔ Practical.Verdicts.Decision.ready r = Bool.true ∧ (Practical.Verdicts.Decision.result r = Production.Vetting.Replay.Finish.exhausted ∨ Practical.Verdicts.Decision.result r = Production.Vetting.Replay.Finish.invariant)",
+    "Practical.Verdicts.Decision.failure": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.unsafeCode ↔ Practical.Verdicts.Decision.ready r = Bool.true ∧ Practical.Verdicts.Decision.result r = Production.Vetting.Replay.Finish.witnessed (Practical.Verdicts.Decision.shownTrace r)",
+    "Practical.Verdicts.Decision.pending": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.undetermined ↔ Practical.Verdicts.Decision.ready r = Bool.false ∨ Practical.Verdicts.Decision.result r = Production.Vetting.Replay.Finish.unresolved",
+    "Practical.Verdicts.Decision.validated": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r ≠ Production.Native.Verdict.undetermined → Practical.Verdicts.Decision.ready r = Bool.true",
+    "Practical.Verdicts.Decision.traceFree": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r ≠ Production.Native.Verdict.unsafeCode → Practical.Verdicts.Decision.shownTrace r = []",
+    "Practical.Verdicts.Decision.agrees": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {report : Production.Native.Report}, report.verdict = Practical.Verdicts.Decision.verdict r → ∀ (t : report.trace = Practical.Verdicts.Decision.shownTrace r), Production.Vetting.matchesReport (Practical.Verdicts.Decision.evidence r t)",
+    "Practical.Verdicts.Decision.unsafeWitness": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.unsafeCode → ∃ w, Production.Standard.Flow.Path.witness (Practical.Verdicts.Decision.model r) w (Practical.Verdicts.Decision.shownTrace r) = Bool.true",
+    "Practical.Verdicts.Decision.allEntries": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.safe → Production.Vetting.Safe (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r))",
+    "Practical.Verdicts.Decision.noIncomplete": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), (Practical.Verdicts.Search.result r.execution.primary).answer = Production.Vetting.Replay.Finish.unresolved → Practical.Verdicts.Alternative.check r.execution.other = Bool.false → Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.undetermined",
+    "Practical.Verdicts.Reasons.unique": "∀ (xs : List String), (List.map (fun x => Production.Vetting.Replay.reasonKey (x, Option.none)) xs.eraseDups).Nodup",
+    "Practical.Verdicts.Reasons.settings": "∀ (c : Production.Argv.Command), Practical.Verdicts.Reasons.ordered (Production.Vetting.Configuration.reasons c)",
+    "Practical.Verdicts.Reasons.eligibleEmpty": "∀ {c : Production.Argv.Command}, Production.Vetting.Configuration.eligible c = Bool.true → Production.Vetting.Configuration.reasons c = []",
+    "Practical.Verdicts.Reasons.described": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), (Practical.Verdicts.Reasons.issue r).fst ≠ \"\"",
+    "Practical.Verdicts.Reasons.included": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Production.Vetting.Configuration.reasons (Practical.Verdicts.Decision.context r) <+: Practical.Verdicts.Reasons.gaps r",
+    "Practical.Verdicts.Reasons.distinct": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Reasons.ordered (Practical.Verdicts.Reasons.gaps r)",
+    "Practical.Verdicts.Reasons.positive": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.undetermined → (Practical.Verdicts.Reasons.gaps r).length > 0",
+    "Practical.Verdicts.Reasons.clear": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.safe → Practical.Verdicts.Reasons.gaps r = []",
+    "Practical.Verdicts.Report.emitted": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Emitted (Practical.Verdicts.Report.render r fs) (Practical.Verdicts.Report.status r)",
+    "Practical.Verdicts.Report.sound": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Sound (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) (Practical.Verdicts.Report.render r fs) (Practical.Verdicts.Report.status r)",
+    "Practical.Verdicts.Report.ran": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Replay.run (Practical.Verdicts.Report.analysis r fs) = Option.some (if Practical.Verdicts.Decision.first r = Bool.true then Practical.Verdicts.Decision.result r else Production.Vetting.Replay.Finish.unresolved)",
+    "Practical.Verdicts.Report.started": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Replay.ready (Practical.Verdicts.Report.analysis r fs) = Practical.Verdicts.Decision.ready r",
+    "Practical.Verdicts.Report.prediction": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Replay.prediction (Practical.Verdicts.Report.analysis r fs) = Option.some (Practical.Verdicts.Decision.verdict r, Practical.Verdicts.Decision.shownTrace r)",
+    "Practical.Verdicts.Report.configured": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Configuration.agrees (Practical.Verdicts.Decision.context r) (Practical.Verdicts.Report.analysis r fs) = Bool.true",
+    "Practical.Verdicts.Report.consistent": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Vetting.Replay.consistent (Practical.Verdicts.Decision.context r) (Practical.Verdicts.Report.render r fs) = Bool.true",
+    "Practical.Verdicts.Report.delivered": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), Production.Standard.VetDelivery.Verdict (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) (Practical.Verdicts.Report.render r fs) (Practical.Verdicts.Report.status r) ∧ Production.Standard.VetDelivery.Findings (Practical.Verdicts.Decision.context r) (Practical.Verdicts.Report.render r fs)",
+    "Practical.Verdicts.Separation.localEdit": "∀ {s : Practical.Verdicts.Separation.Suggestions} {ps : List Production.Corrections.Protected} {e : Production.Corrections.Change} {z : Production.Corrections.Protected} {tokens : ThorInput.Tokens}, ThorFrontLex.scan s.file.prior 0 = Option.some tokens → Production.Corrections.zones s.file.prior tokens = Option.some ps → z ∈ ps → e ∈ Practical.Verdicts.Separation.proposals s → s.applyEdits = Bool.true ∧ z.permitsEdit s.file.prior e = Bool.true",
+    "Practical.Verdicts.Separation.compulsory": "∀ (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (d : Production.Cause), Production.Standard.Attributes.Finding.mandatory d ∈ Practical.Verdicts.Separation.visible ps ds ↔ Production.Standard.Attributes.Finding.mandatory d ∈ ds",
+    "Practical.Verdicts.Separation.concrete": "∀ (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (p : PartC.Site), Production.Standard.Attributes.Finding.confirmed p ∈ Practical.Verdicts.Separation.visible ps ds ↔ Production.Standard.Attributes.Finding.confirmed p ∈ ds",
+    "Practical.Verdicts.Separation.advice": "∀ (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (p : PartC.Site) (k : Production.Standard.Attributes.Rule), Production.Standard.Attributes.Finding.recommendation p k ∈ Practical.Verdicts.Separation.visible ps ds ↔ Production.Standard.Attributes.Finding.recommendation p k ∈ ds ∧ Production.Standard.Attributes.muted ps p k = Bool.false",
+    "Practical.Verdicts.Separation.mandatory": "∀ (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding), (Practical.Verdicts.Separation.visible ps ds).any Practical.Verdicts.Separation.blocking = ds.any Practical.Verdicts.Separation.blocking",
+    "Practical.Verdicts.Separation.compileError": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding) (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (s : Practical.Verdicts.Separation.Suggestions), ds.any Practical.Verdicts.Separation.blocking = Bool.true → (Practical.Verdicts.Separation.deliver r fs ps ds s).outcome = Option.none ∧ (Practical.Verdicts.Separation.deliver r fs ps ds s).edits = []",
+    "Practical.Verdicts.Separation.malformed": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding) (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (s : Practical.Verdicts.Separation.Suggestions) {atSite : PartC.Site} {policy : Production.Standard.Attributes.Policy} {cause : Production.Cause}, (atSite, policy) ∈ ps → policy.problem = Option.some cause → (Practical.Verdicts.Separation.deliver r fs ps ds s).outcome = Option.none ∧ (Practical.Verdicts.Separation.deliver r fs ps ds s).edits = []",
+    "Practical.Verdicts.Separation.independent": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding) (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (s : Practical.Verdicts.Separation.Suggestions) (ps' : Production.Standard.Attributes.Policies) (s' : Practical.Verdicts.Separation.Suggestions), Practical.Verdicts.Separation.errors ps = Practical.Verdicts.Separation.errors ps' → (Practical.Verdicts.Separation.deliver r fs ps ds s).outcome = (Practical.Verdicts.Separation.deliver r fs ps' ds s').outcome",
+    "Practical.Verdicts.Separation.original": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding) (ps : Production.Standard.Attributes.Policies) (ds : List Production.Standard.Attributes.Finding) (s : Practical.Verdicts.Separation.Suggestions) {report : Production.Native.Report} {n : Int}, (Practical.Verdicts.Separation.deliver r fs ps ds s).outcome = Option.some (report, n) → ds.any Practical.Verdicts.Separation.blocking = Bool.false ∧ Production.Vetting.Sound (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) report n ∧ Production.Vetting.Replay.consistent (Practical.Verdicts.Decision.context r) report = Bool.true",
+    "Practical.Verdicts.Separation.changed": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {later : Practical.Verdicts.Decision.Review meaning}, later.audit.inspected = Practical.Verdicts.Startup.selected r.project → Practical.Verdicts.Startup.selected r.project ≠ Practical.Verdicts.Startup.selected later.project → Practical.Verdicts.Decision.verdict later = Production.Native.Verdict.undetermined ∧ Practical.Verdicts.Decision.shownTrace later = []",
+    "Practical.Verdicts.Advisory.current": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {e : VetVerdict.Evidence} {c : Practical.Verdicts.Advisory.Claim}, Practical.Verdicts.Advisory.dischargeAt r e c = Bool.true → Production.Vetting.Safe (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) ∧ VetVerdict.Justified e Bool.true c.kind c.origin c.rest",
+    "Practical.Verdicts.Advisory.observed": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {e : VetVerdict.Evidence} {o : Nat} {tail : List Nat}, Practical.Verdicts.Advisory.dischargeAt r e { kind := VetVerdict.Kind.owner, origin := o, rest := tail } = Bool.true → (∀ (i : Nat), i ∈ o :: tail → e.covers i = Bool.true) ∧ e.owners o ≠ [] ∧ ∀ (b : Bool), b ∈ e.owners o → b = Bool.true",
+    "Practical.Verdicts.Advisory.unseen": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {e : VetVerdict.Evidence} {o : Nat}, e.owners o = [] → ∀ (tail : List Nat), ¬Practical.Verdicts.Advisory.dischargeAt r e { kind := VetVerdict.Kind.owner, origin := o, rest := tail } = Bool.true",
+    "Practical.Verdicts.Advisory.outstanding": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {e : VetVerdict.Evidence} {o : Nat}, Bool.false ∈ e.owners o → ∀ (tail : List Nat), ¬Practical.Verdicts.Advisory.dischargeAt r e { kind := VetVerdict.Kind.owner, origin := o, rest := tail } = Bool.true",
+    "Practical.Verdicts.Advisory.definite": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {e : VetVerdict.Evidence} {xs : List Practical.Verdicts.Advisory.Item} {c : Option Practical.Verdicts.Advisory.Claim}, { finding := Production.Native.Finding.definite, claim := c } ∈ xs → Production.Native.Finding.definite ∈ Practical.Verdicts.Advisory.remaining r e xs",
+    "Practical.Verdicts.Advisory.budget": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {e : VetVerdict.Evidence} {o : Nat} {tail : List Nat}, Practical.Verdicts.Advisory.keep r e { finding := Production.Native.Finding.cleanupStop, claim := Option.some { kind := VetVerdict.Kind.budget, origin := o, rest := tail } } = Bool.false → (∀ (i : Nat), i ∈ o :: tail → e.covers i = Bool.true) ∧ e.audited = Bool.true",
+    "Practical.Verdicts.Advisory.separated": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (e : VetVerdict.Evidence) (xs : List Practical.Verdicts.Advisory.Item), Production.Vetting.Sound (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) (Practical.Verdicts.Report.render r (Practical.Verdicts.Advisory.remaining r e xs)) (Practical.Verdicts.Report.status r) ∧ (Practical.Verdicts.Report.render r (Practical.Verdicts.Advisory.remaining r e xs)).verdict = (Practical.Verdicts.Report.render r []).verdict ∧ (Practical.Verdicts.Report.render r (Practical.Verdicts.Advisory.remaining r e xs)).trace = (Practical.Verdicts.Report.render r []).trace",
+    "Practical.Verdicts.Guarantee.begins": "∀ {m : Production.Standard.Flow.Machine} (s : Practical.Verdicts.Region.Local m) {q : Production.Standard.Flow.Config m}, Production.Standard.Flow.Entry m q → Practical.Verdicts.Reach.entire m q",
+    "Practical.Verdicts.Guarantee.alternative": "∀ {m : Production.Standard.Flow.Machine} {proof : Practical.Verdicts.Alternative.Proof m}, Practical.Verdicts.Alternative.check proof = Bool.true → ∀ {q : Production.Standard.Flow.Config m}, Production.Standard.Flow.Entry m q → Practical.Verdicts.Reach.entire m q",
+    "Practical.Verdicts.Guarantee.prefixComplete": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.safe → ∀ {q : (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)).State} {hist : List PartC.Site}, Production.Vetting.Reach (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) q hist → Practical.Verdicts.Reach.entire (Practical.Verdicts.Decision.model r) q",
+    "Practical.Verdicts.Guarantee.noFailed": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {q : (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)).State} {hist : List PartC.Site} {i : Nat} {why : String}, Production.Vetting.Reach (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) q hist → Production.Standard.Flow.Path.action q i = Sum.inl (PartC.Stop.failed why) → Practical.Verdicts.Decision.verdict r ≠ Production.Native.Verdict.safe",
+    "Practical.Verdicts.Guarantee.clear": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.safe → Production.Standard.Flow.Path.Started (Practical.Verdicts.Decision.model r) ∧ ∀ (w : Production.Standard.Flow.Path.Witness), Production.Standard.Flow.Path.clear (Practical.Verdicts.Decision.model r) w = Bool.true",
+    "Practical.Verdicts.Guarantee.certified": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {w : Production.Standard.Flow.Path.Witness}, Practical.Verdicts.Guarantee.confirms r w = Bool.true → Practical.Verdicts.Decision.ready r = Bool.true ∧ Production.Vetting.Failure (Production.Standard.Flow.memory (Practical.Verdicts.Decision.model r)) (Practical.Verdicts.Decision.shownTrace r) ∧ ∃ pos e, Production.Standard.Flow.Path.follow (Practical.Verdicts.Decision.model r) w.start w.choices = Option.some pos ∧ Production.Standard.Flow.Path.action pos.fst w.last = Sum.inr e ∧ Production.Standard.Flow.Path.matchesMove pos.fst pos.snd e (Practical.Verdicts.Decision.shownTrace r) = Bool.true",
+    "Practical.Verdicts.Guarantee.feasible": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning), Practical.Verdicts.Decision.verdict r = Production.Native.Verdict.unsafeCode ↔ ∃ w, Practical.Verdicts.Guarantee.confirms r w = Bool.true",
+    "Practical.Verdicts.Guarantee.project": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) {w : ThorShipReads.World} {p : PartC.Platform} {i : Production.Origins.Prepared} {a : Production.Standard.General.Source.Sequence.Fold.Catalog.Answers}, Practical.Verdicts.Selection.load w p i a = Option.some r.project.input → ∀ (fs : List Production.Native.Finding), (Practical.Verdicts.Report.render r fs).verdict = Production.Native.Verdict.safe → r.project.input.request = i ∧ r.project.input.host = p.host ∧ (∃ k, r.audit.inspected = Option.some k ∧ k.pages = List.map (fun x => x.fst.file) r.project.input.files.files ∧ k.globals = Practical.Verdicts.Selection.declarations r.project.input ∧ k.cmd = Production.Standard.General.Requests.project i.command ∧ Production.Standard.General.Source.Raw.entry i r.project.input.files a = Option.some k.main) ∧ Production.Vetting.Configuration.eligible i.command = Bool.true ∧ Practical.Verdicts.Report.status r = 0 ∧ Production.Vetting.Safe (Production.Standard.Flow.memory (meaning r.project)) ∧ ∀ (x : Production.Standard.Flow.Path.Witness), Production.Standard.Flow.Path.clear (meaning r.project) x = Bool.true",
+    "Practical.Verdicts.Cases.domain": "∀ (s : Practical.Verdicts.Cases.Scenario) {q : Production.Standard.Flow.Config (Practical.Verdicts.Cases.machine s)}, Production.Standard.Flow.Entry (Practical.Verdicts.Cases.machine s) q → q = (Practical.Verdicts.Cases.empty, Practical.Verdicts.Cases.PC.initial) ∨ q = (Practical.Verdicts.Cases.empty, Practical.Verdicts.Cases.PC.extra)",
+    "Practical.Verdicts.Cases.exactState": "∀ (a b : Production.Heap × Practical.Verdicts.Cases.PC), Practical.Verdicts.Cases.sameState a b = Bool.true → a = b",
+    "Practical.Verdicts.PathChecks.fault": "Production.Vetting.Failure (Production.Standard.Flow.memory (Practical.Verdicts.Cases.machine Practical.Verdicts.PathChecks.bad)) Practical.Verdicts.PathChecks.trace",
+    "Practical.Verdicts.PathChecks.noApproval": "∀ (other : Practical.Verdicts.Alternative.Proof (Practical.Verdicts.Cases.machine Practical.Verdicts.PathChecks.bad)), ¬Practical.Verdicts.Alternative.check other = Bool.true",
+    "Practical.Verdicts.PathChecks.realFork": "∀ (p : Practical.Verdicts.Probe.Plan (Practical.Verdicts.Cases.machine Practical.Verdicts.PathChecks.bad)), p.fork Practical.Verdicts.Cases.PC.branch = Bool.true",
+    "Practical.Verdicts.PathChecks.cannotDrop": "∀ (e : Practical.Verdicts.Search.Enumeration (Practical.Verdicts.Cases.machine Practical.Verdicts.PathChecks.bad)), ((Practical.Verdicts.Cases.empty, Practical.Verdicts.Cases.PC.extra), []) ∈ Practical.Verdicts.Search.points (Practical.Verdicts.Cases.machine Practical.Verdicts.PathChecks.bad) e.examples",
+    "Practical.Verdicts.MethodChecks.both": "(Practical.Verdicts.Search.result (Practical.Verdicts.Cases.search { })).answer = Production.Vetting.Replay.Finish.exhausted ∧ (Practical.Verdicts.Search.result (Practical.Verdicts.Cases.search { } 1)).answer = Production.Vetting.Replay.Finish.unresolved ∧ Production.Vetting.Safe (Production.Standard.Flow.memory (Practical.Verdicts.Cases.machine { }))",
+    "Practical.Verdicts.CallChecks.callback": "∀ {q : Practical.CheckedFn.Whole.Point}, Practical.CheckedFn.Whole.Visit Practical.CheckedFn.JoinChecks.good Practical.Calls.Example.args q → Practical.Verdicts.Composition.ProbeValid Practical.Cleanup.Program.machine q",
+    "Practical.Verdicts.CallChecks.inspected": "∀ (b : ThorInput.Bytes) (n : Nat), Practical.Verdicts.Composition.ProbeValid Practical.CheckedFn.Reader.loop (Practical.Verdicts.CallChecks.owned b, Practical.Verdicts.CallChecks.view, n)",
+    "Practical.Verdicts.CallChecks.positioned": "∀ (b : ThorInput.Bytes) (pc : Practical.Verdicts.CallChecks.Frame), Practical.Verdicts.CallChecks.invariant (Practical.Verdicts.CallChecks.expected b pc, pc) = Bool.true",
+    "Practical.Verdicts.CallChecks.row": "∀ (b : ThorInput.Bytes) (pc : Practical.Verdicts.CallChecks.Frame) (i : Nat), Practical.Verdicts.Composition.Justified (Practical.Verdicts.CallChecks.expected b pc, pc) Practical.Verdicts.CallChecks.invariant (Production.Standard.Flow.Path.action (Practical.Verdicts.CallChecks.expected b pc, pc) i)",
+    "Practical.Verdicts.CallChecks.unbounded": "(Practical.Verdicts.Alternative.output Practical.Verdicts.CallChecks.route).answer = Production.Vetting.Replay.Finish.invariant ∧ Production.Vetting.Safe (Production.Standard.Flow.memory (Practical.Verdicts.CallChecks.execute Bool.false))",
+    "Practical.Verdicts.CallChecks.cannotIgnoreCaller": "¬Production.Vetting.Safe (Production.Standard.Flow.memory (Practical.Verdicts.CallChecks.execute Bool.true))",
+    "Practical.Verdicts.ProjectChecks.complete": "∀ {p : Practical.Verdicts.Startup.Project} {a : Practical.Verdicts.Startup.Audit}, Practical.Verdicts.Decision.verdict (Practical.Verdicts.ProjectChecks.review p a) = Production.Native.Verdict.safe → Practical.Verdicts.ProjectChecks.revisit p = Bool.false ∧ ∀ (w : Production.Standard.Flow.Path.Witness), Production.Standard.Flow.Path.clear (Practical.Verdicts.ProjectChecks.semantics p) w = Bool.true"
+  },
+  "grid": {
+    "paths": 4096,
+    "joins": 1024,
+    "rights": 216,
+    "report": 256
+  }
+}

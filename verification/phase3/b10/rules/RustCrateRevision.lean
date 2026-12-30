@@ -27,12 +27,13 @@ private def native : Bool := Id.run do
     q.environment == [("REV","new"),("ITEM","x")] &&
     (q.registry.map Prod.fst).mergeSort == registry &&
     ((externs q.program.options).map Prod.fst).mergeSort == ("thor_compiler" :: registry).mergeSort &&
-    q.supportCode.length == 292 && lib.length == 298 &&
+    q.supportCode.length == 293 && lib.length == 299 &&
     paths q.supportCode == lib.mergeSort && q.code.length == 2 && paths q.code == app &&
     (readJob p d {aux with generated := [("rust/src/help.rs",[])]} disk).isNone &&
     (readJob p d {aux with artifact := fun _ => ""} disk).isNone &&
     (readJob {p with options := ["--extern","other=extra"]} d aux disk).isNone &&
-    (readJob p d aux (disk.filter (·.1 != "rust/src/help.rs"))).isNone
+    (readJob p d aux (disk.filter (·.1 != "rust/src/help.rs"))).isNone &&
+    (readJob p d aux (disk.filter (·.1 != "rust/src/memory_product.rs"))).isNone
 
 #guard native
 

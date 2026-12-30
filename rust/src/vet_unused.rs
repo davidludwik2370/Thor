@@ -660,6 +660,7 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
     let mut comprehension_loops = HashSet::new();
     let mut written = HashSet::new();
     let mut inactive_uses: HashMap<(usize, &str), Vec<usize>> = HashMap::new();
+    let mut possible_members = HashSet::new();
     let test_imports=project.frontend.test && project.options.flags.iter().any(|flag|flag=="-all-packages");
     for (file, source) in project.sources.iter().enumerate() {
         if source.excluded || !source.path.starts_with(root) {
@@ -743,6 +744,15 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
                             observed.insert(*index);
                         }
                     }
+                } else if node.kind == "Ident" && source.text(id) != "_" {
+                    // Generic using parameters can promote fields only
+                    // known at specialization. Track unresolved uses in
+                    // this body, without inventing a shared binding.
+                    if let Some(proc) = source.ancestors(id).find(|p| source.node(*p).kind=="Procedure") {
+                        if source.role(proc,"body").is_some_and(|body| source.is_descendant(id,body)) {
+                            possible_members.insert(Ref {file,node:proc});
+                        }
+                    }
                 }
             }
             pending.extend(node.children.iter().map(|child| (*child, certain)));
@@ -791,6 +801,14 @@ pub(super) fn analyze(project: &Project, include_unused: bool) -> Analysis {
             continue;
         }
         let source = &project.sources[at.file];
+        if symbol.parameter && source.node(symbol.reference.node).data["using_field"] == true
+            && possible_members.contains(&Ref { file: at.file, node: symbol.scope })
+            && symbol.annotation.is_some_and(|ty|
+                source.node(ty).kind == "PolyType" || source.descendants(ty)
+                    .any(|id| source.node(id).kind == "PolyType"))
+        {
+            continue;
+        }
         let mut span = source.node(at.node).span;
         // Reference loop bindings include '&' in their binding node.
         span.start += source.slice(span).len() - symbol.name.len();

@@ -354,7 +354,7 @@
   },
   "dispatch": [
     {
-      "line": 1182,
+      "line": 1281,
       "rules": [
         "phase-policy",
         "binding-slice",
@@ -362,7 +362,7 @@
       ]
     },
     {
-      "line": 1193,
+      "line": 1292,
       "rules": [
         "attr-unused",
         "attr-ignore",
@@ -371,57 +371,57 @@
       ]
     },
     {
-      "line": 1211,
+      "line": 1310,
       "rules": [
         "names-scope"
       ]
     },
     {
-      "line": 1218,
+      "line": 1317,
       "rules": [
         "program-odin",
         "phase-policy"
       ]
     },
     {
-      "line": 1227,
+      "line": 1326,
       "rules": [
         "emit-resources"
       ]
     },
     {
-      "line": 1234,
+      "line": 1333,
       "rules": [
         "tool-errors"
       ]
     },
     {
-      "line": 1239,
+      "line": 1338,
       "rules": [
         "number-big"
       ]
     },
     {
-      "line": 1244,
+      "line": 1343,
       "rules": [
         "switch-result"
       ]
     },
     {
-      "line": 1249,
+      "line": 1348,
       "rules": [
         "collection-build",
         "emit-policy"
       ]
     },
     {
-      "line": 1256,
+      "line": 1355,
       "rules": [
         "call-query"
       ]
     },
     {
-      "line": 1259,
+      "line": 1358,
       "rules": [
         "phase-run",
         "phase-policy",
@@ -429,25 +429,25 @@
       ]
     },
     {
-      "line": 1289,
+      "line": 1393,
       "rules": [
         "names-location"
       ]
     },
     {
-      "line": 1292,
+      "line": 1396,
       "rules": [
         "fn-input"
       ]
     },
     {
-      "line": 1299,
+      "line": 1403,
       "rules": [
         "optional-list"
       ]
     },
     {
-      "line": 1302,
+      "line": 1406,
       "rules": [
         "expr-membership",
         "expr-interval",
@@ -455,118 +455,118 @@
       ]
     },
     {
-      "line": 1309,
+      "line": 1413,
       "rules": [
         "number-big",
         "fn-input"
       ]
     },
     {
-      "line": 1312,
+      "line": 1416,
       "rules": [
         "fn-result",
         "storage-clean"
       ]
     },
     {
-      "line": 1315,
+      "line": 1419,
       "rules": [
         "eval-trap"
       ]
     },
     {
-      "line": 1343,
+      "line": 1447,
       "rules": [
         "fn-input",
         "contract-check"
       ]
     },
     {
-      "line": 1370,
+      "line": 1474,
       "rules": [
         "emit-conversion"
       ]
     },
     {
-      "line": 1375,
+      "line": 1479,
       "rules": [
         "emit-conversion"
       ]
     },
     {
-      "line": 1382,
+      "line": 1486,
       "rules": [
         "emit-conversion"
       ]
     },
     {
-      "line": 1394,
+      "line": 1498,
       "rules": [
         "emit-conversion",
         "fn-input"
       ]
     },
     {
-      "line": 1401,
+      "line": 1505,
       "rules": [
         "names-location",
         "fn-specialize"
       ]
     },
     {
-      "line": 1413,
+      "line": 1517,
       "rules": [
         "fn-result",
         "scope-owner"
       ]
     },
     {
-      "line": 1443,
+      "line": 1547,
       "rules": [
         "fn-callback"
       ]
     },
     {
-      "line": 1448,
+      "line": 1552,
       "rules": [
         "call-query",
         "fn-result"
       ]
     },
     {
-      "line": 1454,
+      "line": 1558,
       "rules": [
         "format-life"
       ]
     },
     {
-      "line": 1471,
+      "line": 1575,
       "rules": [
         "expr-struct",
         "number-big"
       ]
     },
     {
-      "line": 1474,
+      "line": 1578,
       "rules": [
         "number-big"
       ]
     },
     {
-      "line": 1479,
+      "line": 1583,
       "rules": [
         "expr-power",
         "format-life"
       ]
     },
     {
-      "line": 1482,
+      "line": 1586,
       "rules": [
         "format-life"
       ]
     },
     {
-      "line": 1485,
+      "line": 1589,
       "rules": [
         "fn-tail",
         "fn-result",
@@ -574,52 +574,52 @@
       ]
     },
     {
-      "line": 1501,
+      "line": 1605,
       "rules": [
         "switch-result",
         "switch-skip"
       ]
     },
     {
-      "line": 1506,
+      "line": 1610,
       "rules": [
         "switch-result",
         "phase-switch"
       ]
     },
     {
-      "line": 1509,
+      "line": 1613,
       "rules": [
         "switch-compare"
       ]
     },
     {
-      "line": 1512,
+      "line": 1616,
       "rules": [
         "phase-switch"
       ]
     },
     {
-      "line": 1515,
+      "line": 1619,
       "rules": [
         "collection-build"
       ]
     },
     {
-      "line": 1518,
+      "line": 1622,
       "rules": [
         "call-type",
         "expr-extrema"
       ]
     },
     {
-      "line": 1521,
+      "line": 1630,
       "rules": [
         "expr-extrema"
       ]
     },
     {
-      "line": 1526,
+      "line": 1635,
       "rules": [
         "emit-assignment",
         "index-sequence",
@@ -627,65 +627,65 @@
       ]
     },
     {
-      "line": 1531,
+      "line": 1640,
       "rules": [
         "loop-typed"
       ]
     },
     {
-      "line": 1536,
+      "line": 1645,
       "rules": [
         "format-life"
       ]
     },
     {
-      "line": 1544,
+      "line": 1653,
       "rules": [
         "fn-callback",
         "fn-specialize"
       ]
     },
     {
-      "line": 1551,
+      "line": 1660,
       "rules": [
         "format-fields",
         "format-life"
       ]
     },
     {
-      "line": 1571,
+      "line": 1680,
       "rules": [
         "optional-list",
         "eval-choice"
       ]
     },
     {
-      "line": 1616,
+      "line": 1725,
       "rules": [
         "names-scope",
         "names-import"
       ]
     },
     {
-      "line": 1647,
+      "line": 1756,
       "rules": [
         "loop-typed"
       ]
     },
     {
-      "line": 1650,
+      "line": 1759,
       "rules": [
         "collection-set"
       ]
     },
     {
-      "line": 1655,
+      "line": 1764,
       "rules": [
         "expr-array"
       ]
     },
     {
-      "line": 1660,
+      "line": 1769,
       "rules": [
         "expr-power",
         "expr-membership",
@@ -694,87 +694,87 @@
       ]
     },
     {
-      "line": 1663,
+      "line": 1772,
       "rules": [
         "expr-concat"
       ]
     },
     {
-      "line": 1666,
+      "line": 1775,
       "rules": [
         "expr-power"
       ]
     },
     {
-      "line": 1669,
+      "line": 1778,
       "rules": [
         "expr-repeat"
       ]
     },
     {
-      "line": 1676,
+      "line": 1785,
       "rules": [
         "optional-panic"
       ]
     },
     {
-      "line": 1679,
+      "line": 1788,
       "rules": [
         "format-helpers"
       ]
     },
     {
-      "line": 1705,
+      "line": 1814,
       "rules": [
         "index-sequence",
         "index-view"
       ]
     },
     {
-      "line": 1711,
+      "line": 1820,
       "rules": [
         "emit-readonly"
       ]
     },
     {
-      "line": 1713,
+      "line": 1822,
       "rules": [
         "expr-ternary"
       ]
     },
     {
-      "line": 1744,
+      "line": 1853,
       "rules": [
         "switch-result"
       ]
     },
     {
-      "line": 1763,
+      "line": 1872,
       "rules": [
         "call-default",
         "call-site"
       ]
     },
     {
-      "line": 1764,
+      "line": 1873,
       "rules": [
         "fn-tail"
       ]
     },
     {
-      "line": 1767,
+      "line": 1876,
       "rules": [
         "emit-readonly"
       ]
     },
     {
-      "line": 1770,
+      "line": 1879,
       "rules": [
         "names-using"
       ]
     },
     {
-      "line": 1817,
+      "line": 1926,
       "rules": [
         "attr-unused",
         "storage-access",
@@ -782,14 +782,14 @@
       ]
     },
     {
-      "line": 1853,
+      "line": 1962,
       "rules": [
         "emit-private",
         "eval-defer"
       ]
     },
     {
-      "line": 1860,
+      "line": 1969,
       "rules": [
         "emit-private"
       ]
@@ -3523,7 +3523,7 @@
     },
     "docs/validation/translation-cases.json": {
       "group": "audit",
-      "sha256": "fa81cbdddc0bf1ef290810815824aeba54a83a0bfb515a0463e809d3d564f78f"
+      "sha256": "aecd23e3b7f0e4de04ba9c1bfa119f3065f5c04fd2b6cfad81ca662e1d6449f6"
     },
     "docs/validation/translation-corpus.json": {
       "group": "audit",
@@ -3535,11 +3535,11 @@
     },
     "docs/validation/translation-floor.json": {
       "group": "audit",
-      "sha256": "7531834345c1619fc88343ee11a5a5f0c51165c1b2fce15c0ed8b3b22f14e113"
+      "sha256": "2f5091ffda57940d29e437bb5bfd7768e99772eefd8b040789fd24085ec12925"
     },
     "docs/validation/translation-signatures.json": {
       "group": "audit",
-      "sha256": "1834d767e37c99eb40522457b290d774e1d296a9b9d7e0623113fb09eedcd845"
+      "sha256": "75db967b278c825252bf2a19535f23aa4eedd7773ef5b14b6c7f7e8e00c2e3d8"
     },
     "frontend/main.odin": {
       "group": "source discovery",
@@ -4271,7 +4271,7 @@
     },
     "proofs/ThorLibrary.lean": {
       "group": "proof",
-      "sha256": "475b326bc3ccde706f57b52534d4e53e5a9a246134182cddfd3318c36b5bf22d"
+      "sha256": "243f7657d285d99637e86d291a6c93fe950c951f62dedb800f4f820cf8df719a"
     },
     "proofs/ThorLifetime.lean": {
       "group": "proof",
@@ -4659,7 +4659,7 @@
     },
     "proofs/ThorServiceInput.lean": {
       "group": "proof",
-      "sha256": "63e958e1423b79acf8cef296adedfbf23594a35a5eaab9ed581fa31655c45ae1"
+      "sha256": "334698c4417fba8389719117d5f67dc90ed1c5e8deb43eb8d74b2c2a9f09bd99"
     },
     "proofs/ThorServices.lean": {
       "group": "proof",
@@ -4779,7 +4779,7 @@
     },
     "proofs/ThorStructured.lean": {
       "group": "proof",
-      "sha256": "2bb1023b8e247c1e0f934c9fb81be689206ae31dca7c0bbd2ca315434d3e3d57"
+      "sha256": "71f0349aeb60f1422ba00696f50dd187ca2e63dd5b67615701e41ec5321b204b"
     },
     "proofs/ThorSyntax.lean": {
       "group": "proof",
@@ -5039,7 +5039,7 @@
     },
     "runtime/eval/eval.odin": {
       "group": "host execution",
-      "sha256": "3648a64881b172d34a0d3aefcbcba5319d7308772469c21ef4632052363ee614"
+      "sha256": "8cc6e3ec76af0873c68f90f92eaa0784dca60db70ab8cd062b91f56a74b49956"
     },
     "runtime/eval/eval_test.odin": {
       "group": "host execution",
@@ -5143,7 +5143,7 @@
     },
     "runtime/pure/pure.odin": {
       "group": "owned procedures",
-      "sha256": "e59b1b83c0f2b6e847a8dc9dc6c3a63c18a23ed0256664145e4dea2750680440"
+      "sha256": "1f529a5788f3a0fd598380d430de5964fc2fe78d58e635c631b4748f7aac9a32"
     },
     "runtime/pure/pure_test.odin": {
       "group": "owned procedures",
@@ -5187,7 +5187,7 @@
     },
     "runtime/typeinfo/typeinfo.odin": {
       "group": "queries",
-      "sha256": "218d6f6e19917cc21f782d11f8a3742bd81447cf102ddb7fc8dcb3a1c9effbd3"
+      "sha256": "3c96bf7ad4c1f066e1fbb44a58019f662c0a5bbadf08755f7d950f0adb6ed829"
     },
     "runtime/worker_copy/copy.odin": {
       "group": "workers",
@@ -5223,7 +5223,7 @@
     },
     "rust/data/memory-startup.json": {
       "group": "runtime verdict",
-      "sha256": "2f79cc28bc7e9ac735a4ecdf05029ff91feac28807db157cd88f4e272d8c3480"
+      "sha256": "0bbd8fc7872ed8c9bc052e0a3598b0229183368c69d941d80efd02e9f083a033"
     },
     "rust/data/noalloc-instructions.json": {
       "group": "allocation policy",
@@ -5339,7 +5339,7 @@
     },
     "rust/src/cli.rs": {
       "group": "integration",
-      "sha256": "e98c19ec59a3ee65433798ed0a1b6476dcaf76773132726c93e428e6d12c6256"
+      "sha256": "4ffe8b7960083b442678cc5ac5dd83f5050c7d57e9604af5ec8e3beb0f0fdf2a"
     },
     "rust/src/compiler_output.rs": {
       "group": "compiler output",
@@ -5347,7 +5347,7 @@
     },
     "rust/src/comprehensions.rs": {
       "group": "comprehension",
-      "sha256": "e43c89e82e19454ba392ae05b7d8cecff70db0c25a88972b125617e5774adc25"
+      "sha256": "9f59b5ba049396719bea4c0832d253fbddab8a4ffab76f1a90a19b1534248230"
     },
     "rust/src/comptime.rs": {
       "group": "host execution",
@@ -5395,7 +5395,7 @@
     },
     "rust/src/diagnosticcleanup.rs": {
       "group": "diagnostics",
-      "sha256": "a3d3e1d5c6252a2bb59eef54e0bbef0013ac1ce44bb1d673873cb69ccc79572b"
+      "sha256": "aaae6c7f743bf6ee1e746ca31b93ca438af411605d3022b26b885026bec6e696"
     },
     "rust/src/digest.rs": {
       "group": "support",
@@ -5427,7 +5427,7 @@
     },
     "rust/src/evaluationbatch.rs": {
       "group": "host execution",
-      "sha256": "03bd9b0ff039a7e38b01342e872407128108b409813447afd021befc92b13752"
+      "sha256": "8388f6718faf6d0680df26284152148ee6608aab19b35fb5719b06a84515e550"
     },
     "rust/src/evaluationbridge.rs": {
       "group": "host lowering",
@@ -5471,7 +5471,7 @@
     },
     "rust/src/evaluationlower.rs": {
       "group": "host lowering",
-      "sha256": "41f354083aee2a559e0c767a911ac6ea53af0eb497f9cfa838718d8e6824bfc0"
+      "sha256": "0a116bc95b56de52854a0079c227dd9b475763c8103b6bb223da3decd0fb1e39"
     },
     "rust/src/evaluationpolicy.rs": {
       "group": "host execution",
@@ -5495,11 +5495,11 @@
     },
     "rust/src/evaluationschedule.rs": {
       "group": "host execution",
-      "sha256": "ea8758fb4dc189d1c5e3057cb285a072a59146bf7fb3d38914bfadba8679f7c6"
+      "sha256": "b1578d3b20dc391b364122ca312f3cda98edce7d9d92e8bd79b1eb17273d40d3"
     },
     "rust/src/evaluationspecialize.rs": {
       "group": "host lowering",
-      "sha256": "fcf74a331555143d911fbf55c806328ff404e3061cca11bf71839ffc53b23704"
+      "sha256": "06cca9c016ade5f96c0ac062ba2712bc5add27bff1d7a18bfeb864742bb87fec"
     },
     "rust/src/extrema.rs": {
       "group": "reduction",
@@ -5527,7 +5527,7 @@
     },
     "rust/src/fnsafety.rs": {
       "group": "checked fn",
-      "sha256": "1dbdae641693a492d07312306522c0b249f71ba271111e1797b3e025e38446b0"
+      "sha256": "349ac9e0d146f8bb0df3bb1778cc210bd7bfbe52ac9364e99d6787cc8742b2c6"
     },
     "rust/src/fnsafety_constructions.rs": {
       "group": "checked fn",
@@ -5539,11 +5539,11 @@
     },
     "rust/src/fnsafety_expr.rs": {
       "group": "checked fn",
-      "sha256": "ad51c739ebf7064f436356e0492966676f2c5360bd33f6c6f0203d07fe91c49f"
+      "sha256": "cefc732cfe8d926e236e2f40aa00e4b773748fc3afc3faac5d2f63cc10f9b381"
     },
     "rust/src/fnsafety_flow.rs": {
       "group": "checked fn",
-      "sha256": "900645c6cedb1a3e5ec8153cf14f6d1f9269479369b980ba6109b51f1c93ba22"
+      "sha256": "bbc7062e41129509393720301e49543a9bac42e2109cdd5c47e1ad98eb8c5af8"
     },
     "rust/src/fnsafety_heap.rs": {
       "group": "checked fn",
@@ -5607,7 +5607,7 @@
     },
     "rust/src/lifetime.rs": {
       "group": "runtime verdict",
-      "sha256": "d0503d16f291b961e143a935e2bf23c493dbd9400b06a711cbeec932530f82ef"
+      "sha256": "6bb3bf37d1091e36463e9696efdf4fb311435e79f39f294728852e044b0a7ea9"
     },
     "rust/src/lifetime_allocators.rs": {
       "group": "runtime verdict",
@@ -5739,7 +5739,7 @@
     },
     "rust/src/lower.rs": {
       "group": "dispatcher",
-      "sha256": "3cb0af0f449e37b90ef5a176100962b6070a6f3be043cc1ae13b9c99ba234cf0"
+      "sha256": "490e26df9adc97ab09a1fc7e7aa51e28164d656e57e0950561d772a8c8f1bb49"
     },
     "rust/src/main.rs": {
       "group": "integration",
@@ -5755,7 +5755,7 @@
     },
     "rust/src/memory_aggregate.rs": {
       "group": "runtime verdict",
-      "sha256": "31b5bc2ed4be8fe598fbf69f7f774f76f20be372a3e3d9d0f2fad90a1123bb51"
+      "sha256": "086ae1b5d085042c77b7c1b891c7ecda07153f10a08d42f3fa0af287da9f3841"
     },
     "rust/src/memory_alternatives.rs": {
       "group": "runtime verdict",
@@ -5763,7 +5763,7 @@
     },
     "rust/src/memory_arrays.rs": {
       "group": "runtime verdict",
-      "sha256": "ce14a62410542813c39c78d46800f029623652d6333212aabc078b202e811263"
+      "sha256": "66487b072a8c862d25038e305c80c0ae18f48af4801e50129188f560b5db89f7"
     },
     "rust/src/memory_basic.rs": {
       "group": "runtime verdict",
@@ -5779,7 +5779,7 @@
     },
     "rust/src/memory_borrow.rs": {
       "group": "runtime verdict",
-      "sha256": "787ec2a37cc2296d060709a947f5f9de0ea76a00ce612214e5c571d7327544aa"
+      "sha256": "b0c748d9cdd12a606aae83ec485259e62bdffe3b5bbc297c3e2bbda9237e0fb6"
     },
     "rust/src/memory_certificate.rs": {
       "group": "runtime verdict",
@@ -5787,7 +5787,7 @@
     },
     "rust/src/memory_claim.rs": {
       "group": "annotation erasure",
-      "sha256": "d9586a864c1cbcf5a45b151280edc82fbd814b0af0f6d0e7169d9473e67847a6"
+      "sha256": "61a5c273cbbbce7d969b54abde28166c7aa2d9a9188643b9d77a2843f2a10a0f"
     },
     "rust/src/memory_cleanup.rs": {
       "group": "runtime verdict",
@@ -5831,19 +5831,19 @@
     },
     "rust/src/memory_execution.rs": {
       "group": "runtime verdict",
-      "sha256": "5ad49968c9a7b3e5d87f917d823d35b572d3326f5b3aa0c8b320d1aa6d73595f"
+      "sha256": "be71fab1de56836955e706c2c9c10461b86d09d4e1f258b2f0ad0b4528ce3e64"
     },
     "rust/src/memory_execution_arenas.rs": {
       "group": "runtime verdict",
-      "sha256": "89f17cc43a054d3f25cae79204f44e40034e9f80584a7874976709aab24f0085"
+      "sha256": "5204fae692e873bcdbcb14999cd5928d1cc979489ca38bc2f02ba3d2c4a3a27b"
     },
     "rust/src/memory_execution_arrays.rs": {
       "group": "runtime verdict",
-      "sha256": "92eb0d68cd95d14597cf5aa69844a723777dd15b83ad4388e52f46c74b954ad3"
+      "sha256": "f07737864fbc8ac2ef7e1fe99ccf4a2f6f1afb3d8c0aff409859f1ff2205c1ff"
     },
     "rust/src/memory_execution_callbacks.rs": {
       "group": "runtime verdict",
-      "sha256": "f348f9dcdadf5a4fe09aed8b65c7e15bec084fd24b644893e11e258ee3d19923"
+      "sha256": "0b5483968bc690a3dbbcf5dc8be78ec3c0c5d062981817b2fc0e80494122dab2"
     },
     "rust/src/memory_execution_fold.rs": {
       "group": "runtime verdict",
@@ -5851,23 +5851,23 @@
     },
     "rust/src/memory_execution_loops.rs": {
       "group": "runtime verdict",
-      "sha256": "094efcba6558bc9aae739bf443c6905bf2e0cb828afcb0c465274df44aa75a1d"
+      "sha256": "40b00ddfc4ec6f6df97c20930a5ad84cbb6287862942a86027230c8639c898ba"
     },
     "rust/src/memory_execution_maps.rs": {
       "group": "runtime verdict",
-      "sha256": "08c0beb5a8e6a241af03235d86edfe5ed1fcd30d8012d6d4a123fb811a762229"
+      "sha256": "782b3fe487ce12fc014f62a3643e33b693a64c2200387d120ba355ad6f2f0f5e"
     },
     "rust/src/memory_execution_nodes.rs": {
       "group": "runtime verdict",
-      "sha256": "a7cb4954c452d3a2de2d2eb58fce0b37f5d77e8dbd4ef9aea30a1fe7dc7a5055"
+      "sha256": "9943bb4ff09be21a7f7d0da7bc8158f819310ebe150d760beca0f50921f1ea68"
     },
     "rust/src/memory_execution_rows.rs": {
       "group": "runtime verdict",
-      "sha256": "53f3ae0a0010a6eedb180db1a72746dbf85f1dc544f9ee2c790ebdc187eeb983"
+      "sha256": "a81929b3d9c32baf66f912470f9b21a2a6dca250ce7f3964f015c8e217ed1ad3"
     },
     "rust/src/memory_execution_sets.rs": {
       "group": "runtime verdict",
-      "sha256": "3665c5a5f44636187350166c83c99125178b40395dd7d0f2d22b04ff25a3befc"
+      "sha256": "f35ee97928163e394e7b6c8c7c5e6925eb8f228a3c0863491d520051c784efce"
     },
     "rust/src/memory_execution_switch.rs": {
       "group": "runtime verdict",
@@ -5919,7 +5919,7 @@
     },
     "rust/src/memory_materialized.rs": {
       "group": "runtime verdict",
-      "sha256": "2d296c968b01ce6a3b981e8fbb828e52760014eb8f84eaabb11ef21c466cedd7"
+      "sha256": "0314bc12f58766f965bd9f6ecef503735c476254f9ddbc34eed580eb8976a1c4"
     },
     "rust/src/memory_nested.rs": {
       "group": "runtime verdict",
@@ -5935,7 +5935,7 @@
     },
     "rust/src/memory_ownership.rs": {
       "group": "contract boundary",
-      "sha256": "0bc9b6a5fa1d1c830ceb90cf99aad64f78a5fe27187970d58210211ac7349071"
+      "sha256": "18954d036256ff40f799bd825e9a6293a6aa05ba5ac0aff75cdaa7b5e3dba8cf"
     },
     "rust/src/memory_ownership_flow.rs": {
       "group": "contract boundary",
@@ -5965,6 +5965,10 @@
       "group": "runtime verdict",
       "sha256": "9bb454ea6b2000602c4de49b1c650499b6cbc0a6db9a15e660e440259db6a404"
     },
+    "rust/src/memory_product.rs": {
+      "group": "contract boundary",
+      "sha256": "a5503dec2761c439880da8e2f79e17a124d05a1ea87d7eb85fdaa4f72ced5614"
+    },
     "rust/src/memory_ray_resources.rs": {
       "group": "runtime verdict",
       "sha256": "b8993a03003e12c60587c9d77d92e18ae56611425d1c595504ef12685a644e45"
@@ -5991,11 +5995,11 @@
     },
     "rust/src/memory_return_views.rs": {
       "group": "runtime verdict",
-      "sha256": "de553a662b8d73fdfc65ac992f87c7b2a20de6b751d9327745d1c9b824a66e50"
+      "sha256": "0e0307f3a59e9fae0d631c6bd8b7f6b18d515dead1f53e97e6ed95ff499fe71b"
     },
     "rust/src/memory_scalar.rs": {
       "group": "runtime verdict",
-      "sha256": "4006e71b10ecd84f9115ec9beab0bf45eab45acc3da768035aa1ee1a8e82f2de"
+      "sha256": "cec29853da84604674678ce8f8ab2fce10f659c3f4f985a2f6b837167211ff5f"
     },
     "rust/src/memory_selections.rs": {
       "group": "runtime verdict",
@@ -6007,7 +6011,7 @@
     },
     "rust/src/memory_startup.rs": {
       "group": "runtime verdict",
-      "sha256": "a2bbbd4e5c197436c16b9f08c49036c5d14996a44f0e054354262240d3abd34f"
+      "sha256": "04aa25a9b4dceb334f855a14c06f69e16ad9af01a9662e2ab0363217e3ddf1e2"
     },
     "rust/src/memory_text.rs": {
       "group": "runtime verdict",
@@ -6023,11 +6027,11 @@
     },
     "rust/src/memory_values.rs": {
       "group": "runtime verdict",
-      "sha256": "3a2e04e6159e8ca47ec2b8f1f1e67f887e216f1353eb52a188f1204fb9192273"
+      "sha256": "53015832800efe544262fc232639a8bac106b546d264a7b5e27a2424adfaeaa1"
     },
     "rust/src/memory_verdict.rs": {
       "group": "runtime verdict",
-      "sha256": "16879f57ebb1a925a333981b4e6dfbcbb65c2b3b786e104ddc26e83d154bc40e"
+      "sha256": "2c7bfda1ef2f5d14838308191e0668e16d5273d74aaf1acdd2cfbfb40d829f63"
     },
     "rust/src/memory_worker_maps.rs": {
       "group": "runtime verdict",
@@ -6195,7 +6199,7 @@
     },
     "rust/src/project.rs": {
       "group": "output",
-      "sha256": "4add1fbb58c74cff301151a4b880b635152711fd30568e3ca8dc7afc8da4a534"
+      "sha256": "b052a11020e0019af22edbbbab30508548ccea548f2f3493fc3d0e8d7984d54e"
     },
     "rust/src/project_template.rs": {
       "group": "ancillary",
@@ -6259,7 +6263,7 @@
     },
     "rust/src/pureschema.rs": {
       "group": "pure type guards",
-      "sha256": "471e37719dca5f985e40ff6b6a2a396cdf621d195f66c1c7958e17a6125aa425"
+      "sha256": "4c298d08a87a708348ffc78673d73300748b6c0fe0f466047c6207782801258c"
     },
     "rust/src/purevariants.rs": {
       "group": "callback implementation",
@@ -6295,11 +6299,11 @@
     },
     "rust/src/resultlower.rs": {
       "group": "queries",
-      "sha256": "87abd9d31be133f798f33eebd8bb436d38eca603c17a18f8090e09aad4b1b717"
+      "sha256": "48d8fbc61520ae0b82f6fdcef19164837defa65dfcee76f232805532c79cecb2"
     },
     "rust/src/resulttypes.rs": {
       "group": "queries",
-      "sha256": "2be8da154df0c50e7873483524c332f859fc1d1f4f931c29a88d7e30bf1ea9ed"
+      "sha256": "98740b9dc4c348de2be95145be91a5b317bf9a0e1515f130ae942f6af4f5c9e1"
     },
     "rust/src/runtimeview.rs": {
       "group": "SDK selection",
@@ -6323,7 +6327,7 @@
     },
     "rust/src/semantics.rs": {
       "group": "type queries",
-      "sha256": "66025804a7c9211500a35ec10a299494337e0dd60e6de3e19c99ca60e32eddb0"
+      "sha256": "9aa554cfa95bab34c63beb9fc589f7310414e4524337cd9c4dd15a87902c5db5"
     },
     "rust/src/sets.rs": {
       "group": "sets",
@@ -6359,7 +6363,7 @@
     },
     "rust/src/switches.rs": {
       "group": "switch",
-      "sha256": "e835ad81d3fb60c5893a9248f5a722a2db9ffafd80b53fa4919f5d57204b1de9"
+      "sha256": "710b481a9c289803fdb60bd2d1a56bf46b94b3ab53e51358d4630d79d78d93d4"
     },
     "rust/src/symbolizer.rs": {
       "group": "debugging",
@@ -6407,7 +6411,7 @@
     },
     "rust/src/vet_unused.rs": {
       "group": "advice",
-      "sha256": "9566854b7733172ba1e3bf31aa66d371a6ab54e76dbdd07fe6975753c82796b9"
+      "sha256": "f3fada84a9ccfdee1040b91c499d3de54b4a345a7d3eb5ca811b31eac38db002"
     },
     "tests/index_odin_observer.py": {
       "group": "audit",
@@ -6459,7 +6463,7 @@
     },
     "tests/test_translation_composition.py": {
       "group": "audit",
-      "sha256": "656d9806152f514b8a09b1aaa313bcc750e89bf237a52abca8278bb93706e055"
+      "sha256": "a75115fc26df9f160519f41ae1e5549b512e1e7064712e9dc950b321cb5ded18"
     },
     "tests/test_translation_composition_local.py": {
       "group": "audit",
@@ -6491,7 +6495,7 @@
     },
     "tests/test_translation_elaboration.py": {
       "group": "audit",
-      "sha256": "00a7fe323de5461d6ba740c4dd08378382acc4d2bbc933f01f28b8ba8acf8c77"
+      "sha256": "d68ccb02f2a01f37d11d0cd1e23375aeb78aa38fd3c5048c69300a4afe201ccd"
     },
     "tests/test_translation_evaluation.py": {
       "group": "audit",
@@ -6503,7 +6507,7 @@
     },
     "tests/test_translation_extensions.py": {
       "group": "audit",
-      "sha256": "633912f3e53cd2e1ecdf998529268c3cf88fdaf011664a8c886a30dcb01b7db3"
+      "sha256": "afe6c9ec621ac8f79dbef463e4ae4161cfef95f0ffbe57009010e80f5e6ecdc5"
     },
     "tests/test_translation_flow.py": {
       "group": "audit",
@@ -6547,7 +6551,7 @@
     },
     "tests/test_translation_library.py": {
       "group": "audit",
-      "sha256": "f19f7ad1f1877c63f8eb144ef377b53224019b51ebf4372e6510c3ed35f359fa"
+      "sha256": "e1f13c9fddc46c50766d62340d07c787b8c420b5afa76db43c76d6da9950a501"
     },
     "tests/test_translation_local_access.py": {
       "group": "audit",
@@ -6587,7 +6591,7 @@
     },
     "tests/test_translation_passes.py": {
       "group": "audit",
-      "sha256": "062d0106d4b3aa928467496e44cf3fc77a357ac727e24a7c37f3f4952c18068f"
+      "sha256": "074a03add4578d669f1aa3f2dff3195e78b0efd8af9ee9f91f7291d4ad37973c"
     },
     "tests/test_translation_permissions.py": {
       "group": "audit",
@@ -6647,7 +6651,7 @@
     },
     "tests/test_translation_services.py": {
       "group": "audit",
-      "sha256": "ea2a926c93b080b496e4d3c682f247b203cc9829fd9f9abdaefdda30d8c5cca6"
+      "sha256": "85f6ece1dd7988068447c100d5aa6c54a5bb76f2609fef2e0faaf5ae8da13e0f"
     },
     "tests/test_translation_shared.py": {
       "group": "audit",
@@ -6655,7 +6659,7 @@
     },
     "tests/test_translation_sites.py": {
       "group": "audit",
-      "sha256": "57572ab0f22318d21d991a1f46da10f997066cd5ed3886c52c7fb0e00e635d9e"
+      "sha256": "41272a533688e637d52356b9b2002cace7de68ea21b9db68a3ba0c93a8823269"
     },
     "tests/test_translation_staging.py": {
       "group": "audit",
@@ -6663,7 +6667,7 @@
     },
     "tests/test_translation_static.py": {
       "group": "audit",
-      "sha256": "e7ea844e8c1065ce3fe211c17058d5a004bc0880782944d640bab4a270e5272f"
+      "sha256": "7feb8ec7c9f0c4de97d175bee4dc128480d2b4281bedf2bbe960fc375397a3da"
     },
     "tests/test_translation_structure.py": {
       "group": "audit",
@@ -6695,7 +6699,7 @@
     },
     "tests/test_translation_workspace.py": {
       "group": "audit",
-      "sha256": "9d6a07b32d1616dc9a272c4a0c3191ea2f38fb9c22b88cd58530e83fe8c26c09"
+      "sha256": "0c2ea8cf4c33c1c092ae45d9b6aa2040153a50c173f9ddb65ff18dd8da20f3b3"
     },
     "tests/translation_challenge.lean": {
       "group": "audit",
@@ -6823,15 +6827,15 @@
     },
     "tools/check_vet_source.py": {
       "group": "audit",
-      "sha256": "f9c3acc153725bcfa1175aa9a35b9f92a9577cf824855caa7652a46e8251b4da"
+      "sha256": "d53adc0c3aa3f21d95ac21a036586a2af5dcb76379f9dc04efd1b0aeeb379603"
     },
     "tools/pass_sites.py": {
       "group": "proof reader",
-      "sha256": "29dfeef949452347807fa9a492ac85a655d9152e77d1d2d47376796818e8a213"
+      "sha256": "f4851cdfd9ae27914841d4ad88827a151656bd4f41189f73981024b5afebdb4e"
     },
     "tools/program_accounting.py": {
       "group": "proof reader",
-      "sha256": "40c848fc846a915aecddf53fc2ca43ca0f1cb758fbb78299cba497ad86d26482"
+      "sha256": "76406303df8ab7709daa463eea9a8736dc78c739662b9b840e23a9e91108e883"
     },
     "tools/scope_ast/Cargo.lock": {
       "group": "audit",
@@ -6843,7 +6847,7 @@
     },
     "tools/scope_ast/catalog.py": {
       "group": "audit",
-      "sha256": "840873471cb129dacb2774fa307d17d30aade237f4244d4c99f9099c1149866e"
+      "sha256": "dad1add3a180a79b909f396fc03f197956d20c8369485ab1b49adcdc3f0468bb"
     },
     "tools/scope_ast/checks.py": {
       "group": "audit",
@@ -6919,11 +6923,11 @@
     },
     "tools/translation_input.py": {
       "group": "proof reader",
-      "sha256": "b008da3d871770f03e38858e1688527b2f3f440803677ff2e291ebd00d713d03"
+      "sha256": "7ad50bf5c2a104204e8698673c9547a718f6b3ab482a6c2339b32b2f7018e460"
     },
     "tools/translation_interfaces.py": {
       "group": "proof reader",
-      "sha256": "3437d86d6346fd719088e25d8f5c47dfa84e5354c6705f8d9cab74dec21e0f18"
+      "sha256": "d52babc706a110352f674537926ce24f2c503654224119964de1a267a22fffd0"
     },
     "tools/translation_lex.py": {
       "group": "proof reader",
@@ -6939,7 +6943,7 @@
     },
     "tools/translation_package.py": {
       "group": "proof reader",
-      "sha256": "3cae4ea3deca32fbbae82389c7e337ca9f2e1111ef005191c1b52a657095c396"
+      "sha256": "11458523be26eb9712af0e644cd8afb837fb7ff7d9ef270ad53159f65fbebc4c"
     },
     "tools/translation_pair.py": {
       "group": "proof reader",
@@ -7311,7 +7315,7 @@
     },
     "rust/src/scalar_handoff.rs": {
       "group": "scalar lowering",
-      "sha256": "3a9d4d86de679e8dffddb367640e6a5930a4dfd3bc6416d3400e2439e1936fc3"
+      "sha256": "87ee4758f50eb576fbb136fc5e35c4fc6b2029dc7dd72b77da48390b56e329cf"
     },
     "tests/translation_handoff.lean": {
       "group": "audit",
@@ -7327,7 +7331,7 @@
     },
     "proofs/ThorGrammarCoverage.lean": {
       "group": "proof",
-      "sha256": "5fa15f3343285f44cf25dd47c8f34ff01dce12b0a48eccda0972e91a4e975e61"
+      "sha256": "af35166ddefdfab6188fc9757eaa911210c808a78c3d3559f6df7743f10ad72c"
     },
     "proofs/ThorGrammarProject.lean": {
       "group": "proof",
@@ -7339,7 +7343,7 @@
     },
     "proofs/ThorGrammarTables.lean": {
       "group": "proof",
-      "sha256": "8012d9e82fef073240f55ca8f58aa3e4a6ebb42dfe642d36a4a73ad397318c31"
+      "sha256": "e89805541349f9e8ce72f83775af12bd6ed90179e0d1be77e320678ea7a07299"
     },
     "tools/scope_ast/language.py": {
       "group": "audit",
@@ -7351,7 +7355,7 @@
     },
     "tests/test_translation_language.py": {
       "group": "audit",
-      "sha256": "36f3a36852f7f6aed96f29005f5fbbcc2f6dd3e7f9a0da1b3593835ef0178b14"
+      "sha256": "e9f6a188b56438a34b834025c894031c0de652cda6e7dbb943d7911d7881dd11"
     },
     "proofs/ThorCompositeAssembly.lean": {
       "group": "proof",
@@ -9110,7 +9114,8 @@
     "render_inner": [
       "program-odin",
       "eval-order",
-      "emit-certificate"
+      "emit-certificate",
+      "basic-zip"
     ],
     "child_contexts": [
       "emit-conversion",
@@ -9193,6 +9198,11 @@
       "expr-power",
       "emit-assignment",
       "tool-errors"
+    ],
+    "ordered_zip": [
+      "basic-zip",
+      "eval-order",
+      "call-type"
     ]
   }
 }

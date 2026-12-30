@@ -1358,8 +1358,8 @@
       "ebffb18d138576bc2717f996dded8ea779362bb85eb1c8ecedc6a0462c424245"
     ],
     "runtime/eval/eval.odin": [
-      159,
-      "87b253a8b0da57e5ede95d8336148ea0be75c7920c531bf39b319acfd36ae605"
+      166,
+      "c55bf76e2976782c9051a8392d47a9d2dd0d3b67e3570510261bd0829eb55e45"
     ],
     "runtime/format/big_format.odin": [
       15,
@@ -1442,8 +1442,8 @@
       "499af659a08fd65d56a9d8afd4b352ecbebc937632c42863aaf959285cf990c1"
     ],
     "runtime/pure/pure.odin": [
-      351,
-      "2a2d582623e496bda117c3dad0688115bfbc33b32f96563d1ae15523aa4474a5"
+      355,
+      "00c0a084ef229edfd972eb75ead89aee3c2fa541c853dfb2ffd9f4875ddda618"
     ],
     "runtime/scoped/scoped.odin": [
       28,
@@ -1478,8 +1478,8 @@
       "9686a5649284934e3660d5ae7fec5d3337c8d80916a5e20c8ecb4c5d356ef8aa"
     ],
     "runtime/typeinfo/typeinfo.odin": [
-      52,
-      "02cf784bd4010d9a6d07e45b26af8e627338e369e8be1cc98fcee292ed5bb6e1"
+      56,
+      "1cdd1e069fec43d47af1cc1f8ff567ca1e435d2cc5d073078bcf92ccb03cba56"
     ],
     "runtime/worker_copy/copy.odin": [
       14,
@@ -1598,16 +1598,16 @@
       "92b65815400c1fd9784ec539220656af32cb08f110e00cd4234e60047680107c"
     ],
     "rust/src/cli.rs": [
-      334,
-      "a9f7afb04f4097207073cd9b4c6199124f3fbd2913eaaf76d97b299790ab65ce"
+      341,
+      "4b064becad8e52e91d4b31d0ac6601830ffb478fd60c59fc18be964c1a059764"
     ],
     "rust/src/compiler_output.rs": [
       68,
       "a9e0e17cd504b14b2652cb349a02b8142fee31ccd6dc047d6637ecce32af6f81"
     ],
     "rust/src/comprehensions.rs": [
-      501,
-      "0038e606abab3bd1d9c1b30e990f28be911d5a02ef556210689e406c719ad90e"
+      509,
+      "63e2fd75ad1c62ff35ddf7732e183c666c31456b5d91b069bac5ad91dfbd5ea0"
     ],
     "rust/src/comptime.rs": [
       26,
@@ -1654,8 +1654,8 @@
       "d34fd4b77ca25ef61b496ab7ebefb594219c1bde281414772d322cd3af9f8b4c"
     ],
     "rust/src/diagnosticcleanup.rs": [
-      823,
-      "d03c2e427d553b1b4bedc1182e772601aff6446f5c5fc4e6c12e513f1fd9923b"
+      854,
+      "5cc9e5b16e65e68d5db682bec06e7534e4f6069305904208de7ec772ddcedff3"
     ],
     "rust/src/digest.rs": [
       3,
@@ -1686,8 +1686,8 @@
       "e1d11f05ba82e26fb1706bb921ad3ddc8e41031d1f197e837cd5eedd1fb61bb1"
     ],
     "rust/src/evaluationbatch.rs": [
-      221,
-      "aa911efd6cdcb41f014ce954457f69787e7970dfef2e4ea23ec78672cd68f102"
+      258,
+      "5a226f988538f596142e72aafa6f046663b64e0a59ff28a93fa917dc865a33c5"
     ],
     "rust/src/evaluationbridge.rs": [
       68,
@@ -1730,8 +1730,8 @@
       "04307f07dbfc8a1514cf2cf789bd0fdf8ee0f9ee1770fc1048313b0ca383dcb6"
     ],
     "rust/src/evaluationlower.rs": [
-      116,
-      "c373fbad416971376510b9836a8dbad3bfa23230b76fe40e87420923c5f84d26"
+      151,
+      "99a30a814bcf88cd079db702b68dfe53a2802cf59338a2d8bc254779b82ce1cd"
     ],
     "rust/src/evaluationpolicy.rs": [
       106,
@@ -1754,12 +1754,12 @@
       "5f4b1b3bae52dd63552ad5c6abb8ca2f649fdec7b8d1564fb1eb79ff75ffe5e6"
     ],
     "rust/src/evaluationschedule.rs": [
-      1258,
-      "23d6901a3f327af3715557082509f93013981d24c1c2fb49532ba6949ef2d791"
+      1311,
+      "b5c2d3dc8b11865aeafe48525e528ed62cbdf533bf55e632882901d9d77fee76"
     ],
     "rust/src/evaluationspecialize.rs": [
-      156,
-      "c77adf3a43c36f4c563a5192122636cbc612de35b8a727f5075737e8d77dd0af"
+      157,
+      "d5e8a69f268357857a5fcf693b72460a3b3deced25ca2e7c2edcdf31c4cf1c9c"
     ],
     "rust/src/extrema.rs": [
       123,
@@ -1786,8 +1786,8 @@
       "025ffd4ace16d99a299724e076061d721e5816f4e84c04fa8c367db58ac4d5be"
     ],
     "rust/src/fnsafety.rs": [
-      1055,
-      "1f9b2a3744a20e4064190037f8dff032bef79ea284345c15423a6732c3dd199b"
+      1058,
+      "95ed468e1fd98d42e1508ad2f7ca3daac651a4bccc712ab1b76c398c6ebb4289"
     ],
     "rust/src/fnsafety_constructions.rs": [
       75,
@@ -1798,12 +1798,12 @@
       "bf42a0dc6c99add2d1543887b47cbef65ddbcda1af814336232b9cb21d8c30d4"
     ],
     "rust/src/fnsafety_expr.rs": [
-      1459,
-      "45bfa1f38fbd598c9548558e1e0d0c5320a1b61335e71c18c2176c10223749f4"
+      1476,
+      "f62d4a00a6f8d26e29940e3514a49b5983ba4c666ef2cd624955be9cb838a981"
     ],
     "rust/src/fnsafety_flow.rs": [
-      1079,
-      "0680155e1ec7309607cd16eb3ae83ae0cda7e5d01e2be372ed60728cbc6865ca"
+      1211,
+      "991aebf34a1317e9e71d0222559b1d2941194d527a24a1fce4cbbe6e8ea0e5cd"
     ],
     "rust/src/fnsafety_heap.rs": [
       746,
@@ -1866,8 +1866,8 @@
       "ac3633de1c00f38cda1a9c2aab5d676ee5eb9c12414600f962b25d135ca239da"
     ],
     "rust/src/lifetime.rs": [
-      4575,
-      "e6e7429ba8ad3ea665ef19a383b15086fecc63024edbb525ff6f8890bda7b4c3"
+      4587,
+      "6d3cc7390261aa8ec0473bb989acfd1722718b2fd8ddcdd743fc91f169f27430"
     ],
     "rust/src/lifetime_allocators.rs": [
       47,
@@ -1998,8 +1998,8 @@
       "0ea546990189fb6e70f7ae80f2917dc5586b481df48b5a0a32639b509cfa1811"
     ],
     "rust/src/lower.rs": [
-      2860,
-      "57a25a8b391fe8fd9f4601f26f5307f2347e3517a109c682dcb1ed5de90e1bc3"
+      2950,
+      "f7425103b07611bed3ee89e1479b2a505f15a23babbc51ec84ade9500faca292"
     ],
     "rust/src/main.rs": [
       432,
@@ -2014,16 +2014,16 @@
       "e6b2ce545cddddabe90e80c93f7e73f7dcc352a0e0d63a47f5448e2e2411bd81"
     ],
     "rust/src/memory_aggregate.rs": [
-      449,
-      "5553cee7e6a3b775358fdc601cf03da32c63877059b6deaad38eca93f2bfc0c4"
+      459,
+      "d539401e1cc956c19adebbd13808b94428ca9ccd15fd8e4f3fa0a2f72a0fe781"
     ],
     "rust/src/memory_alternatives.rs": [
       168,
       "96510ac2e2c0980eb5f5f28e681f2ad50664b789a4a2792b0ed62e7618efcf69"
     ],
     "rust/src/memory_arrays.rs": [
-      455,
-      "fea88d19968b15f13e17b9dfeae115953f49dbc0d5104a32ec020deb52879a9f"
+      471,
+      "3a1c9d8e9ef84cdd5bfd3b0b3b9a60e99d8ddeb466fc35103f185c0aad0a9542"
     ],
     "rust/src/memory_basic.rs": [
       426,
@@ -2038,16 +2038,16 @@
       "8132fc0b6d16b8c55fad03dbfca08226aa61bd8bd2541cff7fc0a026c9c40f9f"
     ],
     "rust/src/memory_borrow.rs": [
-      162,
-      "c370b0fafc5afae39d429c62c8426eae5331f379a0f56252be9c9bc0b235923c"
+      199,
+      "343ec39f96727532e708bb10b5437be6679ef200e7baeb12e257f1ba9c7e7f4c"
     ],
     "rust/src/memory_certificate.rs": [
       417,
       "c2ab04c27ab89f43feaf167bfdb84123e15bf83e65a2ab21c741e55cf823c9bb"
     ],
     "rust/src/memory_claim.rs": [
-      794,
-      "eca50f74fee7ade1b2e5324ce7ee14ec3b4dcf7f442ad947adb392f2fa70bdb7"
+      797,
+      "0d5538ba1a473172471bf02e9927816488681b5723c82d8498c4b64a0dc4ce02"
     ],
     "rust/src/memory_cleanup.rs": [
       180,
@@ -2090,44 +2090,44 @@
       "24c79f632b5e430977dc04fcccfe8b969d5aaf5d19993fc2467cf04ef0f55854"
     ],
     "rust/src/memory_execution.rs": [
-      2135,
-      "f5af6e1228a05c566b66e04f4a3c014fc607aa2cbae309227991017137b9be8a"
+      2713,
+      "dfc9ff211499a356500a9c1c0773d1bd03e9e088761a2233ab7976f2d54b767a"
     ],
     "rust/src/memory_execution_arenas.rs": [
-      107,
-      "1b6d006f1219b6d5c8d8c1151090fe76ee94be768070bbc5c566b57a67c6cc30"
+      132,
+      "d593f9a093bd9e6bf9b5e2a049af4ab6e9491a2c696847827b0ecb9d9f1c2d9f"
     ],
     "rust/src/memory_execution_arrays.rs": [
-      373,
-      "d4a3a24c00a59fd1ce5decdddf21bcdcbd375502a1c0bf3be4ef3575a88d5a93"
+      676,
+      "94850e590fa818cab6afa0a1d2ee2b29255e7d46fb8805c4e790a79529e2090b"
     ],
     "rust/src/memory_execution_callbacks.rs": [
-      389,
-      "013e4e9802b23f253dc313d3d6773105a8a2a54bbbf62e5aabb13283ab5ac9b8"
+      677,
+      "30882ec9a353534054ca865e0413a5dbccbd2c5974495259dc4348d0415dd57b"
     ],
     "rust/src/memory_execution_fold.rs": [
       155,
       "2afad4a2c2feefb5c06b2cb30049fd9b16bb319e1d20b061962d8964675b4be9"
     ],
     "rust/src/memory_execution_loops.rs": [
-      470,
-      "f5c1ee5df743b819c48ed475714b9062e7f26a09003030eb033134de6ee77cd2"
+      547,
+      "0dd854f030421125ef4f8f7fb56eacf33ea445be000272c2272aad13ce797a15"
     ],
     "rust/src/memory_execution_maps.rs": [
-      321,
-      "42865ae2e5356894e357f2a239e5ef2eed0ea00d7dda410e8efe406308e89e47"
+      337,
+      "b45e01638fa29f585291378fd6bed43941671f82f80260e291cd3f489b889dcb"
     ],
     "rust/src/memory_execution_nodes.rs": [
-      334,
-      "3198098041460a426027640787c04479afba0679bd380c8c831f5eddcfd77f31"
+      512,
+      "46a684fca41f859d88d01f651cbca6ac601829724f8ac5bdb0f2761e5d81f1cb"
     ],
     "rust/src/memory_execution_rows.rs": [
-      47,
-      "c057ba29f43cc64c5ac75959926e16a6b13511967f12c88904d30b6e176f1002"
+      166,
+      "d25af790b937dc274c7eba340d810f00d1becfcf364187f8fb51e1efa25b057f"
     ],
     "rust/src/memory_execution_sets.rs": [
-      59,
-      "26d48eb6be77d29298b1c1bd4e3d5298db8575eb948144ea7004bd2cbf6ffbc6"
+      200,
+      "3338c0910cdfa5d38cb9d845c87cc02e4b8a4586bc66ef56c5d320e8461af1c4"
     ],
     "rust/src/memory_execution_switch.rs": [
       77,
@@ -2178,8 +2178,8 @@
       "d739f0fd359a852a158f60c575c9511bf9b24e6c3d0b9dfc8157388696494fd9"
     ],
     "rust/src/memory_materialized.rs": [
-      391,
-      "2e505a97e057fac7637f2d62265ea126b32b9a7b4dd25ae8cbdca26ddec1cb8c"
+      397,
+      "09211ed49fdc92124f1ce963bb1107222e79a5c70adbd3b411598d55476ff723"
     ],
     "rust/src/memory_nested.rs": [
       407,
@@ -2194,8 +2194,8 @@
       "bc8f4ad8130c4c9ea6bbbc82b726d47a222b30f4a1dfe94e39c9ee1727d15a4f"
     ],
     "rust/src/memory_ownership.rs": [
-      1605,
-      "2b0c18fc12d6a8a2acc8122b615c3d82f632b95130a641324618b575020d6473"
+      1675,
+      "61444ce6f3bce05bf9808a9f8063ea9b5873ac43b2e60a2eb5a1355075858c70"
     ],
     "rust/src/memory_ownership_flow.rs": [
       611,
@@ -2225,6 +2225,10 @@
       441,
       "0db20025de6bcb8c85d1651d2fc1d5203ddd2087b1b6dbf8727c2eac1bb492da"
     ],
+    "rust/src/memory_product.rs": [
+      130,
+      "33e14752bdd1dab1ead2fa76caf0968acab0efd135b81e678a83fe5c05020ac1"
+    ],
     "rust/src/memory_ray_resources.rs": [
       320,
       "ee127652d33ad8ea5fb39c63ecc0509976b1b56389e714c3e4c96c2c0dedb4b3"
@@ -2251,11 +2255,11 @@
     ],
     "rust/src/memory_return_views.rs": [
       604,
-      "4381da502573d70a83312ab7ca968ac48d93e538ecc02463c76813ab5fa54611"
+      "ae6c87c64952687439f0d535ffe81309feaa9b4f17cc8bd6c8275d8b92c0743f"
     ],
     "rust/src/memory_scalar.rs": [
-      2994,
-      "95f63108e71fd3cc0948f0f8f3a32a43017252b665271fbf3a678d047d6bdb7c"
+      3009,
+      "7840c5b2cd550331332887900ae767c2bbca10e8261f87e83b15da7c32901282"
     ],
     "rust/src/memory_selections.rs": [
       121,
@@ -2267,7 +2271,7 @@
     ],
     "rust/src/memory_startup.rs": [
       222,
-      "bbda282955a1a7b357a662142c3bf2dc271f03ea99ee585e083c242327249fdf"
+      "32edfc272f9e6db3cc8de2026bfc6fe811ec635fa668c0bfd6547bec605c2d30"
     ],
     "rust/src/memory_text.rs": [
       157,
@@ -2282,12 +2286,12 @@
       "bd760d09f0e8aac30c1832b635225156efa263de0cc27a8604c4a45ca6c738bb"
     ],
     "rust/src/memory_values.rs": [
-      1021,
-      "61d2182112cc736b214ddc375f8d1e833b0406b67538314491077c542bbbda50"
+      1036,
+      "ece390f57aff756ea54db1631d35e041ee009073fd88bb79ea6ae423f7582f84"
     ],
     "rust/src/memory_verdict.rs": [
-      799,
-      "471455e1a4671227d038caea5af0e9d482f6522eabebb5bf953e1df52fdc964a"
+      890,
+      "282ab1a440fee9904435c91ee1c32dd5c8c6f9edbb0c4327b1744e903ce8d077"
     ],
     "rust/src/memory_worker_maps.rs": [
       72,
@@ -2454,8 +2458,8 @@
       "4720db4af7bc485645914d241d773a1762e67e571189ad32a1e6b19df87b7b7f"
     ],
     "rust/src/project.rs": [
-      1738,
-      "7cf079bfb3ed631418b0da9e50308b953ca2e6bbb695a21c0572f795364da585"
+      1841,
+      "cbdb7311b4db37d931fa8b9c73641bc4441d0dec565773cfa8d4ce4d7ad5046a"
     ],
     "rust/src/project_template.rs": [
       230,
@@ -2518,8 +2522,8 @@
       "43673270e83c3c28edb04d4bfd9bae82cebb693b3af9c4148d0b4f41057ac9a7"
     ],
     "rust/src/pureschema.rs": [
-      169,
-      "b132c5ca4c3b56736e84a303c322dfee35acc7f8ba283270eaf65e448feb8ffe"
+      171,
+      "3845da52fa03143fd8261737f1cda50690d1af2131708db66c4117f9c0237039"
     ],
     "rust/src/purevariants.rs": [
       226,
@@ -2554,12 +2558,12 @@
       "9568cda7b157845134ce7c6d81d24377b5c95bc4fccfa19a004206452777e798"
     ],
     "rust/src/resultlower.rs": [
-      707,
-      "39221b2af41c84a5adfd9d01f7a64f7d18e035b4b0736b8ff80a82e6808ae96c"
+      736,
+      "a6b0c91cbfadbe5a4c9c3194eb271d813fd5ab0e9c432dc80c34e759c38e06ca"
     ],
     "rust/src/resulttypes.rs": [
-      290,
-      "85a490f62f557bc33ba79fe625349a1ff2f21c5938bd09edef7d65e1e95f85d3"
+      330,
+      "8307e00c896ade376417a8c1e8aa12beccc6f31c013b7164da38b82f3b7fe5ef"
     ],
     "rust/src/runtimeview.rs": [
       183,
@@ -2575,7 +2579,7 @@
     ],
     "rust/src/scalar_handoff.rs": [
       47,
-      "bb8f8b5291e1cd2d0bee6ac729c2e825eabe6cee6db5d2a0ce3dc0d0bb128e7e"
+      "2bd0a8d4645d876a6fca13f292233575d3b245c4e798823e76b40585252c665d"
     ],
     "rust/src/scoped.rs": [
       881,
@@ -2590,8 +2594,8 @@
       "ac497db589ac2d688542c55d81e19838a2e2be11e6eb329794bf2dc144292844"
     ],
     "rust/src/semantics.rs": [
-      1674,
-      "8827dfbe63961b5ebfd10a055b7a7ba487e848ec1ac1dd6968cadc62b3f3fa2c"
+      1679,
+      "691106bda795009ed145a041304d4648e1c9c8e1e2efd25a830d7cef41cb3db1"
     ],
     "rust/src/sets.rs": [
       286,
@@ -2626,8 +2630,8 @@
       "12221b0d0e603f5292af90392c935c4c8646b3a3e779934a75548fed3c0e4b90"
     ],
     "rust/src/switches.rs": [
-      1676,
-      "326189b020886a6ce8f0c2706b1dc1228c80ad824d845efe1b2c32236640b505"
+      1683,
+      "28ad60295b281ff75d16ffb3f579cb757154fb82369c21cb32e32cd335c1432f"
     ],
     "rust/src/symbolizer.rs": [
       278,
@@ -2674,8 +2678,8 @@
       "a905dd5ddc3f11a984a54fef684a8dce14a5eaa24bd233b04800339b450b53f2"
     ],
     "rust/src/vet_unused.rs": [
-      631,
-      "fc1968d5abf7e98fd6d3603c5e0e45e0be28e39b966ceabc2313a50d160761b0"
+      653,
+      "0767cbfc1f161f9e0b9669d3cee82be61baf4c26c3e4eda6e39765b382d13681"
     ]
   },
   "contracts": {
@@ -4794,7 +4798,8 @@
         "int",
         "string",
         "u128",
-        "rust/src/contextlower.rs#context_type"
+        "rust/src/contextlower.rs#context_type",
+        "rust/src/resultlower.rs#return_query_witness"
       ],
       "rules": [
         "program-odin",
@@ -4843,6 +4848,28 @@
         "program-odin/interaction",
         "eval-order/extent",
         "eval-order/interaction"
+      ]
+    },
+    "native/zip": {
+      "forms": [
+        "soa_zip"
+      ],
+      "rules": [
+        "program-odin",
+        "eval-order",
+        "basic-zip",
+        "call-type"
+      ],
+      "meaning": "Evaluate named columns once in source order. Bind by field name and construct the native view in declaration order.",
+      "obligations": [
+        "program-odin/extent",
+        "program-odin/interaction",
+        "eval-order/extent",
+        "eval-order/interaction",
+        "basic-zip/extent",
+        "basic-zip/interaction",
+        "call-type/extent",
+        "call-type/interaction"
       ]
     },
     "native/value": {
@@ -6331,7 +6358,7 @@
     },
     "render/node": {
       "forms": [
-        "lower.rs:1179"
+        "lower.rs:1278"
       ],
       "rules": [
         "program-odin"
@@ -6344,7 +6371,7 @@
     },
     "render/kind": {
       "forms": [
-        "lower.rs:1180"
+        "lower.rs:1279"
       ],
       "rules": [
         "program-odin"
@@ -6357,7 +6384,7 @@
     },
     "render/early-rules": {
       "forms": [
-        "lower.rs:1181"
+        "lower.rs:1280"
       ],
       "rules": [
         "emit-policy",
@@ -6373,7 +6400,7 @@
     },
     "render/runtime": {
       "forms": [
-        "lower.rs:1182"
+        "lower.rs:1281"
       ],
       "rules": [
         "phase-policy",
@@ -6392,7 +6419,7 @@
     },
     "render/filter-attributes": {
       "forms": [
-        "lower.rs:1193"
+        "lower.rs:1292"
       ],
       "rules": [
         "attr-unused",
@@ -6414,7 +6441,7 @@
     },
     "render/attribute-key": {
       "forms": [
-        "lower.rs:1211"
+        "lower.rs:1310"
       ],
       "rules": [
         "names-scope"
@@ -6427,7 +6454,7 @@
     },
     "render/config-name": {
       "forms": [
-        "lower.rs:1218"
+        "lower.rs:1317"
       ],
       "rules": [
         "program-odin",
@@ -6443,7 +6470,7 @@
     },
     "render/rebase": {
       "forms": [
-        "lower.rs:1227"
+        "lower.rs:1326"
       ],
       "rules": [
         "emit-resources"
@@ -6456,7 +6483,7 @@
     },
     "render/blocked": {
       "forms": [
-        "lower.rs:1234"
+        "lower.rs:1333"
       ],
       "rules": [
         "tool-errors"
@@ -6469,7 +6496,7 @@
     },
     "render/logical": {
       "forms": [
-        "lower.rs:1239"
+        "lower.rs:1338"
       ],
       "rules": [
         "number-big"
@@ -6482,7 +6509,7 @@
     },
     "render/switch-value": {
       "forms": [
-        "lower.rs:1244"
+        "lower.rs:1343"
       ],
       "rules": [
         "switch-result"
@@ -6495,7 +6522,7 @@
     },
     "render/witness": {
       "forms": [
-        "lower.rs:1249"
+        "lower.rs:1348"
       ],
       "rules": [
         "collection-build",
@@ -6511,7 +6538,7 @@
     },
     "render/result-type": {
       "forms": [
-        "lower.rs:1256"
+        "lower.rs:1355"
       ],
       "rules": [
         "call-query"
@@ -6524,7 +6551,7 @@
     },
     "render/fold": {
       "forms": [
-        "lower.rs:1259"
+        "lower.rs:1358"
       ],
       "rules": [
         "phase-run",
@@ -6543,7 +6570,7 @@
     },
     "render/source": {
       "forms": [
-        "lower.rs:1289"
+        "lower.rs:1393"
       ],
       "rules": [
         "names-location"
@@ -6556,7 +6583,7 @@
     },
     "render/ignored": {
       "forms": [
-        "lower.rs:1292"
+        "lower.rs:1396"
       ],
       "rules": [
         "fn-input"
@@ -6569,7 +6596,7 @@
     },
     "render/fallback": {
       "forms": [
-        "lower.rs:1299"
+        "lower.rs:1403"
       ],
       "rules": [
         "optional-list"
@@ -6582,7 +6609,7 @@
     },
     "render/interval": {
       "forms": [
-        "lower.rs:1302"
+        "lower.rs:1406"
       ],
       "rules": [
         "expr-membership",
@@ -6601,7 +6628,7 @@
     },
     "render/big-storage": {
       "forms": [
-        "lower.rs:1309"
+        "lower.rs:1413"
       ],
       "rules": [
         "number-big",
@@ -6617,7 +6644,7 @@
     },
     "render/pure-memory": {
       "forms": [
-        "lower.rs:1312"
+        "lower.rs:1416"
       ],
       "rules": [
         "fn-result",
@@ -6633,7 +6660,7 @@
     },
     "render/terminating-statement": {
       "forms": [
-        "lower.rs:1315"
+        "lower.rs:1419"
       ],
       "rules": [
         "eval-trap"
@@ -6646,7 +6673,7 @@
     },
     "render/conditional-check": {
       "forms": [
-        "lower.rs:1343"
+        "lower.rs:1447"
       ],
       "rules": [
         "fn-input",
@@ -6662,7 +6689,7 @@
     },
     "render/auto-cast": {
       "forms": [
-        "lower.rs:1370"
+        "lower.rs:1474"
       ],
       "rules": [
         "emit-conversion"
@@ -6675,7 +6702,7 @@
     },
     "render/local-type": {
       "forms": [
-        "lower.rs:1375"
+        "lower.rs:1479"
       ],
       "rules": [
         "emit-conversion"
@@ -6688,7 +6715,7 @@
     },
     "render/conversion": {
       "forms": [
-        "lower.rs:1382"
+        "lower.rs:1486"
       ],
       "rules": [
         "emit-conversion"
@@ -6701,7 +6728,7 @@
     },
     "render/operands": {
       "forms": [
-        "lower.rs:1394"
+        "lower.rs:1498"
       ],
       "rules": [
         "emit-conversion",
@@ -6717,7 +6744,7 @@
     },
     "render/procedure": {
       "forms": [
-        "lower.rs:1401"
+        "lower.rs:1505"
       ],
       "rules": [
         "names-location",
@@ -6733,7 +6760,7 @@
     },
     "render/body": {
       "forms": [
-        "lower.rs:1413"
+        "lower.rs:1517"
       ],
       "rules": [
         "fn-result",
@@ -6749,7 +6776,7 @@
     },
     "render/signature": {
       "forms": [
-        "lower.rs:1443"
+        "lower.rs:1547"
       ],
       "rules": [
         "fn-callback"
@@ -6762,7 +6789,7 @@
     },
     "render/result-field": {
       "forms": [
-        "lower.rs:1448"
+        "lower.rs:1552"
       ],
       "rules": [
         "call-query",
@@ -6778,7 +6805,7 @@
     },
     "render/temporary-frame": {
       "forms": [
-        "lower.rs:1454"
+        "lower.rs:1558"
       ],
       "rules": [
         "format-life"
@@ -6791,7 +6818,7 @@
     },
     "render/type-place": {
       "forms": [
-        "lower.rs:1464"
+        "lower.rs:1568"
       ],
       "rules": [
         "emit-assignment",
@@ -6807,7 +6834,7 @@
     },
     "render/typed-rules": {
       "forms": [
-        "lower.rs:1470"
+        "lower.rs:1574"
       ],
       "rules": [
         "emit-policy",
@@ -6823,7 +6850,7 @@
     },
     "render/typed-arithmetic": {
       "forms": [
-        "lower.rs:1471"
+        "lower.rs:1575"
       ],
       "rules": [
         "expr-struct",
@@ -6839,7 +6866,7 @@
     },
     "render/big-arithmetic": {
       "forms": [
-        "lower.rs:1474"
+        "lower.rs:1578"
       ],
       "rules": [
         "number-big"
@@ -6852,7 +6879,7 @@
     },
     "render/power-store": {
       "forms": [
-        "lower.rs:1479"
+        "lower.rs:1583"
       ],
       "rules": [
         "expr-power",
@@ -6868,7 +6895,7 @@
     },
     "render/temporary-expression": {
       "forms": [
-        "lower.rs:1482"
+        "lower.rs:1586"
       ],
       "rules": [
         "format-life"
@@ -6881,7 +6908,7 @@
     },
     "render/pure-return": {
       "forms": [
-        "lower.rs:1485"
+        "lower.rs:1589"
       ],
       "rules": [
         "fn-tail",
@@ -6900,7 +6927,7 @@
     },
     "render/switch-target": {
       "forms": [
-        "lower.rs:1501"
+        "lower.rs:1605"
       ],
       "rules": [
         "switch-result",
@@ -6919,7 +6946,7 @@
     },
     "render/switch-expr": {
       "forms": [
-        "lower.rs:1506"
+        "lower.rs:1610"
       ],
       "rules": [
         "switch-result",
@@ -6938,7 +6965,7 @@
     },
     "render/comparison": {
       "forms": [
-        "lower.rs:1509"
+        "lower.rs:1613"
       ],
       "rules": [
         "switch-compare"
@@ -6951,7 +6978,7 @@
     },
     "render/compile-switch": {
       "forms": [
-        "lower.rs:1512"
+        "lower.rs:1616"
       ],
       "rules": [
         "phase-switch"
@@ -6964,7 +6991,7 @@
     },
     "render/comprehension": {
       "forms": [
-        "lower.rs:1515"
+        "lower.rs:1619"
       ],
       "rules": [
         "collection-build"
@@ -6977,7 +7004,7 @@
     },
     "render/call": {
       "forms": [
-        "lower.rs:1518"
+        "lower.rs:1622"
       ],
       "rules": [
         "call-type",
@@ -6993,7 +7020,7 @@
     },
     "render/extrema": {
       "forms": [
-        "lower.rs:1521"
+        "lower.rs:1630"
       ],
       "rules": [
         "expr-extrema"
@@ -7006,7 +7033,7 @@
     },
     "render/indexed-store": {
       "forms": [
-        "lower.rs:1526"
+        "lower.rs:1635"
       ],
       "rules": [
         "emit-assignment",
@@ -7026,7 +7053,7 @@
     },
     "render/typed-loop": {
       "forms": [
-        "lower.rs:1531"
+        "lower.rs:1640"
       ],
       "rules": [
         "loop-typed"
@@ -7039,7 +7066,7 @@
     },
     "render/frame-isolation": {
       "forms": [
-        "lower.rs:1536"
+        "lower.rs:1645"
       ],
       "rules": [
         "format-life",
@@ -7055,7 +7082,7 @@
     },
     "render/checked-call": {
       "forms": [
-        "lower.rs:1544"
+        "lower.rs:1653"
       ],
       "rules": [
         "fn-callback",
@@ -7071,7 +7098,7 @@
     },
     "render/format": {
       "forms": [
-        "lower.rs:1551"
+        "lower.rs:1660"
       ],
       "rules": [
         "format-fields",
@@ -7087,7 +7114,7 @@
     },
     "render/optional": {
       "forms": [
-        "lower.rs:1571"
+        "lower.rs:1680"
       ],
       "rules": [
         "optional-list",
@@ -7103,7 +7130,7 @@
     },
     "render/identifier": {
       "forms": [
-        "lower.rs:1616"
+        "lower.rs:1725"
       ],
       "rules": [
         "names-scope",
@@ -7119,7 +7146,7 @@
     },
     "render/range": {
       "forms": [
-        "lower.rs:1647"
+        "lower.rs:1756"
       ],
       "rules": [
         "loop-typed",
@@ -7135,7 +7162,7 @@
     },
     "render/set": {
       "forms": [
-        "lower.rs:1650"
+        "lower.rs:1759"
       ],
       "rules": [
         "collection-set"
@@ -7148,7 +7175,7 @@
     },
     "render/array": {
       "forms": [
-        "lower.rs:1655"
+        "lower.rs:1764"
       ],
       "rules": [
         "expr-array"
@@ -7161,7 +7188,7 @@
     },
     "render/binary": {
       "forms": [
-        "lower.rs:1660"
+        "lower.rs:1769"
       ],
       "rules": [
         "expr-power",
@@ -7183,7 +7210,7 @@
     },
     "render/concatenation": {
       "forms": [
-        "lower.rs:1663"
+        "lower.rs:1772"
       ],
       "rules": [
         "expr-concat"
@@ -7196,7 +7223,7 @@
     },
     "render/power": {
       "forms": [
-        "lower.rs:1666"
+        "lower.rs:1775"
       ],
       "rules": [
         "expr-power"
@@ -7209,7 +7236,7 @@
     },
     "render/repeat": {
       "forms": [
-        "lower.rs:1669"
+        "lower.rs:1778"
       ],
       "rules": [
         "expr-repeat"
@@ -7222,7 +7249,7 @@
     },
     "render/panic": {
       "forms": [
-        "lower.rs:1676"
+        "lower.rs:1785"
       ],
       "rules": [
         "optional-panic"
@@ -7235,7 +7262,7 @@
     },
     "render/format-check": {
       "forms": [
-        "lower.rs:1679"
+        "lower.rs:1788"
       ],
       "rules": [
         "format-helpers"
@@ -7248,7 +7275,7 @@
     },
     "render/subscript": {
       "forms": [
-        "lower.rs:1705"
+        "lower.rs:1814"
       ],
       "rules": [
         "index-sequence",
@@ -7265,7 +7292,7 @@
     },
     "render/readonly-plan": {
       "forms": [
-        "lower.rs:1711"
+        "lower.rs:1820"
       ],
       "rules": [
         "emit-readonly"
@@ -7278,7 +7305,7 @@
     },
     "render/child-context": {
       "forms": [
-        "lower.rs:1712"
+        "lower.rs:1821"
       ],
       "rules": [
         "emit-conversion",
@@ -7294,7 +7321,7 @@
     },
     "render/ternary": {
       "forms": [
-        "lower.rs:1713"
+        "lower.rs:1822"
       ],
       "rules": [
         "expr-ternary"
@@ -7307,7 +7334,7 @@
     },
     "render/replacement-list": {
       "forms": [
-        "lower.rs:1743"
+        "lower.rs:1852"
       ],
       "rules": [
         "program-odin"
@@ -7320,7 +7347,7 @@
     },
     "render/switch-argument": {
       "forms": [
-        "lower.rs:1744"
+        "lower.rs:1853"
       ],
       "rules": [
         "switch-result"
@@ -7333,7 +7360,7 @@
     },
     "render/children": {
       "forms": [
-        "lower.rs:1749"
+        "lower.rs:1858"
       ],
       "rules": [
         "eval-order",
@@ -7352,7 +7379,7 @@
     },
     "render/omissions": {
       "forms": [
-        "lower.rs:1763"
+        "lower.rs:1872"
       ],
       "rules": [
         "call-default",
@@ -7371,7 +7398,7 @@
     },
     "render/tail": {
       "forms": [
-        "lower.rs:1764"
+        "lower.rs:1873"
       ],
       "rules": [
         "fn-tail"
@@ -7384,7 +7411,7 @@
     },
     "render/readonly-attribute": {
       "forms": [
-        "lower.rs:1767"
+        "lower.rs:1876"
       ],
       "rules": [
         "emit-readonly"
@@ -7397,7 +7424,7 @@
     },
     "render/file-policy": {
       "forms": [
-        "lower.rs:1770"
+        "lower.rs:1879"
       ],
       "rules": [
         "names-using",
@@ -7413,7 +7440,7 @@
     },
     "render/block-inserts": {
       "forms": [
-        "lower.rs:1817"
+        "lower.rs:1926"
       ],
       "rules": [
         "attr-unused",
@@ -7432,7 +7459,7 @@
     },
     "render/case-inserts": {
       "forms": [
-        "lower.rs:1853"
+        "lower.rs:1962"
       ],
       "rules": [
         "emit-private",
@@ -7448,7 +7475,7 @@
     },
     "render/splice": {
       "forms": [
-        "lower.rs:1859"
+        "lower.rs:1968"
       ],
       "rules": [
         "program-odin",
@@ -7467,7 +7494,7 @@
     },
     "render/declaration-helpers": {
       "forms": [
-        "lower.rs:1860"
+        "lower.rs:1969"
       ],
       "rules": [
         "emit-private"
@@ -10407,11 +10434,11 @@
     "sites": {
       "attribute:cfg": 95,
       "attribute:default": 5,
-      "attribute:derive": 277,
-      "attribute:doc": 832,
+      "attribute:derive": 278,
+      "attribute:doc": 836,
       "attribute:forbid": 1,
       "attribute:inline": 17,
-      "attribute:path": 224,
+      "attribute:path": 225,
       "attribute:serde": 11,
       "attribute:test": 13,
       "attribute:track_caller": 1,
@@ -10421,26 +10448,26 @@
       "definition:run": 1,
       "definition:same_prefix": 1,
       "definition:typed": 1,
-      "derive:Clone": 213,
+      "derive:Clone": 214,
       "derive:Copy": 78,
       "derive:Debug": 106,
       "derive:Default": 77,
       "derive:Deserialize": 14,
-      "derive:Eq": 99,
-      "derive:Hash": 31,
+      "derive:Eq": 100,
+      "derive:Hash": 32,
       "derive:Ord": 19,
-      "derive:PartialEq": 105,
+      "derive:PartialEq": 106,
       "derive:PartialOrd": 19,
       "derive:Serialize": 15,
       "derive:serde::Deserialize": 5,
-      "emit:Code::concat": 366,
+      "emit:Code::concat": 370,
       "emit:Code::generated": 3,
       "emit:Code::source": 3,
       "emit:annotated": 4,
       "emit:at_use": 2,
       "emit:copy": 29,
       "emit:expansion": 19,
-      "emit:g": 1267,
+      "emit:g": 1282,
       "emit:gen": 41,
       "emit:helper_call": 50,
       "emit:region": 15,
@@ -10476,13 +10503,13 @@
       "invoke:env": 2,
       "invoke:eprint": 3,
       "invoke:eprintln": 24,
-      "invoke:format": 1846,
+      "invoke:format": 1875,
       "invoke:include_str": 13,
-      "invoke:json": 329,
+      "invoke:json": 330,
       "invoke:kinds": 1,
       "invoke:known": 1,
       "invoke:macro_rules": 6,
-      "invoke:matches": 1998,
+      "invoke:matches": 2052,
       "invoke:panic": 15,
       "invoke:print": 7,
       "invoke:println": 25,
@@ -10493,15 +10520,15 @@
       "invoke:serde_json::json": 38,
       "invoke:thread_local": 1,
       "invoke:unreachable": 4,
-      "invoke:vec": 1185,
+      "invoke:vec": 1197,
       "invoke:write": 3,
       "module:big": 28,
       "module:comprehension": 5,
-      "module:eval": 1,
+      "module:eval": 2,
       "module:format": 2,
       "module:numeric": 5,
       "module:optional": 1,
-      "module:pure": 9,
+      "module:pure": 10,
       "module:scoped": 2,
       "module:sequence": 11,
       "module:sets": 22,
@@ -10519,8 +10546,10 @@
       "native:offset_of": 1,
       "native:rust/src/branchlocations.rs#branch_location": 1,
       "native:rust/src/contextlower.rs#context_type": 1,
+      "native:rust/src/resultlower.rs#return_query_witness": 1,
       "native:rust/src/switches.rs#native_switch": 1,
       "native:size_of": 3,
+      "native:soa_zip": 1,
       "native:string": 2,
       "native:type_of": 75,
       "native:typeid_of": 1,
@@ -10528,7 +10557,7 @@
       "nested:env": 1,
       "nested:format": 21,
       "nested:json": 7,
-      "nested:matches": 71,
+      "nested:matches": 73,
       "nested:stringify": 2,
       "nested:vec": 1
     },
@@ -10549,7 +10578,7 @@
       "rust/src/packed.rs": "3b4f3a2b34387df481f27d31581d19063544b2270fecaafe02e3e1ba181b915a",
       "rust/src/aststorage.rs": "c90ed10bbf9757bfe56cc94a8faabfbad0864783f9287ea8c56a1a0985fc9b0e",
       "cli/help.json": "1b5527e244ee91486cd098212920bec89d73604f56f0d1397d5a39c8782d1a9b",
-      "rust/data/memory-startup.json": "2f79cc28bc7e9ac735a4ecdf05029ff91feac28807db157cd88f4e272d8c3480",
+      "rust/data/memory-startup.json": "0bbd8fc7872ed8c9bc052e0a3598b0229183368c69d941d80efd02e9f083a033",
       "rust/data/memory-raylib.json": "e247e74e1c68444a6d20ca88acae8a261c91758a319361216eaac66a6b1fa885",
       "rust/data/noalloc-io-sdk.json": "1aa5cd59b1b4ca4177ffa48bb75e4f87c1612a7f33ab85b891b1bbb7dcb73413",
       "rust/data/noalloc-io-sdk-windows.json": "ab1af025f6095e39fab9b6285938247e936292445470234cef2b4daecc118097",

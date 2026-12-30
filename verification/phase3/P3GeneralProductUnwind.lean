@@ -62,6 +62,32 @@ theorem beforeCleanup (p : Program) (d : Ports) (site : Site)
   rw [evaluate,evaluate]
   rfl
 
+-- The same pair is sent to both result slots, to the cleanup continuation,
+-- and to publication. A cleanup can alter either slot, but cannot thereby
+-- substitute a different operand for the return already selected.
+theorem savePairAndUnwind {d : Ports} {a b : Address} {s mid after : Cells}
+    {x y : Operand} {xs ys left right objects raw} (p : Site) (cleanup : Task)
+    (env : Env Operand)
+    (first : x.payload a.type = some xs) (second : y.payload b.type = some ys)
+    (writeA : a.write d.catalogue xs s = some (mid,left))
+    (writeB : b.write d.catalogue ys mid = some (after,right))
+    (material : [x,y].mapM Operand.material = some objects)
+    (layout : flatten d.catalogue d.results objects = some raw) :
+    unwind (fun _ state ret _ => save d.catalogue p [.place a,.place b] [x,y] state ret)
+      cleanup env s (publish d) endBlock =
+      sequence (Replay.register left) (sequence (Replay.register right)
+        (cleanAt cleanup env after (publish d) fun _ => .finish (.ret p raw))) := by
+  simp only [unwind,save]
+  rw [storeHead (dst := [.place b]) (src := [y]) p _ rfl first writeA,
+    storeHead (dst := []) (src := []) p _ rfl second writeB]
+  have frozen : ∀ z, publish d z p [x,y] = .finish (.ret p raw) := by
+    intro z
+    unfold publish
+    rw [material]
+    exact show exitAt d p objects = _ from by simp [exitAt,layout]
+  simp only [store,storePairs,ite_true,frozen]
+  rfl
+
 theorem partialLock {c : Catalogue} {t xs f ty n r} (p : Site) (s : Cells) (more : Next)
     (read : projectField c t xs f = some (.value (.atom (.slice ty n r)))) :
     operate c p (.field f true) s [.partialValue t xs] more =

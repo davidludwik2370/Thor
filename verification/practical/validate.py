@@ -1,8 +1,9 @@
 """Small local checks, extended release campaigns and reconciliation of saved runs."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
-from . import (bounded, campaign, checks as ch, differential, mutations, reduce, rewrites)
+from . import (bounded, campaign, checks as ch, differential, mutations, packing, reduce, rewrites)
 
 HERE = Path(__file__).resolve().parent
 SUITES = dict(differential=differential,rewrites=rewrites,bounded=bounded)
@@ -34,9 +35,15 @@ def reconcile(root,fast=False,*,raw=True,current=True):
         files[key]=ch.digest(path.read_bytes())
         return data
 
+    grouped = None
     for key,module in SUITES.items():
-        read(key)
-        ch.verify(module.plan(fast),root/(key+'.json'),root/(key+'.jsonl') if raw else None)
+        report = read(key)
+        original = tuple(module.plan(fast))
+        packed = not fast and report.get('plan') != ch.identify(original)
+        ch.require(grouped in (None,packed), 'mixed comparison schedules')
+        grouped = packed
+        plan = packing.plan(key) if packed else original
+        ch.verify(plan,root/(key+'.json'),root/(key+'.jsonl') if raw else None)
     if fast:
         read('controls')
         ch.verify(supplementary(),root/'controls.json',root/'controls.jsonl')
@@ -72,19 +79,31 @@ def recorded(path):
     return result
 
 
-def run(path,fast,jobs):
+def run(path,fast,jobs,*,packed=True):
     ch.require(1<=jobs<=6,'choose 1–6 workers')
     path.mkdir(parents=True,exist_ok=False)
-    if not fast:
-        packet=campaign.run(path/'generation.jsonl',jobs)
-        ch.require(not campaign.summarize(packet)['failures'],'seed campaign failed')
-    for key,module in SUITES.items():
-        ch.run(module.plan(fast),path/(key+'.json'),jobs)
-    if fast:
-        ch.run(supplementary(),path/'controls.json',jobs)
-    else:
+    def controls():
         mutations.measure(path/'mutations.json',True)
         reduce.frame(path/'reduction.json')
+
+    # The mutation compilers and reducers use disposable copies. Keep
+    # their order and reserve one lane, instead of leaving every other
+    # compiler idle while these serial controls run at the end.
+    with ThreadPoolExecutor(1) as pool:
+        extra = pool.submit(controls) if not fast and jobs >= 4 else None
+        workers = jobs - int(extra is not None)
+        if not fast:
+            packet=campaign.run(path/'generation.jsonl',workers)
+            ch.require(not campaign.summarize(packet)['failures'],'seed campaign failed')
+        for key,module in SUITES.items():
+            plan = packing.plan(key) if packed and not fast else module.plan(fast)
+            ch.run(plan,path/(key+'.json'),jobs if extra and extra.done() else workers)
+        if fast:
+            ch.run(supplementary(),path/'controls.json',jobs)
+        elif extra:
+            extra.result()
+        else:
+            controls()
     complete(path,fast)
 
 
@@ -93,6 +112,8 @@ if __name__=='__main__':
     parser.add_argument('action',choices=('fast','release','collect','recorded'))
     parser.add_argument('path',type=Path,nargs='?')
     parser.add_argument('--jobs',type=int,default=3)
+    parser.add_argument('--original-groups',action='store_true',
+                        help='run the original smaller release fixtures for comparison')
     args=parser.parse_args()
     if args.action=='recorded':
         print(json.dumps(recorded(args.path or HERE),indent=2))
@@ -101,4 +122,4 @@ if __name__=='__main__':
     elif args.action=='collect':
         complete(args.path,False)
     else:
-        run(args.path,args.action=='fast',args.jobs)
+        run(args.path,args.action=='fast',args.jobs,packed=not args.original_groups)

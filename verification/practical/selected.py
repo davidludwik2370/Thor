@@ -25,7 +25,7 @@ PARTS = {
 }
 PLANS = {2: cases9.order, 3: cases9.cleanup, 4: cases9.staging, 5: cases9.callbacks,
          6: cases9.selection, 7: cases9.cache, 8: cases9.transformations, 9: cases9.delivery}
-PIN = '52ae0089755cbc2c23a131075edacd828fdbd98fafc980479031965556ea4016'
+PIN = '3316e7c7b6c809405368ae38b350d4411f9d613b0e190dc533f5a35250886225'
 
 
 def read_sources():
@@ -140,6 +140,22 @@ def recorded():
     phase.base.compare(load(phase.base.LOCK)['inputs'],phase.base.inputs(),'reviewed files')
     own.recorded()
     return audit(load(RECORD),PIN)
+
+
+def check_current(root, search, *, grid=None):
+    """Check the same inventory against the current, already built Phase 3."""
+    sources = read_sources()
+    inputs = manifest(sources)
+    # Compare the actual built inputs, not just the files in the checkout.
+    require(all(digest(phase.base.read(root/(n+'.lean'))) ==
+                digest(phase.base.read(phase.HERE/(n+'.lean')))
+                for n in phase.MODULES + phase.TAIL if n not in ('P3Bridges','P3Goals')),
+            'Phase 3 source changed during the build')
+    require(own.check(root, search, grid=grid) == own.recorded(), 'ownership mismatch')
+    data = inspect(root, search, sources)
+    require(inputs == manifest(read_sources()), 'sources changed during the kernel check')
+    require(data == recorded(), 'Lean output changed')
+    print(len(data['claims']), 'declarations', fingerprint(data), flush=True)
 
 
 def main():

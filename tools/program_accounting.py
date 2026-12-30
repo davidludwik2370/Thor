@@ -13,11 +13,11 @@ import re
 if __package__:
     from .translation_lex import scan_source, significant
     from .translation_sites import END, PREFIX, TOKEN, Mismatch, Outside, match, require
-    from .pass_sites import PURE_LIBRARY, VALIDATE, validator_digest
+    from .pass_sites import PURE_LIBRARY, VALIDATE, checked_validator_digest
 else:
     from translation_lex import scan_source, significant
     from translation_sites import END, PREFIX, TOKEN, Mismatch, Outside, match, require
-    from pass_sites import PURE_LIBRARY, VALIDATE, validator_digest
+    from pass_sites import PURE_LIBRARY, VALIDATE, checked_validator_digest
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ def library_end(raw, start, prefix, expanded=False, *, generic=False, numbers=Fa
             match(plain.count(field) == 1, 'expected external reserved field')
             plain = plain.replace(field, ',')
     match('__' not in plain, 'foreign private name inside type validator')
-    digest = validator_digest(body.replace(prefix, '__'))
+    digest = checked_validator_digest(body.replace(prefix, '__'), generic=generic)
     match(digest == expected, 'unreviewed type validator')
     return end
 

@@ -119,7 +119,19 @@ impl Lower<'_, '_> {
                 aliases.insert(
                     symbol,
                     Capture {
-                        value: Code::concat([self.g("(", *name), typ, self.g("){}", *name)]),
+                        // Under type_of, a by-reference visit must be both
+                        // addressable and sliceable. A bare zero literal is
+                        // constant and a call result has no address.
+                        value: if s.text(*name).starts_with('&') {
+                            Code::concat([
+                                self.g("((&(", *name), typ, self.g("){})^)", *name),
+                            ])
+                        } else {
+                            Code::concat([
+                                self.g(format!("{}default_value((", self.prefix), *name),
+                                typ, self.g("){})", *name),
+                            ])
+                        },
                         reference: None,
                     },
                 );

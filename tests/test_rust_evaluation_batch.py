@@ -1,4 +1,4 @@
-"""Batched scalar evaluation retains independent results and failure ordering."""
+"""Batched native evaluation retains independent results and failure ordering."""
 import json
 import os
 import shutil
@@ -42,6 +42,49 @@ class RustEvaluationBatchTests(unittest.TestCase):
                 self.assertEqual(warm.get('evaluation.helper_compilations', 0), 0, warm)
                 changed = self.profile(self.constants(65, changed=True), flags)
                 self.assertEqual(changed.get('evaluation.helper_compilations'), 1, changed)
+
+    def test_top_level_fn_callback_arguments_keep_separate_cache_keys(self):
+        def example(amount):
+            return self.program(f"""
+if A != {10+amount} || B != 30 || C != {40+amount} {{ panic("callback value") }}
+""", f"""
+apply :: fn(f: fn(int)->int, x: int) -> int {{ f(x) }}
+add :: fn(x: int) -> int {{ x+{amount} }}
+mul :: fn(x: int) -> int {{ x*3 }}
+A :: apply(add,10)
+B :: apply(mul,10)
+C :: apply(add,40)
+""")
+        for flags in ([], ['-disable-assert'], native.UNCHECKED):
+            with self.subTest(flags=flags):
+                counts = self.profile(example(2), flags)
+                self.assertEqual(counts.get('evaluation.batched_values'), 3, counts)
+                self.assertEqual(counts.get('evaluation.helper_compilations'), 1, counts)
+                warm = self.profile(example(2), flags)
+                self.assertEqual(warm.get('evaluation.helper_compilations', 0), 0, warm)
+                self.profile(example(7), flags)
+
+    def test_callbacks_in_explicit_calls_and_runtime_reassignment(self):
+        code = self.program("""
+cb: fn(int) -> int = plus
+if A!=11 || B!=25 || #runtime apply(cb,8)!=9 { panic("before") }
+cb = square
+if #runtime apply(cb,8)!=64 { panic("after") }
+""", """
+apply :: fn(f: fn(int)->int, x: int) -> int { f(x) }
+plus :: fn(x: int) -> int { x+1 }
+square :: fn(x: int) -> int { x*x }
+A :: #run apply(plus,10)
+B :: #run apply(square,5)
+""")
+        cold = self.profile(code)
+        # Explicit lookahead remains limited to literal arguments. A
+        # reassigned callback at runtime must never acquire a staged value.
+        self.assertEqual(cold.get('evaluation.batched_values',0), 0, cold)
+        self.assertEqual(cold.get('evaluation.helper_compilations'), 2, cold)
+        separate = self.profile(code, ['--clear-cache','--run-timeout','5'])
+        self.assertEqual(separate.get('evaluation.batched_values',0), 0, separate)
+        self.assertEqual(separate.get('evaluation.helper_compilations'), 2, separate)
 
     def test_adjacent_explicit_calls_keep_individual_results_and_deadlines(self):
         code = self.program('if A!=4||B!=9||C!=16{panic("explicit results")}', """
@@ -173,6 +216,88 @@ D::measure(4)
             counts=json.loads(profile.read_text())['counters']
             self.assertEqual(counts.get('evaluation.batched_values'),4,counts)
             self.assertEqual(counts.get('evaluation.helper_compilations'),1,counts)
+
+    def test_owned_slice_results_are_isolated_and_individually_cached(self):
+        code = self.program('''a ~:= row(7)
+b ~:= row(9)
+c ~:= row(3)
+if a[0]!=7 || b[0]!=9 || c[0]!=3 { panic("wrong row") }
+a[0] = 11
+if b[0]!=9 || c[0]!=3 { panic("shared storage") }''', '''
+Row :: []int
+row :: fn(x: int) -> Row { xs := make(Row, 3); xs[0] = x; return xs }
+''')
+        for flags in ([], ['-disable-assert'], native.UNCHECKED):
+            with self.subTest(flags=flags):
+                cold = self.profile(code, flags)
+                self.assertEqual(cold.get('evaluation.batched_values'), 3, cold)
+                self.assertEqual(cold.get('evaluation.helper_compilations'), 1, cold)
+                warm = self.profile(code, flags)
+                self.assertEqual(warm.get('evaluation.helper_compilations', 0), 0, warm)
+                changed = self.profile(code.replace('9','8'), flags)
+                self.assertEqual(changed.get('evaluation.helper_compilations'), 1, changed)
+                self.assertNotIn('evaluation.batched_values', changed)
+
+    def test_owned_dynamic_results_preserve_lengths_and_contents(self):
+        code = self.program('''a ~:= row(1)
+b ~:= row(4096)
+c ~:= row(3)
+if len(a)!=1 || len(b)!=4096 || len(c)!=3 || a[0]!=1 || b[4095]!=4096 || c[2]!=3 {
+    panic("wrong dynamic row")
+}''', '''
+row :: fn(x: int) -> [dynamic]int {
+    xs := make([dynamic]int, x)
+    xs[x-1] = x
+    return xs
+}
+''')
+        for flags in ([], native.UNCHECKED):
+            cold = self.profile(code, [*flags,'--no-cache'])
+            self.assertEqual(cold.get('evaluation.batched_values'), 3, cold)
+            self.assertEqual(cold.get('evaluation.helper_compilations'), 1, cold)
+        separate = self.profile(code, ['--run-timeout','10','--no-cache'])
+        self.assertEqual(separate.get('evaluation.helper_compilations'), 3, separate)
+        self.assertNotIn('evaluation.batched_values', separate)
+
+    def test_explicit_slice_results_and_fallback_location(self):
+        code = self.program('''A ~:= #run row(1)
+B ~:= #run row(2)
+if A[0]!=1 || B[0]!=2 { panic("wrong results") }''', '''
+row :: fn(x: int) -> []int { xs := make([]int, 1); xs[0] = x; return xs }
+''')
+        cold = self.profile(code, ['-debug'])
+        self.assertEqual(cold.get('evaluation.batched_values'), 2, cold)
+        self.assertEqual(cold.get('evaluation.helper_compilations'), 1, cold)
+        warm = self.profile(code, ['-debug'])
+        self.assertEqual(warm.get('evaluation.helper_compilations', 0), 0, warm)
+        split = self.profile(code.replace('B ~:=', 'if len(A)!=1 { panic("first") }\nB ~:='),
+                             ['-debug','--clear-cache'])
+        self.assertNotIn('evaluation.batched_values', split)
+        self.assertEqual(split.get('evaluation.helper_compilations'), 2, split)
+        failed = code.replace("make([]int, 1)", "make([]int, 3-x)").replace("row(2)", "row(3)")
+        self.source.write_text(failed)
+        profile = self.root/'fail.json'
+        result = self.invoke('rust', command='build', flags=['-debug','-json-errors'],
+                             env={**os.environ,'THOR_PROFILE':str(profile)})
+        self.assertEqual(result.returncode, 1, result.stderr)
+        errors = [e for e in json.loads(result.stderr)['errors'] if e['type']=='error']
+        lines = failed.splitlines()
+        self.assertTrue(any('B ~:= #run' in lines[e['pos']['line']-1] for e in errors), errors)
+        counts = json.loads(profile.read_text())['counters']
+        self.assertEqual(counts.get('evaluation.batch_fallbacks'), 1, counts)
+
+    def test_local_explicit_lookahead_respects_control_flow_and_dependencies(self):
+        code = self.program('''if true {
+    a := #run twice(2)
+    b := #run twice(3)
+    if a!=4 || b!=6 { panic("branch") }
+}
+N :: #run twice(4)
+M :: #run twice(N)
+if M!=16 { panic("dependency") }''', 'twice :: fn(n:int)->int { n*2 }')
+        counts = self.profile(code, ['-debug'])
+        self.assertNotIn('evaluation.batched_values', counts)
+        self.assertEqual(counts.get('evaluation.helper_compilations'), 4, counts)
 
     def test_finite_deadlines_keep_per_request_execution(self):
         counts = self.profile(self.constants(4), ['--run-timeout', '3'])

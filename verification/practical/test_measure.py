@@ -200,7 +200,7 @@ class Matrix(unittest.TestCase):
         self.assertFalse(view['production_claim'])
         self.assertEqual(sum(r['tested'] for r in view['families'].values()),0)
         self.assertEqual(sum(r['open'] for r in view['families'].values()),189)
-        self.assertEqual(len(view['contexts']),332)
+        self.assertEqual(len(view['contexts']),333)
         self.assertEqual(len(view['rules']),94)
         self.assertEqual(len(view['families']),41)
         self.assertEqual({view['rules'][k]['family'] for e in self.catalog.values() for k in e['rules']},

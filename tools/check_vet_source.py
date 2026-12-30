@@ -5,12 +5,15 @@ it checks lexical binding edges and the separate specialized effect graph.
 """
 import argparse
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -568,10 +571,85 @@ def extract(exe, raw, *, function=None, types=None, callbacks=None, ownership=Fa
         return result
 
 
+@lru_cache(maxsize=1)
+def _test_library(path):
+    # Only the tier runner supplies this per-run directory. Recheck the
+    # manifest in each process. The parent also checks all sources, included
+    # files and artifacts before accepting the run.
+    root = Path(path)
+    index = json.loads((root/'imports.json').read_bytes())
+    if index['root'] != str(ROOT) or index['lean'] != shutil.which('lean'):
+        raise ValueError('wrong Lean test library')
+    return root, index['modules']
+
+
+@lru_cache(maxsize=1024)
+def _verified_digest(path, identity):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _expose(library, name, destination, visible):
+    root, modules = library
+    row = modules.get(name)
+    if row is None or not set(row['imports']) <= visible:
+        return False
+    obj = root/(name+'.olean')
+    for path, key in ((obj, 'object'), (ROOT/'proofs'/(name+'.lean'), 'source')):
+        st = path.stat()
+        identity = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+        if path.is_symlink() or _verified_digest(path, identity) != row[key]:
+            raise ValueError(f'changed Lean test input: {path.name}')
+    # Preserve the exact import visibility of this invocation. In particular
+    # a missing import must still fail even though other tests need it.
+    try:
+        destination.symlink_to(obj)
+    except OSError:
+        shutil.copyfile(obj, destination)
+    return True
+
+
+replay_worker = ContextVar("replay_worker", default=None)
+
+
 @contextmanager
 def kernel(models):
     with tempfile.TemporaryDirectory(prefix='thor-lean-') as tmp:
+        shared = os.environ.get('THOR_TEST_LEAN_IMPORTS')
+        library = _test_library(shared) if shared else None
+        built = set()
+        worker = replay_worker.get() if library else None
+
         def lean(*args):
+            nonlocal worker
+            # Some helper replays request extra imports lazily. Only reuse
+            # the exact library build form. Always run custom files, mutation
+            # probes and the actual replay with the real kernel.
+            if library and len(args) == 3 and args[0] == '-o':
+                name = Path(args[2]).stem
+                dest = Path(tmp, name+'.olean')
+                if (args[2] == f'proofs/{name}.lean' and Path(args[1]) == dest and
+                        not dest.exists() and _expose(library, name, dest, built)):
+                    built.add(name)
+                    return ''
+            if library and '-o' in args and Path(args[args.index('-o')+1]).is_symlink():
+                raise ValueError('refusing to overwrite a shared Lean import')
+            # Only fresh, generated scripts with a tier-managed import
+            # directory may use the warm frontend. A custom import build
+            # permanently returns this session to separate CLI invocations.
+            if worker is not None:
+                if (args == (str(Path(tmp, 'Replay.lean')),) and Path(args[0]).is_file()
+                        and tmp == tmp.strip()
+                        and '\n' not in tmp and '\r' not in tmp
+                        and all(p.name == 'Replay.lean' or
+                                (p.suffix == '.olean' and p.stem in built and p.is_symlink()
+                                 and p.readlink() == library[0]/p.name) for p in Path(tmp).iterdir())):
+                    if worker.eligible(tmp):
+                        reply = worker.check(tmp)
+                        if reply is not None:
+                            return reply
+                else:
+                    worker.release(tmp)
+                    worker = None
             run = subprocess.run(['lean', '-DwarningAsError=true', *args], cwd=ROOT,
                                  env=dict(os.environ, LEAN_PATH=tmp), text=True,
                                  stdout=subprocess.PIPE, timeout=180)
@@ -581,15 +659,18 @@ def kernel(models):
 
         # Historical assignment, package and call replay lists start at
         # ThorInput. They now share the packet scanner and token definitions.
-        built = set()
         for model in models:
             deps = ('ThorTokens', 'ThorFrontAlphabet', 'ThorFrontLex') if model == 'ThorInput' else ()
             for name in (*deps, model):
                 if name in built:
                     continue
-                built.add(name)
                 lean('-o', str(Path(tmp, name+'.olean')), f'proofs/{name}.lean')
-        yield lean, Path(tmp, 'Replay.lean')
+                built.add(name)
+        try:
+            yield lean, Path(tmp, 'Replay.lean')
+        finally:
+            if worker is not None:
+                worker.release(tmp)
 
 
 BUFFERS = ('VetAccess', 'VetSource')

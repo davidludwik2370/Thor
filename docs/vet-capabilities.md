@@ -18,6 +18,10 @@ It relies on the caller supplying valid inputs. Vet checks the caller too.
 | When the code does this | Evidence vet can use | Where the proof often stops |
 | --- | --- | --- |
 | Updates plain values, records and arrays in loops | A representative iteration preserves the same live storage. [Fixed storage tests](../tests/test_project_fixed_storage.py) | An operation changes which allocation a field or index refers to. Some byte buffers need a separate text or initialization proof. |
+| Reads a view during cleanup | Vet runs registered actions in reverse order at each scope exit. A deferred read sees the final value of the binding visible when it was registered. A saved view still refers to its original storage. [Deferred read tests](../tests/test_project_deferred_reads.py) | An unresolved callback, labeled branch or unsupported control flow can leave the order or target unclear. |
+| Shadows a local or swaps views and callbacks | Vet restores the outer variable when the inner scope ends. Simultaneous stores take their inputs from the old state. Subviews can alias the same slot, while copied callback tables have independent slots. [Scope and assignment tests](../tests/test_project_scope_swaps.py) | A hidden named result, repeated destination, effectful operand or unknown index can require more information. Use distinct destinations and evaluate computed inputs separately. |
+| Clones a slice or copies a range | A clone has its own outer storage. A copied pointer or slice still refers to the original child. Vet tracks header replacement, offsets and overlapping copies. [Allocator and copy tests](../tests/test_vet_allocator_copies.py) | A custom allocator needs its own contract. Use the current allocator or a known live arena. Keep each shared child live through the last read, even if you drop the original outer slice. |
+| Combines a checked bounds trap with another read | An earlier guaranteed trap ends the path. Vet can distinguish simple indexed operands in assignments on a reviewed backend. | If the evaluation order is unclear, bind the operands in separate statements. A memory-safe verdict still allows a bounds trap. |
 | Passes a slice to a helper | The caller owns the backing storage. A `proc` can return a view of an input. [View tests](../tests/test_project_returned_views.py) | A deferred operation, helper or later iteration could invalidate the view. An unresolved specialization or a slice of references needs more evidence. |
 | Returns allocated results from a checked `fn` | Vet reuses a matching specialization and checks its actual inputs. The caller takes responsibility for owned results. [Entry tests](../tests/test_project_memory_verdict.py) | A generic specialization, nested result or input lifetime cannot be matched. A `fn` cannot return a borrowed input slice. |
 | Stores rows or keys in a container | Vet distinguishes the table, its slots and separately owned payloads. [Map tests](../tests/test_project_map_ownership.py) and [set tests](../tests/test_vet_set_ownership.py) | A retained address may move, or it is unclear who owns a row after replacement or failed insertion. A shallow copy of a set still borrows its keys. |
@@ -315,6 +319,11 @@ applies the post statement on `continue`, and runs deferred cleanup for
 each scope left by `break`, `continue` or `return`. A deferred cleanup
 uses the binding at scope exit. Keep a separate name for the previous owner
 if you replace a binding before releasing it.
+
+For a named slice result, both an explicit return and a bare return save
+the outgoing slice header before deferred statements run. Reassigning
+the result in a deferred statement cannot redirect that saved view.
+Releasing its backing storage can still invalidate it.
 
 <!-- contract: loop-ownership -->
 ```thor

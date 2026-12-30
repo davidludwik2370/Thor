@@ -8,6 +8,86 @@ struct Contents {
 }
 
 impl Execution<'_, '_> {
+    // Limit this path to addressable int slots and inert scalar operands.
+    // In particular, even on an allocation-failure path with length zero,
+    // a bounds trap must not hide an unexamined call or a stale sibling.
+    fn integer_slot(&self, at: Ref, frame: &Frame) -> bool {
+        if self.kind(at) != "Index" { return false; }
+        let Some(base) = self.role(at, "expr") else { return false };
+        self.kind(base) == "Ident"
+            && matches!(frame.get(self.text(base)),
+                Some(Value::Fixed(id) | Value::Slice { id, .. } | Value::Buffer { id, .. })
+                    if self.allocations[*id].elements == values::Elements::Integers)
+            && self.role(at, "index").and_then(|n| self.stable_integer(n, frame)).is_some()
+    }
+
+    pub(super) fn parallel_integers(
+        &mut self, lhs: &[Ref], rhs: &[Ref], frame: &Frame, depth: usize,
+    ) -> Result<bool> {
+        if !lhs.iter().all(|&at| self.integer_slot(at, frame))
+            || !rhs.iter().all(|&at| self.stable_integer(at, frame).is_some()
+                || self.integer_slot(at, frame)) {
+            return Ok(false);
+        }
+        // The reviewed backend forms all destinations, then all values
+        // in source order and only then commits stores. We know these
+        // operands have no calls, conversions, or mutations. With no
+        // backend order evidence retain the competing-stop check.
+        let ordered = self.coverage.ordered_slots;
+        let mut destinations = HashSet::new();
+        let mut writes = Vec::with_capacity(lhs.len());
+        let mut trap = false;
+        let mut violation = None;
+        for &dest in lhs {
+            self.step(dest, depth)?;
+            let location = self.index(dest, frame, depth + 1).and_then(|location| {
+                let slot = location.ok_or_else(|| self.gap(dest, "Unknown integer destination."))?;
+                self.require_writable(dest, slot.0)?;
+                Ok(slot)
+            });
+            match location {
+                Ok(slot) => {
+                    if !destinations.insert(slot) {
+                        return Err(self.gap(dest, "Two simultaneous writes refer to the same integer slot."));
+                    }
+                    self.coverage.checked(dest);
+                    writes.push((slot, 0));
+                }
+                Err(Stop::Trap(_)) if !ordered => trap = true,
+                // Even when addresses are formed in order, a write to
+                // ended storage may be preempted by a later checked trap.
+                Err(e @ Stop::Violation(_)) => { violation.get_or_insert(e); }
+                Err(Stop::Trap(_)) if violation.is_some() => return Err(self.gap(dest,
+                    "A bounds trap may preempt a write to ended storage. Separate the destinations.")),
+                Err(e) => return Err(e),
+            }
+        }
+        for (i, &src) in rhs.iter().enumerate() {
+            match self.integer(src, frame, depth + 1) {
+                Ok(n) if !trap && violation.is_none() => writes[i].1 = n,
+                Ok(_) => {}
+                Err(Stop::Trap(_)) if !ordered => trap = true,
+                // A pending invalid destination prevents certifying this
+                // path, but a later read cannot witness a fault either.
+                Err(Stop::Trap(_)) if violation.is_some() => return Err(self.gap(src,
+                    "A bounds trap may preempt a write to ended storage. Separate the operands.")),
+                Err(e @ Stop::Violation(_)) if !ordered => { violation.get_or_insert(e); }
+                Err(e) => return Err(e),
+            }
+        }
+        if let Some(e) = violation {
+            if trap {
+                return Err(self.gap(lhs[0], "A bounds trap may precede an invalid access in this simultaneous assignment. Evaluate the operands separately."));
+            }
+            return Err(e);
+        }
+        if trap { return Err(Stop::Trap(None)); }
+        for ((id, offset), n) in writes {
+            self.allocations[id].entries.insert(offset, Value::Int(n));
+        }
+        Ok(true)
+    }
+
     // Two reads can be checked in either order when neither subscript can
     // trap or run user code. In particular a checked bounds trap must not
     // hide a possible bad read of the other operand, or vice versa.
@@ -15,45 +95,100 @@ impl Execution<'_, '_> {
         if self.kind(at) != "Index" {
             return false;
         }
-        let (Some(base), Some(index)) = (self.role(at, "expr"), self.role(at, "index")) else {
-            return false;
-        };
+        let Some(base) = self.role(at, "expr") else { return false };
         if self.kind(base) != "Ident" {
             return false;
         }
+        matches!(frame.get(self.text(base)), Some(Value::Fixed(id) | Value::Slice { id, .. })
+            if self.allocations[*id].elements == values::Elements::Integers)
+            && self.known_slot(at, frame)
+    }
+
+    pub(super) fn known_slot(&self, at: Ref, frame: &Frame) -> bool {
+        self.stable_slot(at, frame).is_some()
+    }
+
+    // Only direct integer bindings or literals. Looking up the place
+    // cannot execute a call, trap, or depend on an earlier sibling store.
+    pub(super) fn stable_slot(&self, at: Ref, frame: &Frame) -> Option<usize> {
+        let base = self.role(at, "expr")?;
+        let index = self.role(at, "index")?;
+        if self.kind(base) != "Ident" { return None; }
         let len = match frame.get(self.text(base)) {
             Some(Value::Fixed(id)) => self.allocations[*id].len,
-            Some(Value::Slice { id, len, .. })
-                if self.allocations[*id].elements == values::Elements::Integers =>
-            {
-                *len
-            }
-            _ => return false,
+            Some(Value::Slice { len, .. }) => *len,
+            Some(Value::CallbackTable(id)) => self.callbacks.table_len(*id),
+            _ => return None,
         };
-        let value = match self.kind(index) {
+        self.sequence_offset(at, self.stable_integer(index, frame)?, len).ok().filter(|&n| n < len)
+    }
+
+    pub(super) fn stable_integer(&self, index: Ref, frame: &Frame) -> Option<i32> {
+        match self.kind(index) {
             "Ident" => match frame.get(self.text(index)) {
-                Some(Value::Int(n)) => *n,
-                _ => return false,
+                Some(Value::Int(n)) => Some(*n),
+                _ => None,
             },
-            "Literal" | "Unary" => {
-                let Ok(n) = self.text(index).parse::<i32>() else {
-                    return false;
-                };
-                n
-            }
+            "Literal" | "Unary" => self.text(index).parse().ok(),
+            _ => None,
+        }
+    }
+
+    // The only possible effect of these projections is a bounds trap
+    // (including after a failed allocation). Check bounds in expr, after
+    // verifying that a trap cannot conceal another operand's effects.
+    pub(super) fn direct_view(&self, at: Ref, frame: &Frame) -> bool {
+        if self.kind(at) != "Slice" || self.text(at).contains("..") { return false; }
+        let Some(base) = self.role(at, "expr") else { return false };
+        if self.kind(base) != "Ident" { return false; }
+        let id = match frame.get(self.text(base)) {
+            Some(Value::Fixed(id) | Value::Slice { id, .. } | Value::Buffer { id, .. }) => *id,
             _ => return false,
         };
-        self.sequence_offset(at, value, len).is_ok_and(|n| n < len)
+        !self.released(id) && ["low", "high"].iter().all(|key|
+            self.role(at, key).is_none_or(|i| self.stable_integer(i, frame).is_some()))
+    }
+
+    pub(super) fn store_plain(&mut self, id: usize, index: usize, value: Value) {
+        // A narrow integer can be recovered after an explicit conversion
+        // to int. Keep it opaque to ordinary arithmetic at its native width.
+        // A write via any view replaces the previous fact, even if unknown.
+        let site = self.allocations[id].site;
+        let exact = (|| {
+            let Value::Int(n) = value else { return None };
+            if self.kind(site) != "Call" { return None; }
+            let ty = *self.list(site, "args").first()?;
+            let elem = self.role(ty, "elem")?;
+            let fits = match self.text(elem) {
+                "i8" => i8::try_from(n).is_ok(),
+                "i16" => i16::try_from(n).is_ok(),
+                "i32" => true,
+                "u16" => u16::try_from(n).is_ok(),
+                "u32" => n >= 0,
+                _ => false,
+            };
+            (fits && self.r.native_builtin(elem, self.text(elem))).then_some(n)
+        })();
+        let entries = &mut self.allocations[id].entries;
+        if let Some(n) = exact {
+            entries.insert(index, Value::Int(n));
+        } else {
+            entries.remove(&index);
+        }
     }
 
     pub(super) fn element_value(&self, at: Ref, id: usize, index: usize) -> Result<Value> {
         self.live(at, id)?;
         let alloc = &self.allocations[id];
         let zero = match alloc.elements {
+            values::Elements::Records(_) => return Err(self.gap(at, "A record element needs an explicit value copy or field selection.")),
             values::Elements::Integers => Value::Int(0),
             values::Elements::Bytes => Value::Byte(Some(0)),
-            values::Elements::Plain => Value::PlainScalar,
+            // Width-sensitive arithmetic needs its own rules. Only an
+            // established integer widening can use the stored number.
+            values::Elements::Plain => return Ok(Value::PlainScalar),
             values::Elements::Strings => Value::Text,
+            values::Elements::Pointers => Value::Pointer(None),
             values::Elements::Slices | values::Elements::DynamicRows => Value::EmptyRow,
         };
         Ok(alloc.entries.get(&index).copied().unwrap_or(zero))
@@ -67,7 +202,7 @@ impl Execution<'_, '_> {
         range: Ref,
         frame: &mut Frame,
         depth: usize,
-    ) -> Result<Option<Value>> {
+    ) -> Result<Flow> {
         let Value::Slice { id, start, len } = self.sequence_value(range, frame, depth)? else {
             return Err(self.gap(range, "The iterated storage has no fixed extent."));
         };
@@ -96,7 +231,7 @@ impl Execution<'_, '_> {
             return Err(self.gap(at, "The loop needs distinct local bindings."));
         }
         let body = self.field(at, "body")?;
-        let mut result = None;
+        let mut result = Flow::Next;
         for step in 0..len {
             self.step(at, depth)?;
             let i = if reverse { len - step - 1 } else { step };
@@ -113,8 +248,8 @@ impl Execution<'_, '_> {
                     .map_err(|_| self.gap(n, "The index exceeds the concrete integer range."))?;
                 frame.insert(self.text(n).into(), Value::Int(index));
             }
-            result = self.block(body, frame, depth + 1)?;
-            if result.is_some() {
+            if let Some(exit) = self.block(body, frame, depth + 1)?.loop_exit() {
+                result = exit;
                 break;
             }
             if !matches!(frame.get(self.text(range)),
@@ -158,6 +293,9 @@ impl Execution<'_, '_> {
             let Some(&Value::Fixed(id)) = frame.get(self.text(at)) else {
                 return Ok(None);
             };
+            if self.allocations[id].elements != values::Elements::Integers {
+                return Ok(None);
+            }
             self.live(at, id)?;
             // Copy sparse entries only. The default element is always zero.
             for _ in 0..self.allocations[id].entries.len() {
@@ -237,6 +375,79 @@ impl Execution<'_, '_> {
         Ok(())
     }
 
+    // Fixed outer arrays own local header slots only. A copy has different
+    // slots with the same inner allocation identities and view offsets.
+    fn fixed_rows(
+        &mut self, at: Ref, ty: Option<Ref>, init: Option<Ref>, frame: &Frame, depth: usize,
+    ) -> Result<Option<Value>> {
+        let literal = init.filter(|v| self.kind(*v) == "Compound");
+        let explicit = ty.or_else(|| literal.and_then(|v| self.role(v, "type")));
+        let expected = if let Some(t) = explicit {
+            if self.kind(t) != "ArrayType" || !self.s(t).node(t.node).op.is_empty()
+                || !self.role(t, "elem").is_some_and(|e|
+                    values::slice_rows(self.r, e) == Some(values::Elements::Integers))
+            {
+                return Ok(None);
+            }
+            let Some(n) = self.role(t, "len") else { return Ok(None) };
+            let length = if self.text(n) == "?" {
+                literal.map(|v| self.s(v).group(v.node, "elems").len())
+            } else {
+                (self.kind(n) == "Literal").then(|| self.text(n).parse::<i32>().ok()
+                    .and_then(|n| usize::try_from(n).ok())).flatten()
+            };
+            let Some(len) = length else { return Ok(None) };
+            Some(len)
+        } else {
+            None
+        };
+        let mut entries = BTreeMap::new();
+        let len = match init {
+            Some(v) if self.kind(v) == "Ident" => {
+                let Some(&Value::Fixed(id)) = frame.get(self.text(v)) else { return Ok(None) };
+                if self.allocations[id].elements != values::Elements::Slices {
+                    return Ok(None);
+                }
+                self.live(v, id)?;
+                let len = self.allocations[id].len;
+                if expected.is_some_and(|n| n != len) {
+                    return Err(self.gap(v, "The copied array must preserve the number of row headers."));
+                }
+                for _ in 0..self.allocations[id].entries.len() { self.step(v, depth + 1)?; }
+                entries = self.allocations[id].entries.clone();
+                len
+            }
+            _ => {
+                let Some(len) = expected else { return Ok(None) };
+                if let Some(v) = init {
+                    if literal.is_none() { return Ok(None); }
+                    let elems = self.list(v, "elems");
+                    self.check_view_operands(&elems, frame, depth)?;
+                    for (i, e) in elems.into_iter().enumerate() {
+                        if i >= len { return Err(self.gap(e, "Too many row headers.")); }
+                        let val = self.expr(e, frame, depth + 1)?;
+                        match val {
+                            Value::EmptyRow | Value::Pointer(None) => {}
+                            Value::Slice { id, .. } if self.allocations[id].elements == values::Elements::Integers => {
+                                entries.insert(i, val);
+                            }
+                            _ => return Err(self.gap(e, "The row needs a plain slice header.")),
+                        }
+                    }
+                    self.coverage.checked(v);
+                }
+                len
+            }
+        };
+        let id = self.allocations.len();
+        self.allocations.push(Allocation {
+            site: at, region: None, local: true, len, freed: false,
+            entries, elements: values::Elements::Slices,
+        });
+        self.record(at, format!("Create local row array '{}' (storage {}).", self.text(at), id + 1));
+        Ok(Some(Value::Fixed(id)))
+    }
+
     pub(super) fn fixed_local(
         &mut self,
         at: Ref,
@@ -245,6 +456,23 @@ impl Execution<'_, '_> {
         frame: &Frame,
         depth: usize,
     ) -> Result<Option<Value>> {
+        if let Some(v) = init {
+            if let Some(id) = self.record_array_base(v, frame).and_then(|v| match v {
+                Value::Fixed(id) => Some(id), _ => None,
+            }) {
+                return self.copy_record_array(v, id, depth + 1).map(Some);
+            }
+            if self.kind(v) == "Compound" {
+                if let Some(t) = ty.or_else(|| self.role(v, "type")) {
+                    if let Some(elem) = self.record_elements(t, true, depth + 1)? {
+                        return self.record_array_literal(v, t, elem, frame, depth + 1).map(Some);
+                    }
+                }
+            }
+        }
+        if let Some(rows) = self.fixed_rows(at, ty, init, frame, depth)? {
+            return Ok(Some(rows));
+        }
         // Track fixed flat storage even when values cannot be interpreted as
         // host integers. A copy gets a fresh identity. A view shares the old one.
         let mut plain_len = None;
@@ -354,6 +582,21 @@ impl Execution<'_, '_> {
         depth: usize,
     ) -> Result<()> {
         let len = self.allocations[dst].len;
+        if matches!(self.allocations[dst].elements, values::Elements::Records(_)) {
+            return Err(self.gap(rhs, "Whole-array replacement needs a proof for outstanding record addresses."));
+        }
+        if self.allocations[dst].elements == values::Elements::Slices {
+            if let Some(&Value::Fixed(src)) = frame.get(self.text(rhs)).filter(|_| self.kind(rhs) == "Ident") {
+                if self.allocations[src].elements == values::Elements::Slices && self.allocations[src].len == len {
+                    self.live(rhs, src)?;
+                    self.live(rhs, dst)?;
+                    for _ in 0..self.allocations[src].entries.len() { self.step(rhs, depth)?; }
+                    self.allocations[dst].entries = self.allocations[src].entries.clone();
+                    return Ok(());
+                }
+            }
+            return Err(self.gap(rhs, "Replacing the row headers requires a compatible array."));
+        }
         if self.allocations[dst].elements == values::Elements::Plain {
             if let Some(&Value::Fixed(src)) = frame.get(self.text(rhs)).filter(|_| self.kind(rhs) == "Ident") {
                 if self.allocations[src].elements == values::Elements::Plain && self.allocations[src].len == len {
@@ -379,10 +622,53 @@ impl Execution<'_, '_> {
         Ok(())
     }
 
+    pub(super) fn is_slice_clone(&self, target: Ref) -> bool {
+        self.text(target).rsplit('.').next() == Some("clone")
+            && self.r.library_member(target, "core:slice").as_deref() == Some("clone")
+    }
+
+    pub(super) fn clone_slice(
+        &mut self, at: Ref, args: &[Ref], frame: &Frame, depth: usize, failure_panics: bool,
+    ) -> Result<Value> {
+        if self.read_only || self.s(at).node(at.node).spans.contains_key("ellipsis") {
+            return Err(self.gap(at, "Clone requires a single slice in an ordered expression."));
+        }
+        let (source, allocator) = match args {
+            [a] => (*a, None),
+            [alloc, a] if self.kind(*a) == "FieldValue" && self.kind(*alloc) == "FieldValue"
+                && self.argument_for(*alloc, "allocator").is_some() => (*a, Some(*alloc)),
+            [a, alloc] => (*a, Some(*alloc)),
+            _ => return Err(self.gap(at, "Cannot resolve the slice and allocator arguments.")),
+        };
+        let arg = self.argument_for(source, "a")
+            .ok_or_else(|| self.gap(source, "Cannot identify the slice to clone."))?;
+        let region = self.slice_region(at, allocator, frame)?;
+        // Select the destination generation independently of the source.
+        // A computed source could change or destroy the selected region.
+        if self.kind(arg) != "Ident" && !(self.kind(arg) == "Slice"
+            && (region.is_none() || self.stable_view(arg, frame, depth + 1)?)) {
+            return Err(self.gap(arg, "Clone needs a direct slice or a view with stable bounds."));
+        }
+        let Value::Slice { id, start, len } = self.expr(arg, frame, depth + 1)? else {
+            return Err(self.gap(arg, "Clone requires a slice with known backing storage."));
+        };
+        let elements = self.allocations[id].elements;
+        if len > 1_000_000 {
+            return Err(self.gap(arg, "Clone requires a bounded slice."));
+        }
+        self.live(arg, id)?;
+        self.uses_runtime = true;
+        let result = self.allocate_slice(at, len as i32, elements, region, failure_panics)?;
+        if let Value::Slice { id: copy, len: count, .. } = result {
+            self.copy_slots(at, (copy, 0), (id, start), count, depth)?;
+        }
+        Ok(result)
+    }
+
     // The builtin has memmove semantics. Walk backwards for an overlapping
     // right shift. Charge each element before touching it, even on sparse
     // storage, so large copies fall back to the structural proof.
-    pub(super) fn copy_integers(&mut self, at:Ref, dst:Ref, src:Ref, frame:&Frame, depth:usize) -> Result<Value> {
+    pub(super) fn copy_slice(&mut self, at:Ref, dst:Ref, src:Ref, frame:&Frame, depth:usize) -> Result<Value> {
         for arg in [dst,src] {
             if self.kind(arg)!="Ident" && !self.stable_view(arg,frame,depth+1)? {
                 return Err(self.gap(arg,"Copy needs slice arguments with independently checked bounds and effects."));
@@ -393,29 +679,62 @@ impl Execution<'_, '_> {
         let (Value::Slice{id:to,start:d,len:m},Value::Slice{id:from,start:s,len:n})=(dest,source) else {
             return Err(self.gap(at,"Copy needs two known slice headers."));
         };
-        if [to,from].iter().any(|&id|self.allocations[id].elements!=values::Elements::Integers) {
-            return Err(self.gap(at,"Copying reference elements requires a proof of the resulting aliases."));
-        }
         let count=m.min(n);
         if count>0 {
             self.live(dst,to)?;
             self.live(src,from)?;
             self.require_writable(dst,to)?;
         }
+        self.copy_slots(at, (to, d), (from, s), count, depth)?;
+        Ok(Value::Int(count as i32))
+    }
+
+    // Copy slot values, never the allocations named by slice headers.
+    // Missing slots are zero values and must also replace old headers.
+    fn copy_slots(
+        &mut self, at: Ref, (to, d): (usize, usize), (from, s): (usize, usize),
+        count: usize, depth: usize,
+    ) -> Result<()> {
+        let elements = self.allocations[from].elements;
+        if self.allocations[to].elements != elements {
+            return Err(self.gap(at, "Copy needs compatible element layouts with known alias semantics."));
+        }
         for i in 0..count {
             self.step(at,depth)?;
             let offset=if to==from && d>s {count-1-i} else {i};
             let value=self.allocations[from].entries.get(&(s+offset)).copied();
+            // A record is an inline value. Give its fields distinct slots,
+            // preserving the identity of any pointers and slice backings.
+            // Existing record destinations can have outstanding addresses.
+            use values::Elements::*;
+            let value = match elements {
+                Records(_) => {
+                    if self.allocations[to].entries.contains_key(&(d + offset)) {
+                        return Err(self.gap(at, "Replacing an initialized record needs a field-address proof."));
+                    }
+                    match value {
+                        Some(Value::LocalRecord(id)) => Some(self.copy_record(at, id, depth + 1)?),
+                        None => None,
+                        _ => return Err(self.gap(at, "Cannot establish the record slot's layout.")),
+                    }
+                }
+                Integers | Bytes | Plain | Strings | Pointers | Slices | DynamicRows => value,
+            };
             let entries=&mut self.allocations[to].entries;
             if let Some(v)=value {entries.insert(d+offset,v);} else {entries.remove(&(d+offset));}
         }
-        Ok(Value::Int(count as i32))
+        Ok(())
     }
 
     // Only project an array to its storage when indexing, slicing or reading
     // the length. A general array-valued expression needs value-copy semantics.
     pub(super) fn sequence_value(&mut self, at: Ref, frame: &Frame, depth: usize) -> Result<Value> {
         if self.kind(at) == "Ident" {
+            if let Some(&Value::Buffer{id,len,..})=frame.get(self.text(at)){
+                self.step(at,depth)?;
+                self.coverage.checked(at);
+                return Ok(Value::Slice{id,start:0,len});
+            }
             if let Some(&Value::Fixed(id)) = frame.get(self.text(at)) {
                 self.step(at, depth)?;
                 self.live(at, id)?;

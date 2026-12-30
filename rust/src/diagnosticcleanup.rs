@@ -950,7 +950,7 @@ pub(crate) fn clean(
             }
         }
         let location = span(&error);
-        let depends_on = location
+        let mut depends_on = location
             .as_ref()
             .and_then(|(file, at)| {
                 project
@@ -967,6 +967,28 @@ pub(crate) fn clean(
                     })
             })
             .unwrap_or_default();
+        // A failed multi-result switch leaves every binding with an
+        // invalid type. Drop a follow-on inference message only when
+        // this exact binding points back to the failing initializer.
+        if msgs.first().is_some_and(|m| m.starts_with("Cannot determine polymorphic type from parameter: 'invalid type'")) {
+            if let Some((file, at)) = &location {
+                if let Some((file, source)) = project.sources.iter().enumerate().find(|(_,s)| s.path == Path::new(file)) {
+                    if let Some(i) = source.nodes.iter().position(|n| n.kind=="Ident" && n.span == *at) {
+                        if let Some(id) = resolver.symbol(Ref{file,node:NodeId(i)}) {
+                            let decl = resolver.symbols[id].reference;
+                            if decl.file == file && source.node(decl.node).kind == "Declaration" {
+                                if let [value] = source.group(decl.node,"values") {
+                                    if source.node(*value).kind=="SwitchExpr" {
+                                        inference = true;
+                                        depends_on = vec![source.node(*value).span];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         // Generic arithmetic emits native type dispatch and a final contract
         // panic. An unresolved operand can trigger both after its real error.
         // Keep real fixed-type operator failures and unrelated field errors.

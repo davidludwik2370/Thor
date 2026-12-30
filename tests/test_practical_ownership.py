@@ -116,10 +116,11 @@ class ProofControls(unittest.TestCase):
             self.skipTest('Lean is required for the executable proof comparison')
         root = ownership.HERE
         with tempfile.TemporaryDirectory() as tmp:
-            env = {**os.environ, 'LEAN_PATH': tmp}
-            for module in ('OwnJoin','OwnBranches','OwnIteration','OwnEffects','OwnWitness'):
-                subprocess.run(['lean','-DwarningAsError=true','-o',str(Path(tmp)/(module+'.olean')),
-                                module+'.lean'],cwd=root,env=env,check=True,timeout=90)
+            shared = os.environ.get('THOR_TEST_LEAN_IMPORTS')
+            grid = Path(shared)/'grid' if shared else Path(tmp)
+            if not shared:
+                ownership.build_grid(grid)
+            env = {**os.environ, 'LEAN_PATH': str(grid)}
             output = subprocess.check_output(['lean','-DwarningAsError=true','--run','OwnGrid.lean'],
                                              cwd=root,env=env,text=True,timeout=90)
         counts = ownership_grid.compare(output.splitlines())
@@ -161,20 +162,16 @@ class CompilerControls(unittest.TestCase):
         bad = code.replace('_ = view[0]\n    delete(a)','delete(a)\n    _ = view[0]')
         self.check_case('expired',bad,'vet',verdict='unsafe',lifetime=8)
 
-    def test_unknown_call_path_must_not_turn_into_a_safe_report(self):
+    def test_checked_first_read_after_release_has_a_witness(self):
         self.check_case('call',ACCESS,'vet',verdict='safe')
         self.source.write_text(ACCESS.replace('_ = first(view)\n    delete(a)',
                                                'delete(a)\n    _ = first(view)'))
         response = self.invoke('rust','vet',['--vet=lifetime,leak','--unverified','-json-errors'])
         report = json.loads(response.stderr)
         info = report['memory_safety']
-        self.assertIn(info['verdict'], ('unsafe','undetermined'))
-        if info['verdict']=='unsafe':
-            self.assertEqual(response.returncode,3)
-            self.assertEqual(info['trace'][-1]['pos']['line'],8)
-        else:
-            self.assertEqual(response.returncode,0)
-            self.assertTrue(info['undetermined'])
+        self.assertEqual(info['verdict'], 'unsafe')
+        self.assertEqual(response.returncode, 3)
+        self.assertEqual([e['pos']['line'] for e in info['trace'][-3:]], [7, 2, 8])
         self.assertTrue(any(e.get('code')=='thor/lifetime' and e['pos']['line']==8 and
                             e.get('certainty')=='definite' for e in report['errors']))
 

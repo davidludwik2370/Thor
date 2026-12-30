@@ -458,17 +458,26 @@ impl Proof<'_, '_, '_> {
         match (old, value) {
             (a, b) if a.scalar() && b.scalar() => (),
             (Value::Buffer(a), Value::Buffer(b))
-                if a.whole
-                    && b.whole
-                    && st.objects[a.id].effect.consume
+                if (st.objects[a.id].vacant_slot() || b.whole && a.whole)
+                    && !st.objects[a.id].dynamic
                     && st.objects[a.id].rows.is_none()
                     && st.objects[b.id].rows.is_none()
                     && !st.objects[b.id].dynamic
                     && st.objects[b.id].place.is_none() =>
             {
                 st.access(b, false, false)?;
-                if st.objects[b.id].param.is_none() {
-                    st.objects[b.id].obligation.get_or_insert(x);
+                // A field update replaces a header, never the object itself.
+                // Both the displaced and the incoming owner remain independently
+                // due on all exits, even after a shallow copy or parallel swap.
+                for h in [a,b] {
+                    let obj = &mut st.objects[h.id];
+                    if h.whole && obj.param.is_none() && !obj.local_array && !obj.vacant_slot() {
+                        if h == a && a.id != b.id && !obj.effect.consume {
+                            obj.obligation = Some(x);
+                        } else {
+                            obj.obligation.get_or_insert(x);
+                        }
+                    }
                 }
             }
             _ => {

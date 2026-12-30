@@ -319,6 +319,8 @@ struct StateLife<'a> {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct State {
+    // Value of the frame's repeat-tested input on this path, if still known.
+    branch_value: Option<bool>,
     // Start a counter only for owners that need a read proof. At joins take
     // the maximum so that a retirement on either arm invalidates older copies,
     // including headers already evaluated as arguments or indexing operands.
@@ -371,6 +373,9 @@ impl State {
     }
 
     fn join_values(&mut self, other: &Self, selected: &mut [Value], alternatives: &[Value]) {
+        if self.branch_value != other.branch_value {
+            self.branch_value = None;
+        }
         self.prior_array = None;
         self.grown_inputs.retain(|old, new| other.grown_inputs.get(old) == Some(new));
         self.has_array_owners |= other.has_array_owners;
@@ -561,6 +566,7 @@ impl Summary {
 #[derive(Clone)]
 struct Frame {
     procedure: Ref,
+    branch_input: Option<Ref>,
     result_names: Vec<Option<Ref>>,
     bindings: Substitutions,
     steps: usize,

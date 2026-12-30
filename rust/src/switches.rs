@@ -792,6 +792,7 @@ impl Lower<'_, '_> {
             } else {
                 first
             };
+            let witness = if values.len() > 1 { id } else { origin };
             let mut query;
             if compile {
                 for (case, value, condition) in &mut values {
@@ -851,7 +852,12 @@ impl Lower<'_, '_> {
                 };
                 let mut values = values
                     .into_iter()
-                    .map(|(case, code, condition)| match condition {
+                    .map(|(case, code, condition)| {
+                        let arm = self.unparen(case.result);
+                        let at = if self.source.node(arm).kind == "SwitchResults" {
+                            self.source.group(arm,"args").get(index).copied().unwrap_or(arm)
+                        } else { arm };
+                        (at, match condition {
                         Some(condition) => self.switch_result_choice(
                             case.result,
                             code,
@@ -859,25 +865,32 @@ impl Lower<'_, '_> {
                             fallback.clone(),
                         ),
                         None => code,
+                        })
                     })
                     .rev();
-                query = values.next().unwrap();
-                for code in values {
+                let (mut right, value) = values.next().unwrap();
+                query = value;
+                for (left, code) in values {
+                    // Odin highlights the generated opening parenthesis
+                    // for an incompatible branch. Attribute it to that
+                    // branch and result position, including discarded slots.
                     query = Code::concat([
-                        self.g("(false ? (", origin),
+                        self.g("(false ? ", witness),
+                        self.g("(", left),
                         code,
-                        self.g(") : (", origin),
+                        self.g(") : (", right),
                         query,
-                        self.g("))", origin),
+                        self.g("))", right),
                     ]);
+                    right = left;
                 }
             }
             self.default = true;
             let type_of = self.native("type_of");
             types.push(Code::concat([
-                self.g(format!("{type_of}({}default_value(", self.prefix), origin),
+                self.g(format!("{type_of}({}default_value(", self.prefix), witness),
                 query,
-                self.g("))", origin),
+                self.g("))", witness),
             ]));
         }
         Ok(types)

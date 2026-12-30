@@ -44,6 +44,13 @@ properties.
 
 ## Machine-checked subset
 
+The [checked function proof](../verification/phase3/function-proof.md)
+covers every attempted access in an accepted execution model, including
+paths that loop forever or end in a trap. It checks normal returns for
+ownership transfer and cleanup. The proof requires a faithful model of
+the inputs, operations and choices. Matching every path in the shipped
+compiler to that model remains open.
+
 The optional [function certificate](validation/vet-checked-functions.md)
 checks a normalized acyclic graph of pure functions over integers, bytes and
 slices. It covers concrete generic instances and finite sets of first-order

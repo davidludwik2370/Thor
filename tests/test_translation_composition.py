@@ -291,6 +291,19 @@ def corrupt(plan, before, after):
     return replace(plan, target=xs)
 
 
+def bare_visits(plan, count):
+    """Drop one visit's identity wrapper, retaining the surrounding type query."""
+    tokens = [w.text for w in plan.target]
+    starts = [i for i in range(len(tokens))
+              if tokens[i:i+4] == ['__default_value', '(', '(', 'type_of']]
+    if len(starts) != count:
+        raise ValueError(f'expected {count} visit witnesses, got {len(starts)}')
+    for i in starts:
+        end = next(j + 3 for j in range(i + 4, len(tokens))
+                   if tokens[j:j+4] == [')', '{', '}', ')'])
+        yield replace(plan, target=plan.target[:i] + plan.target[i+2:end] + plan.target[end+1:])
+
+
 class Composition(unittest.TestCase):
     setUpClass = classmethod(base.RustCompilerTests.setUpClass.__func__)
     setUp = base.RustCompilerTests.setUp
@@ -353,6 +366,23 @@ class Composition(unittest.TestCase):
         p = self.project('implicit_returns')
         odin = next(iter(p.pairs.values()))[-1]
         from tools.translation_flow import canon
+        from tools.translation_sites import PREFIX
+
+        prefix = PREFIX.search(odin).group()
+        start = odin.index('else when Result && ' + prefix + 'meta.type_is_fixed_capacity_dynamic_array(T){')
+        marker = 'else when ' + prefix + 'meta.type_is_dynamic_array(T){'
+        end = odin.index(marker, start)
+        arm = odin[start:end]
+        self.assertIn('true,false,false,Depth+1,Site,4)', arm)
+        for replacement in [
+            marker, arm * 2 + marker, marker + arm,
+            arm.replace('Site,4)', 'Site,3)') + marker,
+            arm.replace('true,false,false', 'false,false,false') + marker,
+        ]:
+            modified = odin.replace(arm + marker, replacement, 1)
+            self.assertNotEqual(odin, modified)
+            with self.assertRaisesRegex(Mismatch, 'validator'):
+                canon(modified, True)
 
         for text, change in [
             ('pure_validate_mode::proc', 'pure_validate_mode::altered'),
@@ -488,6 +518,10 @@ class Composition(unittest.TestCase):
                             plan = corrupt(project.plans[path], before, after)
                             bad = replace(project, plans={**project.plans, path: plan})
                             checks.append(f'namespace N{i}\n' + bad.code(negative=True) + f'end N{i}\n')
+                        if key == 'slice_access':
+                            for j, plan in enumerate(bare_visits(project.plans['demo.thor'], 4)):
+                                bad = replace(project, plans={**project.plans, 'demo.thor': plan})
+                                checks.append(f'namespace Bare{j}\n' + bad.code(negative=True) + f'end Bare{j}\n')
                         if key == 'fields':
                             # Change only a RHS projection inside the generated
                             # helper, leaving both declared field names intact.

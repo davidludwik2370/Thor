@@ -115,6 +115,7 @@ class Passes(unittest.TestCase):
                 ('case 2: case', 'case 2: return; case'),
                 ('defer answer', 'answer'),
                 ('if v>1', 'if v>=1'),
+                ('default_value((type_of(', 'invalid_value((type_of('),
                 ('v*v', 'v+v'),
                 ('v0=7,v1=8', 'v0=8,v1=7'),
                 ('if !', 'if '),

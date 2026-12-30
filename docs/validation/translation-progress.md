@@ -1,12 +1,683 @@
 # Translation verification progress
 
-Start with the [nine-step roadmap](../../verification/phase3/practical-roadmap.md).
+Start with the [memory safety roadmap](../../verification/phase3/memory-roadmap.md).
+The [nine-step roadmap](../../verification/phase3/practical-roadmap.md) records the wider verification work.
 See the [earlier roadmap](translation-core.md), the [model review](translation-model.md) for assumptions and the [rule inventory](../semantics.json)
 for executable evidence. This file is a restart checkpoint. Keep existing work
 in the checkout, including untracked proof modules and tests. The current
 validation scope is this Mac and its local Ubuntu ARM64 VM. Leave the Windows PC offline.
 
 ## Current checkpoint
+
+<!-- vet-copies -->
+### Six stages for allocator, shallow copy and ordering support
+
+2026-12-29 19:12 UTC · **100%** · ETA complete, 0 remaining.
+
+Completed [allocator selection, shallow copies and checked stops](../../verification/phase3/memory-four.md#allocators-shallow-copies-and-checked-stops) on macOS arm64. Explicit current allocation and direct live arenas share generation tracking. Copies preserve child storage identities while separating outer slots. Ordered indexed assignments on the reviewed backend stop at a checked trap. A pending write to expired storage combined with an earlier trap remains undetermined. Unrecognized allocators and unsupported orders retain their obligations. The 32-path, 16,384-step, 4,096 structural-step and depth-80 limits are unchanged.
+
+Release 976afe9207cf passed all 557 distinct targeted Python tests and 10 Rust tests. Two native tests timed out during concurrent work and passed sequentially in 3.134 seconds combined with the original timeouts and configurations. Both new native fixtures passed checked, assertion-disabled and unchecked profiles. All 41,840 static results across 32,034 generated programs matched the previous records byte for byte. The shared model comparison, 4,488 positive native or staged observations and 100 cache replays passed. The 79 reviewed compiler requests, ten histories and twelve tracked-allocation checks reproduced, and the translation and memory gates passed. These are bounded checks and leave the scope of the Lean proofs unchanged.
+
+Alternated 7b5d0e476510 and 976afe9207cf with separate caches on the 30 bundled and 22 local projects. All 624 reports matched with 52 safe verdicts in every pass, zero leak findings and zero cleanup budget stops. Cold totals were 76.80 s before and 76.08 s after. Five warm passes gave medians of 23.44 s and 23.40 s. Both differences are below 1%. Installed the tested binary under the existing ~/Thor launcher. The ordinary shell command returned the expected verdicts in eleven project directories, with traces and exit 3 for all four unsafe controls. The final/ subdirectory contains the release results. Earlier candidate logs are development checkpoints.
+
+Sequence: explicit current allocator, shared allocator resolution, arena-backed clones, shallow clones of slices, other supported reference collections, ordered stops and lifetime diagnostics. Keep the existing search limits. Use only this Mac. Local evidence in `dist/validation/vet-copies/`.
+<!-- /vet-copies -->
+
+<!-- vet-six -->
+### Six stages for composed memory checks in vet
+
+2026-12-29 11:32 UTC · **100%** of this follow-up · ETA complete, 0 remaining.
+
+All six stages complete on macOS arm64. Release 7b5d0e476510 verifies [all four additional fixtures](../../verification/phase3/memory-four.md#follow-up-on-whole-project-verdicts) that were undetermined on 0577f1e5b653. The 48 combinations of deferred reads, aliases, swaps and growth matched. All 488 targeted tests passed, including the groups rerun after reviewing the six changed compiler inputs. Compiler outcomes reproduced for 79 requests, ten histories and twelve tracked-allocation checks. The translation and memory review gates passed with unchanged proof statements. No search limits changed.
+
+The 41,840 generated command results reproduced byte for byte. The 100 cache replays and 4,488 native or staged observations matched across applicable profiles. The shared model comparisons passed. No false safe verdict or incorrect fn acceptance was observed in this corpus. This is bounded evidence. Custom allocators, nested clone contents and competing trap orders can still be undetermined.
+
+All 30 bundled examples and 22 local projects remained safe. All 624 reports matched with zero leak findings and zero cleanup budget stops. Alternating the two releases with separate, initially empty caches took 75.19 s before and 74.71 s after for the cold pass. The median of five warm passes was 22.79 s before and 22.73 s after. Both differences are below 1%. Installed the tested release at the existing shell command’s binary path. Running `thor vet` in fresh project directories gave four safe verdicts and an unsafe trace with exit 3 for the stale view. Local source edits and PATH are preserved.
+
+The plan covers, in order, static slice borrows, checked results through directives, relocation evidence, indexed stores, clone and alias lifetimes through defer, then generated tests and the paired 52-project benchmark.
+
+Mac-only evidence in `dist/validation/vet-six/`. Preserve all search limits and existing edits. No Windows access.
+<!-- /vet-six -->
+
+<!-- memory-four -->
+### [Four steps for memory safety](../../verification/phase3/memory-four.md)
+
+2026-12-29 10:53 UTC · **100%** of this follow-up · ETA complete, 0 remaining.
+
+Completed the four steps at the resolved-model boundary. A clean rebuild of all 40 new Lean modules reproduced the reviewed 134 declarations, 29 guard groups and 10,698 grid rows. The two independent models agreed on 20,236 path observations. Production comparisons matched for 41,840 command results and 4,488 native or staged observations including the baseline. No false safe verdict or incorrect fn acceptance was observed.
+
+Corrected the new byte-read oracle’s handling of invalid widths and the staged-output test’s assumption about declaration order. Thirty transpiles across ten temporary directories passed after the repair. The 123 targeted regression tests passed in 162.443 s. All 36 deliberately altered Odin outputs were rejected and both static commands diagnosed the seven invalid sources at the expected locations. Four extra fixtures passed 12 native runs but their whole-project vet verdicts remain undetermined. The roadmap records each reason.
+
+The regular thor command uses the tested compiler and reported safe for examples/pure_calls. No production or search-limit changes. Proving the Rust implementation always extracts these models and emits corresponding Odin remains outside this follow-up.
+
+Mac-only evidence in `dist/validation/memory-four/`. Preserve all search limits and existing edits. No Windows access.
+<!-- /memory-four -->
+
+<!-- vet-seven -->
+### Seven extensions to vet’s storage analysis
+
+2026-12-29 04:57 UTC · **100%** · ETA 0 active minutes.
+
+All seven stages completed in order on macOS arm64. The 18,188 generated procedure cases now have 10,806 safe and 7,382 unsafe verdicts. All 6,209 previously undecided cases were resolved (3,801 safe, 2,408 unsafe). Every earlier definite verdict was preserved and unsafe traces ended at the modeled first fault. See [results by family and limits](../../verification/practical/memory-differential.md).
+
+Passed 443 regression tests, 34,744 static checks on 26,466 generated sources, 2,048 checks with a second seed, 100 cache replays and 4,356 native and compile-time checks. All 3,000 earlier static records matched byte for byte. This is bounded evidence. Ordinary `thor` now runs the tested release (SHA-256 prefix `0577f1e5`), verified in project directories.
+
+All 30 bundled examples and 22 local projects stayed safe in 624 interleaved baseline and candidate runs, with identical memory reports and no reported leaks or cleanup budget stops. Total vet time for the 52 projects went from 75.23 s to 75.49 s with fresh caches (+0.34%) and from 22.66 s to 22.63 s warm (median of five passes, −0.13%).
+
+Local Mac results go in `dist/validation/vet-seven/`. Keep the 32 executions, 16,384 steps, 4,096 structural steps and depth 80 limits. No Windows runs.
+<!-- /vet-seven -->
+
+<!-- vet-four-rounds -->
+### Four rounds of differential memory checks
+
+2026-12-29 03:04 UTC · **100%** · ETA 0 active minutes.
+
+Completed all four rounds on macOS arm64. The [11-family breakdown and commands](../../verification/practical/memory-differential.md) match the saved records. The 26,466 new sources produced 34,744 static checks with zero false safe or false unsafe verdicts. Both commands agreed on all 3,365 valid and 4,913 invalid functions. Of 18,188 procedure inputs, 7,005 were safe, 4,974 unsafe and 6,209 undetermined. The model predicts faults in 2,408 unresolved inputs. This is finite evidence only.
+
+The prior binary refused 96 valid growth cases, 84 small loops and three mixed cases with conditional replacement. All 183 now pass. All 366 affected input paths matched the model in three native profiles, with six additional staged checks. All 1,860 sampled checks, 100 cache replays, 3,000 original static records and 2,496 original native and staged observations passed. The original static records match byte for byte.
+
+Passed 674 distinct focused tests, including 20 new campaign tests, and the existing evidence checks and separate 79-request comparison with 10 histories and 12 tracked executions. Updated the ordinary Mac command and checked seven project cases through vet and five through build. Installed and tested binaries match. PATH and the five existing edits in ~/Thor are unchanged. See review-results.log, previous-valid.log, added.log, native_all.log, baseline.log, fn-final.log, vet-final.log, campaign-final.log, pins.log, gates.log, live.json and cli-after.log in the directory below.
+
+Local Mac results go in `dist/validation/memory-rounds/`. The existing 2,496-source comparison and analysis limits remain fixed. No Windows runs.
+<!-- /vet-four-rounds -->
+
+<!-- vet-scope-swaps -->
+### Vet shadowing and simultaneous assignment
+
+2026-12-29 02:14 UTC · **100%** · ETA 0 active minutes.
+
+Vet now resolves the 112 remaining shadowing cases, 72 view assignments and 72 callback table assignments. The same 1,992 procedures yielded 1,116 safe and 876 unsafe answers. Every unsafe trace ended at the expected first fault. All 504 checked functions agreed through both commands. The [independent model and comparison](../../verification/practical/memory-differential.md) had zero disagreements across 3,000 static checks, with no previous definite record changed. The model, generated inputs and search limits stayed fixed. This is complete for these finite inputs only.
+
+All 2,496 native and staged path checks, 420 additional standalone runs with allocation tracking, 514 focused regression tests and the separate 79-request compiler comparison passed. The three-worker static pass took 68.24 s versus 66.62 s previously, one run each. The ordinary Mac shell resolved `~/Thor/thor` and verified three safe and four unsafe project entries that were previously undetermined. The installed binary matches the tested build. Local evidence is under `dist/validation/vet-scope-swaps/` in `before.log`, `final.log`, the JSONL records, test logs and `cli-after.log`. No Windows runs.
+<!-- /vet-scope-swaps -->
+
+<!-- vet-deferred-reads -->
+### Deferred reads in vet
+
+2026-12-29 01:33 UTC · **100%** · ETA 0 active minutes.
+
+Completed on local macOS arm64. [Comparison and limits](../../verification/practical/memory-differential.md) · [Scope-exit regressions](../../tests/test_project_deferred_reads.py). No search limit changed.
+
+* Vet evaluates deferred reads against the current binding in reverse order as scopes exit. It tracks saved views, array header copies, checked readers and callback forwarding. Returns save their outgoing headers before cleanup. When an actual read cannot be proved, the call-entry explanation points to the stale input, including reordered named arguments.
+* Two runs agreed on all 3,000 static checks over 2,496 sources. All 288 dedicated deferred procedure checks were decided (192 safe and 96 unsafe). Across 1,992 procedures the totals were 976 safe, 760 unsafe and 256 undetermined. There were 608 new safe and 412 new unsafe verdicts with zero disagreements or lost decisions. Shadowing and swaps account for the 256 remaining unknowns, including 116 with modeled faults. All 240 valid functions passed and 264 invalid functions were refused by both commands.
+* Both runs matched 2,496 valid input and mode combinations, including 192 deferred entries in each native profile and 480 function inputs each in checked, assertion-disabled, unchecked optimized and #run modes. Final run took 89.57 s for static checks and 358.54 s overall.
+* Passed 478 focused tests, the translation and proof inventory gates, 79 compiler requests including the two newly safe order controls, 10 cache histories and 12 tracked runs. No new formal proof claim. The ordinary ~/Thor/thor command was updated and verified in project directories on six checks without changing PATH or source edits.
+* Local evidence in dist/validation/deferred-reads/entry/ includes final.jsonl, final.log, live.json, checks.log, cli-after.log and the test group logs. Initial comparison and pre-install results are in the parent directory.
+<!-- /vet-deferred-reads -->
+
+<!-- ownership-differential -->
+### [Generated fn and vet comparisons](../../verification/practical/memory-differential.md)
+
+2026-12-29 00:27 UTC · **100% complete** · ETA 0. Local macOS arm64 only.
+
+* The previous compiler rejected 144 valid functions (96 saved views and 48 conditional cleanups). Preserve a repeated stable Boolean parameter across the existing two alternatives. No increase to search limits.
+* Two final runs agreed on all 3,000 static checks over 2,496 distinct sources. Both transpile and vet refused all 264 invalid functions at the read. All 240 valid functions compiled and received safe verdicts. The 480 concrete inputs matched expected values in each of four configurations including #run.
+* Of 1,992 procedure projects, 368 were safe and 348 unsafe with traces to the modeled site. No wrong definite verdict observed. 1,276 remained undetermined, including 528 with a modeled fault. All 288 deferred-read procedure projects remain undecided.
+* Passed 446 distinct focused regressions including TLS, model controls, proof inventories, project verdicts and assertion hygiene. Replayed 79 compiler requests, 10 cache histories and 12 tracked runs. Refreshed source review identities with unchanged mathematical statements and dependency lists. Translation floor and recorded checks passed. This campaign adds bounded evidence, with no new claim of a production proof.
+* Updated the regular ~/Thor executable only. Verified build, rejection and vet from a disposable project. Evidence is in `dist/validation/ownership-differential/` including `final.jsonl`, `values.log`, `live.json` and `after-cli.log`. The final static comparison took 70.34 s with three jobs.
+<!-- /ownership-differential -->
+
+<!-- correspondence-proof -->
+### [Stage 7 · Compiler correspondence](../../verification/phase3/memory-roadmap.md)
+
+2026-12-29 00:01 UTC · **100%** · complete for the local comparison · ETA 0 active minutes.
+
+[Findings and limits](../../verification/phase3/compiler-comparison.md) · [Reviewed evidence](../../verification/practical/correspondence.json) · [Roadmap result](../../verification/phase3/memory-roadmap.md#stage-7-result)
+
+All five comparison items passed. The pinned pass (118.16 s) and clean
+replay (112.66 s) covered 79 requests and 147 executions each, including
+ten cache states and twelve tracked runs. Vet gave 38 safe, one deliberate
+unsafe trace, 19 undetermined and five expected compiler refusals. No
+change on the earlier 42. All 63 explanations matched their original
+operations. The ordinary shell compiler matched on five vet and three
+run checks. No compiler discrepancy was established. Two branch selections
+retain four lifetime advisories each. Both nested results have a possible
+leak advisory. The intentional omission left three tracked allocations,
+and the positive tracked controls ended cleanly.
+
+The final 79 focused tests, 15 Lean boundary examples, selected 230
+declarations, stages 2–6 proof chain (985.22 s), 94-rule gate and saved
+measurement checks passed. Logs are under `dist/validation/memory-comparison/`.
+Temporary projects and proof builds were removed. No full release suite,
+compiler or search-limit changes, or Windows access. This completes the
+local campaign. The general inventory remains at 437 of 626 proved.
+External interpretation, one observer and 28 production proofs remain open.
+<!-- /correspondence-proof -->
+
+<!-- verdict-proof -->
+### [Stage 6 · Vet verdict soundness](../../verification/phase3/memory-roadmap.md)
+
+2026-12-28 23:10 UTC · **100%** · complete for the documented verdict model · ETA 0 active minutes.
+
+[Results and limits](../../verification/phase3/verdict-proof.md) · [Evidence](../../verification/practical/verdicts.json) · [Next checkpoint](../../verification/phase3/memory-roadmap.md#stage-6-result-and-forecast)
+
+All five Stage 6 items across four rules have a general result and a
+separate control. In the model, safe requires complete coverage of all
+admitted starts and finite prefixes. Unsafe requires a feasible trace.
+A sample can expose a fault but cannot establish safety by itself.
+The review added active import identity, checked caller continuations,
+edit replay against original bytes and handling of malformed policies.
+
+The local chain through Stage 5 passed. The final fresh Stage 6 replay
+with those rebuilt imports matched in 43.57 seconds. It covered 27
+modules, 127 general theorems, 14 control or fixture theorems, 54 guard
+groups and 5,592 independent comparisons. All 57 focused tests and
+15 earlier Lean boundary examples passed. The 94-rule gate matched
+and the saved measurement checks passed. Logs are in
+`dist/validation/verdict-proofs/`. Removed the temporary build tree.
+No native release run, compiler or vet changes, raised search limits
+or Windows access.
+
+Stage 7 is the independent comparison with the shipped compiler.
+Estimate 6–14 active hours, to be revisited after the first mixed
+callback and ownership comparison. The general inventory remains at
+437 of 626 proved. External interpretation, one production observer
+and 28 production proofs remain open.
+<!-- /verdict-proof -->
+
+<!-- fn-proof -->
+### [Stage 5 · Checked function safety](../../verification/phase3/memory-roadmap.md)
+
+2026-12-28 22:31 UTC · **100%** · complete for the documented function model · ETA 0 active minutes.
+
+[Results and limits](../../verification/phase3/function-proof.md) · [Evidence](../../verification/practical/functions.json) · [Revised forecast](../../verification/phase3/memory-roadmap.md#stage-5-result-and-forecast)
+
+All 11 Stage 5 items across nine rules have a theorem and a separate
+control. Acceptance and valid entry imply safety for every attempted
+operation on every finite prefix. A trap has no normal return duties.
+The callback example releases the delivered owner and then the earlier
+caller allocation. The model distinguishes empty returns from fallthrough
+and checks all normal worker outputs, including mixed branch choices.
+
+The local proof chain and the fresh Stage 5 replay passed. The latter
+took 39.7 seconds with rebuilt imports. All 26 modules, 105 general
+theorems, 13 control theorems, 27 guard groups and 3,840 independent
+comparisons matched. All 50 focused tests, the 15 earlier Lean boundary
+examples, the 94-rule coverage floor and the saved measurements passed.
+Logs remain in `dist/validation/function-proofs/`. Removed the temporary
+build directory. No native release run, compiler or vet change, search
+limit increase or Windows access.
+
+Next is Stage 6, relating each modeled safe verdict to all relevant
+executions under the selected configuration. Estimate 16–40 active hours
+for Stage 6 and 6–14 for Stage 7, with high uncertainty. The broader
+inventory remains 437 of 626 with 28 production proofs open.
+<!-- /fn-proof -->
+
+<!-- call-proof -->
+### [Stage 4 · Calls, callbacks and recursion](../../verification/phase3/memory-roadmap.md)
+
+2026-12-28 21:50 UTC · **100%** · complete for the documented call domain · ETA 0 active minutes.
+
+[Results and limits](../../verification/phase3/call-proof.md) · [Evidence](../../verification/practical/calls.json) · [Revised forecast](../../verification/phase3/memory-roadmap.md#stage-4-result-and-forecast)
+
+All 34 Stage 4 items across 27 rules have a theorem and a control. The
+copied generic callback reaches both specializations. Actual entry,
+prior caller obligations, callee accesses and resumed ownership are
+checked for the represented calls. Recursive induction covers every
+finite prefix under locally checked transitions. Traps differ from
+normal returns. The model now rejects missing result values, mismatched
+call histories, empty recursive certificates for a requested entry
+and unregistered or duplicate worker results.
+
+Rebuilt the prerequisites locally and replayed the release call check
+in 33.3 seconds with fresh imports. All 24 modules, 86 general theorems,
+15 control theorems, 24 guard groups and 2,256 independent comparisons
+matched. All 39 focused tests, 15 earlier Lean boundary examples, the
+94-rule translation floor and recorded measurement checks passed.
+The temporary build directory was removed. No full native release run,
+compiler or vet change, search-limit increase or Windows access.
+
+Next is Stage 5, starting with proof of coverage from whole-function
+acceptance and valid entry. Allow 8–24 active hours with high uncertainty.
+The wider inventory remains 437 of 626 with 28 production proofs open.
+<!-- /call-proof -->
+
+<!-- cleanup-proof -->
+### [Stage 3 · Ownership, cleanup and exits](../../verification/phase3/memory-roadmap.md)
+
+2026-12-28 21:07 UTC · **100%** · complete for the documented cleanup domain · ETA 0 active minutes.
+
+[Results and limits](../../verification/phase3/cleanup-proof.md) · [Evidence](../../verification/practical/cleanup.json) · [Revised forecast](../../verification/phase3/memory-roadmap.md#stage-3-result-and-forecast)
+
+All 39 handoffs across 30 rules have checked results and controls. For
+each normal return from a covered activation, every named generation
+is followed through relocation to one physical release or a whole
+surviving result. Both shared-return histories are proved reachable.
+Checks protect the caller throughout execution and distinguish traps,
+unbounded iteration and exhausted search. The model now rejects a
+deferred redirect of a frozen result, substituted destination records
+and repeated receipts.
+
+The release tier rebuilds 29 modules and checks the printed statements
+and dependencies. The local replay matched 105 general results, nine
+concrete proofs, 25 executable controls and 1,984 independent outcomes.
+Stage 2 replay took 44.8 seconds and the final Stage 3 replay took 43.8
+seconds with earlier imports present. All 33 focused tests, 15 Stage 1
+Lean boundary examples, the translation floor and the recorded coverage
+check passed. No full native release run. Removed the temporary build
+directory after the comparison. Logs remain in
+`dist/validation/cleanup-proofs/`.
+
+**Remaining forecast** · 49–119 active hours for stages 4–7. Start with a
+copied callback at a generic site, two substitutions and separate
+caller continuations. This is a model result. The wider inventory
+remains 437 of 626 with 28 production proofs open. Compiler, vet and
+search limits are unchanged. This stage ran locally on the Mac only.
+<!-- /cleanup-proof -->
+
+<!-- storage-proof -->
+### [Stage 2 · Storage, aliases and views](../../verification/phase3/memory-roadmap.md)
+
+2026-12-28 20:12 UTC · **100%** · complete for the documented storage domain · ETA 0 active minutes.
+
+[Proofs and limits](../../verification/phase3/storage-proof.md) · [Stage 3 checkpoint and forecast](../../verification/phase3/memory-roadmap.md#stage-2-result-and-forecast)
+
+Covered all 35 Stage 2 handoffs across 27 rules. A saved view now
+has the same lifetime test through allocation, projection, stores,
+transfer, growth and branch joins. The model distinguishes an update
+to a table field from an update to another field of the same allocation.
+The whole-owner proof derives binding and layout from an initially
+releasable title. A successful read alone cannot grant release.
+
+The Mac release check for storage replayed 166 Lean declarations,
+including 31 regression theorems, plus ten executable guards. All
+2,952 observations agreed with the independent reference. Lean rejected
+five deliberately wrong claims. The 27 focused tests, 15 Stage 1
+boundary checks, translation inventory and recorded coverage check
+passed. Logs are in `dist/validation/storage-proofs/`. No native release
+suite rerun, Windows access, compiler changes or search-limit changes.
+
+The proof requires valid entries and the supplied histories. The wider
+437/626 count and 28 open production proofs are unchanged. Next derive
+both exit histories, opposite survivors and a conditional defer at one
+shared return. Stage 3 estimate **5–12 active hours**. Stages 3–7
+combined **61–145 active hours**, with most uncertainty in stages 5–6.
+<!-- /storage-proof -->
+
+<!-- memory-proof-audit -->
+### [Memory safety proof roadmap](../../verification/phase3/memory-roadmap.md)
+
+2026-12-28 19:15 UTC · Stage 1 of 7 · **Audit 100% complete** · **0 hours remaining in Stage 1**.
+
+[Findings and evidence](../../verification/phase3/memory-audit.md) · [All 94 rules](../../verification/phase3/memory-inventory.md) · [Revised estimates](../../verification/phase3/memory-roadmap.md#post-audit-forecast)
+
+Classified all 189 open obligations. The first missing steps are 18 extensions
+of existing proofs, 101 connections or premises, and ten likely definition
+gaps grouped into five relations. The other 60 belong to separate work.
+The existing 437 of 626 scoped results stand. The shared observer, 28
+production proofs and independent external binding remain open.
+
+Local validation passed on this Mac. The Lean audit inspected 4,283 named
+theorems and 604 structure constructors. All four Rust tables and the Odin
+guards matched. The practical run checked 230 declarations. All 405 compiler
+comparisons agreed, and 15 Lean examples and 19 focused tests passed.
+Coverage and saved measurement checks passed. No compiler or runtime changes.
+No Windows run.
+
+**Stages 2–7 ETA** · 70–165 active hours, previously 89–210. The greatest
+uncertainty is deriving safety for every checked function and every way vet
+can report safe. The estimate excludes full production correspondence.
+
+**Next checkpoint** · Stage 2, 5–12 active hours. Reassess after the first
+1–2 hours on a view of an array of independently owned rows. Derive the
+branch-aware read facts for reuse, relocation and refused growth from the
+same heap. Distinguish the old backing from a row that remains live.
+<!-- /memory-proof-audit -->
+
+## Previous checkpoints
+
+<!-- core-campaign -->
+### [Five-stage verification and repair campaign](../../verification/phase3/core-assessment.md)
+
+2026-12-28 09:15 UTC · Stage 5 of 5 · **100%** of the campaign · Complete locally. **ETA 0**. This percentage measures the five-stage campaign only.
+Milestones measure the work plan, separately from universal proof coverage. Local Mac only.
+
+Stages 1–4 complete in local development checks. [Register](../../verification/practical/disagreements.md) freezes 42 original cases. Lean checked grouped query placement, owner epoch change, view identity and named pair return through unwind under the modeled premises. Six query cases and the 16 original contract refusals now match. Checked caller traces against 48 combinations of aliases, bounds and cleanup including stale, live and leaking controls.
+
+Corrected named column order, import precedence, spread witnesses, option interpretation, invalid layouts, nested defer exits and diagnostic coordinates. Five focused pilot groups and six command-boundary groups passed, including standalone Odin, cache edits, multiple profiles and repeated vet fixes. No change to analysis limits. The release compiler matched all 42 build expectations (41 valid, one required error). Vet reported 35 safe, six undetermined and the one required error. All 36 focused tests passed.
+
+Reproduced the prior 374-module conditional fingerprint and reviewed the revised 381 compiler inputs. Preserved the original measurement hashes separately from new runs. Kept the 332 old case contracts and added native/zip. The independent inventory, proof manifest and review checks passed (118 tests). New branch and lifetime controls passed after distinguishing a definite entry violation from an executed read. Updated and checked the ordinary ~/Thor command, preserving existing edits and PATH.
+
+One live editor run retained an unexpected interval diagnostic after an edit. Twelve CLI sequences and twelve direct TLS edit cycles passed, as did the next live run. The native pass then caught stale checks for the fixed-capacity result validator and runtime sources. Require the exact new arm in its unique position, retain the existing target-specific checks on the remaining bytes, and track the reviewed eval, pure and typeinfo implementations. The five focused tests passed with missing, duplicate, moved and malformed controls. Restarted the guarded release in dist/validation/core-campaign/release6 after reviewing the new inputs. Pending the complete run including the ten Lean variations and project replays.
+The next run cleared the helper checks but found stale Lean tokens for the nonconstant visit binding used in inferred comprehension types. Checked actual range and slice output and shared their witness definition. Added six independent deletions of the wrapper, retaining the outer query. Restarted with fresh imports in dist/validation/core-campaign/release7. The additional 90 ordinary-command view checks agreed, including 20 stale reads and ten stale arguments with out-of-range indices.
+
+Both comprehension replays and all six altered visits checked. The broader run exposed additional issues in deferred comprehensions, address-taking in reference visits, generic diagnostic notes and an obsolete layout diagnostic expectation. Two other models still spell the comprehension witness as a constant. Collect the remaining failures in release7 before applying the candidate repairs and rechecking the production fingerprint. The original 374-module fingerprint reproduced.
+
+Repaired the extra resolver build, deferred comprehension scope, reference visit addressability and generic call notes. Checked the revised diagnostic at the recursive type use. Kept direct and wrapped call traces for proved reads and unresolved entry diagnostics for header-only calls. Bounded the size of individual Lean byte declarations without changing limits. Exact byte round trips and both owner replays passed. Updated the remaining service and pass witnesses.
+
+Eight targeted debug and nine release tests passed. Reproduced the original statement inputs before checking the two revised Rust files. The new 42-case report matches the preceding outcomes exactly. The user's ordinary shell compiler now matches the tested binary (9299e068) and passed the command checks. Fresh guarded run in dist/validation/core-campaign/release8.
+
+Release8 caught an Odin src/array.cpp assertion in test_shadowed_result_slot. Three isolated repeats passed with unchanged flags. Retain that failure and use explicit full-module replay for the reviewed sample. The Finder and both fish integration checks passed separately using a temporary local Homebrew fish with its required library paths resolved. No persistent shell changes.
+
+Initial native result 7,584 passed, 20 skipped and three failures. In addition to the Odin stop, two audit checks required review. Compared all kernel premise records with the prior release. Only the counts in ThorGrammarCoverage.spellings changed (333 cases, 743 members, 618 links). The decision inventory changed in exactly the two repaired Rust files (109,183 sites). The compiler, proof sources, assumptions, selection and test limits are unchanged since release8. Retained first results. Started the guarded three-module repeat (65 tests), Lean and release checks in dist/validation/core-campaign/replay8. The coverage capture takes the first result and its explicit rerun separately.
+
+All 65 repeated tests passed. The independent pilots continue in replay8. The first Lean run stopped at a build input count. Verified the additional product module in the source list, then required the exact new path in the watch list and rejection of a missing library module. Fresh guarded proof and campaign logs in dist/validation/core-campaign/proof8.
+
+The system compressed-memory growth limit stopped both concurrent runs at 05:25 UTC. Swap remained zero. Continuing in dist/validation/core-campaign/finish9 with fresh imports, three proof workers and three pilot workers under one monitor. The same limits, roster, floor and compiler apply. Reuse the 65 successful repeat outcomes after reconciling with the initial native report.
+
+Fresh imports matched the original key. RustRevisionScript passed the revised check. Complete the remaining rule checks, 1,072 pilots, generated campaign and project replay before closing the register.
+
+The ordinary command repeated all 90 view checks on the release8 binary. All agreed, including 20 unsafe traces and 20 separate leak findings. Lean rejected all four altered publishPair applications in preflight. Zero swap after the largest single reduction so far. No pilot failures among the first 300 methods.
+
+The pilot run found a contract diagnostic pointing to a checked index rather than its drained collection and an obsolete switch span expectation. The former needs a compiler fix and fresh revision checks. The latter now checks the exact immutable write and its declaration separately for all four commands and passed in isolation. Preserved the pre-repair evidence and reproduced the 374-module statement fingerprint. Lean preflight rejected all seven query and publication variations so far.
+
+Finish9 passed the combined Lean audit including three applications, ten altered statements and the missing module control. 1,069 of 1,072 pilots passed. Two failures concerned the same drained-row diagnostic on reads or cleanup. The third was the obsolete switch expectation. The repair preserves the index check and marks the base only after that check passes. Test aliases, nested and computed indexing, an unresolved index, initialization and parameter diagnostics. Reviewed the four added decision sites (the diagnostic match and its three arms) only in memory_ownership.rs. The 374-module review reproduced before the change, then updated only the revision-dependent statements. Rebuild and repeat under the same memory limits.
+
+All three failed pilots, including the new controls, and the six assertion hygiene tests passed on 3a4f91f2. The 42 comparisons matched the previous post-repair answers exactly. Updated and checked the ordinary command on live, stale, unknown and rejected programs. The Finder and fish checks passed separately. Started dist/validation/core-campaign/release10 with seven lanes, fresh imports and persistent Lean disabled. No prior results will be substituted into that run.
+
+Release10 passed all setup gates, live editors and debugger, 189 Rust compiler and 16 installer tests, runtime suites and 1,180 TLS tests in each of three profiles. The previously interrupted Odin result-slot test passed. Native tests continue with zero swap.
+
+Release10 native first pass had 7,587 passes, 19 skips and one failed direct Odin build in test_multiple_runtime_names_retain_optional_status. The Mac recorded an Odin backend crash during type generation. Three unchanged isolated repeats passed. The full module is being repeated separately in dist/validation/core-campaign/complete10, under the same compiler and coverage inventory. It is outside the measured native selection. The one skipped fish login case passed separately on the new binary. The other 18 skips require Windows or Linux.
+
+Complete10 repeated all 15 methods with no failures. Across release10 and that module repeat, 7,588 native methods passed and 19 skipped, including the separately successful fish case. The monitor stopped concurrent proof and pilot work on system compressed memory growth during a large Lean reduction. Peak test footprint 7,334 MiB and zero swap. Split11 runs the Lean audit on its own first under the same guard. The remaining pilots then run alongside the generated campaign. Keep all earlier logs.
+
+Split11 completed all three of the largest Lean reductions with the original memory bounds, peak test footprint 8,123 MiB and zero swap. Remaining work includes statement inspection, fresh verification pilots, generated cases and the measured project replay.
+
+Fresh Lean audit passed with 374 statement modules, three checked applications and ten rejected controls. Generated runs passed 7,680 positive checks and rejected 600 invalid cases as expected. Differential comparison recorded zero mismatches, including 24 unsafe observations, 48 safe, 216 undetermined and 192 unsupported. These are observations across settings, not distinct projects. Pending remaining pilots, generated comparisons, mutations and project replay.
+
+Split11 passed all generated comparisons and the deliberate compiler variations, including the repetition retest. Native Odin exited on a signal in the standalone byref-guard run, leaving 1,071 pilot passes and one failure. The Mac report points into Odin type generation as in the previous direct build. All three unmodified isolated repeats passed. Reports12 repeats the whole 28-method batch and runs the independent coverage and project checks. The original two failed direct Odin invocations on 3a4f91f2 remain in their first reports.
+
+**Final result.** [Assessment and limits](../../verification/practical/disagreements.md#what-the-five-stages-established) · [Coverage](../../verification/practical/baseline.md). Reports12 completed under the guard, including all 28 repeated pilots. The final Mac compiler passed 7,588 native methods after the 15-method repeat, plus the separately verified fish case. All 1,072 pilots passed with the batch repeat included. Retain both standalone Odin failures. No platform substitution for the 17 Windows and one Linux skips. All 1,462 selected native methods passed on the first attempt. The fresh matrix has 40 run, 40 build and 32 vet passes. Vet rejects -o in eight unsupported configurations.
+
+The 30 examples and 22 local projects all returned safe and zero leak findings via the ordinary command (vet52-latest.jsonl). Fresh and saved translation results agree on 17 verified and 35 unsupported. Checked all 405 Rust and Lean comparisons, the 42-case register and the separate 90-case view matrix. All 128 final audit and hygiene checks passed. The installed shell command resolves to ~/Thor/thor and reproduced the alias diagnostic and expected safety results. No Windows connection. All runs have ended. The full production theorem remains open.
+<!-- /core-campaign -->
+
+### Guarded macOS release scheduling · 2026-12-28 UTC
+
+The 90-minute target remains open. On the M1 Pro the guarded eight-worker
+schedule reduced the sampled peak by 15.5%. Its phase total was 36 seconds
+slower than the prior run. The ten-worker experiment moved the generated
+campaign alongside the native tests, but contention offset the time saved.
+Eight remains the default cap. Fresh Lean processes were used throughout.
+
+| Measurement | Prior eight | Guarded eight | Guarded ten |
+| --- | ---: | ---: | ---: |
+| Setup, live editor and native tests | 41m 59s | 42m 16s | 50m 49s |
+| Lean audit | 39m 23s | 40m 33s | 39m 41s |
+| Verification pilots | 39m 43s | 40m 30s | about 45m |
+| Generated campaign | 12m 04s | 12m 11s | 49m 10s |
+| Comparable elapsed phases, excluding retries | 94m 25s | 95m 01s | 95m 51s |
+| Peak sampled test footprint | 10,713 MiB | 9,055 MiB | 9,378 MiB |
+
+Phases overlap. The two guarded runs also move the extra TLS profiles,
+demo and packaging into setup. The previous run had those as a separate
+phase. Both guarded runs used the same prior timing history, local fish,
+live editor checks and fresh proof builds. System pressure stayed normal
+and swap usage was zero. The largest individual Lean process reached
+8,009 MiB. The permanent supervisor records pressure, swap, compressor
+growth and process footprints. See [local tiers](../../DEVELOPMENT.md#local-test-tiers).
+
+Neither guarded timing represents an uninterrupted green release.
+The local Odin compiler stopped on an internal assertion during a
+`#run` helper build at eight workers. The original native run failed.
+All 19 methods in the affected module passed separately with unchanged
+flags. The continuation verified the compiler, roster, import key and
+inventory and rebuilt the disposable imports. It checked the original
+coverage sample, which contains none of the repeated methods. Repeated
+setup and the module rerun ran together and added 3m 20s, bringing the
+two measured invocations to **98m 21s**. At ten workers Odin stopped
+during a different helper build. The full type-argument profile test
+passed separately in 4m 02s. The runner still fails on a backend crash.
+No automatic retry or change to Odin flags was added.
+
+After reconciliation the native results were 7,563 passes and the same
+18 platform skips. All 1,072 verification tests passed at eight workers.
+The original rosters were preserved and nine runner tests added. Both
+fish checks and 1,180 TLS tests in each of three profiles passed.
+All 1,485 cold/warm pairs matched, as did the mutation classifications,
+reduction evidence, 120 CLI results and 52 project classifications.
+Lean checked 40,002 theorem declarations, 230 selected declarations
+and 412 protocol comparisons. The fixture review changed no selected
+claim, generated proof index or compiler input.
+
+Two earlier attempts exposed a wall-clock timeout in the full vet demo,
+an in-place mock executable rewrite and a mutation test rewriting double
+underscores inside a source path. The timeout change leaves vet's analysis
+budget intact. The mutation regression now uses a filename with double
+underscores. Local evidence is in `dist/validation/guarded-release/`.
+See `benchmark.json`, `release/` for the native attempt, `after-native/`
+for reconciliation and completion, and `ten/` for the overlap experiment.
+
+### Full macOS release with fresh Lean processes · 2026-12-27 UTC
+
+The local suite passed with replay reuse disabled. Successful phases took
+**94m 25s** including the live editor tests, 4m 25s above 90 minutes.
+Actual elapsed time was 114m 11s including two protective stops and restarts.
+The table compares phase measurements on this M1 Pro. The last row excludes
+the primary live VS Code test to match the earlier baseline. Parallel phases
+overlap and should not be added together.
+
+| Phase | Previous | Fresh Lean rerun |
+| --- | ---: | ---: |
+| Fresh imports, included in native | 3m 21s | 3m 15s |
+| Native with setup, excluding live editor | 41m 35s | 40m 59s |
+| Lean audit | 40m 21s | 39m 23s |
+| Verification tests alongside the audit | 42m 26s | 39m 43s |
+| Generated release campaign | 29m 00s | 12m 04s |
+| Comparable phase sum | 114m 18s | 93m 55s |
+
+All 7,562 previous native outcomes matched and ten added tests passed.
+The totals are 7,554 passes and 18 platform skips, including 17 Windows
+or Windows SDK cases and one Linux layout case. Both fish PATH tests passed.
+All 1,072 verification tests passed. Lean checked 40,002 theorem declarations,
+230 selected declarations and 412 protocol comparisons. The CLI matrix and
+all 52 project classifications matched. The translation checker still covers
+17 projects with 35 outside its supported subset.
+
+The 1,485 generated pairs preserved the earlier 2,140 pairs' observations.
+The comparison included command and flag combinations, cold and warm results,
+ordered outputs, rejection locations relative to each function, mutation
+outcomes and reduction evidence. Campaign timing includes overlapping work
+and depends on system load.
+
+An external monitor sampled every quarter second. A 4 GiB single-process
+threshold stopped the first attempt. A 5 GiB system-wide compression threshold
+stopped the second. The final run measured compression growth from its starting
+level, with the same 11 GiB group ceiling and pressure and swap guards. It
+staggered nine large audit modules through a temporary launcher. This run
+predated the permanent scheduling and monitoring changes above.
+Both retries validated the completed native results, compiler, roster and
+imports, then restarted all later stages. Peak sampled group footprint was
+10.46 GiB, with normal system pressure and zero swap use across all attempts.
+Logs and the comparison are in `dist/validation/fresh-lean-release/` locally.
+
+### Generated programs and worker memory · 2026-12-27 UTC
+
+**The full release benchmark was interrupted.** During the first parallel
+worker experiment, a macOS memory report at 04:04 local time attributed
+155.9 GiB of accounted pages to six Lean processes in the app's group.
+The largest accounted for 76.8 GiB, mostly compressed. The first trial
+was stopped. A second trial reached the native tests after all 17 setup
+checks passed. The Mac ran out of application memory and was restarted.
+The earlier report cannot explain the exact later figure in the dialog.
+Keep the previous 1h 54m 18s phase sum as the baseline. There is no new
+full-suite result against the 90-minute target.
+
+Fresh Lean processes are the default. The optional experiment is limited
+to one shard per library and eight requests per worker with identical
+imports. Lean receives a 1 GiB budget and an independent monitor samples
+footprint during requests. A stopped or unmeasurable worker cannot supply
+a passing verdict for an unfinished replay. The ordinary CLI checks it again.
+Ten small `Init` proofs took 10.21s fresh and 3.54s with the first two fresh
+and eight on one worker. The largest footprint sampled between requests was
+516 MiB. This small measurement does not establish a safe parallel workload.
+The persistent Rust prototype saved only about 4% on eight small builds.
+The normal Thor CLI still starts a fresh process.
+
+The default generated release plan has 1,485 cold/warm pairs, down from
+2,140. Plan tests compare ordered output rows, flags, configuration, probe
+counts and individual diagnostic locations. Vet packages, single-fault cases
+and the independent 420-pair generation plan retain their boundaries.
+The original grouping remains available via `--original-groups`.
+
+Sequential samples on the same compiler after the restart checked every
+output row on cold and warm runs. Each sample used the first combined
+group under the normal checked policy.
+
+| Sample | Rows per run | Separate | Combined |
+| --- | ---: | ---: | ---: |
+| Bounded ownership | 96 | 10.10s | 6.25s |
+| Differential | 96 | 11.28s | 7.15s |
+| Rewrites | 110 | 15.27s | 7.85s |
+
+Separately, 16 ownership probes with concrete top-level pure callback
+arguments went from 32 helper compilations to one. Checked cold execution
+fell from 15.04s to 1.20s and warm execution took 0.49s and 0.50s. The
+ordinary shell command compiled three calls with one helper, then zero.
+The 64 targeted tests, three review checks and translation gate passed.
+The full campaign, proof audit and remaining native tests still require
+fresh execution. No Windows host was used.
+
+### Compile-time helpers and Lean throughput · 2026-12-27 UTC
+
+Independent global, non-generic pure calls returning compatible flat scalar
+slices or dynamic arrays can now share a native helper. The helper writes
+each value to the existing packet format before releasing that call's
+scratch storage. The 32-call limit, per-value cache validation, finite
+deadlines, resource checks and fallback to the original requests remain.
+Eligible adjacent explicit `#run` declarations in one block with literal
+arguments can also share a helper. Tests cover separate ownership, changed
+arguments, aliases, dynamic lengths, source positions, control flow and
+cache boundaries, including no-assert and unchecked builds.
+
+On this M1 Pro, the first 16-seed differential fixture contains one
+explicit `#run` and automatic calls. The following means are seconds for
+two runs of each compiler in opposite orders. Each pair had a fresh project
+and cache, followed by an unchanged rebuild. Both executables ran and
+their full output was checked.
+
+| Build | Cold before | Cold after | Warm before | Warm after |
+| --- | ---: | ---: | ---: | ---: |
+| Checked | 5.377 | 2.367 | 1.140 | 1.158 |
+| Assertions disabled | 5.356 | 2.453 | 1.128 | 1.119 |
+| Optimized | 19.108 | 7.187 | 3.788 | 3.703 |
+| Unchecked | 17.790 | 6.698 | 3.484 | 3.417 |
+
+Cold helper compilations fell from 11 to 3. Both warm builds still
+compile one helper for the remaining calls through a generic dependency.
+The ordinary shell command also ran three adjacent explicit owned calls
+with one cold helper and none on the unchanged rebuild.
+
+Release builds all 513 Lean imports in one dependency graph, then publishes
+the verified common subset for Part C. The main proof graph includes the
+76 audit modules, with long chains of kernel reductions prioritized. The proof
+requirements are unchanged. On a 51-module sample, the default
+thread settings took 83.4s and 82.9s, versus 84.8s for `-j1` and 85.0s
+for `-j2`. Keep the default.
+
+| Local release benchmark, eight workers | Previous | This run |
+| --- | ---: | ---: |
+| Fresh shared imports, included in native | 4m 02s | 3m 21s |
+| Native suite with setup | 42m 34s | 41m 35s |
+| Lean audit | 42m 58s | 40m 21s |
+| Verification tests, concurrent with audit | 42m 41s | 42m 26s |
+| Generated release campaign, six workers | 43m 19s | 29m 00s |
+| Comparable phase sum excluding the primary live editor test | 2h 10m 10s | 1h 54m 18s |
+
+This estimates a 15m 51s saving (12.2%) and leaves roughly 84 minutes
+above the 30-minute goal. The live editor test also passed this time and
+adds 26s. The parallel verification phase is limited by the longer of the
+audit and the test run. These are phase measurements, not a single
+uninterrupted passing run. They exclude failed attempts and reruns.
+The successful generated campaign overlapped less with coverage than the
+previous campaign, so the measured difference also includes scheduling
+and machine load. The resumed coverage check rebuilt temporary imports
+and took about 20 minutes, still shorter than the campaign.
+
+All previous native outcomes matched, with 21 additional passing tests
+since the native baseline (7,544 passed and 18 skipped). The verification
+suite matched all 1,072 outcomes. All 2,140 generated cold/warm pairs matched
+the previous raw observations. The mutation controls and fresh replay passed.
+Lean checked 40,002 theorem declarations, 230 selected declarations and 412
+protocol comparisons. The 52-project replays retained the same coverage
+(17 verified and 35 outside the translation checker). The 120 CLI cells
+retained the same statuses, including eight unsupported vet modes. The
+ordinary shell command ran the updated compiler with the existing PATH.
+
+The first native run exposed outdated runtime and branch inventories. After
+reviewing the new operations, the complete native rerun passed. One dependent
+review digest required a further update and its entire 78-test verification
+batch passed on rerun (86s). An internal Odin assertion in a vet fixture
+passed twice in isolation and on the full rerun. Separately, native Odin
+exited without diagnostics on the warm debug reference for `odin-16`.
+Three isolated pairs passed, then the complete generated campaign passed
+with unchanged flags. The cause of these intermittent backend failures
+remains unconfirmed. No failures are automatically ignored or converted
+to passes. See `dist/validation/helper-lean` on this Mac for timings,
+both failures, the rerun reports and the comparison against the previous run.
+
+### Native Odin compilation in paired tests · 2026-12-27 UTC
+
+The [test tiers](../../DEVELOPMENT.md#local-test-tiers) now share a single
+native image between matching positive observations in a disposable workspace.
+The first build exports its Odin dependency list. The second checks the source
+bytes, including siblings omitted by build tags, package links, toolchain,
+environment, flags and image. A mismatch falls back to Odin. Both Thor commands
+and program executions run. The wrapper preserves backend signals so Thor
+can still perform its normal serial retry after a silent Odin crash.
+
+| Apple M1 Pro, eight workers | Previous | This run | Duplicate compiles avoided |
+| --- | ---: | ---: | ---: |
+| 1,072 verification methods | 54m 06s | 42m 41s | 3,777 |
+| Lean audit, concurrent with those methods | 41m 57s | 42m 58s | 0 |
+| Generated campaign, concurrent with coverage | 42m 26s | 43m 19s | 406 |
+| Elapsed for both phases, excluding import setup | 1h 36m 34s | 1h 26m 16s | 4,183 |
+
+The 10m 18s reduction includes the scheduling changes described below.
+To isolate native reuse, a separate comparison on the same schedule ran
+16 pilot fixtures and 57 generated cases with reuse off and on. Avoiding
+93 compilations cut wall time from 226.58s to 217.04s (4.2%) and CPU time
+from 1,269.49s to 1,193.49s (6.0%). These are single runs.
+
+All verification outcomes, all four generated reports (2,140 pairs) and
+the coverage report matched the previous run. The mutation controls and
+fresh reduction replay passed. All 53 focused tests passed, including
+14 native-pair regressions. The coverage check reused the prior native
+sample and reran the project and CLI checks. Combining the new phases
+with the previous native and editor measurements projects **2h 10m 10s**
+for the same scope as below. The full tier and live editor were not retimed.
+The benchmark, raw logs and comparison scripts are in
+`dist/validation/odin-timing` on this Mac.
+
+### Local suite timing · 2026-12-27 UTC
+
+Use the [three test tiers](../../DEVELOPMENT.md#local-test-tiers). The
+release tier rebuilds the 513 proof imports once and shares them across
+processes. It checks the 230 selected declarations in the same workspace
+as the full Phase 3 audit. Replays, negative controls and generated
+programs still run. Timings influence scheduling only.
+
+| Apple M1 Pro, 10 cores | Earlier run | Measured this round |
+| --- | ---: | ---: |
+| Quick, 407 methods | — | 1m 17s |
+| Native suite, including fresh Lean setup | 1h 50m 15s | 42m 34s |
+| Kernel dependency and table test within that suite | 30m 37s | 1m 19s |
+| 1,072 verification tests | 1h 37m 11s | 54m 06s |
+| Generated campaign | 1h 41m 01s | 42m 26s |
+
+The earlier suites overlapped and used different worker counts. The new
+full-tier time includes tool builds, Cargo, runtime, checked TLS and editor
+unit tests. The 41m 57s combined audit overlapped the verification tests.
+The campaign overlapped the coverage checks. The tier runner now schedules
+large fixture matrices earlier and can use timings from both suites.
+These scheduling refinements passed roster checks after the timed batches.
+
+The completed release phases total **2h 20m 28s**, measured separately.
+The interactive VS Code test stopped on bracket navigation while macOS was
+locked. Standalone Run and CodeLLDB passed separately. The release runner
+now starts with the live editor tests and still requires them to pass.
+There is no green end-to-end release timing for this round. The local
+benchmark and logs are under `dist/validation/tiers-dev`.
+
+All 7,533 existing native methods and eight new runner tests were present.
+7,523 passed, including Finder and fish. Seventeen required Windows or its
+SDK and one required Linux XDG. All 1,072 verification methods passed.
+The [fresh coverage report](../../verification/practical/baseline.md)
+matches all 1,462 sampled outcomes, 120 CLI cells and both sets of 52
+project results. The 420 generation, 1,170 differential, 170 rewrite and
+380 bounded pairs matched the prior reports. All non-equivalent mutations
+were detected by the end of the retest. The proof scope is unchanged.
 
 ### Release review · 2026-12-26
 

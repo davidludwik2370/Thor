@@ -126,7 +126,7 @@ def collectionFile (p path : Bytes) (xs : List Bytes) (k : Bytes) : Bytes :=
    word ")\nfor x in (",p,word "capture_0^) {\n",api,word "append_one(&",base,word ",x*",k,
    word ",{",path,word ",4,12,\"main\"})\n}\nreturn ",ty,word "(",api,word "finish_slice(&",base,
    word ",{",path,word ",4,11,\"main\"}))\n}\n\n",head,name,word "(&(ns), []type_of(",p,
-   word "default_value((type_of(",api,word "first(ns))){}*",k,word ")))",collEnd,
+   word "default_value(",p,word "default_value((type_of(",api,word "first(ns))){})*",k,word ")))",collEnd,
    word "\n@(private=\"file\")\n",p,word "default_value :: proc \"contextless\" (value: $T) -> T { return value }\n\nimport ",
    p,word "meta \"base:intrinsics\"\n\nimport ",p,word "comprehension \"__thor_runtime:comprehension\"\n"].flatten
 

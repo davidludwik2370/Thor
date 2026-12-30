@@ -186,7 +186,7 @@ pub(super) fn callback_shape<E>(
 /// Closed, non-evaluating type syntax. The outer slice can contain scalar
 /// elements or zero-initialized slice/dynamic-array headers for scalar rows.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Elements { Integers, Bytes, Plain, Strings, Slices, DynamicRows }
+pub(super) enum Elements { Integers, Bytes, Plain, Strings, Slices, DynamicRows, Pointers, Records(Ref) }
 impl Elements {
     pub(super) fn flat(self) -> bool {
         matches!(self, Self::Integers | Self::Bytes | Self::Plain)
@@ -546,6 +546,19 @@ impl<'a, 's> Shapes<'a, 's> {
         let ok = match n.kind.as_str() {
             "Call" if s.role(at.node,"callee").is_some_and(|c|self.r.native_builtin(child(c),"Maybe")) =>
                 matches!(s.group(at.node,"args"),[t] if self.plain(child(*t),depth+1)),
+            "Call" if crate::resulttypes::is_query(self.r, at) => {
+                // Rely only on a declared numeric slot, never an inferred
+                // overload or the printed name of a callback or SDK handle.
+                crate::resulttypes::expression(self.r, at).is_some_and(|call| {
+                    let Some(head) = s.role(call.node, "callee") else { return false; };
+                    let Some(target) = constant(self.r, child(head)) else { return false; };
+                    let src = &self.r.sources[target.file];
+                    if src.node(target.node).kind != "Procedure" { return false; }
+                    let Some(node) = src.role(target.node,"type") else { return false; };
+                    matches!(self.r.fields(Ref {node, ..target}, "results").as_slice(),
+                        [(_, Some(ty))] if number(self.r, *ty))
+                })
+            }
             "Call" => self.plain_record_application(at, depth),
             "Ident" | "Selector"
                 if matches!(s.text(at.node).rsplit('.').next(), Some("Time" | "Duration"))

@@ -68,7 +68,7 @@ impl Check<'_, '_> {
         named.is_none().then_some(ty)
     }
 
-    fn single_projection_result(&self, p: Ref) -> Option<(Ref, Option<usize>)> {
+    pub(super) fn single_projection_result(&self, p: Ref) -> Option<(Ref, Option<usize>)> {
         let s = &self.r.sources[p.file];
         let sig = s.role(p.node, "type")?;
         let [f] = s.node(s.role(sig, "results")?).children.as_ref() else {

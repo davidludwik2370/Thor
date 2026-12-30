@@ -869,7 +869,17 @@ impl<'a> Resolver<'a> {
                     .iter()
                     .find(|id| self.active_definition(self.symbols[**id].reference))
                     .copied()
-            { return Some(id); }
+            {
+                // Explicit file imports hide a sibling's package member only
+                // in the importing file. A local declaration still wins and
+                // same-file duplicates must reach the conflict diagnostic.
+                if self.symbols[id].reference.file != reference.file
+                    && self.import_shadows_builtin(reference.file, name)
+                {
+                    return None;
+                }
+                return Some(id);
+            }
         }
         for id in &self.index.using[reference.file] {
             crate::profile::count("lookup.using_candidates", 1);

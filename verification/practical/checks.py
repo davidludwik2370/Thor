@@ -11,6 +11,7 @@ import tempfile
 
 from tests.native_paths import EXE_SUFFIX, rust_binary
 from tools.translation_gate import ROOT, digest, fingerprint, require, save, load
+from verification import native_pair
 from . import modes
 from .campaign import CONFIG
 
@@ -165,13 +166,14 @@ def check_output(stdout, expected):
     require(stdout.endswith('\n'), 'missing final newline')
 
 
-def once(job, cc, odin, directory, path):
+def once(job, cc, odin, directory, path, overlay=None):
     binary = directory/('observed'+EXE_SUFFIX)
     binary.unlink(missing_ok=True)
     env = dict(os.environ, THOR_ROOT=str(ROOT))
     env.pop('THOR_PROFILE',None)
-    def call(argv):
-        return subprocess.run(argv,capture_output=True,text=True,env=env,cwd=directory,timeout=180)
+    def call(argv, extra=None):
+        return subprocess.run(argv,capture_output=True,text=True,env=dict(env,**extra) if extra else env,
+                              cwd=directory,timeout=180)
 
     target = path
     if job.command != 'odin':
@@ -181,7 +183,7 @@ def once(job, cc, odin, directory, path):
             args.append('-out:'+str(binary))
         if job.command == 'vet':
             args.extend(['--vet=lifetime,leak','--unverified'])
-        result = call(args)
+        result = call(args,overlay)
         try:
             diagnostic(result,job,path)
         except (KeyError,TypeError,ValueError,IndexError) as e:
@@ -220,15 +222,18 @@ def observe(job, compiler=None):
     odin = shutil.which('odin')
     require(odin, 'Odin is required')
     rows = {}
-    with tempfile.TemporaryDirectory(prefix='thor-compare-') as d:
+    share = (job.command in ('build','run') and job.status=='matched'
+             and '-debug' not in job.flags and cc==rust_binary().resolve())
+    with tempfile.TemporaryDirectory(prefix='thor-compare-') as d, \
+            native_pair.environments(Path(d),job.command if share else None) as pair:
         work = Path(d).resolve()
         path = work/('main.odin' if job.command=='odin' else 'main.thor')
         source = job.case.source.encode()
         path.write_bytes(source)
-        for history in HISTORIES:
+        for history, overlay in zip(HISTORIES,pair,strict=True):
             try:
                 require(path.read_bytes()==source,'input changed')
-                once(job,cc,odin,work,path)
+                once(job,cc,odin,work,path,overlay)
                 require(path.read_bytes()==source,'changed source')
                 rows[history] = job.status
             except (OSError, subprocess.SubprocessError) as e:

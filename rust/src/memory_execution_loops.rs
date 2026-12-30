@@ -62,7 +62,7 @@ impl Execution<'_, '_> {
                     if buffer.len > MAX_ROW as usize {
                         continue;
                     }
-                    if matches!(buffer.elements, values::Elements::Plain | values::Elements::Bytes | values::Elements::Strings) {
+                    if !matches!(buffer.elements, values::Elements::Integers | values::Elements::Slices | values::Elements::DynamicRows) {
                         continue;
                     }
                     if buffer.elements == values::Elements::Integers {
@@ -544,5 +544,89 @@ impl Loops<'_, '_, '_> {
             _ => return Err(self.bad(a)),
         }
         Ok(())
+    }
+}
+impl Execution<'_, '_> {
+    // An iteration-private allocation followed solely by its matching
+    // cleanup is the identity on caller storage. Both a nil result and a
+    // successful allocation have that postcondition. Check the complete
+    // body and symbol bindings before merging these outcomes.
+    pub(super) fn scratch_loop(&self, body: Ref) -> Option<(Ref, Ref)> {
+        if self.read_only || self.arenas.ambient.is_some() || self.kind(body) != "Block" {
+            return None;
+        }
+        let s = &self.r.sources[body.file];
+        let at = |node| Ref { node, ..body };
+        let [decl, tail] = s.node(body.node).children.as_ref() else {
+            return None;
+        };
+        let d = s.node(*decl);
+        if d.kind != "Declaration"
+            || !(d.mutable || d.immutable)
+            || d.data["using_field"] == true
+            || s.role(*decl, "type").is_some()
+            || !s.group(*decl, "attributes").is_empty()
+            || !crate::scoped::names(s, *decl).is_empty()
+        {
+            return None;
+        }
+        let [name] = s.group(*decl, "names") else {
+            return None;
+        };
+        let [make] = s.group(*decl, "values") else {
+            return None;
+        };
+        let builtin = |call, key| {
+            s.node(call).kind == "Call"
+                && !s.node(call).spans.contains_key("ellipsis")
+                && s.role(call, "callee")
+                    .is_some_and(|c| self.r.native_builtin(at(c), key))
+        };
+        let local = self.r.symbol(at(*name))?;
+        let on_local = |call, key| {
+            builtin(call, key)
+                && matches!(s.group(call,"args"),[v]
+            if s.node(*v).kind=="Ident" && self.r.symbol(at(*v))==Some(local))
+        };
+        if !builtin(*make, "make") {
+            return None;
+        }
+        let [ty, count] = s.group(*make, "args") else {
+            return None;
+        };
+        if !values::slice_rows(self.r, at(*ty))?.flat()
+            || s.node(*count).kind != "Literal"
+            || !(1..=MAX_ROW).contains(&s.text(*count).parse::<i32>().ok()?)
+        {
+            return None;
+        }
+        let cleanup = if s.node(*tail).kind == "If" {
+            if s.role(*tail, "init").is_some() || s.role(*tail, "else").is_some() {
+                return None;
+            }
+            let test = s.role(*tail, "cond")?;
+            if s.node(test).kind != "Binary"
+                || s.node(test).op != ">"
+                || !on_local(s.role(test, "left")?, "len")
+                || s.text(s.role(test, "right")?) != "0"
+            {
+                return None;
+            }
+            let arm = s.role(*tail, "body")?;
+            if s.node(arm).kind != "Block" {
+                return None;
+            }
+            let [stmt] = s.node(arm).children.as_ref() else {
+                return None;
+            };
+            *stmt
+        } else {
+            *tail
+        };
+        if s.node(cleanup).kind != "ExpressionStatement" {
+            return None;
+        }
+        let call = s.role(cleanup, "expr")?;
+        on_local(call, "delete").then_some((at(*make), at(call)))
     }
 }

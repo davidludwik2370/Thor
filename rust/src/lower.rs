@@ -579,7 +579,15 @@ impl<'a, 'r> Lower<'a, 'r> {
             return None;
         }
         let token = self.register_error(origin, message);
-        let code = self.g(token.clone(), origin);
+        // An invalid multi-result initializer still has its original
+        // arity. Replacing it with a single bad identifier manufactures
+        // an unrelated native assignment-count diagnostic.
+        let count = self.source.node(origin).parent
+            .filter(|&p| self.source.node(p).kind == "Declaration"
+                && self.source.group(p,"names").contains(&origin)
+                && self.source.group(p,"values") == [target])
+            .map_or(1, |p| self.source.group(p,"names").len());
+        let code = self.g(vec![token.as_str(); count].join(", "), origin);
         self.blocked.remove(&target);
         if self.source.thor {
             self.switch_replacements.insert(target, code);
@@ -655,7 +663,10 @@ impl<'a, 'r> Lower<'a, 'r> {
             self.errors.len()
         );
         self.errors.insert(token.clone(), message.into());
-        if let Some(seed)=self.storage_roots.get(&id){self.immutable_error_sites.insert(token.clone(),*seed);}
+        if let Some(seed)=self.storage_roots.get(&id){
+            self.immutable_error_sites.insert(token.clone(),*seed);
+            self.expression_error_sites.insert(token.clone(), self.reference(id));
+        }
         token
     }
     pub fn finish(&mut self) -> Result<(Emitted, HashMap<String, String>)> {
@@ -828,7 +839,8 @@ impl<'a, 'r> Lower<'a, 'r> {
                 || self.evaluation_skips.contains_key(&id)
                 || self.specialized.contains_key(&id)
                 || self.evaluation_scheduled && self.generic_evaluation(id);
-            if node.kind == "Run" && !evaluated {
+            if node.kind == "Run" && !evaluated
+                && !crate::resulttypes::type_operand(self.resolver, self.reference(id)) {
                 return Err(self.unsupported(id, &node.kind));
             }
         }
@@ -1175,6 +1187,93 @@ impl<'a, 'r> Lower<'a, 'r> {
         Ok(code)
     }
 
+    // The native checker matches zip labels by name but the emitter
+    // installs slice pointers by position. Bind in original order first.
+    // Only reorder the resulting parameters, never their expressions.
+    fn ordered_zip(&mut self, id: NodeId, hint: &Hint, constant: bool) -> Result<Option<Code>> {
+        let Some(mut context) = hint.semantic.as_ref() else {
+            return Ok(None);
+        };
+        while let Type::Nominal(_, inner) = context {
+            context = inner;
+        }
+        let Type::Soa(row) = context else {
+            return Ok(None);
+        };
+        let s = self.source;
+        let args = s.group(id, "args");
+        if hint.element_only
+            || args.len() < 2
+            || !args.iter().all(|&a| s.node(a).kind == "FieldValue")
+        {
+            return Ok(None);
+        }
+        let target = self.reference(self.role(id, "callee")?);
+        if !self.resolver.native_builtin_alias(target, "soa_zip")
+            && crate::evaluation::library_member(self.resolver, target, "thor:basic").as_deref()
+                != Some("zip")
+        {
+            return Ok(None);
+        }
+        let fields = self.resolver.record_fields(row);
+        if fields.len() != args.len() {
+            return Ok(None);
+        }
+        let mut positions = HashMap::new();
+        for (i, &arg) in args.iter().enumerate() {
+            let Some(label) = s.role(arg, "field") else {
+                return Ok(None);
+            };
+            if positions.insert(s.text(label), i).is_some() {
+                return Ok(None);
+            }
+        }
+        let mut columns = vec![];
+        let mut ordered = true;
+        for (index, (field, _)) in fields.iter().enumerate() {
+            let Some(&slot) = positions.get(field.as_str()) else {
+                return Ok(None);
+            };
+            ordered &= index == slot;
+            columns.push(format!("{field}=p{slot}"));
+        }
+        if ordered {
+            return Ok(None);
+        }
+        let zip = self.native("soa_zip");
+        let name = format!("{}zip_{}", self.prefix, s.node(id).span.start);
+        let params = (0..args.len())
+            .map(|i| format!("p{i}:$T{i}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let columns = columns.join(",");
+        let helper = self.g(
+            format!(
+                r#"
+@(private="file")
+{name} :: #force_inline proc "contextless"({params},$R:typeid) -> R {{return {zip}({columns})}}
+"#
+            ),
+            id,
+        );
+        self.helpers
+            .insert((NodeId(0), self.prefix.clone(), name.clone()), helper);
+        let mut call = vec![self.g(format!("{name}("), id)];
+        for &arg in args {
+            call.push(self.render(self.role(arg, "value")?, None, constant)?);
+            call.push(self.g(",", arg));
+        }
+        // The array annotation's span starts at the bracket. Its
+        // #soa directive lives just before the span. Alias and type_of
+        // contexts already carry the complete result type.
+        if hint.plain_array && hint.code.finish().text.trim_start().starts_with('[') {
+            call.push(self.g("#soa", id));
+        }
+        call.push(hint.code.clone());
+        call.push(self.g(")", id));
+        Ok(Some(Code::concat(call)))
+    }
+
     fn render_inner(&mut self, id: NodeId, expected: Option<Hint>, constant: bool) -> Result<Code> {
         let node = self.source.node(id);
         let kind = node.kind.clone();
@@ -1257,6 +1356,11 @@ impl<'a, 'r> Lower<'a, 'r> {
                 if let Some(code)=self.result_query(id)? {return Ok(code);}
             }
             evaluated {
+                if self.source.node(id).kind == "Run"
+                    && crate::resulttypes::type_operand(self.resolver, self.reference(id))
+                {
+                    return self.query_value(self.role(id, "expr")?);
+                }
                 if !self.evaluated_busy.contains(&id) {
                     if self.specialized.contains_key(&id) {
                         self.evaluated_busy.insert(id);
@@ -1516,6 +1620,11 @@ impl<'a, 'r> Lower<'a, 'r> {
                 return self.comprehension(id, expected, constant);
             }
             default_call {
+                if self.source.thor {
+                    if let Some(hint) = &expected {
+                        if let Some(code) = self.ordered_zip(id, hint, constant)? {return Ok(code);}
+                    }
+                }
                 if let Some(code)=self.result_default_call(id,constant)? {return Ok(code);}
             }
             extrema {

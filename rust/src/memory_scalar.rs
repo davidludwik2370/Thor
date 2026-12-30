@@ -1106,7 +1106,11 @@ impl Check<'_, '_> {
                 };
                 let args = s.group(at.node, "args");
                 if self.inline_operation(at,callee,args,depth+1){return true;}
-                if ["size_of","align_of","min","max"].iter().any(|k|self.r.native_builtin(callee,k))
+                // Odin already checked this type operand. A layout query
+                // reads no value, even if its spelling contains a call.
+                if matches!(args, [_]) && ["size_of","align_of"].iter()
+                    .any(|k| self.r.native_builtin(callee,k)) { return true; }
+                if ["min","max"].iter().any(|k|self.r.native_builtin(callee,k))
                     && matches!(args,[ty] if values::number(self.r,Ref{node:*ty,..at})) { return true; }
                 if matches!(s.text(callee.node).rsplit('.').next(), Some("min" | "max"))
                     && self.reduction(at, depth + 1, false) { return true; }
@@ -1130,6 +1134,10 @@ impl Check<'_, '_> {
                 if self.r.native_builtin(callee,"copy") {
                     return matches!(args, [dst, src] if self.copy_destination(Ref{node:*dst,..at}, depth+1)
                         && self.live_flat_slice(Ref{node:*src,..at}, depth+1));
+                }
+                if self.r.native_builtin(callee, "cap")
+                    && matches!(args,[v] if self.local(Ref{node:*v,..at},Local::Array)) {
+                    return true;
                 }
                 if self.r.native_builtin(callee, "len")
                     && matches!(args,[v] if self.local(Ref{node:*v,..at},Local::TextParts)
@@ -1548,7 +1556,7 @@ impl Check<'_, '_> {
                     return matches!(args,[arg] if self.assertion_operand(child(*arg),depth+1));
                 }
                 if (self.r.native_builtin(callee,"size_of") || self.r.native_builtin(callee,"align_of"))
-                    && matches!(args,[ty] if self.shapes.plain(child(*ty),depth+1)) {return true;}
+                    && matches!(args,[_]) {return true;}
                 if self.read_formula(at,depth+1) {return true;}
                 if self.basic_scalar(at,callee,depth+1,true) || self.library_read(at, callee, depth + 1) { return true; }
                 if self.r.native_builtin(callee, "len") {

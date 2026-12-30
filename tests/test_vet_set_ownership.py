@@ -118,9 +118,9 @@ class SetOwnership(unittest.TestCase):
                 packet = self.packet(program('k:=f"row {2}"; a:=set[string]{k}; b:=' + copy +
                                              ';delete(a);delete(k); _ = "row 2" in b;delete(b)'))
                 safety = packet['memory_safety']
-                self.assertEqual(safety['verdict'], 'undetermined', packet)
-                self.assertTrue(any('borrow' in e['message'] for e in safety['undetermined']), packet)
-                self.assertIn('thor/lifetime-unknown', [e['code'] for e in packet['errors']], packet)
+                self.assertEqual(safety['verdict'], 'unsafe', packet)
+                self.assertIn('borrowed key', safety['trace'][-1]['message'], packet)
+                self.assertTrue(any('Release string' in e['message'] for e in safety['trace']), packet)
 
     def test_unresolved_storage_stays_unverified(self):
         for body in ('k:=f"row {2}"; a:=set[string]{k}; defer delete(a); delete(k); assert("row 2" in a)',

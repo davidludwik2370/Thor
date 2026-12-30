@@ -40,7 +40,7 @@ private def allRecipes (fs : Files) : Bool :=
       recipe arg "macos" "" w && recipe arg "linux" "gnu" w &&
         recipe arg "windows" "gnu" w && recipe arg "windows" "msvc" w
 
--- Exercise the actual 380-file source (no synthetic replacement bytes).
+-- Exercise the actual 381-file source (no synthetic replacement bytes).
 -- This is an executable test. It is never a premise of any theorem.
 private def mutations (fs : Files) : Bool := Id.run do
   let args := Deployment.arguments .bundle

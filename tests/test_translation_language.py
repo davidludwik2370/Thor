@@ -77,7 +77,7 @@ class Language(unittest.TestCase):
     def test_recomputed_inventory(self):
         lang.check(self.manifest)
         self.assertEqual(len(self.manifest['judgments']),94)
-        self.assertEqual(len(self.manifest['contracts']),332)
+        self.assertEqual(len(self.manifest['contracts']),333)
         # Swapping two destinations keeps both sets and both counts.
         for key in ['wire','rule','unknown','homonym','token','case','overlay','goal','config','union',
                     'form-link','operator-link','flag-link','role-link']:

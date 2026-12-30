@@ -29,6 +29,239 @@ impl Nodes {
     }
 }
 impl Execution<'_, '_> {
+    pub(super) fn record_elements(
+        &mut self,
+        ty: Ref,
+        fixed: bool,
+        depth: usize,
+    ) -> Result<Option<Ref>> {
+        if self.kind(ty) != "ArrayType"
+            || self.role(ty, "len").is_some() != fixed
+            || !self.s(ty).node(ty.node).op.is_empty()
+        {
+            return Ok(None);
+        }
+        let elem = self.field(ty, "elem")?;
+        self.record_type(elem, depth + 1)
+    }
+
+    // An inline array owns its slots. Slices of records share those slots.
+    // Do not turn a copied array into another name for the original.
+    pub(super) fn record_array_base(&self, base: Ref, frame: &Frame) -> Option<Value> {
+        let value = match self.kind(base) {
+            "Ident" => *frame.get(self.text(base))?,
+            "Selector" => {
+                let object = self.role(base, "expr")?;
+                if self.kind(object) != "Ident" {
+                    return None;
+                }
+                let &Value::LocalRecord(id) = frame.get(self.text(object))? else {
+                    return None;
+                };
+                if !self.record_live(id) {
+                    return None;
+                }
+                self.fold_field(id, self.text(self.role(base, "field")?))?
+            }
+            _ => return None,
+        };
+        let id = match value {
+            Value::Slice { id, .. } | Value::Fixed(id) => id,
+            _ => return None,
+        };
+        matches!(self.allocations[id].elements, values::Elements::Records(_)).then_some(value)
+    }
+
+    pub(super) fn record_slot(&self, at: Ref, frame: &Frame) -> Option<(usize, usize)> {
+        if self.kind(at) != "Index" {
+            return None;
+        }
+        let (id, start, len) = match self.record_array_base(self.role(at, "expr")?, frame)? {
+            Value::Fixed(id) => (id, 0, self.allocations[id].len),
+            Value::Slice { id, start, len } => (id, start, len),
+            _ => return None,
+        };
+        let offset = self.stable_integer(self.role(at, "index")?, frame)?;
+        let i = self.sequence_offset(at, offset, len).ok()?;
+        (i < len && !self.released(id)).then_some((id, start + i))
+    }
+
+    pub(super) fn copy_record_array(&mut self, at: Ref, id: usize, depth: usize) -> Result<Value> {
+        self.step(at, depth)?;
+        self.live(at, id)?;
+        let mut entries = self.allocations[id].entries.clone();
+        for v in entries.values_mut() {
+            let Value::LocalRecord(old) = *v else {
+                return Err(self.gap(at, "Unknown record element."));
+            };
+            *v = self.copy_record(at, old, depth + 1)?;
+        }
+        let new = self.allocations.len();
+        self.allocations.push(Allocation {
+            site: at,
+            region: None,
+            local: true,
+            freed: false,
+            len: self.allocations[id].len,
+            elements: self.allocations[id].elements,
+            entries,
+        });
+        Ok(Value::Fixed(new))
+    }
+
+    fn record_literal(&mut self, at: Ref, ty: Ref, frame: &Frame, depth: usize) -> Result<Value> {
+        self.step(at, depth)?;
+        if self.kind(at) != "Compound"
+            || self.list(at, "elems").iter().any(|e| {
+                let v = self.role(*e, "value").unwrap_or(*e);
+                !matches!(self.kind(v), "Ident" | "Literal") || !self.inert_argument(v, frame)
+            })
+        {
+            return Err(self.gap(at, "Record elements require independent field values."));
+        }
+        self.record_initializer(at, ty, frame, depth + 1)
+    }
+
+    pub(super) fn record_array_literal(
+        &mut self,
+        at: Ref,
+        ty: Ref,
+        elem: Ref,
+        frame: &Frame,
+        depth: usize,
+    ) -> Result<Value> {
+        self.step(at, depth)?;
+        let elems = self.list(at, "elems");
+        let length = self.field(ty, "len")?;
+        if self.kind(at) != "Compound"
+            || self.text(length).parse::<usize>().ok() != Some(elems.len())
+        {
+            return Err(self.gap(
+                at,
+                "A record array needs a known extent and an initializer for each slot.",
+            ));
+        }
+        let mut entries = BTreeMap::new();
+        for (i, e) in elems.into_iter().enumerate() {
+            entries.insert(i, self.record_literal(e, elem, frame, depth + 1)?);
+        }
+        let id = self.allocations.len();
+        self.allocations.push(Allocation {
+            site: at,
+            region: None,
+            local: true,
+            len: entries.len(),
+            freed: false,
+            entries,
+            elements: values::Elements::Records(elem),
+        });
+        Ok(Value::Fixed(id))
+    }
+
+    // Snapshot all field values before writing, retaining the identities
+    // of the destination objects (and hence addresses of their fields).
+    pub(super) fn move_records(
+        &mut self,
+        lhs: &[Ref],
+        rhs: &[Ref],
+        frame: &Frame,
+        depth: usize,
+    ) -> Result<bool> {
+        if self.record_slot(lhs[0], frame).is_none() {
+            return Ok(false);
+        }
+        let mut writes = BTreeMap::new();
+        for (&dest, &src) in lhs.iter().zip(rhs) {
+            let mut resolve = |at| -> Result<usize> {
+                self.step(at, depth)?;
+                let Some((id, i)) = self.record_slot(at, frame) else {
+                    return Err(self.gap(at, "Record copies need live, known slots."));
+                };
+                self.require_writable(at, id)?;
+                let Some(&Value::LocalRecord(r)) = self.allocations[id].entries.get(&i) else {
+                    return Err(self.gap(at, "Uninitialized record slot."));
+                };
+                Ok(r)
+            };
+            let dst = resolve(dest)?;
+            let old = resolve(src)?;
+            let Value::LocalRecord(copy) = self.copy_record(src, old, depth + 1)? else {
+                return Ok(false);
+            };
+            if self.nodes.objects[old].ty != self.nodes.objects[dst].ty
+                || writes.insert(dst, copy).is_some()
+            {
+                return Err(self.gap(
+                    dest,
+                    "The record copies require distinct, compatible destinations.",
+                ));
+            }
+        }
+        for (dst, copy) in writes {
+            let fields = std::mem::take(&mut self.nodes.objects[copy].fields);
+            self.nodes.objects[dst].fields = fields;
+        }
+        Ok(true)
+    }
+
+    // Initialize distinct live slots. Replacing a record with outstanding
+    // field addresses needs a separate proof and is deliberately excluded.
+    pub(super) fn store_records(
+        &mut self,
+        lhs: &[Ref],
+        rhs: &[Ref],
+        frame: &Frame,
+        depth: usize,
+    ) -> Result<bool> {
+        let mut staged = BTreeMap::new();
+        let mut trap = false;
+        for (&dest, &src) in lhs.iter().zip(rhs) {
+            if self.kind(dest) != "Index" {
+                return Ok(false);
+            }
+            let base = self.field(dest, "expr")?;
+            let id = match self.record_array_base(base, frame) {
+                Some(Value::Slice { id, .. } | Value::Fixed(id)) => id,
+                _ => return Ok(false),
+            };
+            self.step(dest, depth)?;
+            let values::Elements::Records(ty) = self.allocations[id].elements else {
+                return Ok(false);
+            };
+            self.require_writable(dest, id)?;
+            let value = self.record_literal(src, ty, frame, depth + 1)?;
+            let Some((_, i)) = self.record_slot(dest, frame) else {
+                if self
+                    .stable_integer(self.field(dest, "index")?, frame)
+                    .is_none()
+                    || self.released(id)
+                {
+                    return Err(self.gap(
+                        dest,
+                        "The record destination needs a live buffer and a known index.",
+                    ));
+                }
+                trap = true;
+                continue;
+            };
+            if self.allocations[id].entries.contains_key(&i)
+                || staged.insert((id, i), value).is_some()
+            {
+                return Err(self.gap(
+                    dest,
+                    "This record store needs distinct uninitialized slots.",
+                ));
+            }
+        }
+        if trap {
+            return Err(Stop::Trap(None));
+        }
+        for ((id, i), v) in staged {
+            self.allocations[id].entries.insert(i, v);
+        }
+        Ok(true)
+    }
+
     pub(super) fn record_type(&mut self, ty: Ref, depth: usize) -> Result<Option<Ref>> {
         values::record_type(self.r, ty, depth, |at, level| self.step(at, level))
     }
@@ -84,6 +317,8 @@ impl Execution<'_, '_> {
                 Value::PlainScalar
             } else if self.scalar_slice(ty, depth + 1)? {
                 Value::EmptyRow
+            } else if self.record_elements(ty, true, depth + 1)?.is_some() {
+                Value::RecordArrayType(ty)
             } else if self.callback_type(ty, depth + 1)? {
                 Value::Callback(Target::Nil)
             } else {
@@ -160,15 +395,25 @@ impl Execution<'_, '_> {
         if !named && !elems.is_empty() && elems.len() != self.nodes.order[&layout].len() {
             return Err(self.gap(at, "The record initializer needs one value per field in declaration order."));
         }
+        let mut ordinary = Vec::new();
+        for (i, &entry) in elems.iter().enumerate() {
+            let (key, rhs) = if named { (self.field(entry,"field")?, self.field(entry,"value")?) }
+                else { (self.nodes.order[&layout][i], entry) };
+            if let Some(&Value::RecordArrayType(ty)) = self.nodes.layouts[&layout].get(self.text(key)) {
+                let elem = self.record_elements(ty, true, depth + 1)?.ok_or_else(|| self.gap(key,"Missing array layout."))?;
+                let array = self.record_array_literal(rhs, ty, elem, frame, depth + 1)?;
+                let name = self.text(key).to_owned();
+                self.nodes.objects[id].fields.insert(name,array);
+            } else { ordinary.push(entry); }
+        }
+        self.check_view_operands(&ordinary, frame, depth)?;
         for (index, elem) in elems.into_iter().enumerate() {
             let (field, rhs) = if named {
                 (self.field(elem,"field")?, self.field(elem,"value")?)
             } else {
                 (self.nodes.order[&layout][index], elem)
             };
-            if !matches!(self.kind(rhs),"Ident"|"Literal") || !self.inert_argument(rhs, frame) {
-                return Err(self.gap(rhs,"This record initializer needs a separate evaluation-order proof."));
-            }
+            if matches!(self.nodes.layouts[&layout].get(self.text(field)), Some(Value::RecordArrayType(_))) { continue; }
             let value = self.expr(rhs, frame, depth + 1)?;
             self.write_record(elem, id, self.text(field).into(), value)?;
         }
@@ -180,7 +425,11 @@ impl Execution<'_, '_> {
         self.record_pointer(at, Value::LocalRecord(src))?;
         let dst = self.new_record(at, self.nodes.objects[src].ty, false, depth + 1)?;
         for _ in 0..self.nodes.objects[src].fields.len() { self.step(at, depth + 1)?; }
-        self.nodes.objects[dst].fields = self.nodes.objects[src].fields.clone();
+        let mut fields = self.nodes.objects[src].fields.clone();
+        for value in fields.values_mut() {
+            if let Value::Fixed(id) = *value { *value = self.copy_record_array(at, id, depth + 1)?; }
+        }
+        self.nodes.objects[dst].fields = fields;
         Ok(Value::LocalRecord(dst))
     }
 
@@ -242,6 +491,12 @@ impl Execution<'_, '_> {
         };
         let v = match (self.kind(base), frame.get(self.text(base))) {
             ("Ident", Some(Value::LocalRecord(id))) => Value::LocalRecord(*id),
+            ("Index", _) if self.record_slot(base, frame).is_some() => {
+                self.step(base, depth + 1)?;
+                let (id, i) = self.record_slot(base, frame).unwrap();
+                self.live(base, id)?;
+                *self.allocations[id].entries.get(&i).ok_or_else(|| self.gap(base,"This record slot has no established initializer."))?
+            }
             _ => self.expr(base, frame, depth + 1)?,
         };
         let id = self.record_pointer(at, v)?;
@@ -395,6 +650,7 @@ impl Execution<'_, '_> {
                         Some(Value::Pointer(_) | Value::LocalRecord(_))
                     ))
                 }
+                "Index" => return Ok(self.record_slot(at, frame).is_some()),
                 "Selector" | "Deref" | "Paren" => at = self.field(at, "expr")?,
                 "Unary" if self.s(at).node(at.node).op == "&" => at = self.field(at, "expr")?,
                 _ => return Ok(false),
@@ -408,7 +664,7 @@ impl Execution<'_, '_> {
         at: Ref,
         frame: &mut Frame,
         depth: usize,
-    ) -> Result<Option<Value>> {
+    ) -> Result<Flow> {
         let cond = self.field(at, "cond")?;
         if self.kind(cond) != "Binary"
             || !matches!(self.s(cond).node(cond.node).op.as_str(), "==" | "!=")
@@ -431,11 +687,10 @@ impl Execution<'_, '_> {
         loop {
             let value = self.expr(cond, frame, depth + 1)?;
             if !self.condition(value, cond)? {
-                return Ok(None);
+                return Ok(Flow::Next);
             }
-            let result = self.block(body, frame, depth + 1)?;
-            if result.is_some() {
-                return Ok(result);
+            if let Some(exit) = self.block(body, frame, depth + 1)?.loop_exit() {
+                return Ok(exit);
             }
         }
     }
@@ -477,12 +732,19 @@ impl Execution<'_, '_> {
             && self.role(call, "callee").is_some_and(|c| self.r.native_builtin(c, "make"))
         {
             let args = self.list(call, "args");
-            if args.len() == 2 && self.map_type(args[0], depth + 1).is_none() {
+            if matches!(args.len(), 2 | 3) && self.kind(args[0]) != "DynamicArrayType"
+                && self.map_type(args[0], depth + 1).is_none() {
                 self.step(call, depth)?;
                 let value = self.make_slice(call, &args, frame, depth, true)?;
                 self.coverage.checked(call);
                 return Ok(value);
             }
+        }
+        if self.kind(call) == "Call" && self.role(call, "callee").is_some_and(|c| self.is_slice_clone(c)) {
+            self.step(call, depth)?;
+            let value = self.clone_slice(call, &self.list(call, "args"), frame, depth + 1, true)?;
+            self.coverage.checked(call);
+            return Ok(value);
         }
         if self.kind(call) == "Call"
             && self

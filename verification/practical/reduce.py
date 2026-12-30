@@ -194,7 +194,7 @@ def verify(path, *, execute=False):
     report=ch.load(path)
     ch.require(report['version']==1 and report['generator']==g.VERSION and
                report['host'] in ch.CONFIG['targets'] and report['histories']==list(ch.HISTORIES)
-               and report['policy']=='normal' and report['mutations']==mutations.manifest(),'stale replay')
+               and report['policy']=='normal' and report['mutations']==mutations.manifest(path),'stale replay')
     d=report['diagnostic']
     original=differential.negative(0,'out-of-scope').source
     ch.require((d['seed'],d['fault'],d['command'],d['profiles'],d['prior'],d['fixed'])==

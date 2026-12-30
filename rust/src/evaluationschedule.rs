@@ -494,7 +494,7 @@ impl<'p> Scheduler<'p> {
         if !policy.overrides_runtime() && self.source(node).ancestors(node.node).take_while(|id| self.source(node).node(*id).kind != "Procedure")
             .any(|id| self.source(node).node(id).kind == "Runtime") { return false; }
         if self.kind(node) == "Comprehension" {
-            return self.constant_context(node);
+            return self.constant_context(node) && !self.queried(node);
         }
         if self.kind(node) == "Binary" && self.source(node).node(node.node).op == "**" {
             return self.numeric_power(node)&&!self.queried(node);
@@ -601,6 +601,9 @@ impl<'p> Scheduler<'p> {
         self.known_seen(node, &mut BTreeSet::new())
     }
     fn known_seen(&mut self, node: Ref, seen: &mut BTreeSet<Ref>) -> Result<bool> {
+        self.known_in(false, node, seen)
+    }
+    fn known_in(&mut self, type_only: bool, node: Ref, seen: &mut BTreeSet<Ref>) -> Result<bool> {
         if !seen.insert(node) {
             return Ok(false);
         }
@@ -615,15 +618,17 @@ impl<'p> Scheduler<'p> {
         let text = source.text(node.node);
         if ast.kind == "Runtime" {
             return if self.project.options.comptime.overrides_runtime() {
-                self.role(node,"expr").map(|inner|self.known_seen(inner,seen)).unwrap_or(Ok(false))
+                self.role(node,"expr").map(|inner|self.known_in(type_only, inner,seen)).unwrap_or(Ok(false))
             } else {Ok(false)};
         }
         if ast.kind == "Run" {
+            // Each nested marker is checked separately by the source walk.
+            if type_only { return Ok(true); }
             self.evaluate(node)?;
             return Ok(self.value(node).is_some());
         }
         if ast.kind == "Comprehension" {
-            return if self.constant_context(node) {
+            return if type_only { Ok(self.constant_context(node)) } else if self.constant_context(node) {
                 Ok(self.evaluate(node)?.is_some())
             } else {
                 Ok(false)
@@ -691,7 +696,7 @@ impl<'p> Scheduler<'p> {
                     return symbol
                         .value
                         .map(|id| {
-                            self.known_seen(
+                            self.known_in(type_only,
                                 Ref {
                                     file: symbol.reference.file,
                                     node: id,
@@ -788,11 +793,11 @@ impl<'p> Scheduler<'p> {
                     if !self.project.options.comptime.aggressive() || !self.automatic(node) {return Ok(false);}
                 }
                 for arg in args {
-                    if !self.known_seen(arg, &mut seen.clone())? {
+                    if !self.known_in(type_only, arg, &mut seen.clone())? {
                         return Ok(false);
                     }
                 }
-                if self.automatic(node) {
+                if !type_only && self.automatic(node) {
                     self.evaluate(node)?;
                     if self.project.options.comptime.aggressive() && self.ordinary_key(node).is_some() {return Ok(self.value(node).is_some());}
                 } else if self.explicit_arguments == 0 && self.has_runtime
@@ -809,7 +814,7 @@ impl<'p> Scheduler<'p> {
             "FieldValue" => {
                 return self
                     .role(node, "value")
-                    .map(|value| self.known_seen(value, seen))
+                    .map(|value| self.known_in(type_only, value, seen))
                     .unwrap_or(Ok(false))
             }
             "Compound" | "Interpolation" | "SwitchResults" => {
@@ -826,7 +831,7 @@ impl<'p> Scheduler<'p> {
                     "args"
                 };
                 for value in self.group(node, group) {
-                    if !self.known_seen(value, &mut seen.clone())? {
+                    if !self.known_in(type_only, value, &mut seen.clone())? {
                         return Ok(false);
                     }
                 }
@@ -853,7 +858,7 @@ impl<'p> Scheduler<'p> {
                 }
                 return self
                     .role(node, "expr")
-                    .map(|value| self.known_seen(value, seen))
+                    .map(|value| self.known_in(type_only, value, seen))
                     .unwrap_or(Ok(false));
             }
             "Slice" | "Index" => {
@@ -863,7 +868,7 @@ impl<'p> Scheduler<'p> {
                     &["expr", "index"][..]
                 } {
                     if let Some(value) = self.role(node, role) {
-                        if !self.known_seen(value, &mut seen.clone())? {
+                        if !self.known_in(type_only, value, &mut seen.clone())? {
                             return Ok(false);
                         }
                     }
@@ -875,17 +880,19 @@ impl<'p> Scheduler<'p> {
                 else {
                     return Ok(false);
                 };
-                if !self.known_seen(left, &mut seen.clone())? {
+                if !self.known_in(type_only, left, &mut seen.clone())? {
                     return Ok(false);
                 }
                 if ["&&", "||"].contains(&ast.op.as_str()) {
-                    let selected = self.boolean(left)?;
-                    if ast.op == "&&" && !selected || ast.op == "||" && selected {
+                    let selected = if type_only {
+                        self.resolver.condition(left)
+                    } else { Some(self.boolean(left)?) };
+                    if ast.op == "&&" && selected == Some(false) || ast.op == "||" && selected == Some(true) {
                         return Ok(true);
                     }
                 }
-                let ready = self.known_seen(right, &mut seen.clone())?;
-                if ready && self.numeric_power(node) {
+                let ready = self.known_in(type_only, right, &mut seen.clone())?;
+                if ready && !type_only && self.numeric_power(node) {
                     self.evaluate(node)?;
                 }
                 return Ok(ready);
@@ -894,22 +901,40 @@ impl<'p> Scheduler<'p> {
                 let Some(condition) = self.role(node, "cond") else {
                     return Ok(false);
                 };
-                if !self.known_seen(condition, &mut seen.clone())? {
+                if !self.known_in(type_only, condition, &mut seen.clone())? {
                     return Ok(false);
                 }
-                let selected = self.boolean(condition)?;
+                let selected = if type_only {
+                    self.resolver.condition(condition)
+                } else { Some(self.boolean(condition)?) };
+                let Some(selected) = selected else {
+                    for branch in ["x", "y"] {
+                        let Some(value) = self.role(node, branch) else { return Ok(false); };
+                        if !self.known_in(true, value, &mut seen.clone())? { return Ok(false); }
+                    }
+                    return Ok(true);
+                };
                 return self
                     .role(node, if selected { "x" } else { "y" })
-                    .map(|value| self.known_seen(value, seen))
+                    .map(|value| self.known_in(type_only, value, seen))
                     .unwrap_or(Ok(false));
             }
             "SwitchExpr" | "CompileSwitchExpr" => {
                 if let Some(selector) = self.role(node, "selector") {
-                    if !self.known_seen(selector, &mut seen.clone())? {
+                    if !self.known_in(type_only, selector, &mut seen.clone())? {
                         return Ok(false);
                     }
                 }
                 for (index, case) in ordered_cases(&ast.data["cases"]) {
+                    if type_only {
+                        for span in case["matches"].as_array().into_iter().flatten()
+                            .chain(std::iter::once(&case["result"])) {
+                            let Some(id) = Span::from_wire(span).and_then(|s| source.at(s, node.node))
+                                else { return Ok(false); };
+                            if !self.known_in(true, Ref {node:id, ..node}, &mut seen.clone())? { return Ok(false); }
+                        }
+                        continue;
+                    }
                     let CaseDecision::Selected(selected) =
                         self.case_decision(node, index, case, seen, None, CaseDemand::Strict)?
                     else {
@@ -919,7 +944,7 @@ impl<'p> Scheduler<'p> {
                         return Span::from_wire(&case["result"])
                             .and_then(|span| source.at(span, node.node))
                             .map(|value| {
-                                self.known_seen(
+                                self.known_in(type_only,
                                     Ref {
                                         file: node.file,
                                         node: value,
@@ -930,6 +955,7 @@ impl<'p> Scheduler<'p> {
                             .unwrap_or(Ok(false));
                     }
                 }
+                if type_only { return Ok(true); }
             }
             _ => {}
         }
@@ -1206,6 +1232,11 @@ impl<'p> Scheduler<'p> {
                 node: id,
             };
             let ast = source.node(id);
+            // Observe enclosing decisions, but never run guards inside a query.
+            if ast.kind == "Call" && self.kind(node) == "Run"
+                && crate::resulttypes::type_query(&self.resolver, parent) {
+                break;
+            }
             if specialization
                 && ["If", "Ternary", "Binary", "For", "Range", "SwitchExpr"]
                     .contains(&ast.kind.as_str())
@@ -1350,7 +1381,7 @@ impl<'p> Scheduler<'p> {
         self.busy.remove(&key);
         result
     }
-    fn arguments_ready(&mut self, node: Ref, call: Ref) -> Result<bool> {
+    fn arguments_ready(&mut self, node: Ref, call: Ref, type_only: bool) -> Result<bool> {
         if self.kind(node) == "Run" || self.kind(node) == "Comprehension" {
             self.explicit_arguments += 1;
         }
@@ -1366,7 +1397,7 @@ impl<'p> Scheduler<'p> {
         };
         let ready = (|| {
             for arg in args {
-                if !self.known(arg)? {
+                if !self.known_in(type_only, arg, &mut BTreeSet::new())? {
                     if self.kind(node) == "Run" {
                         return Err(self.fail(arg,"#run arguments and required types must be compile-time known; runtime storage is not a constant."));
                     }
@@ -1387,6 +1418,9 @@ impl<'p> Scheduler<'p> {
         ready
     }
     fn evaluate_inner(&mut self, node: Ref) -> Result<Option<Value>> {
+        // A marked call in a query has phase and type obligations, but no
+        // demand. Never execute its guards, consult scalar hits, or run a helper.
+        let type_only = self.kind(node) == "Run" && crate::resulttypes::type_operand(&self.resolver, node);
         match self.active(node, false)? {
             None => {
                 self.skip(node, false);
@@ -1415,12 +1449,12 @@ impl<'p> Scheduler<'p> {
             if io {
                 return Err(self.fail(node, self.io_message(call)));
             }
-            if self.kind(node) == "Run" {
+            if !type_only && self.kind(node) == "Run" {
                 if let Some(value) = self.load_scalar(node) {
                     // A scalar hit supplies only the outer value. Its type
                     // witness still contains the argument expressions. Visit
                     // them under the same explicit demand as a cold request.
-                    if !self.arguments_ready(node, call)? {
+                    if !self.arguments_ready(node, call, false)? {
                         return Ok(None);
                     }
                     self.results.insert(node, value.clone());
@@ -1483,7 +1517,7 @@ impl<'p> Scheduler<'p> {
                 }
             }
         }
-        if !self.arguments_ready(node, call)? {
+        if !self.arguments_ready(node, call, type_only)? || type_only {
             return Ok(None);
         }
         if self.kind(call) == "Call" {

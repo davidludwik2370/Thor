@@ -621,8 +621,134 @@ impl Project {
     }
     /// Load the same source/type facts used by lowering, without generating or
     /// compiling output. The differential analysis harness uses this entry.
+    // Reject ill-formed retained source before recursive type/effect
+    // queries or the native checker try to expand it. Never follow
+    // indirections, or assume a selection for a dependent when.
+    fn check_formation(&self) -> Result<()> {
+        use crate::{ast::NodeId, semantics::Ref};
+        // SDK discovery can extend the collection roots. Avoid building a
+        // soon-to-be-invalid index when formation needs only syntax.
+        let lazy = std::cell::OnceCell::new();
+        let resolver = || lazy.get_or_init(|| self.resolver());
+        let retained = |at: Ref| {
+            let s = &self.sources[at.file];
+            s.ancestors(at.node)
+                .all(|owner| match s.node(owner).kind.as_str() {
+                    "When" => s
+                        .role(owner, "cond")
+                        .and_then(|node| resolver().condition(Ref { node, ..at }))
+                        .and_then(|yes| s.role(owner, if yes { "body" } else { "else" }))
+                        .is_some_and(|arm| s.is_descendant(at.node, arm) || at.node == arm),
+                    "CompileSwitch" => false,
+                    _ => true,
+                })
+        };
+        let mut finished = HashSet::new();
+        let mut active = HashSet::new();
+        let mut stack = Vec::new();
+        for (file, s) in self.sources.iter().enumerate() {
+            if s.excluded || !s.thor {
+                continue;
+            }
+            for (i, node) in s.nodes.iter().enumerate() {
+                let at = Ref {
+                    file,
+                    node: NodeId(i),
+                };
+                if node.kind == "Return"
+                    && s.ancestors(at.node)
+                        // The parser represents a comprehension's element as a
+                        // return from its own implicit body. An outer defer
+                        // constrains only exits from the deferred statement.
+                        .take_while(|&n| !matches!(s.node(n).kind.as_str(),
+                            "Procedure" | "ComprehensionBody" | "Comprehension"))
+                        .any(|n| s.node(n).kind == "Defer")
+                    && retained(at)
+                {
+                    return Err(Error::at(s,node.span,"Cannot return from a deferred statement. Return from the enclosing procedure after the defer instead."));
+                }
+                if !matches!(node.kind.as_str(), "StructType" | "UnionType") || !retained(at) {
+                    continue;
+                }
+                stack.push((at, false));
+                while let Some((here, leaving)) = stack.pop() {
+                    if leaving {
+                        active.remove(&here);
+                        finished.insert(here);
+                        continue;
+                    }
+                    if finished.contains(&here) {
+                        continue;
+                    }
+                    let source = &self.sources[here.file];
+                    if source.excluded || !source.thor {
+                        continue;
+                    }
+                    let n = source.node(here.node);
+                    if !active.insert(here) {
+                        return Err(Error::at(source,n.span,"Recursive value layout has no finite size. Use a pointer or slice for the recursive field."));
+                    }
+                    stack.push((here, true));
+                    let child = |node| (Ref { node, ..here }, false);
+                    match n.kind.as_str() {
+                        "StructType" => {
+                            if let Some(fields) = source.role(here.node, "fields") {
+                                for &field in source.node(fields).children.iter().rev() {
+                                    if let Some(ty) = source.role(field, "type") {
+                                        stack.push(child(ty));
+                                    }
+                                }
+                            }
+                        }
+                        "UnionType" => stack.extend(
+                            source
+                                .group(here.node, "variants")
+                                .iter()
+                                .copied()
+                                .map(child),
+                        ),
+                        "ArrayType" if source.role(here.node, "len").is_some() => {
+                            stack.extend(source.role(here.node, "elem").map(child))
+                        }
+                        "DynamicArrayType" if source.role(here.node, "capacity").is_some() => {
+                            stack.extend(source.role(here.node, "elem").map(child))
+                        }
+                        "Paren" => stack.extend(source.role(here.node, "expr").map(child)),
+                        "DistinctType" => stack.extend(source.role(here.node, "type").map(child)),
+                        "Ident" | "Selector" => {
+                            let r = resolver();
+                            let Some(sym) = r.symbol(here).map(|id| &r.symbols[id]) else {
+                                continue;
+                            };
+                            if !sym.constant || sym.parameter || sym.projection.is_some() {
+                                continue;
+                            }
+                            let Some(node) = sym.value else { continue };
+                            let target = Ref {
+                                node,
+                                ..sym.reference
+                            };
+                            if !retained(target) {
+                                continue;
+                            }
+                            if active.contains(&target) {
+                                return Err(Error::at(source,n.span,"Recursive value layout has no finite size. Use a pointer or slice for the recursive field."));
+                            }
+                            stack.push((target, false));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        if let Some(r) = lazy.into_inner() {
+            self.retain_resolver(r);
+        }
+        Ok(())
+    }
     pub fn inspect_sources(&mut self) -> Result<()> {
         let _phase = crate::profile::span("analysis.inspect_sources");
+        self.check_formation()?;
         self.discover_type_facts()?;
         self.discover_result_facts()?;
         self.discover_expression_facts()?;
@@ -1934,7 +2060,11 @@ impl Project {
                 // Odin can report the same guard from the emitted expression and its
                 // type witness. Both refer to the source operation that emitted it.
                 error["pos"] = crate::purediagnostics::position(&self.sources, site);
-                error["msgs"] = json!([self.errors[token]]);
+                // Guard diagnostics have already been remapped above. Preserve
+                // the instantiation trace for a generic immutable binding.
+                if self.related[token].related.is_empty() {
+                    error["msgs"] = json!([self.errors[token]]);
+                }
                 error["stage"] = json!("checker");
             }
             if let Some((token,(site,description)))=error["msgs"].as_array().into_iter().flatten().filter_map(Value::as_str)

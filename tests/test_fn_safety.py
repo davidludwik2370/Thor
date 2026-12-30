@@ -64,10 +64,24 @@ main::proc(){if f()!=9{panic("header/copy")}}'''
 g::fn(flag:bool)->int{a:=make([]int,2);if flag{delete(a);return 1};x:=a[0];delete(a);return x}
 main::proc(){}'''
         result,findings=self.check(safe)
-        self.assertEqual(result.returncode,1,findings)
-        finding, = findings
-        self.assertEqual(finding['code'], 'thor/fn-safety-unverified')
-        self.assertIn('whether result 1 still refers to live storage after the branches join', finding['msgs'][0])
+        self.assertEqual(result.returncode,0,findings)
+        # Each arm returns a whole live owner. The old alias never follows
+        # the replacement, and the fresh owner still needs its own cleanup.
+        for tail in ('n:=old[0];delete(a);return n', 'delete(a);delete(a);return 0',
+                     'if !flag {delete(a)};return 0'):
+            with self.subTest(tail=tail):
+                result,findings=self.check('f::fn(flag:bool)->int{a:=make([]int,2);old:=a;'
+                    'if flag{delete(a);a=make([]int,3)};'+tail+'}\nmain::proc(){}')
+                self.assertEqual(result.returncode,1,findings)
+                self.assertTrue(any(d['code'] in ('thor/fn-safety','thor/fn-owner-cleanup')
+                                    for d in findings), findings)
+        exercise=safe.replace('main::proc(){}', '''main::proc(){
+    x:=f(true); y:=f(false)
+    defer delete(x); defer delete(y)
+    if len(x)!=3 || len(y)!=2 {panic("wrong owner")}
+}''')
+        for flags in ((), ('-disable-assert',), native.UNCHECKED):
+            self.compare('package main\n'+exercise, flags=flags, expected='')
 
     def test_defer_is_late_bound_and_scoped_cleanup_is_shallow(self):
         safe='''f::fn()->int{a:=make([]int,1);defer delete(a);delete(a);a=make([]int,2);a[0]}

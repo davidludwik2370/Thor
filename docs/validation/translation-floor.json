@@ -150,6 +150,7 @@
         "native/pack",
         "native/type",
         "native/value",
+        "native/zip",
         "operator/arithmetic",
         "operator/difference",
         "operator/equality",
@@ -775,6 +776,7 @@
         "fragment/compose",
         "invoke/render",
         "native/pack",
+        "native/zip",
         "operator/equality",
         "operator/native",
         "operator/order",
@@ -2950,6 +2952,7 @@
         "structural-types": "573d0b464a03317c4cdc261bcb28af94d8c6050b4c63f61a18a4089b2c692f85"
       },
       "cases": [
+        "native/zip",
         "render/call",
         "role/directive",
         "syntax/arguments",
@@ -5114,7 +5117,8 @@
         "shortest": "38219f8386de69989bac68d6ffb2dec282c193224e275308804b831f2954ff56"
       },
       "cases": [
-        "basic/zip"
+        "basic/zip",
+        "native/zip"
       ],
       "tests": [
         "tests.test_basic.BasicTests.test_zip_alias_imports_iteration_lengths_and_shared_columns",
@@ -19221,6 +19225,7 @@
     "native/type": "c9fda1b2b8567d3acbab606c35d4420dd54c2ec5be734c68c8a3aa9fca12d809",
     "native/query": "530c583628bd217569c8012cb072bcc93745b02fbf2669ada562b2f22891a715",
     "native/pack": "8c2e7fccf55065926a8eb454b49a57aafa1c80f0702774078b3889dfee50ef29",
+    "native/zip": "560f3954731ab7860a079c7f94a0c64571bdde9ba10d1c849168ca561af34240",
     "native/value": "8ad4e07de556140101148cb0400f6b367ca60bec497ee8447313b066af91dcee",
     "native/location": "215c6ff18dca7ca3d1a8d04bf9ac0b28a718a2e0a9e1f8b1eab8c982d0f0269f",
     "native/panic": "6e02c44e3c83997afd9cfeeb2a4dc5ebddc03cbab333012fff9a8ec21ef7e542",

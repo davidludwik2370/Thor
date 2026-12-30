@@ -29,6 +29,9 @@ class NumericOwnership(unittest.TestCase):
                 self.rejected(source.replace(before, after))
 
     def test_full_walkthrough_under_one_budget(self):
+        # Give the entire demo time to run under parallel load. Vet still
+        # gets its ordinary analysis budget and must finish with no stops.
+        self.command_timeout = 120
         self.stage_tour()
         packet = self.safe((tour.SAMPLE / 'demo.thor').read_text())
         report = packet['memory_safety']

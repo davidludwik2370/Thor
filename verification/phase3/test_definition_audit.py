@@ -302,8 +302,8 @@ class Review(unittest.TestCase):
     def test_boundary(self):
         self.assertFalse(self.report['production_credit'])
         counts = self.report['counts']
-        self.assertEqual(counts, dict(rules=94, families=41, contexts=332, occurrences=741,
-            grammar_forms=83, operators=31, projections=614, obligations=626, open=189,
+        self.assertEqual(counts, dict(rules=94, families=41, contexts=333, occurrences=743,
+            grammar_forms=83, operators=31, projections=618, obligations=626, open=189,
             combinations=7, restrictions=29, reader=dict(partial=83, implementation=9, command=2)))
         self.assertEqual(set(self.report['commands']), {'build', 'run', 'vet'})
         self.assertEqual({k for k in self.report['open'] if not k.endswith(('/extent','/interaction'))},

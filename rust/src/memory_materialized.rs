@@ -192,8 +192,17 @@ impl Check<'_, '_> {
                 return Some(Local::SliceOwner);
             }
             let proc = self.called_body(call, depth + 1)?;
-            let ty = self.single_result(proc)?;
-            if self.owned_array_type(ty, depth + 1) {
+            // A folded sequence contains the final value after deferred
+            // writes. A single named result has the same materialized
+            // layout. This does not relax ordinary view projection rules.
+            let (ty, _) = self.single_projection_result(proc)?;
+            let shape = &self.r.sources[ty.file];
+            if matches!(shape.node(ty.node).kind.as_str(), "DynamicArrayType" | "ArrayType")
+                && self.shapes.plain(ty, depth + 1) {
+                // A fixed-capacity value lives inline and has no cleanup
+                // right. Never classify a dynamic header by its elements.
+                Local::Array
+            } else if self.owned_array_type(ty, depth + 1) {
                 Local::ArrayOwner
             } else if self.flat_slice_type(ty, depth + 1) {
                 Local::SliceOwner

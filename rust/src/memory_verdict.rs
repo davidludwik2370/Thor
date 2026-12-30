@@ -430,6 +430,7 @@ fn plain_local_attributes(s: &crate::ast::Source, id: NodeId) -> bool {
 // need bookkeeping. Never grant coverage by walking an enclosing syntax span.
 #[derive(Default)]
 struct Coverage {
+    ordered_slots: bool,
     local: Option<Box<ContractSites>>,
     audit_cleanup: bool,
     cleanup_complete: bool,
@@ -614,6 +615,68 @@ pub(crate) fn numeric_facts(r: &Resolver<'_>) -> std::collections::BTreeMap<Ref,
             }
         })
         .collect()
+}
+
+// lb_build_assign_stmt and lb_build_assignment in the reviewed Odin LLVM
+// backend collect lvalues, evaluate RHS expressions in order, then store.
+// Do not extrapolate this to another backend or a different SDK revision.
+fn ordered_slots(version: &[u8]) -> bool {
+    const REVIEWED: &str = "8169255b97b85d6a08691d99764f51fb01f92b5a";
+    // Odin prints argv[0], including an absolute path when probed by
+    // the frontend. Only the build identifier following it is stable.
+    std::str::from_utf8(version).ok()
+        .and_then(|v| v.trim().rsplit_once(" version "))
+        .and_then(|(_, build)| build.split_once(':'))
+        .is_some_and(|(_, rev)| rev.len() >= 9 && REVIEWED.starts_with(rev))
+}
+
+// A stop is evidence about reachability only on this concrete path.
+// Follow syntax edges to a common ordered parent, never just byte offsets.
+// Restrict to the single invocation of main. A loop, deferred action or
+// separate procedure can have visited a later-looking site earlier.
+fn skipped_index(r: &Resolver<'_>, main: Ref, stops: &[Ref], ordered: bool, f: &Json) -> bool {
+    let Some(site) = f.get("_proof_sites").and_then(|x| x.get("stale_index")) else { return false };
+    if site[0].as_u64() != Some(main.file as u64) || f["code"] != "thor/lifetime" { return false; }
+    let Some(id) = site[1].as_u64().and_then(|i| usize::try_from(i).ok()).map(NodeId)
+        else { return false };
+    let s = &r.sources[main.file];
+    let Some(node) = s.nodes.get(id.0) else { return false };
+    if node.kind != "Index" || f["pos"]["offset"].as_u64() != Some(node.span.start as u64)
+        || f["pos"]["end_offset"].as_u64() != Some(node.span.end as u64) {
+        return false;
+    }
+    let path = |leaf| {
+        let mut ids = vec![leaf];
+        for parent in s.ancestors(leaf).take(values::NESTING_LIMIT) {
+            if parent == main.node { ids.reverse(); return Some(ids); }
+            if matches!(s.node(parent).kind.as_str(), "Procedure" | "For" | "Range" | "Defer") {
+                return None;
+            }
+            ids.push(parent);
+        }
+        None
+    };
+    let Some(read) = path(id) else { return false };
+    !stops.is_empty() && stops.iter().all(|stop| {
+        if stop.file != main.file { return false; }
+        let Some(trap) = path(stop.node) else { return false };
+        let shared = trap.iter().zip(&read).take_while(|(x,y)| x == y).count();
+        if shared == 0 || shared >= trap.len().min(read.len()) { return false; }
+        let (parent, first, later) = (trap[shared-1], trap[shared], read[shared]);
+        match s.node(parent).kind.as_str() {
+            "Block" | "Case" => s.node(first).span.end <= s.node(later).span.start,
+            "Binary" if matches!(s.node(parent).op.as_str(), "&&" | "||") =>
+                s.role(parent, "left") == Some(first) && s.role(parent, "right") == Some(later),
+            "Assignment" if ordered && s.node(parent).op == "=" && first == stop.node && later == id => {
+                let lhs = s.group(parent, "lhs");
+                let rhs = s.group(parent, "rhs");
+                lhs.len() > 1 && lhs.len() == rhs.len() && rhs.contains(&later)
+                    && (lhs.contains(&first) || rhs.contains(&first)
+                        && s.node(first).span.end <= s.node(later).span.start)
+            }
+            _ => false,
+        }
+    })
 }
 
 pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
@@ -878,7 +941,9 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         }
     }
     let obligations = proof_obligations(&r, findings);
+    let ordered = project.frontend.toolchain_probe.as_ref().is_some_and(|p| ordered_slots(&p.version));
     let fresh_coverage = || Coverage {
+        ordered_slots: ordered,
         local: None,
         audit_cleanup: obligations.iter().any(|o| o.kind == decision::Kind::Budget),
         cleanup_complete:false,
@@ -893,6 +958,8 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
             .map(|o| o.sites[0])),
     };
     let mut coverage = fresh_coverage();
+    let mut stops = findings.iter().any(|f| f.get("_proof_sites")
+        .is_some_and(|v| v.get("stale_index").is_some())).then(Vec::new);
     let closed_start = main.len() == 1 && report.undetermined.is_empty();
     let mut complete = false;
     let mut alternative = false;
@@ -945,8 +1012,13 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
             let outcome=execution.main(main[0]);
             if execution.uses_runtime {startup.runtime(main[0]);}
             match outcome {
-                Ok(()) => execution.finish_arena_allocations(),
-                Err(execution::Stop::Trap) => {}
+                Ok(()) => { stops = None; execution.finish_arena_allocations(); }
+                Err(execution::Stop::Trap(Some(at))) => {
+                    if let Some(stops) = &mut stops {
+                        if !stops.contains(&at) { stops.push(at); }
+                    }
+                }
+                Err(execution::Stop::Trap(None)) => stops = None,
                 Err(execution::Stop::Branch(site)) => {
                     let mut yes = path.clone();
                     yes.push(true);
@@ -1041,6 +1113,11 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         report.cleanup_budget_stops = findings.iter().filter(|f| f["code"]=="thor/cleanup-incomplete").count();
         report.leaks["unverified"] = json!(findings.iter().filter(|f| f["code"] == "thor/leak-unknown").count());
     }
+    if complete && report.verdict == "safe" {
+        if let Some(traps) = stops {
+            findings.retain(|f| !skipped_index(&r, main[0], &traps, ordered, f));
+        }
+    }
     if report.verdict == "safe" && (!coverage.unreleased_numbers.is_empty() || !coverage.unreleased_maps.is_empty()) {
         let existing: HashSet<_> = findings.iter().filter_map(|f| {
             if !matches!(f["code"].as_str(), Some("thor/leak" | "thor/leak-unknown")) {
@@ -1122,6 +1199,23 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
 #[cfg(test)]
 mod decision_tests {
     use super::decision;
+    #[test]
+    fn unknown_backends_do_not_inherit_operand_order() {
+        for (version, expected) in [
+            ("odin version dev-2026-10:8169255b9\n", true),
+            ("/Applications/Odin SDK/odin version dev-2026-10:8169255b9\n", true),
+            ("odin version dev-2026-10:8169255b97b85d6a08691d99764f51fb01f92b5a", true),
+            ("odin version dev-2026-10:8169255b90", false),
+            ("another tool:8169255b9", false),
+            ("odin version dev-2026-10:8169255b9-modified", false),
+            ("odin version dev-2026-10:8169255", false),
+            ("odin version dev-2026-10:123456789", false),
+            ("", false),
+        ] {
+            let recognized = super::ordered_slots(version.as_bytes());
+            assert_eq!(recognized, expected);
+        }
+    }
     #[test]
     fn every_evidence_combination() {
         for mask in 0..16 {

@@ -343,6 +343,10 @@ clone_at :: proc(dst,src:rawptr,original:^runtime.Type_Info,allocator:runtime.Al
             clone_elements(result.data,value.data,item.elem,value.len,allocator,depth+1,scratch)
         }
         (cast(^runtime.Raw_Dynamic_Array)dst)^=result
+    case typeinfo.Type_Info_Fixed_Capacity_Dynamic_Array:
+        count:=typeinfo.fixed_length(item,src)
+        clone_elements(dst,src,item.elem,count,allocator,depth+1,scratch)
+        if dst!=src {runtime.mem_copy_non_overlapping(offset(dst,int(item.len_offset)),&count,size_of(count))}
     case typeinfo.Type_Info_Array:
         clone_elements(dst,src,item.elem,item.count,allocator,depth+1,scratch)
     case typeinfo.Type_Info_Enumerated_Array:
@@ -425,6 +429,9 @@ destroy_at :: proc(src:rawptr,original:^runtime.Type_Info,allocator:runtime.Allo
             for i in 0..<value.len {destroy_at(offset(value.data,i*item.elem_size),item.elem,value.allocator,depth+1)}
             runtime.mem_free(value.data,value.allocator)
         }
+    case typeinfo.Type_Info_Fixed_Capacity_Dynamic_Array:
+        count:=typeinfo.fixed_length(item,src)
+        for i in 0..<count {destroy_at(offset(src,i*item.elem_size),item.elem,allocator,depth+1)}
     case typeinfo.Type_Info_Array:
         for i in 0..<item.count {destroy_at(offset(src,i*item.elem_size),item.elem,allocator,depth+1)}
     case typeinfo.Type_Info_Enumerated_Array:

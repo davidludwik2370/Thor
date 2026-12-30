@@ -48,6 +48,7 @@ pub(super) fn takes_result(s: &Source, p: NodeId, i: usize) -> bool {
         .and_then(|decl| parse(s, decl).ok())
         .is_some_and(|c| {
             (c.output == Some(Output::Owned)
+                || matches!(&c.output, Some(Output::Tuple(slots)) if slots.contains(&Output::Owned))
                 || c.result_fields.values().any(|v| *v == Output::Owned))
                 && c.access.get(&i) == Some(&Access::Take)
                 && !c.guards.contains_key(&i)

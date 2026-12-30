@@ -32,7 +32,7 @@ def entryText :=
 def portion (i j : Nat) :=
   String.Pos.Raw.extract ((Revision.sources.lookup "rust/src/memory_verdict.rs").getD "") ⟨i⟩ ⟨j⟩
 
-theorem installed : portion 12951 13655 = tableText ∧ portion 27824 28611 = entryText := by
+theorem installed : portion 12951 13655 = tableText ∧ portion 31208 31995 = entryText := by
   decide +kernel
 
 end Production.Vetting.Configuration

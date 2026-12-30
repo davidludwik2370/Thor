@@ -1,0 +1,1069 @@
+{
+  "modules": {
+    "CallTargets": "f9a05262293be6fc3eb658343b521a76922b63625ab0f96e25121d2a2a753d3d",
+    "CallStack": "67bd1a7d172ea8e75577851c145c3de00dcd6a243cacb6d93159ce4ceff06698",
+    "CallTable": "779d36e8b23bf8557eb207a0516357c3c8acb5e97a8aa4157880467324f40b4e",
+    "CallScan": "3649c8387acb80345ba2630940354b8d7350b1aff0fb234fa543b67886ccc62e",
+    "CallGraph": "dc79c8c90ec976db627e9d1be224267007c832a70d366d37d27c9fc65ad57d34",
+    "CallBinding": "06accaa676591bf9e85a3e8a2532166378665085838878e96e74bab2f6db22b8",
+    "CallSource": "e923161af7d2680c393e7d406c13d57eef2909fdde42c7dd10305018161fa0bb",
+    "CallBody": "e9389bd82cfb18b82a5306111548a2464f3920c0cbeda9500c12088c8af323c5",
+    "CallResume": "62d7d4168fdb94779b260c936843e324485db8edb22902c8e3f1c0ab461db8bf",
+    "CallDispatch": "ed035c0799d88f0bb8fc0e0364e695a1c56e7e6927cb7d1718d072962b231331",
+    "CallContracts": "83c05257e6be3109164e8aa4dcdc3952efdc75746c7d914bb016c903f700d6bc",
+    "CallCycle": "bfd2a1ce89a2f9c304d8dfea89df11c3d88b2fe30cc5826a76945d95e40d5146",
+    "CallWorkers": "76a41c1429c825a30e006c9e9af85de7c90ff8f49de526ff3accf0e4c0ef6ae1",
+    "CallBatch": "b49d90f6a339cd06cb0d192cfe3bdbeb0a0d97e0f86739ac0bcf7ab6f6500d0c",
+    "CallPool": "aafa7a6803520ed7aca876533a5f959120e38fe57b76bfb73c9cbbc0ba9d58da",
+    "CallPolicy": "08cb04a5c77acab0d1641b9cd0f5b0142b6360cd4b8f23e8eaa882ca85f1d48b",
+    "CallJoin": "64bad1adcf32c7fa66e009fafe47573c1edf98c7f986c208247ec76d870e9e79",
+    "CallLedger": "76ebe555be6436f77461c321ae36d3428f3fbd88311884939c2d0ec00e1f3ae3",
+    "CallRecursiveChecks": "9333704fd84f3e0c9db0c3e75e36f636c198514a76e555396832a2368b4fea30",
+    "CallExampleChecks": "dd8718cd898417c2116d487783d9fe1679bb87c215f19ef824792f632f4ba9bb",
+    "CallContractChecks": "add49e6547c1841b5360ba2c7fb8d4c5502875ff76f48555ecd82251a9bcfa2d",
+    "CallBoundaryChecks": "c14fca5987bd1d703ca75f5b45b907bcf3d8cfd5cbe17c7cc334c28617e116db",
+    "CallWorkerChecks": "44f9221bd852c55d484fb54c27b9a2958671e24a44033112d064241502648615",
+    "CallGrid": "f8051aeb1f6748d5734e36446e674e8ed009605e0166852bd7a0813d21361684"
+  },
+  "foundation": {
+    "phase_two": "04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d",
+    "modules": 619,
+    "sources": "473bf638f0999962e860619ff41bdbd19b4c7b32dfb8f1d5a09d0492c87413ea"
+  },
+  "cleanup": "7c4d6d0a2366539c1f4d92210e2351fd8ea40df19a584e0997ab5fee1a4d7d16",
+  "claims": {
+    "Practical.Calls.Targets.every": "CallTargets",
+    "Practical.Calls.Targets.inhabited": "CallTargets",
+    "Practical.Calls.Targets.monotone": "CallTargets",
+    "Practical.Calls.Targets.sufficient": "CallTargets",
+    "Practical.Calls.Targets.invoke": "CallTargets",
+    "Practical.Calls.Targets.nil": "CallTargets",
+    "Practical.Calls.Stack.invariant": "CallStack",
+    "Practical.Calls.Stack.attempted": "CallStack",
+    "Practical.Calls.Stack.entry": "CallStack",
+    "Practical.Calls.Stack.returns": "CallStack",
+    "Practical.Calls.Table.covered": "CallTable",
+    "Practical.Calls.Table.closed": "CallTable",
+    "Practical.Calls.Table.accepted": "CallTable",
+    "Practical.Calls.Table.safe": "CallTable",
+    "Practical.Calls.Scan.choices": "CallScan",
+    "Practical.Calls.Scan.attempted": "CallScan",
+    "Practical.Calls.Scan.later": "CallScan",
+    "Practical.Calls.Scan.result": "CallScan",
+    "Practical.Calls.Scan.argument": "CallScan",
+    "Practical.Calls.Scan.generation": "CallScan",
+    "Practical.Calls.Graph.unique": "CallGraph",
+    "Practical.Calls.Graph.selection": "CallGraph",
+    "Practical.Calls.Graph.localChecks": "CallGraph",
+    "Practical.Calls.Graph.accords": "CallGraph",
+    "Practical.Calls.Graph.reach": "CallGraph",
+    "Practical.Calls.Graph.effects": "CallGraph",
+    "Practical.Calls.Graph.noAlloc": "CallGraph",
+    "Practical.Calls.Graph.assembled": "CallGraph",
+    "Practical.Calls.Binding.substitution": "CallBinding",
+    "Practical.Calls.Binding.captured": "CallBinding",
+    "Practical.Calls.Binding.nested": "CallBinding",
+    "Practical.Calls.Binding.omitted": "CallBinding",
+    "Practical.Calls.Binding.placed": "CallBinding",
+    "Practical.Calls.Binding.nilGuard": "CallBinding",
+    "Practical.Calls.SourceLink.source": "CallSource",
+    "Practical.Calls.SourceLink.generic": "CallSource",
+    "Practical.Calls.SourceLink.frozen": "CallSource",
+    "Practical.Calls.Activation.checked": "CallBody",
+    "Practical.Calls.Activation.valid": "CallBody",
+    "Practical.Calls.Activation.noGrowth": "CallBody",
+    "Practical.Calls.Activation.pureBody": "CallBody",
+    "Practical.Calls.Activation.assembled": "CallBody",
+    "Practical.Calls.Activation.admitted": "CallBody",
+    "Practical.Calls.Resume.resumed": "CallResume",
+    "Practical.Calls.Resume.retained": "CallResume",
+    "Practical.Calls.Resume.imported": "CallResume",
+    "Practical.Calls.Resume.remaining": "CallResume",
+    "Practical.Calls.Dispatch.selected": "CallDispatch",
+    "Practical.Calls.Dispatch.resultShape": "CallDispatch",
+    "Practical.Calls.Dispatch.access": "CallDispatch",
+    "Practical.Calls.Dispatch.transfer": "CallDispatch",
+    "Practical.Calls.Contracts.connectedAt": "CallContracts",
+    "Practical.Calls.Contracts.holds": "CallContracts",
+    "Practical.Calls.Contracts.recorded": "CallContracts",
+    "Practical.Calls.Contracts.actual": "CallContracts",
+    "Practical.Calls.Cycle.successor": "CallCycle",
+    "Practical.Calls.Cycle.retired": "CallCycle",
+    "Practical.Calls.Cycle.inductiveStep": "CallCycle",
+    "Practical.Calls.Cycle.noOldAlias": "CallCycle",
+    "Practical.Calls.Cycle.consumed": "CallCycle",
+    "Practical.Calls.Work.apart": "CallWorkers",
+    "Practical.Calls.Work.preserved": "CallWorkers",
+    "Practical.Calls.Work.prefixSafe": "CallWorkers",
+    "Practical.Calls.Work.joined": "CallWorkers",
+    "Practical.Calls.Work.fallback": "CallWorkers",
+    "Practical.Calls.Work.waitForLane": "CallWorkers",
+    "Practical.Calls.Work.drain": "CallWorkers",
+    "Practical.Calls.Batch.below": "CallBatch",
+    "Practical.Calls.Batch.keeps": "CallBatch",
+    "Practical.Calls.Batch.append": "CallBatch",
+    "Practical.Calls.Batch.accumulated": "CallBatch",
+    "Practical.Calls.Batch.drain": "CallBatch",
+    "Practical.Calls.Batch.observed": "CallBatch",
+    "Practical.Calls.Pool.next": "CallPool",
+    "Practical.Calls.Pool.reachable": "CallPool",
+    "Practical.Calls.Pool.completion": "CallPool",
+    "Practical.Calls.Pool.results": "CallPool",
+    "Practical.Calls.Pool.settled": "CallPool",
+    "Practical.Calls.Rules.uncharged": "CallPolicy",
+    "Practical.Calls.Rules.borrowed": "CallPolicy",
+    "Practical.Calls.Rules.formatted": "CallPolicy",
+    "Practical.Calls.Join.enters": "CallJoin",
+    "Practical.Calls.Join.reaches": "CallJoin",
+    "Practical.Calls.Join.agreement": "CallJoin",
+    "Practical.Calls.Ledger.exactEntry": "CallLedger",
+    "Practical.Calls.Ledger.carried": "CallLedger",
+    "Practical.Calls.Recursive.success": "CallRecursiveChecks",
+    "Practical.Calls.Recursive.alternating": "CallRecursiveChecks",
+    "Practical.Calls.Recursive.arbitraryDepth": "CallRecursiveChecks",
+    "Practical.Calls.Recursive.reject": "CallRecursiveChecks",
+    "Practical.Calls.Recursive.entryCheck": "CallRecursiveChecks",
+    "Practical.Calls.Example.reaches": "CallExampleChecks",
+    "Practical.Calls.Example.typechecked": "CallExampleChecks",
+    "Practical.Calls.Example.complete": "CallExampleChecks",
+    "Practical.Calls.Example.continuations": "CallExampleChecks",
+    "Practical.Calls.Example.entries": "CallExampleChecks",
+    "Practical.Calls.Example.observed": "CallExampleChecks",
+    "Practical.Calls.ContractChecks.accepted": "CallContractChecks",
+    "Practical.Calls.Boundary.dependentType": "CallBoundaryChecks",
+    "Practical.Calls.Boundary.nestedQuery": "CallBoundaryChecks",
+    "Practical.Calls.Jobs.prefixDrain": "CallWorkerChecks"
+  },
+  "guards": [
+    "Example.missing",
+    "Example.incorrectOwner",
+    "Example.bypass",
+    "ContractChecks.loans",
+    "ContractChecks.ownership",
+    "ContractChecks.staleGuard",
+    "ContractChecks.fallback",
+    "ContractChecks.provenance",
+    "Boundary.header",
+    "Boundary.indirect",
+    "Boundary.resultShape",
+    "Boundary.effects",
+    "Boundary.defaultProvider",
+    "Boundary.secondContract",
+    "Boundary.multi",
+    "Boundary.preexisting",
+    "Boundary.derived",
+    "Boundary.permission",
+    "Boundary.renewal",
+    "Jobs.slots",
+    "Jobs.waits",
+    "Jobs.registry",
+    "Jobs.helper",
+    "Jobs.correlation"
+  ],
+  "handoffs": {
+    "names-scope/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.placed",
+        "SourceLink.frozen",
+        "Join.enters"
+      ],
+      "control": "Example.entries",
+      "scope": "Given ordered arguments and a typed slot, each local uses its formal binder, the selected substitution and this activation serial. A later rebind leaves the copy alone."
+    },
+    "binding-slice/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Rules.borrowed",
+        "Scan.argument",
+        "Dispatch.access"
+      ],
+      "control": "Boundary.header",
+      "scope": "A current, present root and a chain of projections preserve backing and deny release. Check each passed handle against its own entry."
+    },
+    "expr-membership/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Graph.effects",
+        "Dispatch.access",
+        "Rules.uncharged"
+      ],
+      "control": "Boundary.effects",
+      "scope": "For a comparator called after materialization, use that entry heap and the reached effect graph. An allocation ban also requires the dynamic check."
+    },
+    "expr-constraint/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.captured",
+        "Binding.substitution"
+      ],
+      "control": "Boundary.dependentType",
+      "scope": "Given successful condition selection and copies, recover the allowed lowest rank, checked signature and substitutions. The type witness performs no call."
+    },
+    "format-helpers/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Rules.formatted",
+        "Rules.uncharged"
+      ],
+      "control": "Jobs.helper",
+      "scope": "A selected helper needs a listed effect. Given owned formatted bytes at a delivery link, publication preserves those bytes and checks the continuation."
+    },
+    "call-default/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.omitted",
+        "Binding.placed"
+      ],
+      "control": "Boundary.defaultProvider",
+      "scope": "Direct omission needs an allowed provider and preserves its copy. Evaluate written terms before placing arguments and supplied extras."
+    },
+    "call-default/interaction": {
+      "classification": "D4",
+      "proofs": [
+        "Binding.captured",
+        "Targets.every"
+      ],
+      "control": "Example.missing",
+      "scope": "Both typed copies keep the selected overload. Enumerate choices in a forwarded default before dispatch."
+    },
+    "call-type/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "SourceLink.generic",
+        "Graph.unique"
+      ],
+      "control": "Example.missing",
+      "scope": "A resolved instance and an active choice require the same full key and a unique row in the requested family."
+    },
+    "call-query/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.captured",
+        "Binding.nested"
+      ],
+      "control": "Boundary.dependentType",
+      "scope": "A successful query of the captured signature supplies its dependent type using only bindings and types."
+    },
+    "call-query/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.nested"
+      ],
+      "control": "Boundary.nestedQuery",
+      "scope": "Under slice and array constructors the index still selects the supplied declaration after any prior bindings. There is no invocation."
+    },
+    "fn-input/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Join.enters",
+        "Activation.valid",
+        "Scan.argument"
+      ],
+      "control": "Boundary.indirect",
+      "scope": "Check every zipped input of each selected invocation, including aliases and the branch that traps. Inspect all paths for a header-only exception."
+    },
+    "fn-result/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Dispatch.resultShape",
+        "Dispatch.transfer",
+        "Resume.imported",
+        "Resume.remaining"
+      ],
+      "control": "Example.observed",
+      "scope": "A normal return must fit the signature. Every published path acquires a debt in the actual continuation. A copy uses the published generation."
+    },
+    "fn-callback/extent": {
+      "classification": "D4",
+      "proofs": [
+        "Targets.every",
+        "Targets.sufficient",
+        "Targets.inhabited",
+        "SourceLink.source"
+      ],
+      "control": "Example.reaches",
+      "scope": "For the expression language, check exactly the known possibilities against assembled calls and the independent catalog. Unknown active choices fail."
+    },
+    "fn-callback/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Join.enters",
+        "Binding.nilGuard",
+        "Dispatch.access"
+      ],
+      "control": "Example.bypass",
+      "scope": "An active choice needs a compatible slot and checked activation. A known nil requires a guard and traps at the indirect instruction."
+    },
+    "fn-specialize/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.substitution",
+        "Graph.selection",
+        "SourceLink.generic"
+      ],
+      "control": "Example.entries",
+      "scope": "Successful raw instantiation supplies the erased, type and value bindings. Match the complete key before using an activation."
+    },
+    "fn-specialize/interaction": {
+      "classification": "D4",
+      "proofs": [
+        "Stack.invariant",
+        "Stack.returns",
+        "Table.safe",
+        "Cycle.inductiveStep"
+      ],
+      "control": "Recursive.reject",
+      "scope": "Given body transitions and an initial row, require closure for every group member and resume outcome. A stable guess alone is insufficient."
+    },
+    "contract-check/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.holds",
+        "Contracts.recorded"
+      ],
+      "control": "ContractChecks.accepted",
+      "scope": "Use adjacent segments with identified routes, checked flat clauses and fully settled debt to derive body and continuation agreement."
+    },
+    "contract-check/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.actual",
+        "Join.agreement"
+      ],
+      "control": "Boundary.secondContract",
+      "scope": "For indirect calls, require a separately checked history for every selected key as well as typed dispatch."
+    },
+    "contract-read/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.recorded",
+        "Rules.borrowed"
+      ],
+      "control": "ContractChecks.loans",
+      "scope": "Identify each input route in a connected history. Read authority does not grant writes or ownership to a projection."
+    },
+    "contract-write/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.holds",
+        "Contracts.recorded"
+      ],
+      "control": "ContractChecks.loans",
+      "scope": "Check live write permission and preservation on the supplied argument and history, including later accesses."
+    },
+    "contract-exclusive/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.holds",
+        "Work.apart"
+      ],
+      "control": "ContractChecks.loans",
+      "scope": "Check exclusion among all represented arguments. Overlapping independent worker accesses must both be reads."
+    },
+    "contract-take/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.holds",
+        "Cycle.successor",
+        "Cycle.noOldAlias",
+        "Cycle.consumed"
+      ],
+      "control": "Boundary.renewal",
+      "scope": "Honor the observed guard in a checked frame. In the recursive ticket protocol each transfer invalidates old aliases and final return consumes the ticket."
+    },
+    "contract-return-view/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.holds",
+        "Rules.borrowed"
+      ],
+      "control": "ContractChecks.provenance",
+      "scope": "Given actual output paths and the continuation, check lineage, epoch, nonownership and retention through the last read."
+    },
+    "contract-return-owned/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Dispatch.transfer",
+        "Batch.append",
+        "Contracts.recorded"
+      ],
+      "control": "ContractChecks.ownership",
+      "scope": "Check fresh deliveries against earlier generations. Check taken returns against guarded frame ownership and subsequent payment."
+    },
+    "contract-guard/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Contracts.recorded",
+        "Contracts.actual"
+      ],
+      "control": "ContractChecks.staleGuard",
+      "scope": "Match the supplied observation including result, polarity and revision. The call, serial and result lifetime must agree."
+    },
+    "contract-worker/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Work.preserved",
+        "Work.prefixSafe",
+        "Work.joined",
+        "Work.drain"
+      ],
+      "control": "Jobs.waits",
+      "scope": "With limits in backing coordinates, every accepted prefix preserves independence. A drained run contains the matching waits."
+    },
+    "attr-no-alloc/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Graph.noAlloc",
+        "Rules.uncharged"
+      ],
+      "control": "Jobs.helper",
+      "scope": "For an accepted effect graph, each listed selected edge preserves the allocation ban, including through cycles."
+    },
+    "attr-no-alloc/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Dispatch.access",
+        "Scan.generation"
+      ],
+      "control": "Boundary.effects",
+      "scope": "Check attempted steps against the actual generation supply, even when the effect list omits an allocation."
+    },
+    "basic-map/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Batch.observed",
+        "Batch.accumulated",
+        "Batch.drain"
+      ],
+      "control": "Jobs.prefixDrain",
+      "scope": "From a fresh heap, each completed callback contributes distinct owners. Any prefix can be drained once after refusal."
+    },
+    "basic-pmap/extent": {
+      "classification": "P4",
+      "proofs": [
+        "Pool.completion",
+        "Pool.settled",
+        "Work.fallback",
+        "Work.waitForLane"
+      ],
+      "control": "Jobs.correlation",
+      "scope": "For a fixed registry of independent read jobs, bind completion to the reserved argument, target and slot. Check joins including inline fallback."
+    },
+    "basic-sort/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Batch.drain",
+        "Rules.uncharged",
+        "Dispatch.access"
+      ],
+      "control": "Jobs.slots",
+      "scope": "A shallow permutation of completed owners preserves one release each. Apply comparator checks at the actual entry with its effect policy."
+    },
+    "basic-reduce/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Dispatch.access",
+        "Dispatch.transfer",
+        "Ledger.exactEntry",
+        "Ledger.carried"
+      ],
+      "control": "Boundary.derived",
+      "scope": "Recover arguments and earlier ownership from the caller's prefix. Each helper checks all attempts and carries unpaid obligations to normal exits."
+    },
+    "emit-private/extent": {
+      "classification": "P4",
+      "proofs": [
+        "SourceLink.source",
+        "Binding.omitted",
+        "SourceLink.frozen"
+      ],
+      "control": "Boundary.defaultProvider",
+      "scope": "A lifted helper needs its allowed capture and an entry in both assembled and checked call rows."
+    },
+    "emit-private/interaction": {
+      "classification": "P4",
+      "proofs": [
+        "Binding.captured",
+        "Rules.formatted",
+        "Dispatch.transfer"
+      ],
+      "control": "Boundary.resultShape",
+      "scope": "Check copied target, actual effects and returned representation of generated helpers under the same call rules."
+    }
+  },
+  "dependencies": {
+    "Practical.Calls.Targets.every": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Targets.inhabited": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Targets.monotone": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Targets.sufficient": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Targets.invoke": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Targets.nil": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Stack.invariant": [],
+    "Practical.Calls.Stack.attempted": [],
+    "Practical.Calls.Stack.entry": [],
+    "Practical.Calls.Stack.returns": [],
+    "Practical.Calls.Table.covered": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Table.closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Table.accepted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Table.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Scan.choices": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Scan.attempted": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Scan.later": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Scan.result": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Scan.argument": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Scan.generation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.unique": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Graph.selection": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.localChecks": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.accords": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.reach": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.effects": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.noAlloc": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Graph.assembled": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Binding.substitution": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Binding.captured": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Binding.nested": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Binding.omitted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Binding.placed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Binding.nilGuard": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.SourceLink.source": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.SourceLink.generic": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.SourceLink.frozen": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Activation.checked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Activation.valid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Activation.noGrowth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Activation.pureBody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Activation.assembled": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Activation.admitted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Resume.resumed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Resume.retained": [],
+    "Practical.Calls.Resume.imported": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Resume.remaining": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Dispatch.selected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Dispatch.resultShape": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Dispatch.access": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Dispatch.transfer": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Contracts.connectedAt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Contracts.holds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Contracts.recorded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Contracts.actual": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Cycle.successor": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Cycle.retired": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Cycle.inductiveStep": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Cycle.noOldAlias": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Cycle.consumed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.apart": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.preserved": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.prefixSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.joined": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.fallback": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.waitForLane": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Work.drain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Batch.below": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Batch.keeps": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Batch.append": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Batch.accumulated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Batch.drain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Batch.observed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Pool.next": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Pool.reachable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Pool.completion": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Pool.results": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Pool.settled": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Rules.uncharged": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Rules.borrowed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Rules.formatted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Join.enters": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Join.reaches": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Join.agreement": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Ledger.exactEntry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Ledger.carried": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Recursive.success": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Recursive.alternating": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Recursive.arbitraryDepth": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Recursive.reject": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Recursive.entryCheck": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Example.reaches": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Example.typechecked": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.Example.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Example.continuations": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Example.entries": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Example.observed": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Calls.ContractChecks.accepted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Boundary.dependentType": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Boundary.nestedQuery": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Calls.Jobs.prefixDrain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "statements": {
+    "Practical.Calls.Targets.every": "∀ {K : Type} {s : Practical.Calls.Targets.Env K} {x : Practical.Calls.Targets.Expr K} {accept : Option K → Bool} {v : Option K}, Practical.Calls.Targets.Eval s x v → Practical.Calls.Targets.walk s x accept = Bool.true → accept v = Bool.true",
+    "Practical.Calls.Targets.inhabited": "∀ {K : Type} {s : Practical.Calls.Targets.Env K} {x : Practical.Calls.Targets.Expr K} {accept : Option K → Bool}, Practical.Calls.Targets.walk s x accept = Bool.true → ∃ v, Practical.Calls.Targets.Eval s x v",
+    "Practical.Calls.Targets.monotone": "∀ {K : Type} {s : Practical.Calls.Targets.Env K} {x : Practical.Calls.Targets.Expr K} {accept other : Option K → Bool}, Practical.Calls.Targets.walk s x accept = Bool.true → (∀ (v : Option K), Practical.Calls.Targets.Eval s x v → accept v = Bool.true → other v = Bool.true) → Practical.Calls.Targets.walk s x other = Bool.true",
+    "Practical.Calls.Targets.sufficient": "∀ {K : Type} {s : Practical.Calls.Targets.Env K} {x : Practical.Calls.Targets.Expr K} {accept : Option K → Bool}, (Practical.Calls.Targets.walk s x fun x => Bool.true) = Bool.true → (∀ (v : Option K), Practical.Calls.Targets.Eval s x v → accept v = Bool.true) → Practical.Calls.Targets.walk s x accept = Bool.true",
+    "Practical.Calls.Targets.invoke": "∀ {K : Type} {s : Practical.Calls.Targets.Env K} {x : Practical.Calls.Targets.Expr K} {guard : Bool} {check : K → Bool} {k : K}, Practical.Calls.Targets.verify Bool.true guard s x check = Bool.true → Practical.Calls.Targets.Eval s x (Option.some k) → check k = Bool.true",
+    "Practical.Calls.Targets.nil": "∀ {K : Type} {s : Practical.Calls.Targets.Env K} {x : Practical.Calls.Targets.Expr K} {guard : Bool} {check : K → Bool}, Practical.Calls.Targets.verify Bool.true guard s x check = Bool.true → Practical.Calls.Targets.Eval s x Option.none → guard = Bool.true",
+    "Practical.Calls.Stack.invariant": "∀ {K S : Type} {p : Practical.Calls.Stack.Code K S} {a : Practical.Calls.Stack.Spec K S} {root : K} {initial : S} {q : Practical.Calls.Stack.State K S}, Practical.Calls.Stack.Closed p a → a.enter root initial → Practical.Calls.Stack.Prefix p root initial q → a.here q.key q.entry q.now ∧ Practical.Calls.Stack.Linked a root initial q.key q.entry q.stack",
+    "Practical.Calls.Stack.attempted": "∀ {K S : Type} {p : Practical.Calls.Stack.Code K S} {a : Practical.Calls.Stack.Spec K S} {root : K} {initial : S} {q : Practical.Calls.Stack.State K S}, Practical.Calls.Stack.Closed p a → a.enter root initial → Practical.Calls.Stack.Prefix p root initial q → ∀ (i : Nat), p.legal q.key q.now (p.next q.key q.now i) ∧ p.next q.key q.now i ≠ Practical.Calls.Stack.Move.gap",
+    "Practical.Calls.Stack.entry": "∀ {K S : Type} {p : Practical.Calls.Stack.Code K S} {a : Practical.Calls.Stack.Spec K S} {root : K} {initial : S} {q : Practical.Calls.Stack.State K S}, Practical.Calls.Stack.Closed p a → a.enter root initial → Practical.Calls.Stack.Prefix p root initial q → ∀ {i : Nat} {k : K} {args : S} {resume : S → S}, p.next q.key q.now i = Practical.Calls.Stack.Move.invoke k args resume → a.enter k args",
+    "Practical.Calls.Stack.returns": "∀ {K S : Type} {p : Practical.Calls.Stack.Code K S} {a : Practical.Calls.Stack.Spec K S} {root : K} {initial : S} {q : Practical.Calls.Stack.State K S}, Practical.Calls.Stack.Closed p a → a.enter root initial → Practical.Calls.Stack.Prefix p root initial q → ∀ {i : Nat}, q.stack = [] → p.next q.key q.now i = Practical.Calls.Stack.Move.done → a.post root initial q.now",
+    "Practical.Calls.Table.covered": "∀ {K S : Type} {b : Practical.Calls.Table.Block K S} {k : K} {s : S}, (!(b.moves k s).isEmpty) = Bool.true → ∀ (i : Nat), (Practical.Calls.Table.program b).next k s i ∈ b.moves k s",
+    "Practical.Calls.Table.closed": "∀ {K S : Type} [inst : DecidableEq K] [inst_1 : DecidableEq S] {b : Practical.Calls.Table.Block K S} {rows : Practical.Calls.Table.Rows K S}, Practical.Calls.Table.check b rows = Bool.true → Practical.Calls.Stack.Closed (Practical.Calls.Table.program b) (Practical.Calls.Table.summary b rows)",
+    "Practical.Calls.Table.accepted": "∀ {K S : Type} [inst : DecidableEq K] [inst_1 : DecidableEq S] {b : Practical.Calls.Table.Block K S} {rows : Practical.Calls.Table.Rows K S} {f : Practical.Calls.Table.Rows K S → Option (Practical.Calls.Table.Rows K S)} {n : Nat} {seed : Practical.Calls.Table.Rows K S}, Practical.Calls.Table.search b f n seed = Option.some rows → f rows = Option.some rows ∧ Practical.Calls.Stack.Closed (Practical.Calls.Table.program b) (Practical.Calls.Table.summary b rows)",
+    "Practical.Calls.Table.safe": "∀ {K S : Type} [inst : DecidableEq K] [inst_1 : DecidableEq S] {b : Practical.Calls.Table.Block K S} {f : Practical.Calls.Table.Rows K S → Option (Practical.Calls.Table.Rows K S)} {n : Nat} {seed : Practical.Calls.Table.Rows K S} {root : K} {input : S}, Practical.Calls.Table.certify b f n seed root input = Bool.true → ∀ {q : Practical.Calls.Stack.State K S}, Practical.Calls.Stack.Prefix (Practical.Calls.Table.program b) root input q → ∀ (i : Nat), (Practical.Calls.Table.program b).legal q.key q.now ((Practical.Calls.Table.program b).next q.key q.now i) ∧ (Practical.Calls.Table.program b).next q.key q.now i ≠ Practical.Calls.Stack.Move.gap",
+    "Practical.Calls.Scan.choices": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Calls.Scan.Test m} {q : Production.Standard.Flow.Config m} {n : Nat}, Practical.Calls.Scan.all p (n + 1) q = Bool.true → ∀ (i : Nat), Practical.Calls.Scan.branch p q (Practical.Calls.Scan.all p n) i = Bool.true",
+    "Practical.Calls.Scan.attempted": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Calls.Scan.Test m} {q : Production.Standard.Flow.Config m} {n : Nat} {e : Production.Standard.Flow.Move m}, Practical.Calls.Scan.all p n q = Bool.true → Production.Standard.Flow.Tried m q e → p.step q e = Bool.true ∧ Practical.Calls.Scan.all p (n - 1) e.after = Bool.true",
+    "Practical.Calls.Scan.later": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Calls.Scan.Test m} {q t : Production.Standard.Flow.Config m} {n : Nat} {l : Production.Standard.General.Safety.Labels m} {xs : Production.Standard.General.Safety.Trace}, Practical.Calls.Scan.all p n q = Bool.true → Production.Standard.General.Safety.Recorded l q xs t → ∃ fuel, Practical.Calls.Scan.all p fuel t = Bool.true",
+    "Practical.Calls.Scan.result": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Calls.Scan.Test m} {q t : Production.Standard.Flow.Config m} {n : Nat} {l : Production.Standard.General.Safety.Labels m} {xs : Production.Standard.General.Safety.Trace}, Practical.Calls.Scan.all p n q = Bool.true → Production.Standard.General.Safety.Recorded l q xs t → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform m t.fst (m.next t.snd i) = Sum.inl (PartC.Stop.returned vs) → p.result t vs = Bool.true",
+    "Practical.Calls.Scan.argument": "∀ {n : Nat} {b : Production.Standard.General.Functions.Body} {p : Practical.Calls.Scan.Test b.machine} {q : Production.Standard.Flow.Config b.machine} {seen : Bool} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Calls.Scan.valid p n q seen a = Bool.true → Production.Standard.General.Functions.validArgument b q seen a.allocation ∧ (a.current q.fst ∧ a.allocation.present q.fst.shared ∨ seen = Bool.true ∧ Production.Standard.General.Functions.untouched b q a.allocation.base)",
+    "Practical.Calls.Scan.generation": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Calls.Scan.Test m} {q t : Production.Standard.Flow.Config m} {n : Nat} {e : Production.Standard.Flow.Move m} {l : Production.Standard.General.Safety.Labels m} {xs : Production.Standard.General.Safety.Trace}, Practical.Calls.Scan.all (Practical.Calls.Scan.quiet p) n q = Bool.true → Production.Standard.General.Safety.Recorded l q xs t → Production.Standard.Flow.Tried m t e → t.fst.next = e.after.fst.next",
+    "Practical.Calls.Graph.unique": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {k : PartC.Callee} {r : Practical.Calls.Graph.Node B}, Practical.Calls.Graph.find c k = Option.some r → r ∈ c.rows ∧ r.key = k ∧ List.filter (fun n => Decidable.decide (n.key = k)) c.rows = [r]",
+    "Practical.Calls.Graph.selection": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {j : PartC.Callee} {u : Practical.Calls.Graph.Use}, Practical.Calls.Graph.checked c u = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some j) → ∃ child, Practical.Calls.Graph.find c j = Option.some child ∧ child.key = j ∧ child.family = u.family",
+    "Practical.Calls.Graph.localChecks": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {k root : PartC.Callee} {r : Practical.Calls.Graph.Node B} {ban : Bool} {test : Bool → B → Bool}, Practical.Calls.Graph.validate c test ban root = Bool.true → Practical.Calls.Graph.find c k = Option.some r → test ban r.code = Bool.true ∧ (∀ (site : Practical.Calls.Graph.Use), site ∈ r.calls → Practical.Calls.Graph.checked c site = Bool.true) ∧ ∀ (e : Production.Standard.General.Staging.Effect), e ∈ r.effects → Practical.Calls.Graph.allowed ban e = Bool.true",
+    "Practical.Calls.Graph.accords": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {root : PartC.Callee} {ban : Bool} {test : Bool → B → Bool} {body : B → Production.Standard.General.Functions.Body}, Practical.Calls.Graph.validate c test ban root = Bool.true → Practical.Calls.Graph.slots c → ∀ {e : Production.Standard.General.Functions.Edge}, (Practical.Calls.Graph.model c body).edges e → Production.Standard.General.Functions.supports (Practical.Calls.Graph.model c body) e",
+    "Practical.Calls.Graph.reach": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {k root : PartC.Callee} {ban : Bool} {test : Bool → B → Bool} {body : B → Production.Standard.General.Functions.Body}, Practical.Calls.Graph.validate c test ban root = Bool.true → Production.Standard.General.Functions.Reaches (Practical.Calls.Graph.model c body) root k → ∃ row, Practical.Calls.Graph.find c k = Option.some row",
+    "Practical.Calls.Graph.effects": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {k root : PartC.Callee} {ban : Bool} {test : Bool → B → Bool} {body : B → Production.Standard.General.Functions.Body}, Practical.Calls.Graph.validate c test ban root = Bool.true → ∀ {e : Production.Standard.General.Staging.Effect}, Production.Standard.General.Staging.Has (Production.Standard.General.Functions.graph (Practical.Calls.Graph.model c body)) k e → Practical.Calls.Graph.allowed ban e = Bool.true",
+    "Practical.Calls.Graph.noAlloc": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {root : PartC.Callee} {test : Bool → B → Bool}, Practical.Calls.Graph.validate c test Bool.true root = Bool.true → ∀ (k : PartC.Callee) (body : B → Production.Standard.General.Functions.Body), ¬Production.Standard.General.Staging.Has (Production.Standard.General.Functions.graph (Practical.Calls.Graph.model c body)) k Production.Standard.General.Staging.Effect.allocation",
+    "Practical.Calls.Graph.assembled": "∀ {B : Type} {c : Practical.Calls.Graph.Catalog B} {root : PartC.Callee} {ban : Bool} {test : Bool → B → Bool} {body : B → Production.Standard.General.Functions.Body}, Practical.Calls.Graph.validate c test ban root = Bool.true → Practical.Calls.Graph.slots c → (∀ (code : B), test ban code = Bool.true → Production.Standard.General.Functions.PureBody (body code)) → Production.Standard.General.Functions.obligations (Practical.Calls.Graph.model c body) root",
+    "Practical.Calls.Binding.substitution": "∀ {s : Production.Standard.General.Source.Raw.Universe} {a : Production.Standard.General.Source.Sequence.Fold.Catalog.Answers} {u : Production.Frontend.Unit} {t : ThorFrontParse.Tree} {g : Production.Standard.General.Source.Raw.Types.Scheme} {ps : List Production.Standard.General.Source.Raw.Types.Part} {c : Production.Standard.General.Source.Raw.Direct}, Production.Standard.General.Source.Raw.Types.execution s a u t g ps = Option.some c → ∃ slots x v, g.route u t ps = Option.some slots ∧ g.instantiate slots = Option.some x ∧ c.selection = Option.some v ∧ v.substitution = Option.some c.head.key.snd ∧ c.head.key.fst = x.declaration ∧ v.erased = x.erased ∧ v.values = List.map Prod.snd x.values ∧ v.types = List.map (fun p => (p.fst.site, p.snd)) x.choices",
+    "Practical.Calls.Binding.captured": "∀ {facts : Production.Standard.General.ParameterUse.Facts} {table : PartC.Callee → Option Production.Standard.General.Application.Callable.Header} {ps : List Production.Standard.General.Application.Conditions.Proposal} {a b c : Production.Standard.General.Application.Callable.Cell} {args : List Production.Standard.General.Ground} {t : Production.Standard.General.Ground}, Production.Standard.General.Application.Conditions.select table ps = Option.some a → Production.Standard.General.Application.Callable.Copies a b → Production.Standard.General.Application.Callable.Copies b c → Production.Standard.General.Application.Callable.Query c.declared args t → ∀ (prior : List Production.Standard.General.Application.Binding) (tail : List (Option Production.Standard.General.Ground × Production.Standard.General.Application.Default)), ∃ p, p ∈ ps ∧ Production.Standard.General.Application.Conditions.allowed p = Option.some Bool.true ∧ c.target = Option.some p.header.key ∧ table p.header.key = Option.some p.header ∧ Production.Standard.General.ParameterUse.Fits facts (Production.Standard.General.Linking.Head.signature c.declared) p.header ∧ (∀ (other : Production.Standard.General.Application.Conditions.Proposal), other ∈ ps → Production.Standard.General.Application.Conditions.allowed other = Option.some Bool.true → p.rank ≤ other.rank) ∧ Production.Standard.General.Application.Callable.extend prior c.declared ((Option.none, Production.Standard.General.Application.Default.resultOf prior.length args) :: tail) = Production.Standard.General.Application.complete (prior ++ [Production.Standard.General.Application.Binding.procedure c.declared] ++ [Production.Standard.General.Application.Binding.plain t]) tail",
+    "Practical.Calls.Binding.nested": "∀ {decl : Production.Standard.General.Linking.Head Production.Standard.General.Ground} {args : List Production.Standard.General.Ground} {t : Production.Standard.General.Ground}, Production.Standard.General.Application.Callable.Query decl args t → ∀ (prior : List Production.Standard.General.Application.Binding) (n : Nat), Production.Standard.General.Application.infer (prior ++ [Production.Standard.General.Application.Binding.procedure decl]) (Production.Standard.General.Application.Default.arrayOf n (Production.Standard.General.Application.Default.resultOf prior.length args)).sliceOf = Option.some (Production.Standard.General.Ground.fixed n t).slice",
+    "Practical.Calls.Binding.omitted": "∀ {direct : Bool} {h : Production.Standard.General.Application.Inline} {derive : PartC.Site → Option Production.Standard.General.Application.Callable.Cell} {v : Production.Standard.General.Application.Callable.Cell}, Production.Standard.General.Application.callback Option.none direct h derive = Option.some v → ∀ {copy : Production.Standard.General.Application.Callable.Cell}, Production.Standard.General.Application.Callable.Copies v copy → direct = Bool.true ∧ h.allowed = Bool.true ∧ ∃ src, derive h.declaration = Option.some src ∧ Practical.Calls.Targets.Eval [] ((Practical.Calls.Targets.Expr.literal src.target).bind (Practical.Calls.Targets.Expr.unknown.bind (Practical.Calls.Targets.Expr.slot 1))) copy.target",
+    "Practical.Calls.Binding.placed": "∀ {α : Type} {p : Production.Standard.General.Control.Project α} {head : Production.Standard.General.Linking.Head Production.Standard.General.Ground} {args : List (List Nat × Production.Standard.General.Control.Term α)} {h : Production.Heap} {n : Nat} {xs : List PartC.Effect} {parts : List (List α)} {k : Production.Heap} {j : Nat} {extra : List (Nat × α)} {vs : List α} {ys : List PartC.Effect} {r : Production.Standard.General.Control.Exit α} {t : Production.Heap} {l : Nat} {locals : List (Production.Standard.General.Linking.Input α Production.Standard.General.Ground)} {resume : List α → Production.Standard.General.Control.Term α}, Production.Standard.General.Control.Arguments p (List.map Prod.snd args) h n xs parts k j → Production.Standard.General.Application.reorder (List.map Prod.fst args) parts head.inputs.length extra = Option.some vs → head.enter vs j = Option.some locals → Production.Standard.General.Control.Runs p (resume vs) k j ys r t l → Production.Standard.General.Control.Runs p (Production.Standard.General.Application.applyTo args head.inputs.length extra resume) h n (xs ++ ys) r t l ∧ List.map Production.Standard.General.Linking.Input.formal locals = head.inputs ∧ List.map Production.Standard.General.Linking.Input.value locals = vs ∧ ∀ (row : Production.Standard.General.Linking.Input α Production.Standard.General.Ground), row ∈ locals → row.storage = Production.Standard.General.slot (row.formal.binder, head.key.snd) Bool.false j",
+    "Practical.Calls.Binding.nilGuard": "∀ {u : Practical.Calls.Graph.Use} {B : Type} {c : Practical.Calls.Graph.Catalog B}, Practical.Calls.Graph.checked c u = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr Option.none → ∀ (fs : Production.Standard.Calls.Package) (s : Production.Standard.Calls.State) (p : PartC.Site) (a : Production.Standard.Calls.Arrow) (todo : List Production.Standard.Calls.Step) (pending : List (PartC.Site × PartC.Site)) (outer : List Production.Standard.Calls.Scope) (args rest : List Production.Standard.Calls.Datum), a.inputs.length = args.length → s.frame.stack = args.reverse ++ Production.Standard.Calls.Datum.pointer Option.none :: rest → Production.Standard.Calls.advance s (Production.Standard.Calls.Step.indirect p a u.guarded) todo pending outer fs = Option.some (Production.Standard.Flow.Instruction.stop (PartC.Stop.trapped p \"Cannot call a nil fn callback\"))",
+    "Practical.Calls.SourceLink.source": "∀ {B : Type} {cat : Practical.Calls.Graph.Catalog B} {use : Practical.Calls.Graph.Use} {s : Production.Standard.General.Source.Raw.Universe} {a : Production.Standard.General.Source.Sequence.Fold.Catalog.Answers} {cmd : Production.Argv.Command} {root : PartC.Callee} {ds : Production.Standard.General.Source.Raw.Body.Rows s cmd}, Production.Standard.General.Source.Raw.Body.assembleAt s a cmd root = Option.some ds → ∀ {caller : Production.Standard.General.Source.Raw.Body.Routine s cmd}, caller ∈ ds → Practical.Calls.SourceLink.covers caller.calls use = Bool.true → Practical.Calls.Graph.checked cat use = Bool.true → use.active = Bool.true → ∀ {j : PartC.Callee}, Practical.Calls.Targets.Eval use.env use.expr (Option.some j) → Production.Standard.General.Source.Raw.represents s a (Production.Standard.General.Source.Raw.Body.bodies ds) j ∧ ∃ child, Practical.Calls.Graph.find cat j = Option.some child ∧ child.key = j ∧ child.family = use.family",
+    "Practical.Calls.SourceLink.generic": "∀ {B : Type} {cat : Practical.Calls.Graph.Catalog B} {use : Practical.Calls.Graph.Use} {s : Production.Standard.General.Source.Raw.Universe} {a : Production.Standard.General.Source.Sequence.Fold.Catalog.Answers} {u : Production.Frontend.Unit} {t : ThorFrontParse.Tree} {g : Production.Standard.General.Source.Raw.Types.Scheme} {ps : List Production.Standard.General.Source.Raw.Types.Part} {call : Production.Standard.General.Source.Raw.Direct}, Production.Standard.General.Source.Raw.Types.execution s a u t g ps = Option.some call → Practical.Calls.Graph.checked cat use = Bool.true → use.active = Bool.true → Practical.Calls.Targets.Eval use.env use.expr (Option.some call.head.key) → ∃ child v, Practical.Calls.Graph.find cat call.head.key = Option.some child ∧ child.family = use.family ∧ child.key = call.head.key ∧ call.selection = Option.some v ∧ v.substitution = Option.some child.key.snd",
+    "Practical.Calls.SourceLink.frozen": "∀ (k : PartC.Callee) (other : Option PartC.Callee) {v : Option PartC.Callee}, Practical.Calls.Targets.Eval [] (Practical.Calls.SourceLink.snapshot k other) v ↔ v = Option.some k",
+    "Practical.Calls.Activation.checked": "∀ {x : Practical.Calls.Activation.Input} {f : Practical.Calls.Activation.Code} {ban : Bool}, Practical.Calls.Activation.accepts x ban f = Bool.true → Practical.Cleanup.Review.check (Practical.Calls.Activation.review x f) (Practical.Calls.Activation.start x f).fst f.fuel (Practical.Calls.Activation.start x f) [] = Bool.true",
+    "Practical.Calls.Activation.valid": "∀ {x : Practical.Calls.Activation.Input} {f : Practical.Calls.Activation.Code} {ban : Bool}, Practical.Calls.Activation.accepts x ban f = Bool.true → ∀ {v : Practical.Cleanup.Program.Handle} {i : Nat}, (v, i) ∈ x.args.zipIdx → Production.Standard.General.Functions.validArgument (Practical.Calls.Activation.body x f) (Practical.Calls.Activation.start x f) f.inspected v.window ∧ ((Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local i) v).current x.heap ∧ v.window.present x.heap.shared ∨ f.inspected = Bool.true ∧ Production.Standard.General.Functions.untouched (Practical.Calls.Activation.body x f) (Practical.Calls.Activation.start x f) v.window.base)",
+    "Practical.Calls.Activation.noGrowth": "∀ {x : Practical.Calls.Activation.Input} {f : Practical.Calls.Activation.Code}, Practical.Calls.Activation.accepts x Bool.true f = Bool.true → ∀ {xs : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x f) xs t → ∀ {e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine}, Production.Standard.Flow.Tried Practical.Cleanup.Program.machine t e → t.fst.next = e.after.fst.next",
+    "Practical.Calls.Activation.pureBody": "∀ {x : Practical.Calls.Activation.Input} {f : Practical.Calls.Activation.Code} {ban : Bool}, Practical.Calls.Activation.accepts x ban f = Bool.true → Production.Standard.General.Functions.PureBody (Practical.Calls.Activation.body x f)",
+    "Practical.Calls.Activation.assembled": "∀ {x : Practical.Calls.Activation.Input} {ban : Bool} {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {root : PartC.Callee}, Practical.Calls.Graph.validate cat (Practical.Calls.Activation.accepts x) ban root = Bool.true → Practical.Calls.Graph.slots cat → Production.Standard.General.Functions.obligations (Practical.Calls.Graph.model cat (Practical.Calls.Activation.body x)) root",
+    "Practical.Calls.Activation.admitted": "∀ {x : Practical.Calls.Activation.Input} {ban : Bool} {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {root k : PartC.Callee} {u : Practical.Calls.Graph.Use}, Practical.Calls.Graph.validate cat (Practical.Calls.Activation.accepts x) ban root = Bool.true → Practical.Calls.Activation.usable cat x u = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∀ (serial : Nat), ∃ node locals, Practical.Calls.Graph.find cat k = Option.some node ∧ node.key = k ∧ node.family = u.family ∧ (Practical.Calls.Graph.head cat node).enter x.args serial = Option.some locals ∧ List.map Production.Standard.General.Linking.Input.value locals = x.args ∧ (∀ (l : Production.Standard.General.Linking.Input Practical.Cleanup.Program.Handle Production.Standard.General.Ground), l ∈ locals → l.storage = Production.Standard.General.slot (l.formal.binder, k.snd) Bool.false serial) ∧ Practical.Calls.Activation.accepts x ban node.code = Bool.true ∧ Production.Standard.General.Functions.PureBody (Practical.Calls.Activation.body x node.code)",
+    "Practical.Calls.Resume.resumed": "∀ {k : Practical.Calls.Resume.Caller} {x : Practical.Calls.Activation.Input} {f : Practical.Calls.Activation.Code} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {ban : Bool} {xs : Production.Standard.General.Safety.Trace} {i : Nat} {vs : List PartC.Value}, Practical.Calls.Resume.verify x f k ban = Bool.true → Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x f) xs q → Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ out, (Practical.Calls.Activation.review x f).output q vs = Option.some out ∧ Production.Standard.General.Functions.ReturnFrame x.heap (Practical.Cleanup.Publication.deliver out) ∧ Production.Standard.General.Safety.correct Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x f) q xs vs (Practical.Cleanup.Publication.deliver out) ∧ Practical.Calls.Resume.settle k out = Bool.true",
+    "Practical.Calls.Resume.retained": "∀ (k : Practical.Calls.Resume.Caller) (c : Practical.Cleanup.Publication.Proposal) {d : Production.Standard.General.Pure.Debt}, d ∈ k.pending → d ∈ Practical.Calls.Resume.charges k c",
+    "Practical.Calls.Resume.imported": "∀ {vs : List PartC.Value} (k : Practical.Calls.Resume.Caller) (c : Practical.Cleanup.Publication.Proposal) {p : List Nat} {r : PartC.Ref} {h : Production.Heap}, Production.Standard.General.Safety.Inventory h vs (Practical.Cleanup.Publication.deliver c) → Production.Standard.General.Safety.At c.caller c.results p r → ∃ d, d ∈ Practical.Calls.Resume.charges k c ∧ d.generation = Production.origin r",
+    "Practical.Calls.Resume.remaining": "∀ {k : Practical.Calls.Resume.Caller} {c : Practical.Cleanup.Publication.Proposal} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {xs : Production.Standard.General.Safety.Trace} {i : Nat} {vs : List PartC.Value}, Practical.Calls.Resume.settle k c = Bool.true → Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Resume.resume k c) xs q → Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ final, (Practical.Calls.Resume.policy k).output q vs = Option.some final ∧ ∀ (d : Production.Standard.General.Pure.Debt), d ∈ Practical.Calls.Resume.charges k c → Production.Standard.General.Spec.Custody.owed c.caller (List.map Prod.fst xs) (Practical.Cleanup.Custody.escaping final) d.generation",
+    "Practical.Calls.Dispatch.selected": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input} {cont : Practical.Calls.Resume.Caller} {ban : Bool} {k : PartC.Callee}, Practical.Calls.Dispatch.check cat u x cont ban = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∃ node, Practical.Calls.Graph.find cat k = Option.some node ∧ node.key = k ∧ node.family = u.family ∧ (Practical.Calls.Graph.head cat node).inputs.length = x.args.length ∧ Practical.Calls.Dispatch.shape (Practical.Calls.Graph.head cat node) x node.code = Bool.true ∧ Practical.Calls.Resume.verify x node.code cont ban = Bool.true",
+    "Practical.Calls.Dispatch.resultShape": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input} {cont : Practical.Calls.Resume.Caller} {ban : Bool} {k : PartC.Callee}, Practical.Calls.Dispatch.check cat u x cont ban = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∀ {node : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.Calls.Graph.find cat k = Option.some node → ∀ {log : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value}, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x node.code) log q → Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → Practical.Calls.Dispatch.outputs (Practical.Calls.Graph.head cat node) vs = Bool.true",
+    "Practical.Calls.Dispatch.access": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input} {cont : Practical.Calls.Resume.Caller} {ban : Bool} {k : PartC.Callee}, Practical.Calls.Dispatch.check cat u x cont ban = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∀ {node : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.Calls.Graph.find cat k = Option.some node → ∀ {log : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine}, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x node.code) log t → Production.Standard.Flow.Tried Practical.Cleanup.Program.machine t e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal t.fst a) ∧ (∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ Practical.Cleanup.Program.labels.paths t e → a.current t.fst) ∧ (ban = Bool.true → t.fst.next = e.after.fst.next)",
+    "Practical.Calls.Dispatch.transfer": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input} {cont : Practical.Calls.Resume.Caller} {ban : Bool} {k : PartC.Callee}, Practical.Calls.Dispatch.check cat u x cont ban = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∀ {node : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.Calls.Graph.find cat k = Option.some node → ∀ {log : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value}, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x node.code) log q → Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ c, (Practical.Calls.Activation.review x node.code).output q vs = Option.some c ∧ Production.Standard.General.Functions.ReturnFrame x.heap (Practical.Cleanup.Publication.deliver c) ∧ Production.Standard.General.Safety.correct Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x node.code) q log vs (Practical.Cleanup.Publication.deliver c) ∧ ∀ (later : Production.Standard.General.Safety.Trace) (t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine) (j : Nat) (ys : List PartC.Value), Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Resume.resume cont c) later t → Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd j) = Sum.inl (PartC.Stop.returned ys) → ∃ out, (Practical.Calls.Resume.policy cont).output t ys = Option.some out ∧ ∀ (path : List Nat) (ref : PartC.Ref), Production.Standard.General.Safety.At c.caller c.results path ref → Production.Standard.General.Spec.Custody.owed c.caller (List.map Prod.fst later) (Practical.Cleanup.Custody.escaping out) (Production.origin ref)",
+    "Practical.Calls.Contracts.connectedAt": "∀ {h : Production.Heap} {rs : List Production.Standard.General.History.Row}, Practical.Calls.Contracts.continuous h rs = Bool.true → Production.Standard.General.Agreement.connected h rs",
+    "Practical.Calls.Contracts.holds": "∀ {s : Production.Standard.Contracts.Summary} {site : Practical.Calls.Contracts.Site} {f : Production.Standard.General.Agreement.Frame}, Practical.Calls.Contracts.accept s site f = Bool.true → Production.Standard.General.Agreement.Holds s f ∧ Production.Standard.General.Agreement.accounts s f []",
+    "Practical.Calls.Contracts.recorded": "∀ {m : Production.Standard.Flow.Machine} {paths : Production.Standard.General.History.Resolve m} {q enter last : Production.Standard.Flow.Config m} {xs ys : List Production.Standard.General.History.Row} {ports : Practical.Calls.Contracts.Ports} {s : Production.Standard.Contracts.Summary} {site : Practical.Calls.Contracts.Site}, Production.Standard.General.History.Segment paths q xs enter → Production.Standard.General.History.Segment paths enter ys last → Practical.Calls.Contracts.accept s site (Practical.Calls.Contracts.frame ports q.fst enter.fst xs ys) = Bool.true → have f := Practical.Calls.Contracts.frame ports q.fst enter.fst xs ys; Production.Standard.General.Agreement.Holds s f ∧ Production.Standard.General.Agreement.accounts s f [] ∧ f.flag = site.observed ∧ ∀ (o : Production.Standard.General.Agreement.Outcome), f.flag = Option.some o → o.call = site.call ∧ o.activation = site.serial ∧ o.result.life = Production.Standard.General.Lifetime.local site.serial",
+    "Practical.Calls.Contracts.actual": "∀ {u : Practical.Calls.Graph.Use} {expected : Practical.Calls.Contracts.Request} {records : PartC.Callee → Option Practical.Calls.Contracts.Observed} {k : PartC.Callee}, Practical.Calls.Contracts.review u expected records = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∃ s r, expected.lookup k = Option.some s ∧ records k = Option.some r ∧ r.target = k ∧ r.location.call = expected.call ∧ r.location.serial = expected.serial ∧ r.observed.before = expected.before ∧ Practical.Calls.Contracts.accept s r.location r.observed = Bool.true",
+    "Practical.Calls.Cycle.successor": "∀ {s : Practical.Calls.Cycle.Ticket}, Practical.Calls.Cycle.ready s → Practical.Calls.Cycle.ready (Practical.Calls.Cycle.rotate s) ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation a.allocation.base s.owner.base → a.current s.heap → ∀ (i n : Nat), ¬a.read (Practical.Calls.Cycle.rotate s).heap i n",
+    "Practical.Calls.Cycle.retired": "∀ (s : Practical.Calls.Cycle.Ticket), Practical.Calls.Cycle.ended (Practical.Calls.Cycle.close s)",
+    "Practical.Calls.Cycle.inductiveStep": "∀ (f : Practical.Calls.Cycle.Dispatch), Practical.Calls.Stack.Closed (Practical.Calls.Cycle.code f) Practical.Calls.Cycle.contract",
+    "Practical.Calls.Cycle.noOldAlias": "∀ {f : Practical.Calls.Cycle.Dispatch} {root : PartC.Callee} {initial : Practical.Calls.Cycle.Ticket} {q : Practical.Calls.Stack.State PartC.Callee Practical.Calls.Cycle.Ticket}, Practical.Calls.Cycle.ready initial → Practical.Calls.Stack.Prefix (Practical.Calls.Cycle.code f) root initial q → q.now.openNow = Bool.true → ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation a.allocation.base q.now.owner.base → a.current q.now.heap → ∀ (i n : Nat), ¬a.read (Practical.Calls.Cycle.rotate q.now).heap i n",
+    "Practical.Calls.Cycle.consumed": "∀ {f : Practical.Calls.Cycle.Dispatch} {root : PartC.Callee} {initial : Practical.Calls.Cycle.Ticket} {q : Practical.Calls.Stack.State PartC.Callee Practical.Calls.Cycle.Ticket} {i : Nat}, Practical.Calls.Cycle.ready initial → Practical.Calls.Stack.Prefix (Practical.Calls.Cycle.code f) root initial q → q.stack = [] → (Practical.Calls.Cycle.code f).next q.key q.now i = Practical.Calls.Stack.Move.done → ¬PartC.live q.now.heap.shared initial.owner.base",
+    "Practical.Calls.Work.apart": "∀ {m n : Production.Standard.Workers.Mode}, m.compatible n = Bool.true → ∀ {i : Nat}, Practical.Calls.Work.reads m i → Practical.Calls.Work.reads n i → ¬Practical.Calls.Work.writes m i ∧ ¬Practical.Calls.Work.writes n i",
+    "Practical.Calls.Work.preserved": "∀ {q r : Production.Standard.Workers.Active} {e : Practical.Calls.Work.Event}, Practical.Calls.Work.independent q → Practical.Calls.Work.step q e = Option.some r → Practical.Calls.Work.independent r",
+    "Practical.Calls.Work.prefixSafe": "∀ {es : List Practical.Calls.Work.Event} {q r : Production.Standard.Workers.Active}, Practical.Calls.Work.independent q → Practical.Calls.Work.run q es = Option.some r → Practical.Calls.Work.independent r",
+    "Practical.Calls.Work.joined": "∀ {q : Production.Standard.Workers.Active} {es : List Practical.Calls.Work.Event}, Practical.Calls.Work.run q es = Option.some [] → ∀ {t : Production.Standard.Workers.Task}, t ∈ q → Practical.Calls.Work.Event.wait t.job (t.mode == Production.Standard.Workers.Mode.move) ∈ es",
+    "Practical.Calls.Work.fallback": "∀ (s : Production.Standard.General.Source.Raw.Work.Team) (p : PartC.Site) (id : Nat) (lane : Production.Standard.General.Source.Raw.Work.Lane) (after : Production.Standard.General.Source.Raw.Work.Program), Production.Standard.General.Source.Raw.Work.startOne s p id lane after Production.Standard.Workers.Launch.inlineHere = Production.Standard.Flow.Instruction.advance (Option.some p) Option.none { todo := Production.Standard.General.Source.Raw.Work.Program.localRun lane fun x => after, serial := s.serial, loans := s.loans, epochs := s.epochs, pending := s.pending, remote := s.remote } ∧ Production.Standard.General.Source.Raw.Work.startOne s p id lane after Production.Standard.Workers.Launch.remote = Production.Standard.Flow.Instruction.advance (Option.some p) Option.none { todo := after, serial := s.serial, loans := s.loans, epochs := s.epochs, pending := s.pending, remote := s.remote ++ [(id, lane)] } ∧ Production.Standard.General.Source.Raw.Work.startOne s p id lane after Production.Standard.Workers.Launch.unavailable = Production.Standard.Flow.Instruction.stop (PartC.Stop.trapped p \"cannot allocate a worker\")",
+    "Practical.Calls.Work.waitForLane": "∀ {s : Production.Standard.General.Source.Raw.Work.Team} {job : Nat} {receipt : Option Production.Window} {take : Bool} {i : Nat}, List.lookup job s.pending = Option.some receipt → receipt.isSome = take → List.findIdx? (fun x => x.fst == job) s.remote = Option.some i → ∀ (p : PartC.Site) (k : Option Production.Standard.General.Resolved.Core.Item → Production.Standard.General.Source.Raw.Work.Program) (choice : Nat), Production.Standard.General.Source.Raw.Work.synchronize s p job take k choice = Production.Standard.General.Source.Raw.Work.pick s i choice",
+    "Practical.Calls.Work.drain": "∀ {s : Production.Standard.General.Source.Raw.Work.Team}, s.todo = Production.Standard.General.Source.Raw.Work.Program.done → ∀ (pick : Nat), Production.Standard.General.Source.Raw.Work.stepParent s pick = Production.Standard.Flow.Instruction.stop (PartC.Stop.returned []) → Production.Standard.General.Source.Raw.Work.done s.loans = Bool.true ∧ s.pending = [] ∧ s.remote = []",
+    "Practical.Calls.Batch.below": "∀ {h : Production.Heap} {w : Production.Window}, Production.Fresh h → Production.Authority.CanEnd h w → w.base.generation < h.next",
+    "Practical.Calls.Batch.keeps": "∀ {h : Production.Heap} {c : Practical.Cleanup.Publication.Proposal} {w : Production.Window}, Production.Standard.General.Functions.ReturnFrame h (Practical.Cleanup.Publication.deliver c) → Production.Fresh h → Production.Authority.CanEnd h w → Production.Authority.CanEnd c.caller w",
+    "Practical.Calls.Batch.append": "∀ {h : Production.Heap} {c : Practical.Cleanup.Publication.Proposal} {xs : Practical.Calls.Batch.Slots} {last : Production.Heap} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {j : Nat}, Practical.Calls.Batch.valid h xs → ¬j ∈ List.map Prod.fst xs → Practical.Cleanup.Publication.Ready h last vs ds c → Practical.Calls.Batch.valid c.caller ((j, Practical.Calls.Batch.produced c) :: xs)",
+    "Practical.Calls.Batch.accumulated": "∀ {h : Production.Heap} {xs : Practical.Calls.Batch.Slots} {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {initial : Production.Heap}, Production.Fresh initial → Practical.Calls.Batch.Steps cat initial h xs → Practical.Calls.Batch.valid h xs",
+    "Practical.Calls.Batch.drain": "∀ {h : Production.Heap} {xs : Practical.Calls.Batch.Slots}, Practical.Calls.Batch.valid h xs → ∀ {ws : List Production.Window}, ws.Perm (Practical.Calls.Batch.owned xs) → (Practical.Cleanup.Rows.ids ws).Nodup ∧ ∀ (a : Production.Window), a ∈ ws → List.count (Production.origin a.base) (Practical.Cleanup.Rows.ids ws) = 1 ∧ ¬PartC.live (Practical.Cleanup.Rows.close h ws).shared a.base",
+    "Practical.Calls.Batch.observed": "∀ {h : Production.Heap} {xs : Practical.Calls.Batch.Slots} {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {u : Practical.Calls.Graph.Use} {args : List Practical.Cleanup.Program.Handle} {j : Nat} {k : PartC.Callee} {pick : Practical.Cleanup.Program.machine.Control → Nat} {initial : Production.Heap} {out : Production.Heap × Practical.Calls.Batch.Slots}, Practical.Calls.Batch.Steps cat initial h xs → Practical.Calls.Batch.collect cat u args j k pick (h, xs) = Option.some out → Practical.Calls.Batch.Steps cat initial out.fst out.snd",
+    "Practical.Calls.Pool.next": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {initial : Production.Heap} {s t : Practical.Calls.Pool.State} {e : Practical.Calls.Pool.Event}, Practical.Calls.Pool.Good cat initial s → Practical.Calls.Pool.step cat jobs s e = Option.some t → Practical.Calls.Pool.Good cat initial t",
+    "Practical.Calls.Pool.reachable": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {initial : Production.Heap} {s t : Practical.Calls.Pool.State} {es : List Practical.Calls.Pool.Event}, Practical.Calls.Pool.Good cat initial s → Practical.Calls.Pool.run cat jobs s es = Option.some t → Practical.Calls.Pool.Good cat initial t",
+    "Practical.Calls.Pool.completion": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {s t : Practical.Calls.Pool.State} {j : Nat} {pick : Practical.Cleanup.Program.machine.Control → Nat}, Practical.Calls.Pool.step cat jobs s (Practical.Calls.Pool.Event.finish j pick) = Option.some t → ∃ r, jobs j = Option.some r ∧ Practical.Calls.Pool.task j r ∈ s.active ∧ (∀ (a : Production.Standard.Workers.Task), a ∈ t.active ↔ a ∈ s.active ∧ a.job ≠ j) ∧ Practical.Calls.Batch.collect cat r.atSite [r.input] j r.target pick (s.heap, s.slots) = Option.some (t.heap, t.slots)",
+    "Practical.Calls.Pool.results": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {h : Production.Heap} {out : Practical.Calls.Pool.State} {es : List Practical.Calls.Pool.Event}, Production.Fresh h → Practical.Calls.Pool.run cat jobs { active := [], heap := h, slots := [] } es = Option.some out → Practical.Calls.Work.independent out.active ∧ Practical.Calls.Batch.valid out.heap out.slots",
+    "Practical.Calls.Pool.settled": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {h : Production.Heap} {es : List Practical.Calls.Pool.Event} {k : Production.Heap} {xs : Practical.Calls.Batch.Slots}, Production.Fresh h → Practical.Calls.Pool.finishAll cat jobs h es = Option.some (k, xs) → Practical.Calls.Pool.run cat jobs { active := [], heap := h, slots := [] } es = Option.some { active := [], heap := k, slots := xs } ∧ Practical.Calls.Batch.valid k xs",
+    "Practical.Calls.Rules.uncharged": "∀ {g : Practical.Calls.Rules.Effects} {roots : List PartC.Callee} {k root : PartC.Callee}, Production.Standard.General.Resolved.Core.Allocation.check g roots = Bool.true → root ∈ roots → Practical.Calls.Rules.CallsTo g root k → (List.lookup k g).isSome = Bool.true ∧ Production.Standard.General.Policy.noAllocation (Production.Standard.General.Resolved.Core.Allocation.effects g) k",
+    "Practical.Calls.Rules.borrowed": "∀ {a b : Production.Standard.General.Lifetime.AccessPath}, Practical.Own.Source.Forward a b → ∀ {h : Production.Heap}, a.current h → a.allocation.present h.shared → b.descends a.localSlot ∧ b.current h ∧ b.allocation.present h.shared ∧ ¬b.release h",
+    "Practical.Calls.Rules.formatted": "∀ {x : Practical.Calls.Activation.Input} {f : Practical.Calls.Activation.Code} {k : Practical.Calls.Resume.Caller} {ban : Bool} {log : Production.Standard.General.Safety.Trace} {last : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value}, Practical.Calls.Resume.verify x f k ban = Bool.true → Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x f) log last → Production.Standard.Flow.perform Practical.Cleanup.Program.machine last.fst (Practical.Cleanup.Program.machine.next last.snd i) = Sum.inl (PartC.Stop.returned vs) → ∀ {c : Practical.Cleanup.Publication.Proposal}, (Practical.Calls.Activation.review x f).output last vs = Option.some c → ∀ {l : Practical.Cleanup.Publication.Link}, l ∈ c.links → ∀ {data : ThorInput.Bytes}, Production.Standard.General.Formatting.Delivery.owned last.fst data (Option.some l.sent.original) → Production.Standard.General.Formatting.Delivery.published x.heap c.caller data (Option.some l.sent.published) ∧ Practical.Calls.Resume.settle k c = Bool.true",
+    "Practical.Calls.Join.enters": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {fromKey k : PartC.Callee} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input} {cont : Practical.Calls.Resume.Caller} {ban : Bool}, Practical.Calls.Join.Site cat fromKey u → Practical.Calls.Graph.slots cat → Practical.Calls.Dispatch.check cat u x cont ban = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → ∀ (serial : Nat), ∃ node locals, Practical.Calls.Graph.find cat k = Option.some node ∧ node.key = k ∧ Production.Standard.General.Functions.supports (Practical.Calls.Graph.model cat (Practical.Calls.Activation.body x)) (Practical.Calls.Graph.edge cat fromKey u k) ∧ (Practical.Calls.Graph.head cat node).enter x.args serial = Option.some locals ∧ List.map Production.Standard.General.Linking.Input.value locals = x.args ∧ (∀ (l : Production.Standard.General.Linking.Input Practical.Cleanup.Program.Handle Production.Standard.General.Ground), l ∈ locals → l.storage = Production.Standard.General.slot (l.formal.binder, k.snd) Bool.false serial) ∧ (∀ (v : Practical.Cleanup.Program.Handle) (i : Nat), (v, i) ∈ x.args.zipIdx → Production.Standard.General.Functions.validArgument (Practical.Calls.Activation.body x node.code) (Practical.Calls.Activation.start x node.code) node.code.inspected v.window) ∧ Production.Standard.General.Functions.PureBody (Practical.Calls.Activation.body x node.code) ∧ Practical.Calls.Resume.verify x node.code cont ban = Bool.true",
+    "Practical.Calls.Join.reaches": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {root fromKey k : PartC.Callee} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input}, Practical.Calls.Join.Site cat fromKey u → Production.Standard.General.Functions.Reaches (Practical.Calls.Graph.model cat (Practical.Calls.Activation.body x)) root fromKey → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → Production.Standard.General.Functions.Reaches (Practical.Calls.Graph.model cat (Practical.Calls.Activation.body x)) root k",
+    "Practical.Calls.Join.agreement": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {fromKey k : PartC.Callee} {u : Practical.Calls.Graph.Use} {x : Practical.Calls.Activation.Input} {cont : Practical.Calls.Resume.Caller} {ban : Bool}, Practical.Calls.Join.Site cat fromKey u → Practical.Calls.Graph.slots cat → Practical.Calls.Dispatch.check cat u x cont ban = Bool.true → ∀ {lookup : PartC.Callee → Option Production.Standard.Contracts.Summary} {call : PartC.Site} {serial : Nat} {records : PartC.Callee → Option Practical.Calls.Contracts.Observed}, Practical.Calls.Contracts.review u { lookup := lookup, call := call, serial := serial, before := x.heap } records = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some k) → Production.Standard.General.Functions.supports (Practical.Calls.Graph.model cat (Practical.Calls.Activation.body x)) (Practical.Calls.Graph.edge cat fromKey u k) ∧ ∃ s event, lookup k = Option.some s ∧ records k = Option.some event ∧ event.target = k ∧ event.location.call = call ∧ event.location.serial = serial ∧ event.observed.before = x.heap ∧ Production.Standard.General.Agreement.Holds s event.observed ∧ Production.Standard.General.Agreement.accounts s event.observed []",
+    "Practical.Calls.Ledger.exactEntry": "∀ {entry : Production.Heap} {events : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {site : Practical.Calls.Ledger.Site} {x : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller}, Practical.Calls.Ledger.prepare entry events q site = Option.some (x, k) → x.heap = q.fst ∧ k.entry = entry ∧ k.saved = (have this := q.snd; this).data ∧ List.mapM (Practical.Cleanup.Program.fetch k.saved) site.inputs = Option.some x.args ∧ Production.Standard.General.History.SourcePlace.Calls.Replay.ledger entry [] events = Option.some k.pending",
+    "Practical.Calls.Ledger.carried": "∀ {events : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {site : Practical.Calls.Ledger.Site} {x : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {start : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels start events q → Practical.Calls.Ledger.prepare start.fst events q site = Option.some (x, k) → ∀ {n : Nat} {row : Production.Standard.General.History.Row} {names : Production.Standard.General.Safety.BindingEvent} {suffix : List (Production.Standard.General.History.Row × Production.Standard.General.Safety.BindingEvent)} {binder : PartC.Site} {w : Production.Window}, List.drop n events = (row, names) :: suffix → (binder, w) ∈ names → ∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {u : Practical.Calls.Graph.Use} {ban : Bool} {target : PartC.Callee} {node : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.Calls.Dispatch.check cat u x k ban = Bool.true → u.active = Bool.true → Practical.Calls.Targets.Eval u.env u.expr (Option.some target) → Practical.Calls.Graph.find cat target = Option.some node → ∀ {log : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value}, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Activation.start x node.code) log t → Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd i) = Sum.inl (PartC.Stop.returned vs) → Production.Standard.General.Agreement.finish start.fst (List.map Prod.fst events) = x.heap ∧ ∃ c, (Practical.Calls.Activation.review x node.code).output t vs = Option.some c ∧ ∀ (more : Production.Standard.General.Safety.Trace) (last : Production.Standard.Flow.Config Practical.Cleanup.Program.machine) (j : Nat) (ys : List PartC.Value), Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Calls.Resume.resume k c) more last → Production.Standard.Flow.perform Practical.Cleanup.Program.machine last.fst (Practical.Cleanup.Program.machine.next last.snd j) = Sum.inl (PartC.Stop.returned ys) → ∃ out, (Practical.Calls.Resume.policy k).output last ys = Option.some out ∧ ∀ (b : PartC.Ref), Practical.Cleanup.Settlement.follow (List.map Prod.fst suffix) (Production.origin w.base) = Option.some (Practical.Cleanup.Settlement.Outcome.returned b) → Production.Standard.General.Spec.Custody.owed c.caller (List.map Prod.fst more) (Practical.Cleanup.Custody.escaping out) b",
+    "Practical.Calls.Recursive.success": "Practical.Calls.Table.search Practical.Calls.Recursive.handlers Practical.Calls.Recursive.complete 2 [] = Option.some Practical.Calls.Recursive.entries",
+    "Practical.Calls.Recursive.alternating": "∀ {q : Practical.Calls.Stack.State Bool Practical.Calls.Recursive.Phase}, Practical.Calls.Stack.Prefix (Practical.Calls.Table.program Practical.Calls.Recursive.handlers) Bool.false Practical.Calls.Recursive.Phase.live q → ∀ (i : Nat), q.now ≠ Practical.Calls.Recursive.Phase.reused ∧ (q.stack = [] → (Practical.Calls.Table.program Practical.Calls.Recursive.handlers).next q.key q.now i = Practical.Calls.Stack.Move.done → q.now = Practical.Calls.Recursive.Phase.spent)",
+    "Practical.Calls.Recursive.arbitraryDepth": "∀ (n : Nat), ∃ q, Practical.Calls.Stack.Prefix (Practical.Calls.Table.program Practical.Calls.Recursive.handlers) Bool.false Practical.Calls.Recursive.Phase.live q ∧ List.length q.stack = n ∧ q.now = Practical.Calls.Recursive.Phase.live",
+    "Practical.Calls.Recursive.reject": "Practical.Calls.Table.search Practical.Calls.Recursive.handlers Practical.Calls.Recursive.toggle 7 [] = Option.none ∧ Practical.Calls.Table.search Practical.Calls.Recursive.handlers Practical.Calls.Recursive.complete 1 [] = Option.none ∧ Practical.Calls.Table.search Practical.Calls.Recursive.handlers (fun x => Option.none) 3 Practical.Calls.Recursive.entries = Option.none ∧ Practical.Calls.Table.search (Practical.Calls.Recursive.handlers Bool.true) Practical.Calls.Recursive.fixed 1 Practical.Calls.Recursive.entries = Option.none ∧ Practical.Calls.Table.search (Practical.Calls.Recursive.handlers Bool.true) Practical.Calls.Recursive.fixed 1 ({ key := Bool.true, entry := Practical.Calls.Recursive.Phase.live, now := Practical.Calls.Recursive.Phase.reused } :: Practical.Calls.Recursive.entries) = Option.none ∧ Practical.Calls.Table.search (Practical.Calls.Recursive.handlers Bool.false Bool.true) Practical.Calls.Recursive.fixed 1 Practical.Calls.Recursive.entries = Option.none ∧ Practical.Calls.Table.search Practical.Calls.Recursive.handlers Practical.Calls.Recursive.fixed 1 (List.take 2 Practical.Calls.Recursive.entries) = Option.none ∧ Practical.Calls.Table.search Practical.Calls.Recursive.handlers Practical.Calls.Recursive.fixed 1 (List.drop 1 Practical.Calls.Recursive.entries) = Option.none",
+    "Practical.Calls.Recursive.entryCheck": "Practical.Calls.Table.certify Practical.Calls.Recursive.handlers Practical.Calls.Recursive.complete 2 [] Bool.false Practical.Calls.Recursive.Phase.live = Bool.true ∧ ¬Practical.Calls.Table.certify Practical.Calls.Recursive.handlers Practical.Calls.Recursive.fixed 1 [] Bool.false Practical.Calls.Recursive.Phase.live = Bool.true ∧ ¬Practical.Calls.Table.certify Practical.Calls.Recursive.handlers Practical.Calls.Recursive.complete 2 [] Bool.false Practical.Calls.Recursive.Phase.spent = Bool.true ∧ ¬Practical.Calls.Table.certify (Practical.Calls.Recursive.handlers Bool.true) Practical.Calls.Recursive.complete 2 [] Bool.false Practical.Calls.Recursive.Phase.live = Bool.true",
+    "Practical.Calls.Example.reaches": "∀ (j : Nat), j = 1 ∨ j = 2 → Practical.Calls.Targets.Eval Practical.Calls.Example.use.env Practical.Calls.Example.use.expr (Option.some (Practical.Calls.Example.key j)) ∧ Production.Standard.General.Functions.Reaches (Practical.Calls.Graph.model Practical.Calls.Example.both (Practical.Calls.Activation.body Practical.Calls.Example.args)) Practical.Calls.Example.root (Practical.Calls.Example.key j)",
+    "Practical.Calls.Example.typechecked": "Practical.Calls.Graph.slots Practical.Calls.Example.both",
+    "Practical.Calls.Example.complete": "Production.Standard.General.Functions.obligations (Practical.Calls.Graph.model Practical.Calls.Example.both (Practical.Calls.Activation.body Practical.Calls.Example.args)) Practical.Calls.Example.root",
+    "Practical.Calls.Example.continuations": "Practical.Calls.Dispatch.check Practical.Calls.Example.both Practical.Calls.Example.use Practical.Calls.Example.args Practical.Calls.Example.release = Bool.true ∧ Practical.Calls.Dispatch.check Practical.Calls.Example.both Practical.Calls.Example.use Practical.Calls.Example.args (Practical.Calls.Example.caller (Practical.Cleanup.Cases.publish [Practical.Cleanup.Cases.dest])) = Bool.true ∧ Practical.Calls.Dispatch.check Practical.Calls.Example.both Practical.Calls.Example.use Practical.Calls.Example.args (Practical.Calls.Example.caller (Practical.Cleanup.Cases.later Practical.Cleanup.Cases.dest)) = Bool.true",
+    "Practical.Calls.Example.entries": "∀ (j serial : Nat), j = 1 ∨ j = 2 → ∃ row locals, Practical.Calls.Graph.find Practical.Calls.Example.both (Practical.Calls.Example.key j) = Option.some row ∧ (Practical.Calls.Graph.head Practical.Calls.Example.both row).enter Practical.Calls.Example.args.args serial = Option.some locals ∧ List.map Production.Standard.General.Linking.Input.value locals = Practical.Calls.Example.args.args ∧ Production.Standard.General.Functions.PureBody (Practical.Calls.Activation.body Practical.Calls.Example.args row.code) ∧ Practical.Calls.Resume.verify Practical.Calls.Example.args row.code Practical.Calls.Example.release = Bool.true",
+    "Practical.Calls.Example.observed": "Practical.Calls.Example.released 1 = Option.some [{ object := 1, generation := 2, offset := 0 }] ∧ Practical.Calls.Example.released 2 = Option.some [{ object := 2, generation := 3, offset := 0 }]",
+    "Practical.Calls.ContractChecks.accepted": "Production.Standard.General.Agreement.Holds (Practical.Calls.ContractChecks.request Production.Standard.Contracts.Kind.read) Practical.Calls.ContractChecks.ordinary ∧ Production.Standard.General.Agreement.accounts (Practical.Calls.ContractChecks.request Production.Standard.Contracts.Kind.read) Practical.Calls.ContractChecks.ordinary []",
+    "Practical.Calls.Boundary.dependentType": "Production.Standard.General.Application.supply [Production.Standard.General.Application.Binding.procedure Practical.Calls.Example.helper] Option.none (Production.Standard.General.Application.Default.resultOf 0 [Practical.Calls.Example.bytes]) = Option.some Practical.Calls.Example.bytes ∧ Production.Standard.General.Application.supply [Production.Standard.General.Application.Binding.procedure Practical.Calls.Example.helper] Option.none (Production.Standard.General.Application.Default.resultOf 0 [Production.Standard.General.Ground.native \"int\"]) = Option.none ∧ Production.Standard.General.Application.supply [] Option.none (Production.Standard.General.Application.Default.resultOf 0 [Practical.Calls.Example.bytes]) = Option.none",
+    "Practical.Calls.Boundary.nestedQuery": "∀ (n : Nat), Production.Standard.General.Application.infer [Production.Standard.General.Application.Binding.plain Practical.Calls.Example.bytes, Production.Standard.General.Application.Binding.procedure Practical.Calls.Example.helper] (Production.Standard.General.Application.Default.arrayOf n (Production.Standard.General.Application.Default.resultOf 1 [Practical.Calls.Example.bytes])).sliceOf = Option.some (Production.Standard.General.Ground.fixed n Practical.Calls.Example.bytes).slice",
+    "Practical.Calls.Jobs.prefixDrain": "∀ {s : Production.Heap × Practical.Calls.Batch.Slots}, Practical.Calls.Jobs.partialBatch = Option.some s → Practical.Calls.Batch.valid s.fst s.snd ∧ ∀ (w : Production.Window), w ∈ Practical.Calls.Batch.owned s.snd → ¬PartC.live (Practical.Cleanup.Rows.close s.fst (Practical.Calls.Batch.owned s.snd)).shared w.base"
+  },
+  "grid": {
+    "targets": 512,
+    "payment": 256,
+    "input": 64,
+    "recursive": 128,
+    "ranges": 1296
+  }
+}

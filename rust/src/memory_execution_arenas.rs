@@ -12,7 +12,7 @@ pub(super) struct Arenas {
 enum State {
     Empty,
     Live(usize),
-    Destroyed,
+    Destroyed(usize),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -58,7 +58,7 @@ impl Execution<'_, '_> {
             self.coverage.checked(site);
         }
         for &(site, arena) in &self.arena_allocations {
-            let destroyed = arena.is_some_and(|id| self.arenas.generations[id] == State::Destroyed);
+            let destroyed = arena.is_some_and(|id| matches!(self.arenas.generations[id], State::Destroyed(_)));
             self.coverage.reclaimed.observe(site, destroyed);
             self.coverage.checked(site);
         }
@@ -114,13 +114,13 @@ impl Execution<'_, '_> {
             }
         }
         // Never recycle a generation on reinitialization.
-        if self.arenas.generations[id] != State::Empty {
-            return Err(self.gap(
-                at,
-                "Reinitializing an arena needs a proof for its old backing.",
-            ));
-        }
-        self.arenas.generations[id] = State::Live(0);
+        self.arenas.generations[id] = match self.arenas.generations[id] {
+            State::Empty => State::Live(0),
+            State::Destroyed(previous) => State::Live(previous + 1),
+            State::Live(_) => return Err(self.gap(
+                at, "Reinitializing an arena needs a proof for its old backing.",
+            )),
+        };
         Ok(true)
     }
     pub(super) fn end_arena(&mut self, at: Ref, id: usize, destroy: bool) -> Result<()> {
@@ -131,7 +131,7 @@ impl Execution<'_, '_> {
             ));
         };
         self.arenas.generations[id] = if destroy {
-            State::Destroyed
+            State::Destroyed(generation)
         } else {
             State::Live(generation + 1)
         };
@@ -145,6 +145,14 @@ impl Execution<'_, '_> {
         );
         Ok(())
     }
+    // Accept an optional label only when it names this exact formal. A
+    // different field (in particular loc) must not act as an allocator.
+    pub(super) fn argument_for(&self, arg: Ref, name: &str) -> Option<Ref> {
+        if self.kind(arg) != "FieldValue" { return Some(arg); }
+        let field = self.role(arg, "field")?;
+        if self.kind(field) != "Ident" || self.text(field) != name { return None; }
+        self.role(arg, "value")
+    }
     pub(super) fn allocator_slot(&self, at: Ref) -> bool {
         self.kind(at) == "Selector"
             && self
@@ -155,6 +163,27 @@ impl Execution<'_, '_> {
                     && self.text(e) == "context"
                     && self.r.symbol(e).is_none()
             })
+    }
+    // Only recognize selections that cannot run arbitrary code. Omitting
+    // the allocator and spelling out context.allocator both inherit the
+    // caller's current region, including its current generation.
+    pub(super) fn slice_region(
+        &self, site: Ref, arg: Option<Ref>, frame: &Frame,
+    ) -> Result<Option<Region>> {
+        let selected = if let Some(arg) = arg {
+            let value = self.argument_for(arg, "allocator")
+                .ok_or_else(|| self.gap(arg, "Expected the allocation's allocator argument."))?;
+            if self.allocator_slot(value) {
+                self.arenas.ambient
+            } else {
+                let (_, id) = self.arena_operand(value, "arena_allocator", frame)
+                    .ok_or_else(|| self.gap(value, "This explicit allocator needs a lifetime contract."))?;
+                Some(id)
+            }
+        } else {
+            self.arenas.ambient
+        };
+        self.allocation_region(site, selected)
     }
     pub(super) fn allocation_region(&self, a: Ref, id: Option<usize>) -> Result<Option<Region>> {
         id.map(|id| {

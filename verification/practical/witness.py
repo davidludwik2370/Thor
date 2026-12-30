@@ -4,20 +4,24 @@ from dataclasses import replace
 from pathlib import Path
 import json
 
-from . import bounded, campaign, checks as ch, differential, reduce, rewrites
+from . import bounded, campaign, checks as ch, differential, packing, reduce, rewrites
 
 SUITES = dict(differential=differential,rewrites=rewrites,bounded=bounded)
 
 
 def schedule(suite, fast, label):
-    jobs = tuple(SUITES[suite].plan(fast))
+    packed = not fast and label.startswith('pack-')
+    jobs = tuple(packing.plan(suite) if packed else SUITES[suite].plan(fast))
     by_label = {job.label:job for job in jobs}
     ch.require(label in by_label,'unknown job')
     job = by_label[label]
     case = job.case
     ch.require(case.lines and len(case.lines)>1,'requires multiple value observations')
     width = 2
-    if suite=='bounded':
+    if packed:
+        ids,width,render = next((ids,width,render)
+            for name,ids,width,render in packing.fixtures(suite) if name==case.name)
+    elif suite=='bounded':
         family=case.family
         width=1  # one line contains both routes
         probes = [p for group,ps in bounded.products() if group==family for p in ps if not p.errors]

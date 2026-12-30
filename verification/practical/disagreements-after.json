@@ -1,0 +1,425 @@
+{
+  "cases": {
+    "captured-call": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "captured-run": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "contract-mixed-before": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-cross": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-growth": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-list": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-nested": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-owned": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-pair": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-projected": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-returned": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-table": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-bare": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-branch": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-explicit": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-fields": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-group": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-handoff": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-nested": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-order": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-partial": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-pass": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-paths": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-relay": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-replace": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-reset": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-returns": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-shadow": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-swap": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-twice": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "fixed-capacity": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "inline-field-address": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "named-zip": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "parallel-write": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "query-outer-spread": {
+      "build": [
+        "match",
+        "result_type_of requires exactly one call expression, for example result_type_of(calculate(**Job{}))."
+      ],
+      "vet": [
+        "match",
+        "result_type_of requires exactly one call expression, for example result_type_of(calculate(**Job{}))."
+      ]
+    },
+    "query-pack": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "query-parameter": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "query-result": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "query-size": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "row-alias": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "row-spread": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "selected-alias": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    }
+  },
+  "compiler": "3a4f91f2db6375c6f62279b894aa25cb9566a3e81a6f60afa2c119b984b10fc1"
+}

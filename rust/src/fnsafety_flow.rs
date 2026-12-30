@@ -22,8 +22,10 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
         let existing = alternatives.next().and_then(|first| {
             if !matches!(exit.control, Control::Next | Control::Return)
                 || !(different_released_results(&first.state, &exit.state, names)
+                    || different_growth_obligations(&first.state, &exit.state)
+                    || different_surviving_owners(&first.state, &exit.state)
                     || (exit.control == Control::Next
-                        && different_surviving_owners(&first.state, &exit.state)))
+                        && first.state.branch_value != exit.state.branch_value))
             {
                 Some(first)
             } else {
@@ -45,22 +47,43 @@ pub(super) fn join_results(exits: Vec<Exit>, names: &[Option<Ref>]) -> Vec<Exit>
     result
 }
 
+// Growth transfers a named header's cleanup obligation. Keep this
+// correlation through the return, even after a shared delete. Otherwise
+// a possibly live *old alias* on the growing arm could be mistaken for
+// an outstanding owner from the arm on which the header never changed.
+fn different_growth_obligations(left: &State, right: &State) -> bool {
+    let changed = |before: &State, after: &State| {
+        before.named_owners.keys().any(|owner| {
+            after.life.get(owner) == Some(&(LIVE | DEAD))
+                && !after.named_owners.contains_key(owner)
+        })
+    };
+    !left.named_owners.is_empty() && !right.named_owners.is_empty()
+        && (changed(left, right) || changed(right, left))
+}
+
 // A shared cleanup can select the one whole owner that survived its arm.
 // Keep the two states separate instead of using a read proof for deletion.
 // This only decides when to widen. Every cleanup still needs its usual proof.
 fn different_surviving_owners(left: &State, right: &State) -> bool {
-    if left.releases.is_empty() || right.releases.is_empty() {
+    if left.releases.is_empty() && right.releases.is_empty() {
         return false;
     }
-    let survives = |value: &Value, here: &State, other: &State| {
-        value.exact_backing().is_some_and(|owner| matches!(owner, Origin::Owned(..))
-            && here.life.get(owner) == Some(&LIVE) && other.life.get(owner) == Some(&DEAD))
+    // An arm may also release the old allocation and replace it with a
+    // fresh allocation that never existed on the other arm. Absence is
+    // used only to postpone a join, never as proof of death or liveness.
+    let separate = |a: &Value, b: &Value| {
+        let (Some(a @ Origin::Owned(..)), Some(b @ Origin::Owned(..))) =
+            (a.exact_backing(), b.exact_backing()) else { return false; };
+        if a == b || left.life.get(a) != Some(&LIVE) || right.life.get(b) != Some(&LIVE) {
+            return false;
+        }
+        matches!((right.life.get(a).copied(), left.life.get(b).copied()),
+            (Some(DEAD), Some(DEAD) | None) | (None, Some(DEAD)))
     };
-    left.env.iter().any(|(key, a)| survives(a, left, right)
-        && right.env.get(key).is_some_and(|b| survives(b, right, left)))
+    left.env.iter().any(|(key, a)| right.env.get(key).is_some_and(|b| separate(a, b)))
     || left.heap.iter().any(|(key, a)| matches!(key.owner, Origin::Stack(_))
-        && key.path == ["^"] && survives(a, left, right)
-        && right.heap.get(key).is_some_and(|b| survives(b, right, left)))
+        && key.path == ["^"] && right.heap.get(key).is_some_and(|b| separate(a, b)))
 }
 
 fn different_released_results(left: &State, right: &State, names: &[Option<Ref>]) -> bool {
@@ -91,6 +114,102 @@ fn different_released_results(left: &State, right: &State, names: &[Option<Ref>]
 }
 
 impl Check<'_, '_> {
+    fn range_integer(&self, state: &State, at: Ref, frame: &Frame) -> Option<i128> {
+        if let Some(Constant::Integer(n)) = self.r.constant_value(at, &frame.bindings, None) {
+            return Some(n);
+        }
+        // A local int with one literal initializer and no other uses
+        // cannot be mutated before or during the loop. Do not infer this
+        // from the initial value of a mutable or aliased range endpoint.
+        if self.kind(at) != "Ident" || !state.env.contains_key(&self.symbol(at)) {
+            return None;
+        }
+        let sym = &self.r.symbols[self.r.symbol(at)?];
+        if sym.parameter || sym.result || sym.projection.is_some() || sym.annotation.is_some()
+            || sym.reference.file != at.file || frame.procedure.file != at.file
+            || self.kind(sym.reference) != "Declaration" {
+            return None;
+        }
+        let src = &self.r.sources[at.file];
+        let value = sym.value?;
+        if src.node(value).kind != "Literal" || src.group(sym.reference.node, "names").len() != 1 {
+            return None;
+        }
+        let n = src.text(value).parse::<u16>().ok()?;
+        if src.descendants(frame.procedure.node).any(|node| {
+            node != sym.name_node && node != at.node && src.node(node).kind == "Ident"
+                && src.node(node).name == src.node(sym.name_node).name
+        }) {
+            return None;
+        }
+        Some(i128::from(n))
+    }
+
+    // A test on an exact induction variable may make an entire guard
+    // constant. Only inspect direct comparisons to small integer literals.
+    // The caller already checked the effects of evaluating the condition.
+    fn range_condition(&self, state: &State, at: Ref) -> Option<bool> {
+        if state.range_indices.is_empty() || self.kind(at) != "Binary" {
+            return None;
+        }
+        let compare = |expr| {
+            if self.kind(expr) != "Binary" { return None; }
+            let left = self.role(expr, "left")?;
+            let right = self.role(expr, "right")?;
+            if self.kind(left) != "Ident" || self.kind(right) != "Literal" { return None; }
+            let n = *state.range_indices.get(&self.symbol(left))?;
+            let literal = self.text(right).parse::<u16>().ok()?;
+            match self.r.sources[expr.file].node(expr.node).op.as_str() {
+                "==" => Some(n == i128::from(literal)),
+                "!=" => Some(n != i128::from(literal)),
+                _ => None,
+            }
+        };
+        match self.r.sources[at.file].node(at.node).op.as_str() {
+            "&&" | "||" => {
+                let rhs = compare(self.role(at, "right")?)?;
+                (rhs == (self.r.sources[at.file].node(at.node).op == "||")).then_some(rhs)
+            }
+            _ => compare(at),
+        }
+    }
+
+    // Keep the two possible values of one stable Boolean input apart. Only
+    // qualify direct tests of the same formal, never repeated calls, locals,
+    // mutable places or names selected through a projection. Any other use
+    // (including taking its address) disqualifies this optimization.
+    fn repeated_input(&self, body: Ref, params: &[Ref], types: &[Type]) -> Option<Ref> {
+        let param = params.iter().zip(types).find_map(|(&p, ty)| {
+            matches!(ty, Type::Scalar { name, .. } if name == "bool").then_some(p)
+        })?;
+        let id = self.r.symbol(param)?;
+        let sym = &self.r.symbols[id];
+        if !sym.parameter || sym.result || sym.projection.is_some() || sym.name_node != param.node {
+            return None;
+        }
+        let src = &self.r.sources[body.file];
+        let mut tests = 0;
+        for node in src.descendants(body.node) {
+            let token = src.node(node);
+            if token.kind != "Ident" || token.name != src.node(param.node).name {
+                continue;
+            }
+            let mut cond = node;
+            let mut parent = token.parent?;
+            if src.node(parent).kind == "Unary" && src.node(parent).op == "!" {
+                cond = parent;
+                parent = src.node(parent).parent?;
+            }
+            if src.node(parent).kind != "If" || src.role(parent, "cond") != Some(cond)
+                || self.r.symbol(Ref { node, ..body }) != Some(id)
+            {
+                return None;
+            }
+            tests += 1;
+        }
+        (tests > 1).then_some(param)
+    }
+
     fn branch_control(&mut self, at: Ref) -> Control {
         let source = &self.r.sources[at.file];
         let op = source.node(at.node).op.as_str();
@@ -288,6 +407,7 @@ impl Check<'_, '_> {
         let before = self.generation;
         let mut frame = Frame {
             procedure,
+            branch_input: None,
             bindings,
             result_names: vec![],
             steps: 0,
@@ -369,6 +489,9 @@ impl Check<'_, '_> {
             }
             state.env.insert(self.symbol(*name), value);
             input_types.push(typ);
+        }
+        if let Some(body) = self.role(procedure, "body") {
+            frame.branch_input = self.repeated_input(body, &parameters, &input_types);
         }
         self.input_types.push(input_types);
         if let Some(results) = self.role(signature, "results") {
@@ -1188,8 +1311,18 @@ impl Check<'_, '_> {
                         self.expr(&mut state, frame, condition, depth + 1);
                     }
                 }
-                let selected =
-                    condition.and_then(|cond| self.r.context_condition(cond, &frame.bindings));
+                let selected = condition.and_then(|cond| {
+                    self.r.context_condition(cond, &frame.bindings)
+                        .or_else(|| if kind == "If" { self.range_condition(&state, cond) } else { None })
+                });
+                let polarity = frame.branch_input.and_then(|input| {
+                    let cond = condition?;
+                    let negated = self.kind(cond) == "Unary"
+                        && self.r.sources[cond.file].node(cond.node).op == "!";
+                    let test = if negated { self.role(cond, "expr")? } else { cond };
+                    (kind == "If" && self.kind(test) == "Ident" && self.symbol(test) == input)
+                        .then_some(!negated)
+                });
                 if kind == "When" && selected.is_none() {
                     frame.uncertain += 1;
                 }
@@ -1198,6 +1331,13 @@ impl Check<'_, '_> {
                         continue;
                     }
                     let mut branch = state.clone();
+                    if let Some(positive) = polarity {
+                        let value = yes == positive;
+                        if branch.branch_value.is_some_and(|known| known != value) {
+                            continue;
+                        }
+                        branch.branch_value = Some(value);
+                    }
                     if condition
                         .is_some_and(|condition| !self.refine(&mut branch, condition, yes, frame))
                     {
@@ -1281,9 +1421,9 @@ impl Check<'_, '_> {
                     if self.kind(*expr) == "Binary" && self.r.sources[expr.file].node(expr.node).op == "..<" {
                         let low = self.role(*expr, "left")?;
                         let high = self.role(*expr, "right")?;
-                        if let (Some(Constant::Integer(low)), Some(Constant::Integer(high))) = (
-                            self.r.constant_value(low, &frame.bindings, None),
-                            self.r.constant_value(high, &frame.bindings, None),
+                        if let (Some(low), Some(high)) = (
+                            self.range_integer(&state, low, frame),
+                            self.range_integer(&state, high, frame),
                         ) {
                             range_start = Some(low);
                             let length = usize::try_from(high.checked_sub(low)?.max(0)).ok()?;

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from verification import native_pair
 
 HERE = Path(__file__).resolve().parent
 THOR = HERE.parents[1] / "thor"
@@ -23,9 +24,9 @@ def diagnostic_span(text, error):
 
 
 class Pilot(unittest.TestCase):
-    def run_command(self, *args):
+    def run_command(self, *args, overlay=None):
         return subprocess.run(args, cwd=self.directory, text=True, capture_output=True,
-                              timeout=90)
+                              env=dict(os.environ, **overlay) if overlay else None, timeout=90)
 
     def setUp(self):
         work = tempfile.TemporaryDirectory(prefix="phase3-pilot-")
@@ -116,13 +117,13 @@ main :: proc() {
         other.mkdir()
         (other / 'main.odin').write_text(odin)
         for flags in PROFILES:
-            with self.subTest(flags=flags):
+            with self.subTest(flags=flags), native_pair.environments(self.directory, 'build-run') as pair:
                 direct = self.run_command('odin', 'run', other, *flags)
                 self.assertEqual(direct.returncode, 0, direct.stderr)
                 self.assertEqual(direct.stdout, expected)
-                for action in ('build', 'run', 'vet'):
+                for action, overlay in (('build',pair[0]), ('run',pair[1]), ('vet',None)):
                     args = [f for f in flags if action != 'vet' or not f.startswith('-o:')]
-                    res = self.run_command(THOR, action, *args)
+                    res = self.run_command(THOR, action, *args, overlay=overlay)
                     self.assertEqual(res.returncode, 0, res.stderr)
                     if action == 'run':
                         self.assertEqual(res.stdout, direct.stdout)
@@ -1299,11 +1300,11 @@ expect_values :: proc(t: ^testing.T) {
             shutil.copytree(source, self.directory, dirs_exist_ok=True)
         image = self.directory / (self.directory.name + ('.exe' if platform.system() == 'Windows' else ''))
         for flags in PROFILES:
-            with self.subTest(flags=flags):
-                build = self.run_command(THOR, 'build', *flags)
+            with self.subTest(flags=flags), native_pair.environments(self.directory, 'build-run') as pair:
+                build = self.run_command(THOR, 'build', *flags, overlay=pair[0])
                 self.assertEqual(build.returncode, 0, build.stderr)
                 launched = self.run_command(image)
-                invoked = self.run_command(THOR, 'run', *flags)
+                invoked = self.run_command(THOR, 'run', *flags, overlay=pair[1])
                 for response in (launched, invoked):
                     self.assertEqual(response.returncode, 0, response.stderr)
                     self.assertEqual(response.stdout, expected)
@@ -1580,17 +1581,22 @@ main :: proc() {
                                        [(34, 99)], ('build', 'vet', 'run'))
 
     def test_row_alias_boundary(self):
-        # The reviewed revision declines both programs at the alias binding.
-        # The reference accepts the first. Keep the second out of native execution.
+        # A row remains usable until the row collection is drained.
         source = (FIXTURES / 'contract_rows/main.thor').read_text()
-        for before, after in [('alias[0] = 23; fmt.println(alias[0])', ''),
-                              ('', 'fmt.println(alias[0])')]:
-            variant = source.replace('    clear_rows(rows)',
-                                     f'    alias := rows[1]\n    {before}\n'
-                                     f'    clear_rows(rows)\n    {after}')
-            with self.subTest(before=before):
-                self.check_owner_cause(variant, "Cannot verify the caller's ownership",
-                                       [(953, 957)], ('build', 'run', 'vet') if before else ('build', 'vet'))
+        path = self.directory / 'main.thor'
+        valid = source.replace('    clear_rows(rows)',
+                               '    alias := rows[1]\n    alias[0] = 23; fmt.println(alias[0])\n    clear_rows(rows)')
+        path.write_text(valid)
+        for flags in PROFILES:
+            result = self.run_command(THOR, 'run', *flags)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, '17\n23\n')
+        verdict = self.run_command(THOR, 'vet', '--diagnostic-format=json')
+        self.assertEqual(verdict.returncode, 0, verdict.stderr)
+        self.assertEqual(json.loads(verdict.stderr)['memory_safety']['verdict'], 'safe')
+        invalid = valid.replace('    delete(rows)', '    fmt.println(alias[0])\n    delete(rows)')
+        offset = invalid.rindex('alias[0]')
+        self.check_owner_cause(invalid, "live owner", [(offset, offset+5)], ('build', 'vet'))
 
     def test_contract_destinations_and_rows(self):
         self.check_package('contract_rows', '17\n', ('safe', 'undetermined'))
@@ -1646,11 +1652,19 @@ main :: proc() {
         later = text.replace('    fmt.println(part[0])\n    step(b)',
                              '    step(b)\n    fmt.println(part[0])')
         self.check_owner_cause(later, 'contract:', [(461, 465)], ('build', 'vet'))
-        # The documented single-source refinement is for a simple direct selector.
-        # This unannotated wrapper conservatively retains both alternatives.
-        for arg, span in (('false', (451, 455)), ('true', (450, 454))):
-            self.check_owner_cause(later.replace('len(a) > len(b)', arg), 'contract:', [span],
-                                   ('build', 'vet'))
+        # relay(b,a,true) selects a. The exclusive use of b is therefore
+        # independent. The false and unresolved guards must still reject.
+        self.check_owner_cause(later.replace('len(a) > len(b)', 'false'), 'contract:',
+                               [(451,455)], ('build','vet'))
+        path = self.directory / 'main.thor'
+        path.write_text(later.replace('len(a) > len(b)', 'true'))
+        for flags in PROFILES:
+            run = self.run_command(THOR, 'run', *flags)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout, '0\n1\n')
+        vet = self.run_command(THOR,'vet','--diagnostic-format=json')
+        self.assertEqual(vet.returncode, 0, vet.stderr)
+        self.assertEqual(json.loads(vet.stderr)['memory_safety']['verdict'], 'safe')
 
     def test_contract_surface_read(self):
         self.check_package('contract-surface-read', '17\n', ('safe', 'undetermined'))
@@ -1679,20 +1693,10 @@ main :: proc() {
                     self.assertEqual(run.returncode, 0, run.stderr)
                     self.assertEqual(run.stdout, '12\n39\n')
 
-    def test_contract_mixed_row_known_difference(self):
-        # Keep this discrepancy visible until the production checker
-        # supports the pattern. Then move these to check_package.
+    def test_contract_mixed_row_calls(self):
         for case in ('table', 'list', 'growth', 'projected'):
-            text = (FIXTURES / f'contract-mixed-{case}' / 'main.thor').read_text()
-            (self.directory / 'main.thor').write_text(text)
-            for action in ('check', 'build', 'run', 'vet'):
-                with self.subTest(case=case, action=action):
-                    response = self.run_command(THOR, action, '--diagnostic-format=json')
-                    self.assertEqual(response.returncode, 1, response.stderr)
-                    first = json.loads(response.stderr)['errors'][0]
-                    self.assertIn("Cannot verify the caller's ownership", first['msgs'][0])
-                    self.assertEqual(diagnostic_span(text, first), 'rows')
-                    self.assertEqual(first['pos']['offset'], text.index('rows[0]'))
+            with self.subTest(case=case):
+                self.check_package('contract-mixed-' + case, '12\n39\n')
 
     def test_contract_mixed_nested(self):
         self.check_package('contract-mixed-nested', '12\n39\n', ('safe', 'undetermined'))
@@ -1734,23 +1738,9 @@ main :: proc() {
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertEqual(run.stdout, '31\n47\n')
 
-    def test_contract_product_handoff_known_difference(self):
-        # Move to check_package when direct .take in a mixed result
-        # is accepted by the compiler. The source rule permits it.
-        text = (FIXTURES / 'contract-product-handoff' / 'main.thor').read_text()
-        (self.directory / 'main.thor').write_text(text)
-        for action in ('check', 'build', 'run', 'vet'):
-            with self.subTest(action=action):
-                response = self.run_command(THOR, action, '--diagnostic-format=json')
-                self.assertEqual(response.returncode, 1, response.stderr)
-                first = json.loads(response.stderr)['errors'][0]
-                self.assertIn("Parameter 'data' is borrowed", first['msgs'][0])
-                self.assertEqual(diagnostic_span(text, first), '.take(data)')
-                self.assertEqual(first['pos']['offset'], text.index('.take(data)'))
+    def test_contract_product_handoff(self):
+        self.check_package('contract-product-handoff', '31\n47\n')
 
-    # Each of these reaches a checked history in the specification.
-    # The current contract checker stops earlier. The expected diagnostic
-    # is evidence of this mismatch, never a language rejection rule.
     RESULT_SLOTS = (
         ('group', '2\n31\n47\n', 'defer fmt.println(len(saved))'),
         ('bare', '2\n31\n47\n', 'defer fmt.println(len(saved))'),
@@ -1782,22 +1772,10 @@ main :: proc() {
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout, expected)
 
-    def test_contract_product_named_known_boundaries(self):
-        for name, _, span in self.RESULT_SLOTS:
-            source = (FIXTURES / f'contract-product-{name}' / 'main.thor').read_text()
-            (self.directory / 'main.thor').write_text(source)
-            expected = ("Cannot verify the caller's ownership in 'main'" if name == 'replace'
-                        else "Cannot verify the body of 'split'")
-            offset = (source.index('len(r.second)') + len('len(')
-                      if name in ('swap', 'partial') else source.index(span))
-            for action in ('check', 'build', 'run', 'vet'):
-                with self.subTest(case=name, action=action):
-                    result = self.run_command(THOR, action, '--diagnostic-format=json')
-                    self.assertEqual(result.returncode, 1, result.stderr)
-                    first = json.loads(result.stderr)['errors'][0]
-                    self.assertIn(expected, first['msgs'][0])
-                    self.assertEqual(diagnostic_span(source, first), span)
-                    self.assertEqual(first['pos']['offset'], offset)
+    def test_contract_product_named_slots(self):
+        for name, expected, _ in self.RESULT_SLOTS:
+            with self.subTest(case=name):
+                self.check_package('contract-product-' + name, expected)
 
     def test_contract_product_returns(self):
         self.check_package('contract-product-returns', '31\n47\n', ('safe', 'undetermined'))
@@ -2108,6 +2086,11 @@ main :: proc() {
                 ('plain', 'for i in 0..<len(xs) { xs[i] = make([]int, 1) }', '', 'clear(xs)', 10),
                 ('plain', 'int, 2', 'int, 0', 'make([][]int, 0)', 8),
                 ('plain', 'fmt.println(len(xs))', 'p := xs[0]; fmt.println(p[0])', 'xs', 11),
+                ('plain', 'fmt.println(len(xs))', 'i := 1; fmt.println(xs[i][0])', 'xs', 11),
+                ('plain', 'fmt.println(len(xs))', 'other := xs; p := other[0]; fmt.println(p[0])', 'other', 11),
+                ('plain', 'fmt.println(len(xs))', 'fmt.println(xs[missing][0])', 'missing', 11),
+                ('plain', 'for row in rows', 'fmt.println(rows[1][0]); for row in rows', 'rows', 5),
+                ('plain', 'for i in', 'fmt.println(xs[0][0]); for i in', 'xs', 9),
                 ('outer', '    clear(xs)', '    clear(xs)\n    delete(xs)', 'xs', 13),
                 ('plain', '    for row in rows { delete(row) }', '    for row in rows { delete(row) }\n    for v in rows { delete(v) }', 'rows', 6),
                 ('plain', '.drain(rows)', '.drain(other)', '.drain(other)', 3),
@@ -2127,6 +2110,17 @@ main :: proc() {
                     self.assertEqual(result.stdout, '')
                     first = json.loads(result.stderr)['errors'][0]
                     self.assertEqual((diagnostic_span(changed, first), first['pos']['line']), (focus, line))
+                    if before == 'fmt.println(len(xs))' and '[' in after and focus != 'missing':
+                        # Point at the access, including when an alias is first
+                        # declared on the same line. The index is well formed.
+                        self.assertEqual(first['pos']['offset'], changed.encode().rindex((focus+'[').encode()))
+                        self.assertIn('drained', first['msgs'][0])
+                    elif before == 'for row in rows':
+                        self.assertIn('parameter', first['msgs'][0])
+                    elif before == 'for i in':
+                        self.assertIn('initialized rows', first['msgs'][0])
+                    elif focus == 'missing':
+                        self.assertNotIn('drained', first['msgs'][0])
 
     def test_row_caller_plain(self):
         self.check_package('row-caller-plain', '2\n', ('safe', 'undetermined'))
@@ -2966,10 +2960,6 @@ main :: proc() {
         path = self.directory / 'main.thor'
         path.write_text(source.replace('x := 7', 'x :> 7'))
         expected = [(312, 313), (549, 550)]
-        # The pinned compiler also emits broad switch write diagnostics.
-        # Allow exactly that known observation until repaired. The Lean
-        # requirement is independently fixed to the two identifiers.
-        observed = [(298, 470), (312, 313), (549, 648)]
         for command in ('build', 'run', 'vet'):
             with self.subTest(command=command):
                 response = self.run_command(THOR, command, '--diagnostic-format=json')
@@ -2984,7 +2974,7 @@ main :: proc() {
                     spans.append((primary['offset'], primary['end_offset']))
                     for pos in positions:
                         self.assertEqual(Path(pos['file']).resolve(), path.resolve())
-                self.assertIn(spans, (expected, observed))
+                self.assertEqual(spans, expected)
 
     def test_decision_rejections(self):
         source = (FIXTURES / 'decisions/main.thor').read_text()
@@ -3042,6 +3032,7 @@ main :: proc() {
             self.assertEqual(applied.returncode, 0, applied.stderr)
             text = path.read_text()
             self.assertIn('using arg: $T', text)
+            self.assertNotIn("'arg' declared but not used", applied.stderr)
             if attempt == 0:
                 after = text
             else:
@@ -3894,13 +3885,17 @@ main :: proc() {
             result = self.run_command(THOR, 'run', *flags)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, '42\n')
-        # The pinned checker declines both at the parallel write. The
-        # independent semantics must still distinguish the contracts.
         parallel = source.replace('xs[2] = 42', 'xs[0], xs[2] = 7, 42')
-        self.check_owner_cause(parallel, "Cannot verify the body of 'fill'", [(166, 186)],
-                               ('build', 'run', 'vet'))
+        (self.directory / 'main.thor').write_text(parallel)
+        for flags in PROFILES:
+            run = self.run_command(THOR, 'run', *flags)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout, '42\n')
+        vet = self.run_command(THOR, 'vet', '--diagnostic-format=json')
+        self.assertEqual(vet.returncode, 0, vet.stderr)
+        self.assertEqual(json.loads(vet.stderr)['memory_safety']['verdict'], 'safe')
         self.check_owner_cause(parallel.replace('.write(xs)', '.read(xs)'),
-                               "Cannot verify the body of 'fill'", [(165, 185)], ('build', 'vet'))
+                               "Parameter 'xs' is written", [(127, 136), (165, 185)], ('build', 'vet'))
 
     def test_array_parameter_coverage_control(self):
         # Surface.Tests.pairOutput now covers this original source.
@@ -4613,9 +4608,7 @@ main :: proc() {
                     self.assertIn((start, start + len(span)), found, errors)
                     if any('Assignment count mismatch' in e['msgs'][0] for e in errors):
                         wrong_counts.append(name)
-        # A known extra message can accompany the real rejection when
-        # ignoring the last result. Other cases must stay free of it.
-        self.assertLessEqual(set(wrong_counts), {'writetwo', 'split'})
+        self.assertEqual(wrong_counts, [])
 
     def test_viewcall_grouped(self):
         self.check_package('viewcall-grouped', "2 3\n[6, 2]\n",
@@ -5421,16 +5414,27 @@ main :: proc() {
              'Assignment count mismatch', 'n'),
             ('switchcounter', 'case:break', 'case:missing,"abc"',
              'Undeclared name', 'missing'),
-            ('switchcounter', 's:="old"', 's:> "old"',
-             'Cannot write immutable storage', '_,s=switch next(&n){case 1:set[int]{next(&n),next(&n)},f"id {next(&n)}"\n    case:break}'),
             ('live', 'b:=s', 's:=s',
              'Redeclaration', 's'),
         ))
+        # The generated switch spans two lines. The error is on the second
+        # destination, with a separate note on the immutable declaration.
+        text = (FIXTURES / 'header-switchcounter/main.thor').read_text().replace('s:="old"', 's:> "old"')
+        (self.directory / 'main.thor').write_text(text)
+        for command in ('check', 'build', 'run', 'vet'):
+            with self.subTest(command=command, fixture='switchcounter', binding='s'):
+                result = self.run_command(THOR, command, '--diagnostic-format=json')
+                self.assertEqual(result.returncode, 1, result.stderr)
+                error, = json.loads(result.stderr)['errors']
+                self.assertIn("Cannot write immutable storage 's'", error['msgs'][0])
+                note, = error['related']
+                self.assertIn('Immutable storage declared here', note['message'])
+                for row, line, column in ((error, 8, 7), (note, 7, 5)):
+                    self.assertEqual(diagnostic_span(text, row), 's')
+                    self.assertEqual((row['pos']['line'], row['pos']['column']), (line, column))
 
     def test_discarded_branch_types(self):
-        # The inactive arm must match too. Current diagnostics sometimes
-        # point into the first arm, so check the required type and the
-        # rejection here without requiring a misplaced source span.
+        # An unreachable runtime arm is checked at its own result.
         for fixture, old in (('blank', 'f"bye {3}"'), ('setkeep', 'f"no {2}"')):
             source = (FIXTURES / ('header-' + fixture) / 'main.thor').read_text()
             self.assertEqual(source.count(old), 1)
@@ -5441,8 +5445,9 @@ main :: proc() {
                     result = self.run_command(THOR, command, '--diagnostic-format=json')
                     self.assertEqual(result.returncode, 1, result.stderr)
                     errors = json.loads(result.stderr)['errors']
-                    self.assertTrue(any('bool' in e['msgs'][0] and 'string' in e['msgs'][0]
-                                        for e in errors), errors)
+                    self.assertIn('bool', errors[0]['msgs'][0], errors)
+                    self.assertIn('string', errors[0]['msgs'][0], errors)
+                    self.assertEqual(diagnostic_span(text, errors[0]), 'false')
 
     def test_discard_lifetime(self):
         # Each process exits after a single discard. In the last three
@@ -5494,7 +5499,9 @@ main :: proc() {
             ('readgroup', "beta alpha\n", 'undetermined'),
             ('conditional', "next\n", 'undetermined'),
             ('conditionalnames', "unchanged\n", 'safe'),
-            ('late', "after\nafter\n", 'undetermined'),
+            # The deferred read observes the replacement. Both literals have
+            # static storage and the final binding is known at scope exit.
+            ('late', "after\nafter\n", 'safe'),
             ('deferred', "pong\npong\n", 'undetermined'),
             ('live', "live 3\nlater\n", 'undetermined'),
             ('replace', "value 3\n", 'undetermined'),
@@ -5671,7 +5678,7 @@ main :: proc() {
             ('scimmutable', "6\n2\n", 'safe'),
             ('scloop', "1\n2\n3\n", 'undetermined'),
             ('sccaseinner', "7\n6\n", 'safe'),
-            ('scdefer', "4\n1\n", 'undetermined'),
+            ('scdefer', "4\n1\n", 'safe'),
             ('scmasking', "4\n2\n", 'safe'),
             ('sclocked', "4\n1\n", 'safe'),
         ):
@@ -5710,7 +5717,7 @@ main :: proc() {
             ('lastarm', "7\n", 'safe'),
             ('defaultarm', "7\n", 'safe'),
             ('oncearm', "2 3 3\n", 'safe'),
-            ('armdefer', "6\n9\n", 'undetermined'),
+            ('armdefer', "6\n9\n", 'safe'),
             ('integerarm', "8 11\n", 'safe'),
         ):
             with self.subTest(fixture=key):
@@ -6366,7 +6373,7 @@ main :: proc() {
             ('width', "16777216 16777217 16777220\n", 'safe'),
             ('bridge', "5 8\n", 'undetermined'),
             ('collapsed', "8 3\n", 'safe'),
-            ('defer', "2\n1\n", 'undetermined'),
+            ('defer', "2\n1\n", 'safe'),
             ('dispatch', "7 8 8\n", 'undetermined'),
             ('dynamic', "5 16777216\n", 'undetermined'),
             ('exact', "5\n", 'safe'),
@@ -6407,8 +6414,7 @@ main :: proc() {
                 self.check_package('nested-' + key, expected, (verdict,))
 
     def test_captured_integer_comparison(self):
-        # Keep the two current model/compiler disagreements reproducible.
-        # A new successful reading must deliver both distinct instances.
+        # A captured constant must deliver both distinct instances.
         path = self.directory / 'main.thor'
         source = (FIXTURES / 'nested-bridge' / 'main.thor').read_text()
         pure = source.replace("add :: proc", "add :: fn")
@@ -6417,14 +6423,6 @@ main :: proc() {
             for action in ('build', 'run', 'vet'):
                 with self.subTest(host='#run' in text, action=action):
                     result = self.run_command(THOR, action, '--diagnostic-format=json')
-                    if result.returncode == 1:
-                        errors = json.loads(result.stderr)['errors']
-                        self.assertEqual(
-                            [(diagnostic_span(text, e), e['msgs'][0].split('.')[0])
-                             for e in errors],
-                            [('x+N', 'fn safety: cannot prove reference provenance was lost by an unsupported operation'),
-                             ('N', 'fn safety: cannot prove a local binding has no checked initialized ownership state')])
-                        continue
                     self.assertEqual(result.returncode, 0, result.stderr)
                     if action == 'build':
                         exe = self.directory / (self.directory.name + ('.exe' if platform.system() == 'Windows' else ''))
@@ -9775,7 +9773,6 @@ main :: proc() {
 
     def test_native_target_spellings(self):
         # Check target selection without linking or running foreign code.
-        # The noncanonical vet label mismatch is tracked in the spec.
         source = """package main
 #assert(size_of(int) == 4)
 main :: proc() {}
@@ -9791,6 +9788,12 @@ main :: proc() {}
                 self.assertEqual(native.returncode, 0, native.stderr)
                 checked = self.run_command(THOR, 'check', flag)
                 self.assertEqual(checked.returncode, 0, checked.stderr)
+                vet = self.run_command(THOR, 'vet', flag, '-json-errors')
+                self.assertEqual(vet.returncode, 0, vet.stderr)
+                self.assertEqual(json.loads(vet.stderr)['memory_safety']['target'], 'linux-i386')
+        duplicate = self.run_command(THOR, 'vet', '-target:linux_i386','--target=linux_amd64')
+        self.assertNotEqual(duplicate.returncode, 0)
+        self.assertIn('only be supplied once', duplicate.stderr)
         wide = self.run_command('odin', 'check', other, '-target:linux_amd64')
         self.assertNotEqual(wide.returncode, 0)
         self.assertIn('size_of(int)', wide.stderr)

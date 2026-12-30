@@ -220,7 +220,7 @@ impl Startup {
             verify_package(runtime, "worker_copy", "a2766ac2d50ecc177eb83341765247e50d2f296a8b5968b9aee7aa57eeed6b38")?;
         }
         if self.worker_copy || self.shared {
-            verify_package(runtime, "typeinfo", "3d886a8172dd1f21952b7babaea6d1cd9a78a6d3ffcfa62e566a6e373643c68f")?;
+            verify_package(runtime, "typeinfo", &profiles()["thor"]["typeinfo"])?;
             verify_package(runtime, "graph", "9c826688ad498d1ce90378fed48338d09cdca88e2f5f64f886ddfd0f151f0476")?;
         }
         if self.workers {

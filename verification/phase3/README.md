@@ -11,6 +11,10 @@ with the same fixed external meanings. The observer, 28 proofs and actual
 binding to the host, Rust and Odin remain open. Conditional Step B
 does not confer production approval.
 
+[Five-stage compiler checks](../practical/disagreements.md) record the original
+disagreements, current answers and outstanding vet limits. The repairs below
+refer to the tested Mac compiler. The Lean source reader has separate coverage.
+
 **Background.** [B9.4c](b9-environment.md#b94c-integrated-statement-and-audit)
 combines [deployment](P3Deployment.lean), [Rust](P3RustOperations.lean)
 and [Odin](P3OdinOperations.lean) in the [joint statement](P3FinalStatement.lean).
@@ -3661,12 +3665,14 @@ formatted string with `false` is rejected but the compiler currently
 highlights the first arm. The command tests require the type mismatch
 without requiring the incorrect highlight.
 
-### Open diagnostic disagreement — ignored result
+<a id="open-diagnostic-disagreement--ignored-result"></a>
+
+### Compiler repair — ignored result
 
 In [writetwo](fixtures/viewcall-writetwo) and [split](fixtures/viewcall-split)
 move the discard to the last position. The new first binding would
 create a writable alias of a protected result. Reject it on that basis.
-The Mac compiler additionally reports an assignment-count mismatch.
+The Mac compiler used to add an assignment-count mismatch. The discard now counts toward arity.
 The two results occupy two positions, including the discard. The tests
 check the actual access diagnostic and its span. Rebinding with `:>`
 and updating the original array instead checks the corresponding success.
@@ -3843,7 +3849,9 @@ proofs. They do not establish any of the six duties for the shipped binary.
 Even a complete proof for settled inputs would still require checking
 that each source rule expresses the intended language semantics.
 
-## Open compiler bug — fixed-capacity result
+<a id="open-compiler-bug--fixed-capacity-result"></a>
+
+## Compiler repair — fixed-capacity result
 
 The [automatic call rules](../../docs/comptime-modes.md) include
 fixed-capacity arrays among the self-contained results when their
@@ -3859,13 +3867,14 @@ main :: proc() {
 }
 ```
 
-The ordinary call prints `2 4 1 2`. Replacing the initializer with
-`#run create()` stops at the helper writer with `Unsupported compile-time
-value type`. A declared `fn` exhibits the same problem during aggressive
-folding. Keep the value rule independent of this serializer limitation.
-The result must retain its logical length, capacity and live elements.
+The ordinary call and `#run create()` both print `2 4 1 2`. The helper writer
+previously refused explicit evaluation and aggressive folding. The
+[regressions](../../tests/test_query_placement.py) check the logical length,
+capacity and live elements, including nested storage.
 
-## Open compiler bug — selected alias hidden by a sibling
+<a id="open-compiler-bug--selected-alias-hidden-by-a-sibling"></a>
+
+## Compiler repair — selected alias hidden by a sibling
 
 In `main.thor`, a [file-local selection](P3GeneralCatalogCases.lean)
 should take priority over a package declaration in `lib.thor`.
@@ -3885,12 +3894,15 @@ sqrt :: 7
 read :: proc() -> int { return sqrt }
 ```
 
-Build, run and vet diagnosed a call of the integer at the first file's
+The selected import now wins inside its file and both names give `3 7`.
+Build, run and vet previously diagnosed a call of the integer at the first file's
 `sqrt`. Replacing the selection with an import of `"core:math"` and
 `@(private="file") sqrt :: math.sqrt` passed all three and printed
 `3 7` in both Thor and Odin. See the local `scope-checks.log`.
 
-## Open compiler bug — outer spread in a type query
+<a id="open-compiler-bug--outer-spread-in-a-type-query"></a>
+
+## Compiler repair — outer spread in a type query
 
 The intrinsic takes a single call expression. A spread can belong
 to the arguments of that call. It cannot replace the intrinsic's
@@ -3907,15 +3919,16 @@ main :: proc() {
 }
 ```
 
-Local Thor 0.41.12 accepts this with `thor check`. The extractor in
-[resulttypes.rs](../../rust/src/resulttypes.rs) counts argument
-children but omits the separate ellipsis marker. The source rule
+The original compiler accepted this with `thor check`. The extractor in
+[resulttypes.rs](../../rust/src/resulttypes.rs) now checks the separate ellipsis
+marker as well as the number of arguments. The source rule
 [checks both](P3GeneralSourceProbes.lean). Removing the outer spread
 or using `ti.result_type_of(many(..[]int{1}))` is valid. A named
-argument to the intrinsic fails in both readings. Keep this compiler
-discrepancy separate from the definition. See `df-query-shapes.log`.
+argument to the intrinsic fails in both readings. The original disagreement is recorded for comparison. See `df-query-shapes.log`.
 
-## Open compiler bug — result pack in a type query
+<a id="open-compiler-bug--result-pack-in-a-type-query"></a>
+
+## Compiler repair — result pack in a type query
 
 The actual call and the expression inside the query must select the
 same declaration with the same two operands. Only the actual call should
@@ -3933,19 +3946,22 @@ main :: proc() {
 }
 ```
 
-With local Thor 0.41.12 the ordinary declaration `v := add(zip(1))`
-succeeds in check, build, run and vet. All four reject the type
-query as an unresolved callback signature. They accept the query
+In the original comparison the ordinary declaration `v := add(zip(1))`
+succeeded in check, build, run and vet. All four rejected the type
+query as an unresolved callback signature. They accepted the query
 with `add(**[2]int{})`. The calls differ only in how their two
-arguments are supplied. Keep this discrepancy for the implementation
-work. The local log is `df-query-packs.log`.
+arguments are supplied. The query now accepts the returned pair.
+The original local log is `df-query-packs.log`.
 
-## Open compiler bug — execution inside a type query
+<a id="open-compiler-bug--execution-inside-a-type-query"></a>
+
+## Compiler repair — execution inside a type query
 
 The [compile-time rules](../../docs/comptime-modes.md) exclude execution
 of a type query's operand. [The formal rule](P3GeneralPlacement.lean)
 preserves that exclusion at every depth, including an explicit `#run`.
-The following valid source instead failed `thor check --comptime=required`
+The operand is now checked without executing the helper.
+The following valid source previously failed `thor check --comptime=required`
 at the inner call with the helper's panic.
 
 ```odin
@@ -3964,7 +3980,7 @@ remains necessary even when its evaluation is suppressed.
 See [the query control](P3GeneralPlacementCases.lean) and the
 local `queryChecks.txt` log.
 
-The same discrepancy occurs in the Thor intrinsic. On this Mac
+The Thor intrinsic previously had the same discrepancy. On this Mac
 `thor check .` ran the helper and reported `type query executed`.
 Replacing `#run halt()` with `halt()` or `#runtime halt()` passed.
 The local `df-result-query.log` records all three. This is an observation
@@ -4147,15 +4163,17 @@ an invalid rewritten import. The generated manifest can itself map
 to the generated project. Equivalence of those rewrites with the
 original user choices remains an obligation.
 
-### Open compiler bug — recursive value layout
+<a id="open-compiler-bug--recursive-value-layout"></a>
+
+### Compiler repair — recursive value layout
 
 In a disposable copy of [specialize](fixtures/specialize), change
 `amount: Amount` to `amount: Reading` in `models/data.thor`.
 This would put a complete `Reading` inside itself, with no intervening
 pointer. There is no finite layout. The Mac worktree `thor build`
 terminated with a stack overflow (subprocess status −6) instead of a
-diagnostic for the recursive type. Treat this as a separate compiler
-repair. The recorded failure is specific to this input and command.
+diagnostic for the recursive type. The [boundary tests](../../tests/test_core_boundaries.py)
+now require build and vet to point at the recursive type use in the imported file.
 
 The [type cases](P3TypeCases.lean) require that the restricted package
 reader cannot assign this record a layout. The remaining source rules
@@ -4202,10 +4220,12 @@ writer's parameter. The [B8 tests](test_b8.py) require that diagnostic
 for the fixed group, an alias and both member orders. A mutating
 overload with an incompatible element type remains irrelevant.
 
-### Open compiler bug — type parameter inside a return query
+<a id="open-compiler-bug--type-parameter-inside-a-return-query"></a>
+
+### Compiler repair — type parameter inside a return query
 
 On the same Mac the source checker accepts the following in the
-formal model. The actual compiler reports that `U` is undeclared in
+formal model. The compiler now accepts it too. It previously reported an undeclared `U` in
 the return type, pointing at the input of `use`. The receiver infers
 `U` from the argument. The enclosing procedure does not refer to
 that type parameter by name.
@@ -4220,7 +4240,7 @@ wrap::proc(x:$T,a:[]int,read:proc(#ro a:[]int)->int)->ti.result_type_of(use(x,a,
 main::proc(){a:=[42];if wrap(1,a[:],peek)!=42{panic("bad")}}
 ```
 
-The error persists with `42` as the first argument to `use` or
+The original error persisted with `42` as the first argument to `use` or
 `int` as the first input type of `wrap`. Moving the query to a
 local variable type with an explicit `int` return avoids it. The
 [controls](P3GeneralSourcePortInstanceCases.lean) keep the positive

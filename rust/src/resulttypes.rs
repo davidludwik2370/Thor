@@ -26,6 +26,26 @@ pub(crate) fn is_query(resolver: &Resolver<'_>, node: Ref) -> bool {
         })
 }
 
+/// A type operand is still checked by Odin, but never contributes a host job.
+/// Resolve names at the call site so a shadowing procedure keeps its effects.
+pub(crate) fn type_operand(resolver: &Resolver<'_>, at: Ref) -> bool {
+    resolver.sources[at.file].ancestors(at.node)
+        .any(|node| type_query(resolver, Ref { node, ..at }))
+}
+
+pub(crate) fn type_query(resolver: &Resolver<'_>, at: Ref) -> bool {
+    let s = &resolver.sources[at.file];
+    let node = at.node;
+    if s.node(node).kind != "Call" { return false; }
+    if is_query(resolver, at) { return true; }
+    let Some(callee) = s.role(node, "callee") else { return false; };
+    let head = Ref {node: callee, ..at};
+    const QUERIES: [&str; 4] = ["type_of", "size_of", "align_of", "offset_of"];
+    let name = s.text(callee);
+    if QUERIES.contains(&name) && resolver.native_builtin(head, name) { return true; }
+    QUERIES.iter().any(|name| resolver.native_builtin_alias(head, name))
+}
+
 fn intrinsic_symbol(resolver: &Resolver<'_>, first: Ref) -> bool {
     let mut current = first;
     let mut aliases = HashSet::new();
@@ -58,7 +78,7 @@ fn intrinsic_symbol(resolver: &Resolver<'_>, first: Ref) -> bool {
 pub(crate) fn expression(resolver: &Resolver<'_>, query: Ref) -> Option<Ref> {
     let source = &resolver.sources[query.file];
     let args = source.group(query.node, "args");
-    if args.len() != 1 {
+    if args.len() != 1 || source.node(query.node).spans.contains_key("ellipsis") {
         return None;
     }
     let mut node = args[0];
@@ -120,6 +140,26 @@ pub(crate) fn argument_types(
 ) -> Vec<Type> {
     let source = &resolver.sources[call.file];
     let args = source.group(call.node, "args").to_vec();
+    // A sole positional call expands its complete result tuple. Resolve
+    // each slot in the inner call's specialization, in declaration order.
+    if let [arg] = args.as_slice() {
+        let mut node = *arg;
+        while source.node(node).kind == "Paren" {
+            let Some(inner) = source.role(node, "expr") else { break; };
+            node = inner;
+        }
+        if source.node(node).kind == "Call" && !source.node(call.node).spans.contains_key("ellipsis") {
+            let inner = Ref {node, ..call};
+            let plans = resolver.call_plans(inner, bindings);
+            if let [plan] = plans.as_slice() {
+                let count = resolver.fields(plan.signature, "results").len();
+                if count > 1 {
+                    return (0..count).map(|i| resolver.specialized_value_result(
+                        inner, i, bindings, &mut HashSet::new())).collect();
+                }
+            }
+        }
+    }
     let mut types = vec![];
     for node in args {
         let source = &resolver.sources[call.file];

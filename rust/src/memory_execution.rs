@@ -50,6 +50,8 @@ enum Value {
     PlainAggregate,
     Arguments,
     Fixed(usize),
+    RecordArrayType(Ref),
+    Results(usize),
     Slice { id: usize, start: usize, len: usize },
     Arena(usize),
     Pointer(Option<usize>),
@@ -58,9 +60,12 @@ enum Value {
     Declaration,
     EmptyRow,
     Map(usize),
+    MapRead(usize, usize),
     Set(usize),
+    OwnedText(usize),
     MapSlot(usize),
     GrowingRow(usize),
+    Buffer { id: usize, len: usize, cap: usize },
     // Call-only borrow of a local slice header. The caller is suspended and
     // the supported operations cannot replace that header or export its address.
     HeaderBorrow { id: usize, start: usize, len: usize },
@@ -100,10 +105,51 @@ struct Allocation {
     entries: BTreeMap<usize, Value>,
 }
 type Frame = HashMap<String, Value>;
+
+// A destination is identified by its storage, independently of the value
+// it holds. In particular, two subviews can designate the same row slot.
+#[derive(Clone, Eq, Hash, PartialEq)]
+enum Place {
+    Local(String),
+    Field(usize, String),
+    Row(usize, usize),
+    // Tables have value semantics. Copies can share a snapshot but
+    // writing the same index in two different bindings is independent.
+    Table(String, usize, usize),
+}
+
+// Keep registrations in one stack, including implicit scope cleanup. A
+// statement captures its lexical binding, not the contents of a slice or
+// a callback table at registration. Its operands run only during unwind.
+enum Pending {
+    // Restore lexical visibility between defers registered on opposite
+    // sides of a declaration. Both variables stay alive until scope exit.
+    Restore { local: usize, outer: Value },
+    Cleanup(String, Ref, Value, Option<usize>),
+    Statement { site: Ref, body: Ref, visible: usize, allocator: Option<usize> },
+}
+// Propagate exits through nested scopes only after their pending actions
+// have run. A switch consumes a break, a loop consumes both loop branches,
+// and neither can consume a return.
+enum Flow {
+    Next,
+    Return(Value),
+    Break,
+    Continue,
+}
+impl Flow {
+    fn loop_exit(self) -> Option<Self> {
+        match self {
+            Self::Next | Self::Continue => None,
+            Self::Break => Some(Self::Next),
+            ret @ Self::Return(_) => Some(ret),
+        }
+    }
+}
 const MAX_DEPTH: usize = values::NESTING_LIMIT;
 pub(super) enum Stop {
     Branch(Ref),
-    Trap,
+    Trap(Option<Ref>),
     Gap(Event),
     Violation(Event),
 }
@@ -118,12 +164,18 @@ pub(super) struct Execution<'a, 's> {
     static_backings: HashMap<Ref, usize>,
     folded: &'a values::Folded,
     proofs: Option<&'a crate::fnsafety::Proofs>,
+    reader_shapes: Option<Box<values::Shapes<'a, 's>>>,
     allocations: Vec<Allocation>,
+    buffers: HashSet<usize>,
+    relocated: HashSet<usize>,
+    results: Vec<Vec<Value>>,
+    output_frames: Vec<(Ref, Vec<String>, crate::semantics::Substitutions)>,
     arenas: arenas::Arenas,
     nodes: nodes::Nodes,
     growing_rows: Vec<rows::Row>,
     maps: maps::Maps,
     sets: Vec<sets::Table>,
+    texts: Vec<(String, bool)>,
     callbacks: callbacks::Callbacks,
     address_names: &'a mut AddressNames,
     sequenced_calls: bool,
@@ -164,13 +216,19 @@ impl<'a, 's> Execution<'a, 's> {
             static_backings: HashMap::new(),
             folded,
             proofs,
+            reader_shapes: None,
             decisions: decisions.into_iter(),
             allocations: vec![],
+            buffers: HashSet::new(),
+            relocated: HashSet::new(),
+            results: vec![],
+            output_frames: vec![],
             arenas: arenas::Arenas::default(),
             nodes: nodes::Nodes::default(),
             growing_rows: Vec::new(),
             maps: maps::Maps::default(),
             sets: Vec::new(),
+            texts: Vec::new(),
             callbacks: callbacks::Callbacks::default(),
             address_names,
             sequenced_calls: true,
@@ -335,6 +393,13 @@ impl<'a, 's> Execution<'a, 's> {
         self.coverage.checked(proc);
         let signature = self.field(proc, "type")?;
         let s = &self.r.sources[proc.file];
+        if s.node(proc.node).data["pure"] == true && !self.read_only && self.arenas.ambient.is_none()
+            && self.sequenced_calls && !has_directive(self.text(proc), &[]) {
+            if let Some(result) = self.owned_call(proc, signature, site, args, depth+1)? {
+                self.calls.pop();
+                return Ok(result);
+            }
+        }
         let params = self.field(signature, "params")?;
         let mut frame = Frame::new();
         let mut supplied = args.iter();
@@ -445,7 +510,7 @@ impl<'a, 's> Execution<'a, 's> {
                         Value::Int(0)
                     } else if regular && self.scalar_slice(t, depth + 1)? {
                         // A named slice result starts with the nil header. A
-                        // bare return reads its last assignment after cleanup.
+                        // bare return snapshots the current header before cleanup.
                         Value::EmptyRow
                     } else {
                         return Err(
@@ -510,7 +575,7 @@ impl<'a, 's> Execution<'a, 's> {
                     return Err(self.gap(site,"This checked fn needs a caller proof for its effects under the selected arena allocator."));
                 }
                 let result = self.block(body, &mut frame, depth + 1)?;
-                if let Some(v @ (Value::Int(_) | Value::Bool(_))) = result {
+                if let Flow::Return(v @ (Value::Int(_) | Value::Bool(_))) = result {
                     self.calls.pop();
                     return Ok(v);
                 }
@@ -574,7 +639,8 @@ impl<'a, 's> Execution<'a, 's> {
                     }
                     let start = pair[0].as_ptr() as usize - text.as_ptr() as usize;
                     let end = pair[1].as_ptr() as usize - text.as_ptr() as usize + pair[1].len();
-                    let permitted = pair[0] == "#"
+                    let permitted = pair[0]=="f" && s.thor && start>=sig_end &&
+                        sets::constant_format(&text[start..end]).is_some() || pair[0] == "#"
                         && (pair[1] == "optional_ok" && optional_ok && end <= sig_end
                             || (pair[1] == "reverse" || s.thor && pair[1] == "runtime") && start >= sig_end);
                     (!permitted).then_some(Span::new(start, end))
@@ -606,17 +672,12 @@ impl<'a, 's> Execution<'a, 's> {
             self.calls.pop();
             return Ok(value);
         }
-        let result = self
-            .block(body, &mut frame, depth + 1)?
-            .unwrap_or(Value::Unit);
-        let result = if matches!(result, Value::Unit) {
-            named_result
-                .as_ref()
-                .and_then(|n| frame.get(n))
-                .copied()
-                .unwrap_or(result)
-        } else {
-            result
+        let result = match self.block(body, &mut frame, depth + 1)? {
+            Flow::Return(value) => value,
+            Flow::Next => named_result.as_ref().and_then(|n| frame.get(n)).copied().unwrap_or(Value::Unit),
+            Flow::Break | Flow::Continue => {
+                return Err(self.gap(body, "A loop branch escaped its procedure."));
+            }
         };
         if matches!(result, Value::HeaderBorrow { .. }) {
             return Err(self.gap(
@@ -627,37 +688,57 @@ impl<'a, 's> Execution<'a, 's> {
         self.calls.pop();
         Ok(result)
     }
-    fn single_output_name(&self) -> Option<&str> {
+    fn first_output_name(&self) -> Option<&str> {
         let sig = self.role(*self.calls.last()?, "type")?;
         let results = self.role(sig, "results")?;
         let s = self.s(results);
-        let [field] = s.node(results.node).children.as_ref() else { return None };
+        let field = s.node(results.node).children.first()?;
         let [name] = s.group(*field, "names") else { return None };
         Some(s.text(*name))
     }
-    fn block(&mut self, at: Ref, frame: &mut Frame, depth: usize) -> Result<Option<Value>> {
+    // Evaluate initializers with the previous binding still visible. Only
+    // the binding is saved here. The heap, including changes made through
+    // aliases and pointers to hidden locals, is shared across scopes.
+    fn bind_local(
+        &self,
+        name: Ref,
+        value: Value,
+        frame: &mut Frame,
+        locals: &mut Vec<String>,
+        pending: &mut Vec<Pending>,
+    ) -> Result<()> {
+        let key = self.text(name);
+        if let Some(&outer) = frame.get(key) {
+            // Named returns address a particular output slot implicitly.
+            // Do not accidentally redirect them to a closer local.
+            if self.first_output_name() == Some(key) || locals.iter().any(|n| n == key) {
+                return Err(self.gap(name, "This declaration needs a distinct local or result binding."));
+            }
+            pending.push(Pending::Restore { local: locals.len(), outer });
+        }
+        locals.push(key.to_owned());
+        frame.insert(key.to_owned(), value);
+        Ok(())
+    }
+    fn block(&mut self, at: Ref, frame: &mut Frame, depth: usize) -> Result<Flow> {
         self.block_before(at, frame, depth, None)
     }
-    fn block_before(&mut self, at: Ref, frame: &mut Frame, depth: usize, stop: Option<usize>) -> Result<Option<Value>> {
+    fn block_before(&mut self, at: Ref, frame: &mut Frame, depth: usize, stop: Option<usize>) -> Result<Flow> {
         self.step(at, depth)?;
-        if !matches!(self.kind(at), "Block" | "Case" | "Return" | "Assignment") {
-            return Err(self.gap(
-                at,
-                "Cannot establish the scope of cleanup for this statement.",
-            ));
-        }
         let inherited = self.arenas.ambient;
         let mut pending = Vec::new();
         let mut locals = Vec::new();
         // The backing storage belongs to the declaration's lexical scope,
         // even when the slice header is copied, reassigned or returned.
         let mut literal_backings = Vec::new();
-        let mut returned = None;
+        let mut flow = Flow::Next;
         let src = &self.r.sources[at.file];
         let statements: &[NodeId] = match self.kind(at) {
             "Case" => src.group(at.node, "body"),
-            "Return" | "Assignment" => std::slice::from_ref(&at.node),
-            _ => &src.node(at.node).children,
+            "Block" => &src.node(at.node).children,
+            "Return" | "Assignment" | "ExpressionStatement" | "If" | "Switch" | "Range" | "For" =>
+                std::slice::from_ref(&at.node),
+            _ => return Err(self.gap(at, "Cannot establish the scope of cleanup for this statement.")),
         };
         for (ordinal, &node) in statements.iter().enumerate() {
             if comment_group(src, node) {
@@ -665,7 +746,7 @@ impl<'a, 's> Execution<'a, 's> {
             }
             if stop.is_some_and(|offset| self.r.sources[at.file].node(node).span.end > offset) {
                 // This is not a scope exit. In particular, pending defers have not run.
-                return Ok(None);
+                return Ok(Flow::Next);
             }
             let a = Ref { node, ..at };
             self.step(a, depth)?;
@@ -679,7 +760,7 @@ impl<'a, 's> Execution<'a, 's> {
                 ));
             }
             match self.kind(a) {
-                "Block" => returned = self.block(a, frame, depth + 1)?,
+                "Block" => flow = self.block(a, frame, depth + 1)?,
                 // Importing an already reviewed namespace introduces names only.
                 // Every following call still has to resolve its own target.
                 "Using"
@@ -695,9 +776,9 @@ impl<'a, 's> Execution<'a, 's> {
                     if let [name] = names.as_slice() {
                         let ty = self.role(a,"type");
                         if (ty.is_some_and(|t|self.kind(t)=="ArrayType") || ty.is_none()
-                            && expr.first().is_some_and(|e|self.kind(*e)=="Compound"
+                            && expr.first().is_some_and(|e|matches!(self.kind(*e),"Compound"|"Selector")
                                 || self.kind(*e)=="Ident" && matches!(frame.get(self.text(*e)),Some(Value::Fixed(_)))))
-                            && expr.len()<=1 && self.kind(*name)=="Ident" && !frame.contains_key(self.text(*name))
+                            && expr.len()<=1 && self.kind(*name)=="Ident"
                             && (src.node(a.node).mutable || src.node(a.node).immutable)
                             && plain_local_attributes(src,a.node) && crate::scoped::names(src,a.node).is_empty()
                             && src.node(a.node).data["using_field"] != true {
@@ -705,19 +786,17 @@ impl<'a, 's> Execution<'a, 's> {
                                 if let Value::Slice { id, .. } = value {
                                     if !self.is_static_backing(id) { literal_backings.push(id); }
                                 }
-                                locals.push(self.text(*name).into());
-                                frame.insert(self.text(*name).into(),value);
+                                self.bind_local(*name, value, frame, &mut locals, &mut pending)?;
                                 continue;
                             }
                         }
                     }
                     if let (Some(ty), [name]) = (self.role(a,"type"),names.as_slice()) {
-                        if self.kind(*name)=="Ident" && !frame.contains_key(self.text(*name)) && expr.len()<=1
+                        if self.kind(*name)=="Ident" && expr.len()<=1
                             && plain_local_attributes(self.s(a),a.node) && crate::scoped::names(self.s(a),a.node).is_empty()
                             && self.s(a).node(a.node).data["using_field"] != true {
                             if let Some(value) = self.typed_dispatch_value(*name,ty,expr.first().copied(),frame,depth+1)? {
-                                locals.push(self.text(*name).into());
-                                frame.insert(self.text(*name).into(),value);
+                                self.bind_local(*name, value, frame, &mut locals, &mut pending)?;
                                 continue;
                             }
                             if matches!(self.kind(ty),"ArrayType"|"Ident")
@@ -731,8 +810,7 @@ impl<'a, 's> Execution<'a, 's> {
                                         _ => return Err(self.gap(*v,"The slice initializer needs a proved backing and element type.")),
                                     },
                                 };
-                                locals.push(self.text(*name).into());
-                                frame.insert(self.text(*name).into(),init);
+                                self.bind_local(*name, init, frame, &mut locals, &mut pending)?;
                                 continue;
                             }
                         }
@@ -741,9 +819,8 @@ impl<'a, 's> Execution<'a, 's> {
                         && plain_local_attributes(self.s(a), a.node) && !names.is_empty() {
                         for &n in &names {
                             self.step(n,depth+1)?;
-                            if self.kind(n)!="Ident" || frame.contains_key(self.text(n)) {return Err(self.gap(n,"This pointer binding needs a distinct local declaration."));}
-                            locals.push(self.text(n).into());
-                            frame.insert(self.text(n).into(),Value::Pointer(None));
+                            if self.kind(n)!="Ident" {return Err(self.gap(n,"This pointer binding needs a distinct local declaration."));}
+                            self.bind_local(n, Value::Pointer(None), frame, &mut locals, &mut pending)?;
                         }
                         continue;
                     }
@@ -752,12 +829,11 @@ impl<'a, 's> Execution<'a, 's> {
                         if let Some(ty) = self.role(a, "type").filter(|t| matches!(self.kind(*t), "Ident" | "StructType")) {
                             if let Some(layout) = self.record_type(ty, depth + 1)? {
                                 for &name in &names {
-                                    if self.kind(name) != "Ident" || frame.contains_key(self.text(name)) {
+                                    if self.kind(name) != "Ident" {
                                         return Err(self.gap(name, "Each local record needs a distinct binding."));
                                     }
                                     let id = self.new_record(name, layout, false, depth + 1)?;
-                                    locals.push(self.text(name).into());
-                                    frame.insert(self.text(name).into(), Value::LocalRecord(id));
+                                    self.bind_local(name, Value::LocalRecord(id), frame, &mut locals, &mut pending)?;
                                 }
                                 continue;
                             }
@@ -792,26 +868,65 @@ impl<'a, 's> Execution<'a, 's> {
                     }
                     if let [name] = names.as_slice() {
                         if expr.is_empty() && self.kind(*name) == "Ident"
-                            && !frame.contains_key(self.text(*name)) && plain_local_attributes(self.s(a), a.node)
+                            && plain_local_attributes(self.s(a), a.node)
                             && crate::scoped::names(self.s(a), a.node).is_empty() {
                             if let Some(ty) = self.role(a, "type").filter(|t| self.kind(*t) == "MapType") {
                                 let table = self.make_map(a, ty, true)?;
-                                locals.push(self.text(*name).into());
-                                frame.insert(self.text(*name).into(), table);
+                                self.bind_local(*name, table, frame, &mut locals, &mut pending)?;
                                 continue;
                             }
                         }
                         if expr.is_empty() && plain_local_attributes(self.s(a), a.node)
-                            && self.role(a,"type").is_some_and(|t| self.r.library_member(t,"core:mem/virtual").as_deref()==Some("Arena"))
-                            && !frame.contains_key(self.text(*name)) {
+                            && self.role(a,"type").is_some_and(|t| self.r.library_member(t,"core:mem/virtual").as_deref()==Some("Arena")) {
                             let id = self.arenas.declare();
-                            locals.push(self.text(*name).to_owned());
-                            frame.insert(self.text(*name).into(),Value::Arena(id));
+                            self.bind_local(*name, Value::Arena(id), frame, &mut locals, &mut pending)?;
                             continue;
                         }
                     }
                     if let ([first, second], [value]) = (names.as_slice(), expr.as_slice()) {
                         if self.bind_map_results(a, [*first, *second], *value, frame, &mut locals, depth)? {
+                            continue;
+                        }
+                    }
+                    // Parallel slice declarations evaluate against the old
+                    // scope. Keep the original storage identity and offsets
+                    // when the new bindings are later swapped or deferred.
+                    if names.len() > 1 && names.len() == expr.len()
+                        && self.role(a, "type").is_none() && plain_local_attributes(src, a.node)
+                        && crate::scoped::names(src, a.node).is_empty()
+                        && (src.node(a.node).mutable || src.node(a.node).immutable)
+                        && src.node(a.node).data["using_field"] != true
+                        && names.iter().all(|&n| self.kind(n) == "Ident" && self.text(n) != "_")
+                        && expr.iter().all(|&e| self.direct_view(e, frame)
+                            || self.kind(e) == "Ident" && matches!(frame.get(self.text(e)),
+                                Some(Value::Slice { .. } | Value::EmptyRow))) {
+                        let mut values = Vec::with_capacity(names.len());
+                        for &e in &expr {
+                            values.push(self.expr(e, frame, depth + 1)?);
+                        }
+                        for (&name, value) in names.iter().zip(values) {
+                            self.bind_local(name, value, frame, &mut locals, &mut pending)?;
+                        }
+                        self.coverage.checked(a);
+                        continue;
+                    }
+                    if let [call] = expr.as_slice() {
+                        if names.len() > 1 && self.kind(*call)=="Call" && self.role(a,"type").is_none()
+                            && plain_local_attributes(src,a.node) && crate::scoped::names(src,a.node).is_empty()
+                            && (src.node(a.node).mutable || src.node(a.node).immutable)
+                            && names.iter().all(|n| self.kind(*n)=="Ident" && self.text(*n)!="_")
+                            && self.role(*call,"callee").and_then(|t| self.r.symbol(t))
+                                .and_then(|i| self.procedures.get(&self.r.symbols[i].reference))
+                                .is_some_and(|p| self.s(*p).node(p.node).data["pure"] == true) {
+                            let Value::Results(group) = self.expr(*call,frame,depth+1)? else {
+                                return Err(self.gap(*call,"The callee needs a checked ownership summary for each result."));
+                            };
+                            let values=std::mem::take(&mut self.results[group]);
+                            if values.len()!=names.len() { return Err(self.gap(a,"The result count changed.")); }
+                            for (&name,value) in names.iter().zip(values) {
+                                self.bind_local(name,value,frame,&mut locals,&mut pending)?;
+                            }
+                            self.coverage.checked(a);
                             continue;
                         }
                     }
@@ -836,10 +951,9 @@ impl<'a, 's> Execution<'a, 's> {
                         ));
                     }
                     let name = self.text(names[0]).to_owned();
-                    if frame.contains_key(&name) {
-                        return Err(self.gap(a, "A shadowing declaration needs a distinct storage binding."));
-                    }
                     let value = match (self.kind(expr[0]), frame.get(self.text(expr[0]))) {
+                        ("Interpolation",_) => self.format_owner(expr[0])?,
+                        ("Ident", Some(&Value::Map(id))) => self.snapshot_map(expr[0], id)?,
                         ("Ident", Some(&Value::LocalRecord(id))) => self.copy_record(expr[0], id, depth + 1)?,
                         _ => self.expr(expr[0], frame, depth + 1)?,
                     };
@@ -850,19 +964,35 @@ impl<'a, 's> Execution<'a, 's> {
                     } else if let Value::Set(id) = value {
                         self.record(names[0], format!("Bind '{name}' to set table {}.", id + 1));
                     }
-                    frame.insert(name.clone(), value);
-                    locals.push(name.clone());
+                    self.bind_local(names[0], value, frame, &mut locals, &mut pending)?;
                     if !crate::scoped::names(self.s(a), a.node).is_empty() {
-                        pending.push((name, a, value, self.arenas.ambient));
+                        pending.push(Pending::Cleanup(name, a, value, self.arenas.ambient));
                     }
                 }
                 "Defer" => {
                     let stmt = self.field(a, "stmt")?;
+                    let late = Pending::Statement {
+                        site: a, body: stmt, visible: locals.len(), allocator: self.arenas.ambient,
+                    };
+                    if matches!(self.kind(stmt), "Block" | "Assignment" | "If" | "Switch" | "Range" | "For") {
+                        pending.push(late);
+                        continue;
+                    }
+                    if self.kind(stmt) != "ExpressionStatement" {
+                        return Err(self.gap(a, "This deferred control flow needs a scope-exit proof."));
+                    }
                     let call = self.field(stmt, "expr")?;
                     let callee = self.field(call, "callee")?;
                     let args = self.list(call, "args");
                     if let Some((name,id)) = self.arena_operand(call,"arena_destroy",frame) {
-                        pending.push((name,a,Value::Arena(id),self.arenas.ambient));
+                        pending.push(Pending::Cleanup(name,a,Value::Arena(id),self.arenas.ambient));
+                        continue;
+                    }
+                    if self.kind(call) == "Call"
+                        && !self.r.native_builtin(callee, "delete")
+                        && !self.r.native_builtin(callee, "free")
+                    {
+                        pending.push(late);
                         continue;
                     }
                     // A full view of a fixed local has the same address and
@@ -876,7 +1006,7 @@ impl<'a, 's> Execution<'a, 's> {
                             let base = self.field(*view, "expr")?;
                             if self.kind(base) == "Ident" {
                                 if let Some(&value @ Value::Fixed(_)) = frame.get(self.text(base)) {
-                                    pending.push((self.text(base).to_owned(), a, value, self.arenas.ambient));
+                                    pending.push(Pending::Cleanup(self.text(base).to_owned(), a, value, self.arenas.ambient));
                                     continue;
                                 }
                             }
@@ -897,24 +1027,50 @@ impl<'a, 's> Execution<'a, 's> {
                     if self.r.native_builtin(callee, "free") != matches!(val, Value::Pointer(_)) {
                         return Err(self.gap(call, "This cleanup needs a verified contract for its operand."));
                     }
-                    pending.push((name, a, val,self.arenas.ambient));
+                    pending.push(Pending::Cleanup(name, a, val,self.arenas.ambient));
+                }
+                "Branch" | "Other" if self.role(a, "label").is_none() => {
+                    flow = match (src.node(node).op.as_str(), self.text(a).trim()) {
+                        ("break", "break") => Flow::Break,
+                        ("continue", "continue") => Flow::Continue,
+                        _ => return Err(self.gap(a, "This branch needs a verified destination.")),
+                    };
                 }
                 "Return" => {
                     let values = self.list(a, "values");
-                    returned = Some(match values.as_slice() {
-                        [] => Value::Unit,
+                    // Native returns snapshot values before unwinding. A
+                    // later write to a named slot can change what another
+                    // defer sees, but cannot redirect the returned header.
+                    if let Some((proc, outputs,_)) = self.output_frames.last() {
+                        if self.calls.last()==Some(proc) && outputs.len()>1 {
+                            let group = if values.is_empty() {
+                                outputs.iter().map(|n| frame.get(n).copied().ok_or_else(||
+                                    self.gap(a,"The named result has no established owner."))).collect::<Result<Vec<_>>>()?
+                            } else if values.len()==outputs.len() && values.iter().all(|v|self.kind(*v)=="Ident") {
+                                values.into_iter().map(|v|self.expr(v,frame,depth+1)).collect::<Result<Vec<_>>>()?
+                            } else {
+                                return Err(self.gap(a,"Bind each returned owner before the simultaneous transfer."));
+                            };
+                            flow=Flow::Return(Value::Results(self.results.len()));
+                            self.results.push(group);
+                            self.coverage.checked(a);
+                            break;
+                        }
+                    }
+                    flow = Flow::Return(match values.as_slice() {
+                        [] => if let Some(name) = self.first_output_name() {
+                            *frame.get(name).ok_or_else(|| self.gap(a, "Missing named result at return."))?
+                        } else { Value::Unit },
                         [v] => {
                             let value = self.expr(*v, frame, depth + 1)?;
                             // An explicit return writes the named result before
                             // even the innermost scope runs its deferred calls.
                             // In particular, defer delete(out) sees this value.
-                            if matches!(value, Value::Slice { .. } | Value::EmptyRow) {
-                                if let Some(name) = self.single_output_name() {
-                                    let slot = frame.get_mut(name).ok_or_else(|| {
-                                        self.gap(a, "Cannot identify the named slice result at this return.")
-                                    })?;
-                                    *slot = value;
-                                }
+                            if let Some(name) = self.first_output_name() {
+                                let slot = frame.get_mut(name).ok_or_else(|| {
+                                    self.gap(a, "Cannot identify the named result at this return.")
+                                })?;
+                                *slot = value;
                             }
                             value
                         }
@@ -922,12 +1078,22 @@ impl<'a, 's> Execution<'a, 's> {
                     });
                 }
                 "ExpressionStatement" => {
-                    self.expr(self.field(a, "expr")?, frame, depth + 1)?;
+                    let expr=self.field(a,"expr")?;
+                    if self.buffers.is_empty() || !self.buffer_statement(expr,frame,depth+1)? {
+                        self.expr(expr,frame,depth+1)?;
+                    }
                 }
                 "Assignment" => {
                     let lhs = self.list(a, "lhs");
                     let rhs = self.list(a, "rhs");
                     if let ([dest],[source])=(lhs.as_slice(),rhs.as_slice()) {
+                        if self.s(a).node(a.node).op=="-=" && self.kind(*dest)=="Ident" {
+                            if let Some(&Value::Set(id))=frame.get(self.text(*dest)) {
+                                self.edit_set(a,id,Some(*source),frame)?;
+                                self.coverage.checked(a);
+                                continue;
+                            }
+                        }
                         if self.scalar_store(a,*dest,*source,frame,depth+1)? {self.coverage.checked(a); continue;}
                     }
                     if self.s(a).node(a.node).op=="=" && lhs.len()>1 && lhs.len()==rhs.len()
@@ -938,7 +1104,24 @@ impl<'a, 's> Execution<'a, 's> {
                         for (dest,value) in lhs.iter().zip(values){frame.insert(self.text(*dest).into(),value);}
                         continue;
                     }
+                    if src.node(node).op == "=" && !lhs.is_empty() && lhs.len() == rhs.len()
+                        && self.kind(lhs[0]) == "Index" && self.kind(rhs[0]) == "Compound"
+                        && self.store_records(&lhs, &rhs, frame, depth + 1)? {
+                        self.coverage.checked(a);
+                        continue;
+                    }
+                    if src.node(node).op == "=" && !lhs.is_empty() && lhs.len()==rhs.len()
+                        && self.kind(lhs[0])=="Index" && self.kind(rhs[0])=="Index"
+                        && self.move_records(&lhs, &rhs, frame, depth + 1)? {
+                        self.coverage.checked(a);
+                        continue;
+                    }
                     if self.s(a).node(a.node).op=="=" && self.swap_fields(&lhs,&rhs,frame,depth+1)? {continue;}
+                    if src.node(node).op == "=" && lhs.len() > 1 && lhs.len() == rhs.len() {
+                        self.parallel_store(&lhs, &rhs, frame, depth + 1)?;
+                        self.coverage.checked(a);
+                        continue;
+                    }
                     if self.s(a).node(a.node).op != "=" || lhs.len() != 1 || rhs.len() != 1 {
                         return Err(self.gap(
                             a,
@@ -962,7 +1145,14 @@ impl<'a, 's> Execution<'a, 's> {
                             self.coverage.checked(a);
                             continue;
                         }
-                        if !matches!(self.kind(rhs[0]), "Ident" | "Literal") {
+                        if !matches!(self.kind(rhs[0]), "Ident" | "Literal") && !(self.kind(rhs[0])=="Binary" && self.inert_argument(rhs[0],frame))
+                            && !(self.kind(base) == "Ident"
+                                && matches!(frame.get(self.text(base)), Some(Value::Fixed(id) | Value::Slice { id, .. })
+                                    if self.allocations[*id].elements == values::Elements::Slices
+                                        && self.live(a,*id).is_ok())
+                                && self.known_slot(lhs[0], frame)
+                                && self.stable_view(rhs[0], frame, depth + 1)?)
+                        {
                             return Err(self.gap(
                                 a,
                                 "The indexed assignment has a computed right side; its evaluation order needs a proof.",
@@ -987,11 +1177,12 @@ impl<'a, 's> Execution<'a, 's> {
                             continue;
                         }
                         if self.allocations[id].elements == values::Elements::Plain && value.plain_scalar() {
-                            // A plain read always returns an opaque scalar, even after a store.
                             self.live(a, id)?;
+                            self.store_plain(id, index, value);
                             continue;
                         }
                         if !(matches!(value,Value::Int(_)) && self.allocations[id].elements==values::Elements::Integers ||
+                            self.allocations[id].elements==values::Elements::Pointers && matches!(value, Value::Pointer(_) | Value::IntAddress(_)) ||
                             self.allocations[id].elements==values::Elements::Slices && matches!(value,Value::Slice{id:child,..} if self.allocations[child].elements==values::Elements::Integers)) {
                             return Err(self.gap(a,"The stored value needs a different element or alias contract."));
                         }
@@ -1061,7 +1252,10 @@ impl<'a, 's> Execution<'a, 's> {
                             if self.matches_case(tag,cond,frame,depth+1)? {selected=Some(case);break 'cases;}
                         }
                     }
-                    if let Some(arm)=selected.or(otherwise){returned=self.block(arm,frame,depth+1)?;}
+                    if let Some(arm) = selected.or(otherwise) {
+                        flow = self.block(arm, frame, depth + 1)?;
+                        if matches!(flow, Flow::Break) { flow = Flow::Next; }
+                    }
                 }
                 "If" => {
                     if self.role(a, "init").is_some() {
@@ -1072,18 +1266,18 @@ impl<'a, 's> Execution<'a, 's> {
                     let taken = self.condition(cond, condition)?;
                     self.record(a, format!("The condition evaluates to {taken}."));
                     if let Some(arm) = self.role(a, if taken { "body" } else { "else" }) {
-                        returned = self.block(arm, frame, depth + 1)?;
+                        flow = self.block(arm, frame, depth + 1)?;
                     }
                 }
                 "For" if self.role(a,"cond").is_some() && self.nodes.has_objects() => {
-                    returned = self.graph_loop(a, frame, depth + 1)?;
+                    flow = self.graph_loop(a, frame, depth + 1)?;
                 }
                 "Range" => {
                     let range = self.field(a, "expr")?;
                     if let Some(id)=self.table_source(range,frame,depth+1)? {
-                        returned=self.table_range(a,range,id,frame,depth+1)?;
+                        flow=self.table_range(a,range,id,frame,depth+1)?;
                         self.coverage.checked(a);
-                        if returned.is_some() {break;}
+                        if !matches!(flow, Flow::Next) {break;}
                         continue;
                     }
                     // The only observable effects of this tail are synchronous
@@ -1093,7 +1287,7 @@ impl<'a, 's> Execution<'a, 's> {
                         let top=self.calls.last().copied();
                         if stop.is_none() && !self.read_only && self.kind(range)!="Binary"
                             && top.is_some_and(|p|self.role(p,"body")==Some(at) && self.role(p,"type").is_some_and(|t|self.role(t,"results").is_none()))
-                            && matches!(pending.as_slice(),[(name,_,Value::Arena(owner),_)] if *owner==id && locals.contains(name)) {
+                            && matches!(pending.as_slice(),[Pending::Cleanup(name,_,Value::Arena(owner),_)] if *owner==id && locals.contains(name)) {
                             self.private_loops(at,&statements[ordinal..],frame,region,depth+1)?;
                             self.feasibility_gap.get_or_insert_with(||Event::at(self.r,a,
                                 "The row loops have safe memory effects. Reaching later operations can depend on runtime bounds or allocation outcomes.")
@@ -1104,9 +1298,9 @@ impl<'a, 's> Execution<'a, 's> {
                     if self.kind(range) == "Ident"
                         && matches!(frame.get(self.text(range)), Some(Value::Fixed(_) | Value::Slice { .. }))
                     {
-                        returned = self.sequence_range(a, range, frame, depth + 1)?;
+                        flow = self.sequence_range(a, range, frame, depth + 1)?;
                         self.coverage.checked(a);
-                        if returned.is_some() { break; }
+                        if !matches!(flow, Flow::Next) { break; }
                         continue;
                     }
                     let bindings = self.list(a, "names");
@@ -1129,11 +1323,24 @@ impl<'a, 's> Execution<'a, 's> {
                     if frame.contains_key(&name) {
                         return Err(self.gap(a, "The loop binding shadows tracked storage."));
                     }
+                    if lo<hi {
+                        if let Some((make,delete))=self.scratch_loop(self.field(a,"body")?) {
+                            self.step(make,depth+2)?;
+                            self.step(delete,depth+2)?;
+                            self.coverage.checked(make);
+                            self.coverage.checked(delete);
+                            self.coverage.checked(a);
+                            self.coverage.reclaimed.observe(make,true);
+                            self.record(a,"Each iteration releases its own temporary and preserves outer storage.");
+                            continue;
+                        }
+                    }
                     for index in lo..hi {
                         frame.insert(name.clone(), Value::Int(index));
                         self.record(a, format!("Loop iteration {name} = {index}."));
-                        returned = self.block(self.field(a, "body")?, frame, depth + 1)?;
-                        if returned.is_some() {
+                        let iteration = self.block(self.field(a, "body")?, frame, depth + 1)?;
+                        if let Some(exit) = iteration.loop_exit() {
+                            flow = exit;
                             break;
                         }
                     }
@@ -1147,15 +1354,53 @@ impl<'a, 's> Execution<'a, 's> {
                 }
             }
             self.coverage.checked(a);
-            if returned.is_some() {
+            if !matches!(flow, Flow::Next) {
                 break;
             }
         }
-        if stop.is_some() && returned.is_none() {
-            return Ok(None);
+        if stop.is_some() && matches!(flow, Flow::Next) {
+            return Ok(Flow::Next);
         }
         let exit_allocator = self.arenas.ambient;
-        for (name, site, original, allocator) in pending.into_iter().rev() {
+        let mut declarations = None;
+        let mut hidden = HashMap::new();
+        for action in pending.into_iter().rev() {
+            let (name, site, original, allocator) = match action {
+                Pending::Restore { local, outer } => {
+                    let inner = frame.insert(locals[local].clone(), outer)
+                        .ok_or_else(|| self.gap(at, "Missing inner binding during unwind."))?;
+                    hidden.insert(local, inner);
+                    continue;
+                }
+                Pending::Cleanup(name, site, original, allocator) => (name, site, original, allocator),
+                Pending::Statement { site, body, visible, allocator } => {
+                    // This interpreter indexes the frame by spelling. A later
+                    // declaration must never redirect an earlier deferred use.
+                    if visible < locals.len() {
+                        let declared = declarations.get_or_insert_with(|| locals.iter().enumerate()
+                            .map(|(i, name)| (name.as_str(), i)).collect::<HashMap<_,_>>());
+                        for node in src.descendants(body.node) {
+                            let reference = Ref {node, ..body};
+                            self.step(reference, depth + 1)?;
+                            if src.node(node).kind == "Ident"
+                                && declared.get(src.text(node))
+                                    .is_some_and(|&i| i >= visible && !hidden.contains_key(&i)) {
+                                return Err(self.gap(reference, "A later binding may hide the name used in this deferred statement."));
+                            }
+                        }
+                    }
+                    if allocator != exit_allocator {
+                        return Err(self.gap(site, "The ambient allocator changed before the deferred statement ran."));
+                    }
+                    self.arenas.ambient = allocator;
+                    self.record(site, "Run the deferred statement with its current bindings.");
+                    if !matches!(self.block(body, frame, depth + 1)?, Flow::Next) {
+                        return Err(self.gap(site, "Control cannot escape a deferred statement in the execution proof."));
+                    }
+                    self.coverage.checked(site);
+                    continue;
+                }
+            };
             self.arenas.ambient = allocator;
             let val = frame.get(&name).copied();
             match (original, val) {
@@ -1169,6 +1414,12 @@ impl<'a, 's> Execution<'a, 's> {
                     self.free_record(call, original)?;
                     self.coverage.checked(call);
                 }
+                (Value::Buffer{..},Some(current @ Value::Buffer{..}))=>{
+                    self.release(site,current)?;
+                }
+                (Value::OwnedText(id),Some(Value::OwnedText(other))) if id==other=>{
+                    self.release(site,Value::OwnedText(id))?;
+                }
                 (Value::Set(id), Some(Value::Set(other))) if id == other => {
                     self.release_set(site, id)?;
                 }
@@ -1180,7 +1431,7 @@ impl<'a, 's> Execution<'a, 's> {
                 }
                 (Value::Arena(id), Some(Value::Arena(other))) if id==other => self.end_arena(site,id,true)?,
                 // Both scoped slices and defer delete(name) read the final
-                // header. The frame rejects shadowing. Keep the registered
+                // header in the original scope. Keep the registered
                 // allocator and recheck extent, lifetime and allocator at exit.
                 (Value::Slice { .. } | Value::EmptyRow,
                  Some(current @ (Value::Slice { .. } | Value::EmptyRow))) => {
@@ -1198,8 +1449,10 @@ impl<'a, 's> Execution<'a, 's> {
             self.allocations[id].freed = true;
             self.record(at, format!("End the scope of slice literal storage {}.", id + 1));
         }
-        for name in locals {
-            match frame.remove(&name) {
+        for (i, name) in locals.into_iter().enumerate() {
+            // A shadowed outer value has already been restored. End the
+            // inner storage only after every deferred use through an alias.
+            match hidden.remove(&i).or_else(|| frame.remove(&name)) {
                 Some(Value::LocalRecord(id))=>self.expire_local(id),
                 Some(Value::Fixed(id))=>{
                     self.allocations[id].freed=true;
@@ -1210,8 +1463,115 @@ impl<'a, 's> Execution<'a, 's> {
             }
         }
         self.arenas.ambient = inherited;
-        Ok(returned)
+        Ok(flow)
     }
+
+    // Resolve only total, side-effect-free places. An unexamined sibling
+    // could otherwise invalidate an early conclusion about a trap or read.
+    fn stable_place(&mut self, at: Ref, frame: &Frame, depth: usize) -> Result<(Place, Value)> {
+        self.step(at, depth)?;
+        let unresolved = |this: &Self| this.gap(at,
+            "This simultaneous assignment needs a stable local, field or known in-bounds slot. Evaluate computed operands separately.");
+        let result = match self.kind(at) {
+            "Ident" => {
+                let name = self.text(at);
+                let value = *frame.get(name).ok_or_else(|| unresolved(self))?;
+                (Place::Local(name.to_owned()), value)
+            }
+            "Selector" => {
+                let base = self.field(at, "expr")?;
+                if !(self.kind(base) == "Ident" && matches!(frame.get(self.text(base)),
+                    Some(Value::LocalRecord(id) | Value::Pointer(Some(id))) if self.record_live(*id)))
+                    && self.record_slot(base, frame).is_none() {
+                    return Err(unresolved(self));
+                }
+                let (id, name) = self.record_place(at, frame, depth + 1)?;
+                let value = self.read_record(id, &name);
+                (Place::Field(id, name), value)
+            }
+            "Index" => {
+                let base = self.field(at, "expr")?;
+                let slot = self.stable_slot(at, frame).ok_or_else(|| unresolved(self))?;
+                if let Some(id) = self.table_binding(base, frame) {
+                    let place = Place::Table(self.text(base).to_owned(), id, slot);
+                    return Ok((place, self.read_table(at, id, frame, depth)?));
+                }
+                let (id, index) = match frame.get(self.text(base)) {
+                    Some(Value::Fixed(id)) => (*id, slot),
+                    Some(Value::Slice { id, start, .. }) => (*id, start + slot),
+                    _ => return Err(unresolved(self)),
+                };
+                if self.allocations[id].elements != values::Elements::Slices || self.released(id) {
+                    return Err(unresolved(self));
+                }
+                (Place::Row(id, index), self.element_value(at, id, index)?)
+            }
+            _ => return Err(unresolved(self)),
+        };
+        self.coverage.checked(at);
+        Ok(result)
+    }
+
+    fn parallel_store(
+        &mut self, lhs: &[Ref], rhs: &[Ref], frame: &mut Frame, depth: usize,
+    ) -> Result<()> {
+        if self.parallel_integers(lhs, rhs, frame, depth)? { return Ok(()); }
+        let mut destinations = HashSet::new();
+        let mut writes = Vec::new();
+        let mut trapped = false;
+        // Resolve *all* inputs and destinations against the original frame.
+        // Copies and rotations need the same snapshot semantics as a swap.
+        for (&dest, &src) in lhs.iter().zip(rhs) {
+            let (place, old) = self.stable_place(dest, frame, depth)?;
+            let value = if matches!(old, Value::Callback(_)) && self.kind(src) == "Ident" {
+                self.step(src, depth)?;
+                let target = self.callback_value(src, frame, depth + 1)?;
+                self.coverage.checked(src);
+                Value::Callback(target)
+            } else if self.direct_view(src, frame) {
+                match self.expr(src, frame, depth) {
+                    // Still check that all siblings are effect-free.
+                    Err(Stop::Trap(_)) => { trapped = true; continue; }
+                    result => result?,
+                }
+            } else {
+                self.stable_place(src, frame, depth)?.1
+            };
+            if !destinations.insert(place.clone()) {
+                return Err(self.gap(dest, "Two simultaneous writes refer to the same slot. Use distinct destinations."));
+            }
+            match (old, value) {
+                (Value::Slice { .. } | Value::EmptyRow, Value::Slice { .. } | Value::EmptyRow)
+                | (Value::Callback(_), Value::Callback(_)) => {}
+                _ => return Err(self.gap(src, "These simultaneous stores need a separate value or conversion proof.")),
+            }
+            writes.push((dest, place, value));
+        }
+        if trapped { return Err(Stop::Trap(None)); }
+        let mut tables = BTreeMap::new();
+        for (dest, place, value) in writes {
+            match place {
+                Place::Local(name) => { frame.insert(name, value); }
+                Place::Field(id, name) => self.write_record(dest, id, name, value)?,
+                Place::Row(id, index) => {
+                    self.require_writable(dest, id)?;
+                    self.allocations[id].entries.insert(index, value);
+                }
+                Place::Table(name, id, index) => {
+                    let Value::Callback(target) = value else {
+                        return Err(self.gap(dest, "Expected a callback table entry."));
+                    };
+                    let (_, edits) = tables.entry((name, id)).or_insert_with(|| (dest, Vec::new()));
+                    edits.push((index, target));
+                }
+            }
+        }
+        for ((name, id), (site, edits)) in tables {
+            self.replace_callbacks(site, name, id, edits, frame, depth)?;
+        }
+        Ok(())
+    }
+
     // A row header may be copied. The inner allocation and the outer
     // header array keep independent identities and arena generations.
     fn unalias(&mut self, mut ty: Ref, mut depth: usize) -> Result<Ref> {
@@ -1280,11 +1640,31 @@ impl<'a, 's> Execution<'a, 's> {
         if self.released(id) { Err(self.ended(a, id)) } else { Ok(()) }
     }
     fn release(&mut self, a: Ref, value: Value) -> Result<()> {
+        if let Value::Buffer{id,cap,..}=value {
+            if self.arenas.ambient.is_some() || cap!=self.allocations[id].len {
+                return Err(self.gap(a,"The deallocation requires the current buffer header."));
+            }
+            if cap==0{return Ok(());}
+            self.live(a,id)?;
+            self.allocations[id].freed=true;
+            self.record(a,format!("Release dynamic buffer {}.",id+1));
+            return Ok(());
+        }
+        if let Value::OwnedText(id)=value {
+            if self.arenas.ambient.is_some(){return Err(self.gap(a,"String cleanup requires the allocating context."));}
+            if self.texts[id].1 {return Err(Stop::Violation(Event::at(self.r,a,"Formatted string released twice.")));}
+            self.texts[id].1=true;
+            self.record(a,format!("Release string storage {}.",id+1));
+            return Ok(());
+        }
         if let Value::Set(id) = value { return self.release_set(a, id); }
         if matches!(value,Value::EmptyRow) {return Ok(());}
         let Value::Slice { id, start, len } = value else {
             return Err(self.gap(a, "Cannot identify the allocation passed to cleanup."));
         };
+        if self.buffers.contains(&id) {
+            return Err(self.gap(a,"Release the dynamic buffer through its owner, not a slice."));
+        }
         if self.is_static_backing(id) {
             return Err(Stop::Violation(Event::at(self.r, a,
                 "Cannot delete a view of static slice data. Its backing belongs to the program.")));
@@ -1325,7 +1705,13 @@ impl<'a, 's> Execution<'a, 's> {
     fn condition(&mut self, value: Value, a: Ref) -> Result<bool> {
         match value {
             Value::Bool(b) => Ok(b),
-            Value::UnknownBool => self.decisions.next().ok_or(Stop::Branch(a)),
+            Value::UnknownBool => {
+                // Both successors must be checked, but a hypothetical choice
+                // cannot establish that a later fault is reachable.
+                self.feasibility_gap.get_or_insert_with(|| Event::at(self.r, a,
+                    "Vet cannot establish which branch this value selects."));
+                self.decisions.next().ok_or(Stop::Branch(a))
+            }
             _ => Err(self.gap(a, "The branch condition has no established boolean value.")),
         }
     }
@@ -1350,21 +1736,50 @@ impl<'a, 's> Execution<'a, 's> {
         }
         false
     }
+    // Validate the whole initializer before evaluating its first view.
+    // A bounds trap must never hide an unexamined sibling's effects.
+    fn check_view_operands(
+        &mut self, elems: &[Ref], frame: &Frame, depth: usize,
+    ) -> Result<()> {
+        let mut computed = false;
+        let mut direct = false;
+        for &elem in elems {
+            let rhs = if self.kind(elem) == "FieldValue" {
+                self.field(elem, "value")?
+            } else {
+                elem
+            };
+            if matches!(self.kind(rhs), "Ident" | "Literal") && self.inert_argument(rhs, frame) {
+                continue;
+            }
+            if !computed && self.direct_view(rhs, frame) {
+                direct = true;
+                continue;
+            }
+            if direct || computed || !self.stable_view(rhs, frame, depth + 1)? {
+                return Err(self.gap(rhs, "This initializer needs a separate evaluation-order proof."));
+            }
+            computed = true;
+        }
+        Ok(())
+    }
     fn stable_view(&mut self, at: Ref, frame: &Frame, depth: usize) -> Result<bool> {
         if self.kind(at) != "Slice" || ["low","high"].iter().any(|role|
             self.role(at,role).is_some_and(|bound| !self.simple_bound(bound))) {
             return Ok(false);
         }
         let base = self.field(at, "expr")?;
-        Ok(self.kind(base) == "Ident" || self.graph_operand(base, frame, depth + 1)?)
+        Ok(self.kind(base) == "Ident" ||
+            (self.kind(base) == "Index" && self.known_slot(base, frame)) ||
+            self.graph_operand(base, frame, depth + 1)?)
     }
     // Only sequence offsets use the end-relative convention. Map keys are
     // ordinary integers. A slice endpoint may equal len, a subscript may not.
     fn sequence_offset(&self, at: Ref, n: i32, len: usize) -> Result<usize> {
         if n < 0 && !self.odin_bounds && !self.s(at).uses_odin_bounds() {
-            return len.checked_sub(n.unsigned_abs() as usize).ok_or(Stop::Trap);
+            return len.checked_sub(n.unsigned_abs() as usize).ok_or(Stop::Trap(Some(at)));
         }
-        usize::try_from(n).map_err(|_| Stop::Trap)
+        usize::try_from(n).map_err(|_| Stop::Trap(Some(at)))
     }
     fn index(&mut self, a: Ref, frame: &Frame, depth: usize) -> Result<Option<(usize, usize)>> {
         let receiver = self.field(a, "expr")?;
@@ -1385,13 +1800,13 @@ impl<'a, 's> Execution<'a, 's> {
             Value::Slice { id, start, len } | Value::HeaderBorrow { id, start, len } => {
                 (id, start, len)
             }
-            Value::EmptyRow => return Err(Stop::Trap),
+            Value::EmptyRow => return Err(Stop::Trap(Some(a))),
             Value::GrowingRow(id) => {
                 if n < 0 {
                     return Err(self.gap(a, "A negative index needs the exact length of the growing row."));
                 }
                 if n as usize >= self.growing_rows[id].maximum {
-                    return Err(Stop::Trap);
+                    return Err(Stop::Trap(Some(a)));
                 }
                 self.row_live(a, id)?;
                 // A shorter actual row stops at the bounds check. On a
@@ -1416,7 +1831,7 @@ impl<'a, 's> Execution<'a, 's> {
         let n = self.sequence_offset(a, n, len)?;
         match access::check(Op::Access, n < len, !self.released(id)) {
             Decision::Allow => Ok(Some((id, start + n))),
-            Decision::Trap => Err(Stop::Trap),
+            Decision::Trap => Err(Stop::Trap(Some(a))),
             Decision::Reject => Err(self.ended(a, id)),
             Decision::Unknown => Err(self.gap(a, "The indexed view needs a live backing allocation.")),
         }
@@ -1512,7 +1927,7 @@ impl<'a, 's> Execution<'a, 's> {
                 let Some(ty)=self.role(a,"type") else {
                     return Err(self.gap(a,"Vet needs the inferred type and storage of this literal."));
                 };
-                if self.kind(ty) == "SetType" {return self.literal_set(a,ty,depth+1);}
+                if self.kind(ty) == "SetType" {return self.literal_set(a,ty,frame,depth+1);}
                 if matches!(self.kind(ty),"ArrayType"|"DynamicArrayType") {
                     return Err(self.gap(a,"Vet needs the backing storage and element values of this sequence literal."));
                 }
@@ -1520,7 +1935,10 @@ impl<'a, 's> Execution<'a, 's> {
             }
             "Selector" => {
                 let (id,name)=self.record_place(a,frame,depth+1)?;
-                Ok(self.read_record(id,&name))
+                match self.read_record(id,&name) {
+                    Value::Fixed(_) | Value::RecordArrayType(_) => Err(self.gap(a,"This inline field needs a copy or a known index.")),
+                    v => Ok(v),
+                }
             }
             "Deref" => {
                 let ptr=self.expr(self.field(a,"expr")?,frame,depth+1)?;
@@ -1568,6 +1986,23 @@ impl<'a, 's> Execution<'a, 's> {
             "Binary" => {
                 let lhs = self.field(a, "left")?;
                 let rhs = self.field(a, "right")?;
+                if !self.sets.is_empty() && matches!(self.s(a).node(a.node).op.as_str(),"|"|"-"|"~"|"&")
+                    && matches!(self.kind(lhs),"Ident"|"Compound") && matches!(self.kind(rhs),"Ident"|"Compound")
+                    && [lhs,rhs].iter().any(|&v|self.kind(v)=="Ident"&&matches!(frame.get(self.text(v)), Some(Value::Set(_)))) {
+                    let mut side=|v| {
+                        if self.kind(v)=="Compound" && !self.list(v,"elems").iter().all(|&k|self.kind(k)=="Literal"){
+                            return Err(self.gap(v,"The second table requires a proof for its key expressions."));
+                        }
+                        let value=if let Some(ty)=self.role(v,"type").filter(|&t|self.kind(v)=="Compound"&&self.kind(t)=="SetType"){
+                            self.literal_set(v,ty,frame,depth+1)?
+                        }else{self.expr(v,frame,depth+1)?};
+                        let Value::Set(id)=value else {return Err(self.gap(v,"Expected a set value."));};
+                        Ok(id)
+                    };
+                    let left=side(lhs)?;
+                    let right=side(rhs)?;
+                    return self.copy_table(a,left,Some(right),depth+1);
+                }
                 if matches!(self.s(a).node(a.node).op.as_str(), "in" | "not_in") {
                     if !self.sets.is_empty() && self.kind(rhs) == "Ident" {
                         if let Some(&Value::Set(id)) = frame.get(self.text(rhs)) {
@@ -1668,6 +2103,8 @@ impl<'a, 's> Execution<'a, 's> {
                         _ => Err(self.gap(a, "Unsupported boolean operation.")),
                     },
                     (Value::Int(_) | Value::UnknownInt, Value::Int(_) | Value::UnknownInt)
+                        if op=="+" => Ok(Value::UnknownInt),
+                    (Value::Int(_) | Value::UnknownInt, Value::Int(_) | Value::UnknownInt)
                         if matches!(op, "==" | "!=" | "<" | ">" | "<=" | ">=") =>
                     {
                         Ok(Value::UnknownBool)
@@ -1724,6 +2161,9 @@ impl<'a, 's> Execution<'a, 's> {
                     return self.read_table(a,id,frame,depth+1);
                 }
                 if let Some(id)=self.map_index(a,frame) {return Ok(self.map_lookup(a,id,frame,depth+1)?.0);}
+                if !self.maps.is_empty() {
+                    if let Some(value) = self.snapshot_lookup(a,frame,depth+1)? { return Ok(value); }
+                }
                 let Some((id,n))=self.index(a,frame,depth+1)? else {return Ok(Value::UnknownInt);};
                 self.element_value(a, id, n)
             }
@@ -1764,10 +2204,12 @@ impl<'a, 's> Execution<'a, 's> {
                 if self.text(a).contains("..") {
                     return Err(self.gap(a, "The slice bounds require a separate lowering proof."));
                 }
-                let live = !matches!(&base, Value::Slice { id, .. } if self.released(*id));
+                // Slicing a copied dynamic header projects its original identity.
+                // The first access, not the bounds/offset calculation, reads bytes.
+                let live = !matches!(&base, Value::Slice { id, .. } if self.released(*id) && !self.relocated.contains(id));
                 match access::check(Op::Project, lo <= hi && hi <= len, live) {
                     Decision::Allow => {}
-                    Decision::Trap => return Err(Stop::Trap),
+                    Decision::Trap => return Err(Stop::Trap(Some(a))),
                     Decision::Unknown | Decision::Reject => return Err(self.gap(
                         a,
                         "A view is formed after cleanup. Form and use all views before releasing the owner.",
@@ -1841,19 +2283,21 @@ impl<'a, 's> Execution<'a, 's> {
     fn make_slice(
         &mut self, a: Ref, args: &[Ref], frame: &Frame, depth: usize, failure_panics: bool,
     ) -> Result<Value> {
-        let elements = self.slice_rows(args[0], depth + 1)?;
-        let arena = if let Some(arg) = args.get(2) {
-            Some(
-                self.arena_operand(*arg, "arena_allocator", frame)
-                    .ok_or_else(|| {
-                        self.gap(*arg, "This explicit allocator needs a lifetime contract.")
-                    })?
-                    .1,
-            )
-        } else {
-            self.arenas.ambient
-        };
-        let region = self.allocation_region(a, arena)?;
+        let ty=args[0];
+        let specialized_int=self.output_frames.last().is_some_and(|(owner,_,bindings)|
+            Some(owner)==self.calls.last() && self.kind(ty)=="ArrayType" &&
+            self.s(ty).node(ty.node).op.is_empty() && self.role(ty,"len").is_none() &&
+            self.role(ty,"elem").is_some_and(|elem| matches!(self.r.bound_type(elem,bindings),
+                Some(crate::semantics::Type::Scalar{name,..}) if name=="int")));
+        let elements = if specialized_int {values::Elements::Integers}
+        else if self.kind(ty) == "ArrayType" && self.s(ty).node(ty.node).op.is_empty()
+            && self.role(ty, "len").is_none()
+            && self.role(ty, "elem").is_some_and(|t| self.kind(t) == "PointerType") {
+            values::Elements::Pointers
+        } else if let Some(elem) = self.record_elements(args[0], false, depth + 1)? {
+            values::Elements::Records(elem)
+        } else { self.slice_rows(args[0], depth + 1)? };
+        let region = self.slice_region(a, args.get(2).copied(), frame)?;
         let n = self.integer(args[1], frame, depth + 1)?;
         if !(1..=1_000_000).contains(&n) {
             return Err(self.gap(
@@ -1861,11 +2305,19 @@ impl<'a, 's> Execution<'a, 's> {
                 "Zero-length or large allocations require a separate allocator proof.",
             ));
         }
+        self.allocate_slice(a, n, elements, region, failure_panics)
+    }
+    fn allocate_slice(
+        &mut self, a: Ref, n: i32, elements: values::Elements,
+        region: Option<arenas::Region>, failure_panics: bool,
+    ) -> Result<Value> {
         // An ignored optional allocator error can leave a nil slice. Explore
         // that continuation as well as success. Some allocators trap first,
         // so failure alone cannot establish a concrete unsafe witness.
         // When failure panics, only the success case can reach the next step.
-        let success = failure_panics || self.decisions.next().ok_or(Stop::Branch(a))?;
+        // A clone of an empty view has no accessible slots on either
+        // outcome, including a source made empty by allocation failure.
+        let success = n == 0 || failure_panics || self.decisions.next().ok_or(Stop::Branch(a))?;
         let n = if success {
             n
         } else {
@@ -1898,6 +2350,8 @@ impl<'a, 's> Execution<'a, 's> {
                     values::Elements::Bytes => "bytes",
                     values::Elements::Plain => "scalar elements",
                     values::Elements::Strings => "string headers",
+                    values::Elements::Pointers => "pointers",
+                    values::Elements::Records(_) => "records",
                     _ => "row headers",
                 },
                 id + 1
@@ -1910,6 +2364,9 @@ impl<'a, 's> Execution<'a, 's> {
         })
     }
 
+    fn released_argument(&self, arg: Ref) -> Stop {
+        self.gap(arg, "The checked fn requires live input. This argument aliases released storage at call entry. Move cleanup after the call and check the effects of the other arguments.")
+    }
     fn call(&mut self, a: Ref, frame: &Frame, depth: usize) -> Result<Value> {
         let target = self.field(a, "callee")?;
         let args = self.list(a, "args");
@@ -1926,6 +2383,20 @@ impl<'a, 's> Execution<'a, 's> {
                 "The argument contains a call with unverified read-only effects.",
             ));
         }
+        if self.r.native_builtin(target,"int") && args.len()==1 && matches!(self.kind(args[0]),"Ident"|"Literal") {
+            return match self.expr(args[0],frame,depth+1)? {
+                v @ Value::Int(_)=>Ok(v),
+                _=>Err(self.gap(a,"The input needs an exact integer representation.")),
+            };
+        }
+        if !self.sets.is_empty() && args.len()==1 && self.kind(args[0])=="Ident" &&
+            !self.s(a).node(a.node).spans.contains_key("ellipsis") {
+            if let Some(&Value::Set(id))=frame.get(self.text(args[0])) {
+                if crate::evaluation::library_member(self.r,target,"thor:sets").as_deref()==Some("clone") {
+                    return self.copy_table(a,id,None,depth+1);
+                }
+            }
+        }
         if extremum && args.len() == 2 {
             let ordered = args
                 .iter()
@@ -1941,7 +2412,7 @@ impl<'a, 's> Execution<'a, 's> {
             })();
             self.read_only = previous;
             let (x,y)=match pair {
-                Err(Stop::Violation(_)|Stop::Trap) if !ordered=>return Err(self.gap(a,"One computed argument does not return normally. Its execution order relative to its sibling needs a proof.")),
+                Err(Stop::Violation(_)|Stop::Trap(_)) if !ordered=>return Err(self.gap(a,"One computed argument does not return normally. Its execution order relative to its sibling needs a proof.")),
                 other=>other?,
             };
             return Ok(Value::Int(if self.r.native_builtin(target, "max") {
@@ -1951,8 +2422,15 @@ impl<'a, 's> Execution<'a, 's> {
             }));
         }
         self.allocation_region(a, self.arenas.ambient)?;
+        if self.is_slice_clone(target) {
+            return self.clone_slice(a, &args, frame, depth + 1, false);
+        }
         if let Some(returns_count) = super::startup::output(self.r, target) {
-            if args.len() > 1 && args.iter().any(|v| !matches!(self.kind(*v), "Literal" | "Ident")) {
+            // A full view of a live binding cannot change or trap before
+            // its siblings. Inspect the backing at the actual output site.
+            if args.len() > 1 && args.iter().any(|v| !matches!(self.kind(*v), "Literal" | "Ident")
+                && !(self.direct_view(*v, frame) && self.role(*v, "low").is_none()
+                    && self.role(*v, "high").is_none())) {
                 return Err(self.gap(a, "Computed output arguments need an evaluation-order proof."));
             }
             for arg in args {
@@ -2021,6 +2499,9 @@ impl<'a, 's> Execution<'a, 's> {
             }
         }
         if self.r.native_builtin(target, "make") && matches!(args.len(), 2 | 3) {
+            if self.kind(args[0])=="DynamicArrayType" {
+                return self.make_buffer(a,&args,frame,depth);
+            }
             return self.make_slice(a, &args, frame, depth, false);
         }
 
@@ -2028,7 +2509,7 @@ impl<'a, 's> Execution<'a, 's> {
             if self.assertions {
                 match self.expr(args[0], frame, depth + 1)? {
                     Value::Bool(true) => {}
-                    Value::Bool(false) => return Err(Stop::Trap),
+                    Value::Bool(false) => return Err(Stop::Trap(None)),
                     _ => return Err(self.gap(a, "Could not prove whether the assertion terminates this path.")),
                 }
             }
@@ -2042,6 +2523,12 @@ impl<'a, 's> Execution<'a, 's> {
             return Ok(Value::Unit);
         }
         if self.r.native_builtin(target,"clear") && args.len()==1 {
+            if self.kind(args[0])=="Ident" {
+                if let Some(&Value::Set(id))=frame.get(self.text(args[0])) {
+                    self.edit_set(a,id,None,frame)?;
+                    return Ok(Value::Unit);
+                }
+            }
             self.map_clear(a,args[0],frame)?;
             return Ok(Value::Unit);
         }
@@ -2073,7 +2560,7 @@ impl<'a, 's> Execution<'a, 's> {
         }
         if self.r.native_builtin(target, "copy") {
             if let [dst,src]=args.as_slice() {
-                return self.copy_integers(a,*dst,*src,frame,depth+1);
+                return self.copy_slice(a,*dst,*src,frame,depth+1);
             }
         }
         if self.r.native_builtin(target, "len") && args.len() == 1 {
@@ -2167,6 +2654,24 @@ impl<'a, 's> Execution<'a, 's> {
             }
             return Err(Stop::Gap(event));
         };
+        // Named arguments are evaluated in source order. Only bind the
+        // resulting values to formals once all operands have been checked.
+        let mut args = args;
+        let order = if args.iter().any(|arg| self.kind(*arg) == "FieldValue") {
+            if !matches!(args.len(), 1 | 2) || self.s(proc).node(proc.node).data["pure"] != true {
+                return Err(self.gap(a, "This named call needs a verified argument and result contract."));
+            }
+            let sig = self.field(proc, "type")?;
+            let ordered = self.r.arrange_arguments(sig, &args)
+                .filter(|groups| groups.len() == args.len() && groups.iter().all(|g| g.len() == 1))
+                .ok_or_else(|| self.gap(a, "Named arguments need an exact formal binding."))?;
+            for arg in &mut args {
+                if self.kind(*arg) == "FieldValue" {
+                    *arg = self.field(*arg, "value")?;
+                }
+            }
+            Some(ordered)
+        } else { None };
         if args
             .iter()
             .filter(|arg| !self.inert_argument(**arg, frame))
@@ -2201,6 +2706,30 @@ impl<'a, 's> Execution<'a, 's> {
             };
             values.push(val);
         }
+        if self.s(proc).node(proc.node).data["pure"] == true && !self.read_only
+            && self.sequenced_calls && matches!(values.len(), 1 | 2)
+            && values.iter().any(|v| matches!(v, Value::Slice { .. } | Value::EmptyRow))
+        {
+            if let Some(order) = &order {
+                if !order.iter().all(|group| args.contains(&group[0])) {
+                    return Err(self.gap(a, "The reader needs all arguments explicitly supplied."));
+                }
+                if order[0][0] != args[0] && values.len() == 2 {
+                    values.swap(0, 1);
+                    args.swap(0, 1);
+                }
+            }
+            if let Some((access, param, view)) = self.reader_projection(proc, a, &values) {
+                // The projection requires exactly one slice. Keep its source
+                // argument for entry diagnostics even for reordered calls.
+                let input = values.iter().position(|v| matches!(v, Value::Slice { .. } | Value::EmptyRow))
+                    .ok_or_else(|| self.gap(a, "Unknown reader input."))?;
+                return self.read_projection(a, args[input], access, param, view, depth + 1);
+            }
+        }
+        if order.is_some() {
+            return Err(self.gap(a, "This named call needs a verified argument and result contract."));
+        }
         // A later argument may invalidate an earlier one. The checked fn's
         // preconditions must hold when it starts, after ALL argument effects.
         if self.s(proc).node(proc.node).data["pure"] == true {
@@ -2209,7 +2738,7 @@ impl<'a, 's> Execution<'a, 's> {
                     Value::HeaderBorrow { .. } | Value::GrowingRow(_) =>
                         return Err(self.gap(arg, "This checked fn requires a proof for a borrowed slice header.")),
                     Value::Slice { id, .. } if self.released(id) =>
-                        return Err(self.gap(arg, "The checked fn requires live input. This argument aliases released storage at call entry. Move cleanup after the call and check the effects of the other arguments.")),
+                        return Err(self.released_argument(arg)),
                     Value::Slice { id, .. } if !self.allocations[id].elements.flat() =>
                         return Err(self.gap(arg, "The checked fn needs a proof for each nested input at call entry.")),
                     _ => {}

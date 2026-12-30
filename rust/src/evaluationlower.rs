@@ -2,12 +2,38 @@
 //! identities. Declarations retain their original scopes and source origins.
 use super::*;
 impl Lower<'_, '_> {
+    // Values are promoted into the caller's allocator. Give each call
+    // its own caller scratch so a batch never retains N live buffers.
+    fn evaluation_collection_batch(&mut self, nodes: &[NodeId]) -> Result<Code> {
+        let id = nodes[0];
+        let eval = self.module("eval");
+        let pure = self.module("pure");
+        let batch = format!("{}evaluation_batch", self.prefix);
+        let scratch = format!("{}evaluation_scratch", self.prefix);
+        let mut code = vec![self.g(format!(
+            "\n{batch}:{eval}.Batch\n{eval}.begin_batch(&{batch})\n"
+        ), id)];
+        for &node in nodes {
+            code.push(self.g(format!(
+                "{{\n{scratch}:{pure}.Scratch\n{pure}.scratch_init(&{scratch})\ndefer {pure}.scratch_destroy(&{scratch})\ncontext.allocator={pure}.scratch_allocator(&{scratch})\ncontext.temp_allocator=context.allocator\n{eval}.append_batch(&{batch},"
+            ), node));
+            code.push(self.render(node, None, false)?);
+            code.push(self.g(")\n}\n", node));
+        }
+        code.push(self.g(format!("{eval}.end_batch(&{batch})\n"), id));
+        Ok(Code::concat(code))
+    }
+
     pub(super) fn evaluation_main(&mut self, request: crate::evaluation::Request) -> Result<Code> {
         let view = self.evaluation.take();
         let checked = std::mem::replace(&mut self.checked_mode, true);
         let result = (|| {
             let id = request.expression;
-            let expression = if !request.batch.is_empty() {
+            let collection_batch = !request.batch.is_empty()
+                && matches!(self.typ(id).storage_shape(), Type::Slice(_) | Type::Dynamic(_));
+            let expression = if collection_batch {
+                self.evaluation_collection_batch(&request.batch)?
+            } else if !request.batch.is_empty() {
                 let first = self.render(request.batch[0], None, false)?;
                 let type_of = self.native("type_of");
                 let mut parts = vec![
@@ -48,7 +74,7 @@ impl Lower<'_, '_> {
             } else {
                 format!("\n{eval}.emit({value})\n")
             };
-            let mut inner = Code::concat([
+            let mut inner = if collection_batch { expression } else { Code::concat([
                 self.g(format!("\n{value} := "), id),
                 if matches!(request.mode, crate::evaluation::Mode::Condition) {
                     let native_constant=self.source.ancestors(id).any(|owner| {
@@ -64,7 +90,7 @@ impl Lower<'_, '_> {
                     expression
                 },
                 self.g(emit, id),
-            ]);
+            ]) };
             for scope in self
                 .source
                 .ancestors(id)
@@ -86,7 +112,9 @@ impl Lower<'_, '_> {
                     self.g("\n}\n", scope),
                 ]);
             }
-            let heading = if let Some(bridge) = &request.bridge {
+            let heading = if collection_batch {
+                "\nmain :: proc() {\n".to_owned()
+            } else if let Some(bridge) = &request.bridge {
                 format!("\n{} :: proc({}) {{\n", bridge.name, bridge.parameters)
             } else {
                 format!("\nmain :: proc() {{\n{scratch}:{pure}.Scratch\n{pure}.scratch_init(&{scratch})\ndefer {pure}.scratch_destroy(&{scratch})\ncontext.allocator={pure}.scratch_allocator(&{scratch})\ncontext.temp_allocator=context.allocator\n")

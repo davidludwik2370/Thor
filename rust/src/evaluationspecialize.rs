@@ -118,7 +118,7 @@ impl Scheduler<'_> {
             return Ok(());
         }
         let parameters = crate::specialization::parameters(procedure, &self.resolver);
-        if parameters.is_empty() || self.active(call, true)? != Some(true) {
+        if parameters.is_empty() || self.queried(call) || self.active(call, true)? != Some(true) {
             return Ok(());
         }
         let owners = self

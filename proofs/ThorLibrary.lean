@@ -353,9 +353,14 @@ def RangeMap.support (r : RangeMap) : Part :=
   rangeSupport r.helper r.key r.variableName [] r.joinType [toString r.lo] [toString r.hi]
     (r.expr [r.variableName]) r.produceAt r.finishAt
 
+-- A visit binding is a value even when its zero literal would be constant.
+-- This witness occurs only inside the result type query.
+private def visitWitness (ty : Words) : Words :=
+  ["__default_value","(","("] ++ ty ++ [")","{","}",")"]
+
 def RangeMap.tokens (dst : Bool) (r : RangeMap) :=
   if dst then [r.helper,"(","[","]","type_of","(","__default_value","("] ++
-    r.expr (["("] ++ r.joinType ++ [")","{","}"]) ++ [")",")",")"]
+    r.expr (visitWitness r.joinType) ++ [")",")",")"]
   else ["["] ++ r.expr [r.variableName] ++ ["for",r.variableName,"in",toString r.lo,"..<",toString r.hi,"]"]
 
 def RangeMap.run (r : RangeMap) (dst : Bool) (slot : Nat) (eval : Words → Action Int) : Cmd :=
@@ -887,7 +892,7 @@ def SliceMap.support (r : SliceMap) : Part :=
 
 def SliceMap.tokens (dst : Bool) (r : SliceMap) : Words :=
   if dst then [r.result,":=",r.helper,"(","&","(",r.source,")",",","[","]","type_of","(","__default_value","("] ++
-    r.expr ["(","type_of","(","__comprehension",".","first","(",r.source,")",")",")","{","}"] ++ [")",")",")",";"]
+    r.expr (visitWitness ["type_of","(","__comprehension",".","first","(",r.source,")",")"]) ++ [")",")",")",";"]
   else [r.result,if r.immutable then ":>" else ":=","["] ++ r.expr [r.variableName] ++
     ["for",r.variableName,"in",r.source,"]",";"]
 

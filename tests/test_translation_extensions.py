@@ -277,8 +277,11 @@ class Inventory(unittest.TestCase):
         rules, cases = self.report['rules'], self.report['extensions']['cases']
         self.assertEqual(len(rules), 94)
         self.assertEqual(set(cases), set(self.contracts))
-        self.assertEqual(len(cases), 332)
-        self.assertEqual(sum(len(item['projections']) for item in cases.values()), 614)
+        self.assertEqual(len(cases), 333)
+        self.assertEqual(set(cases['native/zip']['projections']),
+                         {'call-type','basic-zip','eval-order','program-odin'})
+        self.assertEqual(set(cases['native/pack']['projections']), {'program-odin','eval-order'})
+        self.assertEqual(sum(len(item['projections']) for item in cases.values()), 618)
         self.assertEqual(list(cases['render/runtime']['projections']),
                          ['phase-policy', 'binding-slice', 'tool-errors'])
         self.assertIn('printing', rules['tool-errors']['boundary']['review'])

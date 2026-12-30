@@ -352,6 +352,16 @@ pub fn normalize(options: &mut Options) -> Result<()> {
         }
         options.flags.retain(|flag| flag != "-file");
     }
+    // Odin accepts both separators and one or two dashes. Canonicalize
+    // before checking for duplicates and before any target-sensitive
+    // source selection, vet analysis or cache lookup.
+    for flag in &mut options.flags {
+        if let Some(target) = ["-target:", "--target:", "-target=", "--target="]
+            .iter().find_map(|prefix| flag.strip_prefix(prefix))
+        {
+            *flag = format!("-target:{}", target.to_ascii_lowercase());
+        }
+    }
     for prefix in ["-build-mode:", "-out:", "-thread-count:", "-target:"] {
         if options
             .flags

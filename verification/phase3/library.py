@@ -1,9 +1,77 @@
 """Compile the rest of the reviewed library for the scope audit."""
 import concurrent.futures
 import graphlib
+import heapq
 import os
 import re
 from verification.part_c import check as base
+
+
+# Peak process footprints from the Mac release audit. A scheduling hint
+# never changes the graph, proof inputs, or what Lean has to check.
+# The biggest reductions use 6-8 GiB on their own. Give them the full
+# proof pool, and keep the remaining large reductions mutually exclusive.
+SOLO = frozenset('''
+    P3ConstantCases P3GeneralMixedPublicationControls P3GeneralLoanCases
+'''.split())
+LARGE = SOLO | frozenset('''
+    P3GeneralIntersections P3GeneralContractLimits P3RichCases P3StageCases
+    P3DriverCases P3PackageCases P3SyntaxTests P3VetConfigSource
+    P3GeneralEmbeddedCases P3GeneralFloatCases P3GeneralMixedControls
+    P3GeneralProductControls P3MissingCases P3GeneralFormatCases
+    P3GeneralLexicalLimits P3InspectionCases P3EnvelopeCases P3SourceRouteTests
+    P3GeneralAggregateDeliveryLimits P3GeneralViewCases P3GeneralRowGrowthCases
+    P3GeneralContractEarlier P3GeneralMixedJoinedControls P3GeneralTextHeaderLimits
+    P3GeneralBigLimits P3GeneralTextCases P3GeneralDebtCases P3GeneralTraceGrowthCases
+'''.split())
+
+
+def schedule(graph, build, workers, costs=None):
+    """Build once per module, prioritizing the longest remaining import chains."""
+    base.need(workers >= 1, 'at least one Lean worker required')
+    base.need(all(set(deps) <= graph.keys() for deps in graph.values()), 'unknown import')
+    order = list(graphlib.TopologicalSorter(graph).static_order())
+    # Include each module's own cost. Expensive leaf proofs should not
+    # all be left to the very end just because nothing imports them.
+    costs = costs or {}
+    height = dict.fromkeys(order, 0)
+    for name in reversed(order):
+        height[name] += costs.get(name, 1)
+        for dep in graph[name]:
+            height[dep] = max(height[dep], height[name])
+    todo = graphlib.TopologicalSorter(graph)
+    todo.prepare()
+    waiting, heavy, active = [], [], {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        while todo.is_active():
+            for name in todo.get_ready():
+                heapq.heappush(heavy if name in LARGE else waiting, (-height[name], name))
+            while len(active) < workers:
+                if not SOLO.isdisjoint(active.values()):
+                    break
+                if heavy and LARGE.isdisjoint(active.values()) and (not waiting or heavy[0] < waiting[0]):
+                    if active and heavy[0][1] in SOLO:
+                        break  # Drain active work before the next large reduction.
+                    _, name = heapq.heappop(heavy)
+                elif waiting:
+                    _, name = heapq.heappop(waiting)
+                else:
+                    break
+                active[pool.submit(build, name)] = name
+            done, _ = concurrent.futures.wait(active, return_when=concurrent.futures.FIRST_COMPLETED)
+            for job in done:
+                job.result()
+                todo.done(active.pop(job))
+
+
+def dependencies(sources):
+    """Inputs are in reviewed order. Generated modules obey that order too."""
+    graph = {}
+    for name, source in sources.items():
+        deps = set(re.findall(r'^import[ \t]+(\w+)', source, re.M)) & sources.keys()
+        base.need(deps <= graph.keys(), f'{name} imports a later module: {sorted(deps - graph.keys())}')
+        graph[name] = deps
+    return graph
 
 
 def extension():
@@ -13,25 +81,18 @@ def extension():
             (modules.keys()-existing.keys()) for m, f in modules.items() if m not in existing}
 
 
-def extra(root, search):
-    # Phase 2 owns its bounded cache. Only create missing modules here.
-    graph = extension()
-
+def compile_imports(root, search, graph, workers):
     def compile_one(name):
         base.run(['lean', '-DwarningAsError=true', '-o', str(root/(name+'.olean')),
                   f'proofs/{name}.lean'], base.ROOT, search)
 
-    ready = graphlib.TopologicalSorter(graph)
-    ready.prepare()
-    jobs = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        while ready.is_active():
-            for name in ready.get_ready():
-                jobs[pool.submit(compile_one, name)] = name
-            results, _ = concurrent.futures.wait(jobs, return_when=concurrent.futures.FIRST_COMPLETED)
-            for future in results:
-                future.result()
-                ready.done(jobs.pop(future))
+    schedule(graph, compile_one, workers)
+
+
+def extra(root, search, workers=4):
+    # Phase 2 owns its bounded cache. Only create missing modules here.
+    graph = extension()
+    compile_imports(root, search, graph, workers)
     return len(graph)
 
 

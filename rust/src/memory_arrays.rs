@@ -74,6 +74,18 @@ impl Check<'_, '_> {
 
     pub(super) fn fresh_owner(&mut self, at: Ref, depth: usize) -> Option<Local> {
         let s = &self.r.sources[at.file];
+        // #runtime only selects the evaluation phase. Use the inner call's
+        // actual arguments and specialization, never the wrapper as proof.
+        if s.thor && s.node(at.node).kind == "Runtime" && self.step(at, depth) {
+            let call = Ref { node: s.role(at.node, "expr")?, ..at };
+            let proc = self.called_body(call, depth + 1)?;
+            if self.r.sources[proc.file].node(proc.node).data["pure"] != true {
+                return None;
+            }
+            let owner = self.checked_fn_call(proc, call, depth + 1, true)?;
+            self.coverage.checked(at);
+            return Some(owner);
+        }
         let proc = self.called_body(at, depth + 1)?;
         if self.r.sources[proc.file].node(proc.node).data["pure"] != true {
             if let Some(owner) = self.permuted_result(proc, at, depth + 1) {
@@ -282,6 +294,7 @@ impl Check<'_, '_> {
                 if !(plain && self.required_expr(arg, depth + 1)
                     || slice
                         && (self.live_flat_slice(arg, depth + 1)
+                            || self.constant_slice_input(arg, depth + 1)
                             || self.materialized_field(arg, true, depth + 1))
                     || self.r.native_builtin(ty, "string") && self.text_value(arg, depth + 1)
                     || self
@@ -295,6 +308,13 @@ impl Check<'_, '_> {
             }
         }
         args.next().is_none().then_some(result)
+    }
+
+    // A resolved constant table supplies a live borrow to a checked fn.
+    // Do not extend general place, mutation or ownership rights. In
+    // particular a runtime immutable binding may hold a stale view.
+    fn constant_slice_input(&mut self, at: Ref, depth: usize) -> bool {
+        values::constant(self.r, at).is_some() && self.shapes.table(at, depth)
     }
 
     pub(super) fn live_flat_slice(&mut self, at: Ref, depth: usize) -> bool {

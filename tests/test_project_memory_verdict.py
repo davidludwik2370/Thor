@@ -878,8 +878,13 @@ main :: proc() {
         self.assertEqual(report['leaks']['definite'], 1)
 
     def test_stale_input_to_checked_function_cannot_be_certified(self):
-        out = self.check('v := make([]int, 2); delete(v); _ = first(v)', 'undetermined',
+        body = 'v := make([]int, 2); delete(v); _ = first(v)'
+        out = self.check(body, 'unsafe',
                          declarations='first :: fn(xs: []int) -> int { xs[0] }')
+        self.assertEqual([(e['pos']['line'], e['pos']['column']) for e in out['trace'][-3:]],
+                         [(4, 22), (2, 33), (4, 37)])
+        out = self.check(body, 'undetermined',
+                         declarations='first :: fn(xs: []int) -> int { len(xs) }')
         self.assertTrue(any('live input' in e['message'] for e in out['undetermined']))
 
     def test_unresolved_callback_includes_actual_location(self):
@@ -937,15 +942,21 @@ main :: proc() {
         self.assertNotIn('argument_state', e)
 
     def test_local_blocker_and_budget_locations(self):
-        r = self.check('work()', 'undetermined', declarations=
-                       'work :: proc() { p:=new(int) or_panic; defer free(p); for i in 0..<9 { xs:=make([]int,1); delete(xs) } }')
+        work = 'work :: proc() { p:=new(int) or_panic; defer free(p); for i in 0..<9 { xs:=make([]int,1); delete(xs) } }'
+        self.check('work()', 'safe', declarations=work)
+        r = self.check('work()', 'undetermined', declarations=work.replace('delete(xs)', 'delete(xs); _=len(xs)'))
         budget = next(e for e in r['undetermined'] if 'Branch budget' in e['message'])
         self.assertEqual(budget['operation'], 'make([]int,1)')
         self.assertEqual(budget['call_chain'], ['main', 'work'])
 
-        r = self.check('view := make([]int,2); delete(view); check_view(view)', 'undetermined',
-                       declarations='first :: fn(xs: []int) -> int { xs[0] }\n'
-                                    'check_view :: proc(a: []int) { _ = first(a) }')
+        body = 'view := make([]int,2); delete(view); check_view(view)'
+        wrapper = '\ncheck_view :: proc(a: []int) { _ = first(a) }'
+        r = self.check(body, 'unsafe',
+                       declarations='first :: fn(xs: []int) -> int { xs[0] }' + wrapper)
+        self.assertEqual([(e['pos']['line'], e['pos']['column']) for e in r['trace'][-4:]],
+                         [(5, 24), (5, 38), (2, 33), (3, 36)])
+        r = self.check(body, 'undetermined',
+                       declarations='first :: fn(xs: []int) -> int { len(xs) }' + wrapper)
         stale = next(e for e in r['undetermined'] if 'live input' in e['message'])
         self.assertEqual(stale['operation'], 'a')
         self.assertEqual(stale['call_chain'], ['main', 'check_view'])
@@ -2275,7 +2286,9 @@ main :: proc() {
 
     def test_branch_budget_and_recursion_give_reasons(self):
         self.check('for i in 0..<9 { v := make([]int, 1); delete(v) }', 'safe')
-        report = self.check('for i in 0..<9 { v := make([]int, 1); if len(v)>0 { delete(v) } }', 'undetermined')
+        self.check('for i in 0..<9 { v := make([]int, 1); if len(v)>0 { delete(v) } }', 'safe')
+        # The failure count survives the iteration, so outcomes cannot merge.
+        report = self.check('missed:=0; for i in 0..<9 { v:=make([]int,1); if len(v)>0 { delete(v) } else { missed=missed+1 } }; _=missed', 'undetermined')
         self.assertTrue(any('budget' in e['message'] for e in report['undetermined']))
         report = self.check('f(2)', 'undetermined', declarations='f :: proc(i: int) { if i > 0 { f(i-1) } }')
         self.assertTrue(any('Recursive' in e['message'] for e in report['undetermined']))

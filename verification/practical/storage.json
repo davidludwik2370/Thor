@@ -1,0 +1,1471 @@
+{
+  "modules": {
+    "StorageIdentity": "b64ca1184ec7fb2c9906175ad0b3d52e94ab69ab9f941c2e06b240f018124c49",
+    "StorageBranches": "a5600e546eeca9849295f3db922dee657dfb290b0cf79f17e2907a401c5a5779",
+    "StorageEffects": "71afcc23d7f84f68806ac20892a8f9d7cdf8215702f31ac1cda842f0127ef87a",
+    "StorageResize": "0f7f55f12bf79aaa93d6cffc639e269e057b7a02cfd085506cd6cb291ff7702c",
+    "StorageLayout": "1bbd37440c3a9018e2c0f42909eb98e4339a8b1c5c7cde025f2d5be7cc50204e",
+    "StorageWrites": "a926ff0e37e76ed07848b730b76261ac443cfe9ac84571bc5dba1b54514cb62e",
+    "StorageCheckpoint": "904f282a584f8b199c362897658f728af86bbe93ba4ff8aac4933b64fda4a3a1",
+    "StorageHistory": "d88d19cc01186d3e1c250f2724838ea362bada87757c502b9b89b4a8b4667a64",
+    "StorageSequence": "aa51e58be3ff8c9884f4752d7b25027f023f6e0728d5e1a1d2b22156c42d8c2d",
+    "StorageRights": "386888d39b2adaa03877d1b0e3b857d5178ad47b1610f2e0e9b0df579a83d2d1",
+    "StorageGraph": "5c62dcee92fe6534963e4ba6d8b954c400073bc8f5becee7ccbd264be96c0926",
+    "StorageClone": "1c8dda11c297d8ab54dba5aa7458f476a5ff8bb315ba090bf1cd20c43dcdb7aa",
+    "StorageTickets": "47d690b947a388cd05d76b57258d9335a929b5848bbabcba8912fe7a4c003104",
+    "StorageArena": "7c687a48d5f36ff583ef7c77b7670bc1c8f5f52d788e587345a1a9daad0efb33",
+    "StorageBuilder": "10f7cdd46ccbeae4e2dd35c42d7eab8efed97920c88a1fcfce902e1a576d1031",
+    "StorageSets": "6e8c9123a0f53aea9c9be61e752fabe71f7db1f37135f75d07521b57540e30fc",
+    "StorageLoans": "3d447b522eea9d03657bcb7b8ffa2a6808141c7d40c630410fa24f373732ad0c",
+    "StorageDemands": "4bd5dad363964e5ff5b0cf923dcd5378a540a5e1a27c40a06d15f84e50118cfe",
+    "StorageViews": "8e02ed1374fa7b8a18af300de1db8e1634baea0e93a52c140673e9e4f2e5e162",
+    "StorageTyped": "07cec0bfb6b9ce47df94176e0ecd1411bc11a7f5b0f67dc1cb6336634558df05",
+    "StorageOperations": "88854cdbad0bf7dc45e9283bdd6c7282802203b23a0fc44af30585b1f98772f2",
+    "StorageResizeChecks": "e8e8874c7f731128a20fedc16e002423f0c3b2db1560186e08c7ef1730b84b49",
+    "StorageGraphChecks": "340623591fa72e5a35898c79f127d8fde50da479c92cf09f9bf696bb4adf27aa",
+    "StorageLoanChecks": "ada0823cd29b94d1f8ca19246e189284cbe051372f541c54a15a0fa631e2c6ef",
+    "StorageTypeChecks": "18e31b9b88920d9710ec49f932a789cb716c3a88f1b6b7b5bbd4b762fe3e9e2e",
+    "StorageContainerChecks": "8c51a77f54c8d0a62026ecc7d9dbb3bd166273e6e111a99c65e9f47762fb0fc9",
+    "StorageGrid": "794af46a1d9cb43300865c5e0bff6b71c5df7680853608f4ec9ef155dc66b10d"
+  },
+  "foundation": {
+    "phase_two": "04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d",
+    "modules": 604,
+    "sources": "c9d078e23398401edd6391318846909b39dd81515b7008411bbf664ceca8cb77"
+  },
+  "ownership": "27d2d361017e469dea124f8b27452dcb992932f9af43654996b087bcc91aa745",
+  "repetition": "1ea9fbc473c62f4651707ec56362a24dffb782b9928ff7450bc91a60b223430a",
+  "claims": {
+    "Practical.Storage.pack_lt": "StorageIdentity",
+    "Practical.Storage.pack_eq": "StorageIdentity",
+    "Practical.Storage.identity_eq": "StorageIdentity",
+    "Practical.Storage.inventory_iff": "StorageIdentity",
+    "Practical.Storage.covers_selected": "StorageIdentity",
+    "Practical.Storage.live_iff": "StorageIdentity",
+    "Practical.Storage.binding": "StorageIdentity",
+    "Practical.Storage.present_fit": "StorageIdentity",
+    "Practical.Storage.root_eq": "StorageIdentity",
+    "Practical.Storage.held": "StorageIdentity",
+    "Practical.Storage.layout": "StorageIdentity",
+    "Practical.Storage.expired": "StorageIdentity",
+    "Practical.Storage.branch_covered": "StorageBranches",
+    "Practical.Storage.required": "StorageBranches",
+    "Practical.Storage.read": "StorageBranches",
+    "Practical.Storage.deny_expired": "StorageBranches",
+    "Practical.Storage.precise_leaf": "StorageBranches",
+    "Practical.Storage.precise_join": "StorageBranches",
+    "Practical.Storage.precise_add": "StorageBranches",
+    "Practical.Storage.precise_fold": "StorageBranches",
+    "Practical.Storage.all_current": "StorageBranches",
+    "Practical.Storage.frame_live": "StorageEffects",
+    "Practical.Storage.lookup_away": "StorageEffects",
+    "Practical.Storage.retired_frame": "StorageEffects",
+    "Practical.Storage.allocated_frame": "StorageEffects",
+    "Practical.Storage.end_frame": "StorageEffects",
+    "Practical.Storage.reserve_frame": "StorageEffects",
+    "Practical.Storage.allocated": "StorageEffects",
+    "Practical.Storage.handed": "StorageEffects",
+    "Practical.Storage.revoked": "StorageEffects",
+    "Practical.Storage.custody": "StorageResize",
+    "Practical.Storage.life_active": "StorageResize",
+    "Practical.Storage.old_view": "StorageResize",
+    "Practical.Storage.retained_row": "StorageResize",
+    "Practical.Storage.project_ok": "StorageLayout",
+    "Practical.Storage.project_safe": "StorageLayout",
+    "Practical.Storage.member_exact": "StorageLayout",
+    "Practical.Storage.promoted": "StorageLayout",
+    "Practical.Storage.portion_ok": "StorageLayout",
+    "Practical.Storage.scaled_exact": "StorageLayout",
+    "Practical.Storage.update_lookup": "StorageWrites",
+    "Practical.Storage.write_exact": "StorageWrites",
+    "Practical.Storage.store_checked": "StorageWrites",
+    "Practical.Storage.stored_size": "StorageWrites",
+    "Practical.Storage.retained": "StorageWrites",
+    "Practical.Storage.pointer_effect": "StorageWrites",
+    "Practical.Storage.byte_effect": "StorageWrites",
+    "Practical.Storage.branch_iff": "StorageCheckpoint",
+    "Practical.Storage.active_read": "StorageCheckpoint",
+    "Practical.Storage.resize_choice": "StorageCheckpoint",
+    "Practical.Storage.paired_read": "StorageCheckpoint",
+    "Practical.Storage.source_growth": "StorageCheckpoint",
+    "Practical.Storage.Trace.dead_refuses": "StorageHistory",
+    "Practical.Storage.Trace.transition": "StorageHistory",
+    "Practical.Storage.Trace.no_bytes": "StorageHistory",
+    "Practical.Storage.Trace.different": "StorageHistory",
+    "Practical.Storage.Trace.reissued_frame": "StorageHistory",
+    "Practical.Storage.Trace.stored_fresh": "StorageHistory",
+    "Practical.Storage.Trace.step": "StorageHistory",
+    "Practical.Storage.Trace.older": "StorageSequence",
+    "Practical.Storage.Trace.permanent": "StorageSequence",
+    "Practical.Storage.Trace.lifetime": "StorageSequence",
+    "Practical.Storage.Trace.captured": "StorageSequence",
+    "Practical.Storage.Trace.destination": "StorageSequence",
+    "Practical.Storage.Trace.operands": "StorageSequence",
+    "Practical.Storage.Trace.holds": "StorageRights",
+    "Practical.Storage.Trace.geometry": "StorageRights",
+    "Practical.Storage.Trace.title_rights": "StorageRights",
+    "Practical.Storage.Trace.fit_after": "StorageRights",
+    "Practical.Storage.Trace.at_join": "StorageRights",
+    "Practical.Storage.Aliases.recorded": "StorageGraph",
+    "Practical.Storage.Aliases.omitted": "StorageGraph",
+    "Practical.Storage.Aliases.actual": "StorageGraph",
+    "Practical.Storage.Aliases.covers": "StorageGraph",
+    "Practical.Storage.Aliases.edge_read": "StorageGraph",
+    "Practical.Storage.Aliases.traversal": "StorageGraph",
+    "Practical.Storage.Aliases.next_cell": "StorageClone",
+    "Practical.Storage.Aliases.physical_path": "StorageClone",
+    "Practical.Storage.Aliases.physical_region": "StorageClone",
+    "Practical.Storage.Aliases.all_links": "StorageClone",
+    "Practical.Storage.Aliases.clone_cells": "StorageClone",
+    "Practical.Storage.Aliases.dispose_aliases": "StorageClone",
+    "Practical.Storage.Tickets.physical": "StorageTickets",
+    "Practical.Storage.Tickets.lifecycle": "StorageTickets",
+    "Practical.Storage.Tickets.usable_pins": "StorageTickets",
+    "Practical.Storage.Tickets.closed_guard": "StorageTickets",
+    "Practical.Storage.Regions.transport": "StorageArena",
+    "Practical.Storage.Regions.pushed": "StorageArena",
+    "Practical.Storage.Regions.linked": "StorageArena",
+    "Practical.Storage.Regions.drain": "StorageArena",
+    "Practical.Storage.Regions.cleanup": "StorageArena",
+    "Practical.Storage.Builder.next": "StorageBuilder",
+    "Practical.Storage.Builder.initialized": "StorageBuilder",
+    "Practical.Storage.Builder.prefix_slot": "StorageBuilder",
+    "Practical.Storage.Keys.hit": "StorageSets",
+    "Practical.Storage.Keys.first_removed": "StorageSets",
+    "Practical.Storage.Keys.insert_exact": "StorageSets",
+    "Practical.Storage.Keys.borrow_exact": "StorageSets",
+    "Practical.Storage.Keys.changed": "StorageSets",
+    "Practical.Storage.Keys.borrowed_key": "StorageSets",
+    "Practical.Storage.Keys.shallow": "StorageSets",
+    "Practical.Storage.Keys.separate": "StorageSets",
+    "Practical.Storage.Keys.fold_keeps": "StorageSets",
+    "Practical.Storage.Keys.insert_keeps": "StorageSets",
+    "Practical.Storage.Keys.erase_keeps": "StorageSets",
+    "Practical.Storage.Keys.literal_keeps": "StorageSets",
+    "Practical.Storage.Keys.algebra_keeps": "StorageSets",
+    "Practical.Storage.Call.includes": "StorageLoans",
+    "Practical.Storage.Call.exclusive": "StorageLoans",
+    "Practical.Storage.Call.names": "StorageLoans",
+    "Practical.Storage.Call.duration_exact": "StorageLoans",
+    "Practical.Storage.Call.last_use": "StorageLoans",
+    "Practical.Storage.Call.retain": "StorageLoans",
+    "Practical.Storage.Call.provided": "StorageLoans",
+    "Practical.Storage.Call.read_or_write": "StorageDemands",
+    "Practical.Storage.Call.unique_input": "StorageDemands",
+    "Practical.Storage.Call.uncontested": "StorageDemands",
+    "Practical.Storage.Call.checked_inputs": "StorageDemands",
+    "Practical.Storage.Call.guarded": "StorageDemands",
+    "Practical.Storage.Views.flatten": "StorageViews",
+    "Practical.Storage.Views.returned": "StorageViews",
+    "Practical.Storage.Views.view_promise": "StorageViews",
+    "Practical.Storage.Views.joined": "StorageViews",
+    "Practical.Storage.Views.permission": "StorageViews",
+    "Practical.Storage.Views.readonly": "StorageViews",
+    "Practical.Storage.Typed.ready_iff": "StorageTyped",
+    "Practical.Storage.Typed.field_exact": "StorageTyped",
+    "Practical.Storage.Typed.embedding": "StorageTyped",
+    "Practical.Storage.Typed.typed_access": "StorageTyped",
+    "Practical.Storage.Typed.zip": "StorageTyped",
+    "Practical.Storage.Operations.repeat_check": "StorageOperations",
+    "Practical.Storage.Operations.repetition": "StorageOperations",
+    "Practical.Storage.Operations.wrote": "StorageOperations",
+    "Practical.Storage.Operations.old_places": "StorageOperations",
+    "Practical.Storage.Operations.last_writer": "StorageOperations",
+    "Practical.Storage.Checks.packed": "StorageResizeChecks",
+    "Practical.Storage.Checks.row_retained": "StorageResizeChecks",
+    "Practical.Storage.Checks.grow_outcomes": "StorageResizeChecks",
+    "Practical.Storage.Checks.late_arms": "StorageResizeChecks",
+    "Practical.Storage.Checks.reticket": "StorageResizeChecks",
+    "Practical.Storage.Checks.empty_presence": "StorageResizeChecks",
+    "Practical.Storage.Checks.geometry": "StorageResizeChecks",
+    "Practical.Storage.Checks.products": "StorageResizeChecks",
+    "Practical.Storage.Checks.partial_store": "StorageResizeChecks",
+    "Practical.Storage.LoanChecks.collisions": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.paths": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.future": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.traced": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.copied_after_move": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.lost_destination": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.role_change": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.no_end": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.guarded_edges": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.joined_loss": "StorageLoanChecks",
+    "Practical.Storage.LoanChecks.matching": "StorageLoanChecks",
+    "Practical.Storage.TypeChecks.zipped": "StorageTypeChecks",
+    "Practical.Storage.TypeChecks.ordered": "StorageTypeChecks",
+    "Practical.Storage.TypeChecks.malformed": "StorageTypeChecks",
+    "Practical.Storage.TypeChecks.constant": "StorageTypeChecks",
+    "Practical.Storage.TypeChecks.bounds": "StorageTypeChecks",
+    "Practical.Storage.ContainerChecks.retry": "StorageContainerChecks",
+    "Practical.Storage.ContainerChecks.build_arena": "StorageContainerChecks",
+    "Practical.Storage.ContainerChecks.drained": "StorageContainerChecks",
+    "Practical.Storage.ContainerChecks.sharing": "StorageContainerChecks",
+    "Practical.Storage.ContainerChecks.stale": "StorageContainerChecks",
+    "Practical.Storage.ContainerChecks.different_offsets": "StorageContainerChecks"
+  },
+  "guards": [
+    "GraphChecks.two_types",
+    "GraphChecks.incomplete",
+    "GraphChecks.changed",
+    "GraphChecks.intervening_store",
+    "GraphChecks.present_vs_ticket",
+    "TypeChecks.selection",
+    "TypeChecks.fabricated_offset",
+    "TypeChecks.representation",
+    "ContainerChecks.retained_key",
+    "ContainerChecks.set_algebra"
+  ],
+  "handoffs": {
+    "names-using/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Typed.field_exact",
+        "Typed.embedding"
+      ],
+      "control": "TypeChecks.fabricated_offset",
+      "scope": "Follow resolved labels, offsets and successive nominal types through an embedding."
+    },
+    "storage-generation/extent": {
+      "classification": "P2",
+      "proofs": [
+        "identity_eq",
+        "allocated",
+        "handed",
+        "revoked",
+        "Trace.permanent",
+        "Trace.title_rights"
+      ],
+      "control": "LoanChecks.role_change",
+      "scope": "Capture object, generation and optional transfer ticket independently of offset."
+    },
+    "storage-generation/interaction": {
+      "classification": "D2",
+      "proofs": [
+        "Aliases.traversal",
+        "Aliases.covers",
+        "Aliases.omitted",
+        "Aliases.edge_read"
+      ],
+      "control": "GraphChecks.incomplete",
+      "scope": "Check every typed edge reachable from supplied roots, including cycles and shared nodes."
+    },
+    "storage-access/extent": {
+      "classification": "D2",
+      "proofs": [
+        "Typed.ready_iff",
+        "project_safe",
+        "Typed.typed_access"
+      ],
+      "control": "TypeChecks.malformed",
+      "scope": "Require present storage, initialized length, machine limit and alignment."
+    },
+    "storage-access/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Views.flatten",
+        "Views.permission"
+      ],
+      "control": "LoanChecks.paths",
+      "scope": "Keep the original ticket and enforce reborrow and lexical rights separately."
+    },
+    "binding-immutable/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.lifetime",
+        "Trace.title_rights",
+        "Views.readonly"
+      ],
+      "control": "LoanChecks.no_end",
+      "scope": "Initialization supplies a live path. Read-only windows grant no stores or transfer."
+    },
+    "binding-immutable/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Views.permission",
+        "Operations.wrote"
+      ],
+      "control": "TypeChecks.ordered",
+      "scope": "Select header or pointee authority from the access route."
+    },
+    "binding-slice/interaction": {
+      "classification": "L2",
+      "proofs": [
+        "Views.returned",
+        "Views.joined"
+      ],
+      "control": "LoanChecks.future",
+      "scope": "Derive authorized origins and current rights after retained calls."
+    },
+    "expr-repeat/extent": {
+      "classification": "D2",
+      "proofs": [
+        "Operations.repeat_check",
+        "Operations.repetition"
+      ],
+      "control": "TypeChecks.bounds",
+      "scope": "Establish byte product from the native division check, including empty strings."
+    },
+    "expr-concat/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.operands",
+        "old_view"
+      ],
+      "control": "Checks.grow_outcomes",
+      "scope": "Check all saved inputs after later effects and classify backing changes."
+    },
+    "expr-power/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.destination"
+      ],
+      "control": "LoanChecks.lost_destination",
+      "scope": "Recheck the captured destination after evaluating the exponent."
+    },
+    "expr-struct/extent": {
+      "classification": "D2",
+      "proofs": [
+        "Typed.field_exact",
+        "Typed.typed_access"
+      ],
+      "control": "TypeChecks.selection",
+      "scope": "Use the resolved field index and canonical record layout."
+    },
+    "expr-struct/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "store_checked",
+        "byte_effect",
+        "pointer_effect"
+      ],
+      "control": "Checks.partial_store",
+      "scope": "Distinguish overwritten bytes from intact pointer metadata."
+    },
+    "index-sequence/representation": {
+      "classification": "D2",
+      "proofs": [
+        "portion_ok",
+        "project_safe"
+      ],
+      "control": "Checks.geometry",
+      "scope": "Check logical index before scaling, then check the byte window and alignment."
+    },
+    "index-sequence/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.captured",
+        "Trace.at_join",
+        "branch_iff"
+      ],
+      "control": "LoanChecks.joined_loss",
+      "scope": "Each branch refers to its original evaluated place in the heap at use."
+    },
+    "index-view/extent": {
+      "classification": "L2",
+      "proofs": [
+        "portion_ok",
+        "Views.flatten"
+      ],
+      "control": "Checks.products",
+      "scope": "Project nested portions with explicit counts, including zero-width elements."
+    },
+    "index-view/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "custody",
+        "retained_row",
+        "resize_choice",
+        "source_growth"
+      ],
+      "control": "Checks.row_retained",
+      "scope": "Derive the row read, owner layout and invalidation of the old backing."
+    },
+    "collection-build/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Builder.next",
+        "Builder.initialized",
+        "Builder.prefix_slot"
+      ],
+      "control": "ContainerChecks.retry",
+      "scope": "Preserve initialized slots over arbitrary admitted appends and refusals."
+    },
+    "collection-set/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Keys.changed",
+        "Keys.shallow",
+        "Keys.separate",
+        "Keys.borrowed_key",
+        "Keys.literal_keeps",
+        "Keys.algebra_keeps"
+      ],
+      "control": "ContainerChecks.different_offsets",
+      "scope": "Follow actual inserted or removed representatives and retained key references."
+    },
+    "switch-skip/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Operations.old_places",
+        "Operations.last_writer"
+      ],
+      "control": "TypeChecks.ordered",
+      "scope": "Skips leave storage alone. Selected overlapping writes remain visible."
+    },
+    "expr-extrema/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.operands",
+        "Trace.permanent"
+      ],
+      "control": "LoanChecks.copied_after_move",
+      "scope": "Check saved spreads through operand side effects."
+    },
+    "contract-read/extent": {
+      "classification": "L2",
+      "proofs": [
+        "Call.names",
+        "Call.read_or_write"
+      ],
+      "control": "LoanChecks.paths",
+      "scope": "Separate writes through an input from those through a different alias."
+    },
+    "contract-write/extent": {
+      "classification": "L2",
+      "proofs": [
+        "Call.retain",
+        "Call.provided",
+        "Call.read_or_write"
+      ],
+      "control": "LoanChecks.paths",
+      "scope": "Check every writable part and preserve its generation through the body."
+    },
+    "contract-exclusive/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Call.exclusive",
+        "Call.checked_inputs",
+        "Call.uncontested",
+        "Call.duration_exact",
+        "Call.last_use"
+      ],
+      "control": "LoanChecks.matching",
+      "scope": "Inspect rows, retained contents, outstanding loans and later conflicts."
+    },
+    "contract-take/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Call.guarded",
+        "Trace.permanent"
+      ],
+      "control": "LoanChecks.guarded_edges",
+      "scope": "On a matching outcome require a transfer to the successor. Keep title on refusal."
+    },
+    "contract-return-view/extent": {
+      "classification": "L2",
+      "proofs": [
+        "Views.returned",
+        "Views.view_promise",
+        "Views.joined",
+        "Call.last_use"
+      ],
+      "control": "LoanChecks.future",
+      "scope": "Carry a source per arm and check later competing uses including reborrows."
+    },
+    "contract-shared/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Tickets.physical",
+        "Tickets.lifecycle",
+        "Tickets.usable_pins",
+        "Tickets.closed_guard"
+      ],
+      "control": "ContainerChecks.sharing",
+      "scope": "Derive lifetime under serialized ticket operations."
+    },
+    "basic-arena/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Regions.linked",
+        "Regions.drain",
+        "Regions.cleanup"
+      ],
+      "control": "ContainerChecks.drained",
+      "scope": "Derive titles for management and retained blocks at the final scope exit."
+    },
+    "basic-clone/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Aliases.physical_path",
+        "Aliases.clone_cells",
+        "Aliases.dispose_aliases"
+      ],
+      "control": "GraphChecks.two_types",
+      "scope": "Require recorded pointer edges to connect typed reads to physical traversal."
+    },
+    "basic-zip/extent": {
+      "classification": "L2",
+      "proofs": [
+        "Typed.zip",
+        "portion_ok"
+      ],
+      "control": "TypeChecks.zipped",
+      "scope": "Pair every requested lane with its input region and permission."
+    },
+    "basic-zip/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.operands",
+        "Typed.zip"
+      ],
+      "control": "TypeChecks.zipped",
+      "scope": "Inputs must remain valid after later argument effects."
+    },
+    "emit-readonly/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Views.readonly",
+        "Views.permission"
+      ],
+      "control": "TypeChecks.constant",
+      "scope": "Preserve physical immutability independently of the permission on the binding."
+    },
+    "emit-conversion/interaction": {
+      "classification": "P2",
+      "proofs": [
+        "Typed.typed_access"
+      ],
+      "control": "TypeChecks.representation",
+      "scope": "Require nominal identity and width of the resolved representation."
+    },
+    "emit-assignment/extent": {
+      "classification": "P2",
+      "proofs": [
+        "Trace.destination",
+        "Operations.old_places"
+      ],
+      "control": "LoanChecks.lost_destination",
+      "scope": "A moved destination is invalid even if the old bytes remain readable."
+    },
+    "emit-assignment/interaction": {
+      "classification": "L2",
+      "proofs": [
+        "Operations.last_writer",
+        "pointer_effect"
+      ],
+      "control": "TypeChecks.ordered",
+      "scope": "Compute the effect of every selected write in order, including repeats."
+    }
+  },
+  "dependencies": {
+    "Practical.Storage.pack_lt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.pack_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.identity_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.inventory_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.covers_selected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.live_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.binding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.present_fit": [],
+    "Practical.Storage.root_eq": [],
+    "Practical.Storage.held": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.layout": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.expired": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.branch_covered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.required": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.deny_expired": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.precise_leaf": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.precise_join": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.precise_add": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.precise_fold": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.all_current": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.frame_live": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.lookup_away": [
+      "propext"
+    ],
+    "Practical.Storage.retired_frame": [
+      "propext"
+    ],
+    "Practical.Storage.allocated_frame": [
+      "propext"
+    ],
+    "Practical.Storage.end_frame": [
+      "propext"
+    ],
+    "Practical.Storage.reserve_frame": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.allocated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.handed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.revoked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.custody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.life_active": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.old_view": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.retained_row": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.project_ok": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.project_safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.member_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.promoted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.portion_ok": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.scaled_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.update_lookup": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.write_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.store_checked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.stored_size": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.retained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.pointer_effect": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.byte_effect": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.branch_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.active_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.resize_choice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.paired_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.source_growth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.dead_refuses": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.transition": [
+      "propext"
+    ],
+    "Practical.Storage.Trace.no_bytes": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.different": [],
+    "Practical.Storage.Trace.reissued_frame": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.stored_fresh": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.step": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.older": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.permanent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.lifetime": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.captured": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.destination": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.operands": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.holds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.geometry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.title_rights": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.fit_after": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Trace.at_join": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.recorded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.omitted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.actual": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.covers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.edge_read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.traversal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.next_cell": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.physical_path": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.physical_region": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.all_links": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.clone_cells": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Aliases.dispose_aliases": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Tickets.physical": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Tickets.lifecycle": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Tickets.usable_pins": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Tickets.closed_guard": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Regions.transport": [
+      "Quot.sound"
+    ],
+    "Practical.Storage.Regions.pushed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Regions.linked": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Regions.drain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Regions.cleanup": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Builder.next": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Builder.initialized": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Builder.prefix_slot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.hit": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.first_removed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.insert_exact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.borrow_exact": [
+      "propext"
+    ],
+    "Practical.Storage.Keys.changed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.borrowed_key": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.shallow": [
+      "propext"
+    ],
+    "Practical.Storage.Keys.separate": [
+      "propext"
+    ],
+    "Practical.Storage.Keys.fold_keeps": [],
+    "Practical.Storage.Keys.insert_keeps": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.erase_keeps": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.literal_keeps": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Keys.algebra_keeps": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.includes": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.exclusive": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.names": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.duration_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.last_use": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.retain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.provided": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.read_or_write": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.unique_input": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.uncontested": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.checked_inputs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Call.guarded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Views.flatten": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Views.returned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Views.view_promise": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Views.joined": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Views.permission": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Views.readonly": [],
+    "Practical.Storage.Typed.ready_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Typed.field_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Typed.embedding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Typed.typed_access": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Typed.zip": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Operations.repeat_check": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Operations.repetition": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Operations.wrote": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Operations.old_places": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Operations.last_writer": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Checks.packed": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Storage.Checks.row_retained": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Storage.Checks.grow_outcomes": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Checks.late_arms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Checks.reticket": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Checks.empty_presence": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.Checks.geometry": [
+      "propext"
+    ],
+    "Practical.Storage.Checks.products": [
+      "propext"
+    ],
+    "Practical.Storage.Checks.partial_store": [],
+    "Practical.Storage.LoanChecks.collisions": [],
+    "Practical.Storage.LoanChecks.paths": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.future": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.traced": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.copied_after_move": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.lost_destination": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.role_change": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.no_end": [],
+    "Practical.Storage.LoanChecks.guarded_edges": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.joined_loss": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.LoanChecks.matching": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Storage.TypeChecks.zipped": [
+      "propext"
+    ],
+    "Practical.Storage.TypeChecks.ordered": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Storage.TypeChecks.malformed": [],
+    "Practical.Storage.TypeChecks.constant": [],
+    "Practical.Storage.TypeChecks.bounds": [],
+    "Practical.Storage.ContainerChecks.retry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.ContainerChecks.build_arena": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.ContainerChecks.drained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.ContainerChecks.sharing": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.ContainerChecks.stale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Storage.ContainerChecks.different_offsets": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "statements": {
+    "Practical.Storage.pack_lt": "∀ {a b c d : Nat}, a + b < c + d → Practical.Storage.pack a b < Practical.Storage.pack c d",
+    "Practical.Storage.pack_eq": "∀ {a b c d : Nat}, Practical.Storage.pack a b = Practical.Storage.pack c d ↔ a = c ∧ b = d",
+    "Practical.Storage.identity_eq": "∀ {x y : PartC.Ref} {a b : Option Nat}, Practical.Storage.identity x a = Practical.Storage.identity y b ↔ Production.origin x = Production.origin y ∧ a = b",
+    "Practical.Storage.inventory_iff": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.idOf a ∈ Practical.Storage.inventory h ↔ a.current h ∧ ∃ v, List.lookup (Production.origin a.allocation.base) h.shared.objects = Option.some v",
+    "Practical.Storage.covers_selected": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Own.Covers (Practical.Own.snapshot (Practical.Storage.selected h a)) (Practical.Storage.selected h a)",
+    "Practical.Storage.live_iff": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, (Practical.Storage.selected h a).life (Practical.Storage.idOf a) = Practical.Own.Life.live ↔ a.current h ∧ ∃ v, List.lookup (Production.origin a.allocation.base) h.shared.objects = Option.some v",
+    "Practical.Storage.binding": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.Fits h a → Practical.Own.Source.Binding h (Practical.Storage.selected h a) (Practical.Storage.idOf a) a",
+    "Practical.Storage.present_fit": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, a.allocation.present h.shared → Practical.Storage.Fits h a",
+    "Practical.Storage.root_eq": "∀ {w : Production.Window} {h : Production.Heap}, w.owns h.shared → Production.origin w.base = w.base",
+    "Practical.Storage.held": "∀ {w : Production.Window} {h : Production.Heap}, w.owns h.shared → ∀ (s : Production.Standard.General.Slot) (route : Production.Standard.General.Route), (Practical.Storage.title s route w).current h ∧ w.present h.shared",
+    "Practical.Storage.layout": "∀ {h : Production.Heap} {w : Production.Window}, Production.Authority.CanEnd h w → ∀ (s : Production.Standard.General.Slot) (route : Production.Standard.General.Route), Practical.Own.Source.Layout h (Practical.Storage.selected h (Practical.Storage.title s route w)) (Practical.Storage.title s route w)",
+    "Practical.Storage.expired": "∀ {a : Production.Standard.General.Lifetime.AccessPath} {h : Production.Heap}, ¬PartC.live h.shared a.allocation.base → (Practical.Storage.selected h a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ Practical.Storage.Fits h a ∧ ∀ (i n : Nat), ¬a.read h i n",
+    "Practical.Storage.branch_covered": "∀ {es : List Practical.Storage.Branch} {e : Practical.Storage.Branch}, e ∈ es → ∀ (issue : Practical.Own.Owner → Bool) (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), Practical.Own.Slots.holds (fun f => Practical.Own.Covers f (Practical.Storage.selected e.state.heap e.state.access)) (Practical.Storage.summarize es issue split (Practical.Own.Exit.key e))",
+    "Practical.Storage.required": "∀ {es : List Practical.Storage.Branch} {e : Practical.Storage.Branch} {issue : Practical.Own.Owner → Bool} {split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool}, e ∈ es → Practical.Storage.accepted (Practical.Storage.summarize es issue split (Practical.Own.Exit.key e)) → e.state.access.current e.state.heap ∧ ∃ v, List.lookup (Production.origin e.state.access.allocation.base) e.state.heap.shared.objects = Option.some v",
+    "Practical.Storage.read": "∀ {es : List Practical.Storage.Branch} {e : Practical.Storage.Branch} {issue : Practical.Own.Owner → Bool} {split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool} {i n : Nat}, e ∈ es → Practical.Storage.Fits e.state.heap e.state.access → i + n ≤ e.state.access.allocation.size → Practical.Storage.accepted (Practical.Storage.summarize es issue split (Practical.Own.Exit.key e)) → e.state.access.read e.state.heap i n",
+    "Practical.Storage.deny_expired": "∀ {es : List Practical.Storage.Branch} {e : Practical.Storage.Branch}, e ∈ es → ¬PartC.live e.state.heap.shared e.state.access.allocation.base → ∀ (issue : Practical.Own.Owner → Bool) (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), ¬Practical.Storage.accepted (Practical.Storage.summarize es issue split (Practical.Own.Exit.key e))",
+    "Practical.Storage.precise_leaf": "∀ {e : Practical.Storage.Branch}, e.state.access.current e.state.heap → e.state.access.allocation.present e.state.heap.shared → Practical.Storage.Precise (Practical.Storage.project e).state",
+    "Practical.Storage.precise_join": "∀ {a b : Practical.Own.Facts}, Practical.Storage.Precise a → Practical.Storage.Precise b → Practical.Storage.Precise (Practical.Own.widen Practical.Storage.allow a b)",
+    "Practical.Storage.precise_add": "∀ (s : Practical.Own.Slots Practical.Own.Facts) (split : Practical.Own.Facts → Practical.Own.Facts → Bool) {x : Practical.Own.Facts}, Practical.Own.Slots.all Practical.Storage.Precise s → Practical.Storage.Precise x → Practical.Own.Slots.all Practical.Storage.Precise (Practical.Own.Slots.add (Practical.Own.widen Practical.Storage.allow) split s x)",
+    "Practical.Storage.precise_fold": "∀ {es : List (Practical.Own.Exit Practical.Own.Facts)} {k : Practical.Own.Key} (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool) (groups : Practical.Own.Groups Practical.Own.Facts), Practical.Own.Slots.all Practical.Storage.Precise (groups k) → (∀ (e : Practical.Own.Exit Practical.Own.Facts), e ∈ es → e.key = k → Practical.Storage.Precise e.state) → Practical.Own.Slots.all Practical.Storage.Precise (List.foldl (Practical.Own.enter (Practical.Own.widen Practical.Storage.allow) split) groups es k)",
+    "Practical.Storage.all_current": "∀ {es : List Practical.Storage.Branch} {k : Practical.Own.Key} (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), (∀ (e : Practical.Storage.Branch), e ∈ es → Practical.Own.Exit.key e = k → e.state.access.current e.state.heap ∧ e.state.access.allocation.present e.state.heap.shared) → Practical.Storage.accepted (Practical.Storage.summarize es Practical.Storage.allow split k)",
+    "Practical.Storage.frame_live": "∀ {h k : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.Frame h k a.allocation.base → (a.current k ↔ a.current h) ∧ (a.allocation.present k.shared ↔ a.allocation.present h.shared) ∧ (Practical.Storage.Fits k a ↔ Practical.Storage.Fits h a) ∧ (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = (Practical.Storage.selected h a).life (Practical.Storage.idOf a)",
+    "Practical.Storage.lookup_away": "∀ {α : Type} (xs : List (PartC.Ref × α)) {r s : PartC.Ref}, ¬PartC.sameAllocation r s → List.lookup r (List.filter (fun p => !Decidable.decide (PartC.sameAllocation p.fst s)) xs) = List.lookup r xs",
+    "Practical.Storage.retired_frame": "∀ (h : Production.Heap) {r s : PartC.Ref}, ¬PartC.sameAllocation r s → Practical.Storage.Frame h (Production.retire h s) r",
+    "Practical.Storage.allocated_frame": "∀ {h : Production.Heap} {r : PartC.Ref}, r.generation < h.next → ∀ (slot ticket : Nat) (v : PartC.Value), Practical.Storage.Frame h (Production.claim h slot ticket v).snd r",
+    "Practical.Storage.end_frame": "∀ {h k : Production.Heap} {r : PartC.Ref} {w : Production.Window}, Production.Authority.End h w k → ¬PartC.sameAllocation r w.base → r.generation < h.next → Practical.Storage.Frame h k r",
+    "Practical.Storage.reserve_frame": "∀ {h k : Production.Heap} {old next : Option Production.Window} {v : PartC.Value} {need : Nat} {ok : Bool} {out : PartC.Value} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.Space.Reserve h old v need ok k next out → Production.Standard.General.Space.apart old a.allocation → a.allocation.present h.shared → Practical.Storage.Frame h k a.allocation.base ∧ Production.Standard.General.Space.apart next a.allocation",
+    "Practical.Storage.allocated": "∀ {h : Production.Heap} (slot ticket : Nat) (v : PartC.Value), Production.Standard.General.Space.Grantable h slot → ∀ (s : Production.Standard.General.Slot) (route : Production.Standard.General.Route), have q := Production.claim h slot ticket v; have a := Practical.Storage.title s route q.fst; Production.Fresh q.snd ∧ ¬PartC.live h.shared q.fst.base ∧ (Practical.Storage.selected q.snd a).life (Practical.Storage.idOf a) = Practical.Own.Life.live ∧ Practical.Own.Source.Binding q.snd (Practical.Storage.selected q.snd a) (Practical.Storage.idOf a) a ∧ Practical.Own.Source.Layout q.snd (Practical.Storage.selected q.snd a) a",
+    "Practical.Storage.handed": "∀ {h : Production.Heap} {w : Production.Window} {t : Nat}, Production.Authority.CanEnd h w → w.owner = Option.some t → have moved := Production.Standard.Flow.reissue h w.base t; Production.Authority.CanEnd moved (Production.Standard.Flow.successor w t) ∧ moved.shared.objects = h.shared.objects ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation a.allocation.base w.base → a.current h → (Practical.Storage.selected moved a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ ∀ (i n : Nat), ¬a.read moved i n",
+    "Practical.Storage.revoked": "∀ {h k : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath} {w : Production.Window}, Production.Fresh h → Production.Authority.End h w k → PartC.sameAllocation w.base a.allocation.base → (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ Practical.Storage.Fits k a ∧ ∀ (i n : Nat), ¬a.read k i n",
+    "Practical.Storage.custody": "∀ {h k : Production.Heap} {a : Production.Standard.General.Spec.Custody.Inventory} {raw : PartC.Value} {need unit : Nat} {ok : Bool} {next : Option Production.Window} {out : PartC.Value}, Production.Standard.General.Spec.Custody.valid h a → Production.Standard.General.Space.Backed h a.storage raw → List.length raw.bits = a.capacity * unit → 0 < unit → Production.Standard.General.Space.Reserve h a.storage raw (need * unit) ok k next out → Production.Standard.General.Spec.Custody.reserve unit need ok h k a (Practical.Storage.resized a next (if ok = Bool.true then Max.max a.capacity need else a.capacity))",
+    "Practical.Storage.life_active": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.active h a → (Practical.Storage.selected h a).life (Practical.Storage.idOf a) = Practical.Own.Life.live",
+    "Practical.Storage.old_view": "∀ {h k : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath} {old : Production.Window} {v : PartC.Value} {need : Nat} {ok : Bool} {next : Option Production.Window} {out : PartC.Value}, Production.Standard.General.Space.Backed h (Option.some old) v → Production.Standard.General.Space.Reserve h (Option.some old) v need ok k next out → PartC.sameAllocation old.base a.allocation.base → Practical.Storage.active h a → Practical.Storage.Fits k a ∧ ((Practical.Storage.selected k a).life (Practical.Storage.idOf a) = Practical.Own.Life.live ↔ ok = Bool.false ∨ need ≤ List.length v.bits) ∧ ((Practical.Storage.selected k a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ↔ ok = Bool.true ∧ List.length v.bits < need)",
+    "Practical.Storage.retained_row": "∀ {h k : Production.Heap} {outer : Production.Window} {v : PartC.Value} {xs : List Production.Window} {need : Nat} {ok : Bool} {next : Option Production.Window} {out : PartC.Value} {i : Nat} {w : Production.Window}, Production.Standard.General.Resolved.Core.Transfer.Lists.Loaded h (Option.some outer) v xs → Production.Standard.General.Space.Reserve h (Option.some outer) v (need * 16) ok k next out → need * 16 < 2 ^ 63 → xs[i]? = Option.some w → ∀ (dst : PartC.Site), ∃ fresh a, next = Option.some fresh ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt h dst outer i w = Option.some a ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt k dst fresh i w = Option.some a ∧ Practical.Storage.active k a ∧ a.allocation.owner = Option.none ∧ a.allocation.base = w.base ∧ a.allocation.size = w.size ∧ (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = Practical.Own.Life.live ∧ Practical.Own.Source.Binding k (Practical.Storage.selected k a) (Practical.Storage.idOf a) a ∧ Practical.Own.Source.Layout k (Practical.Storage.selected k (Practical.Storage.title a.localSlot [] w)) (Practical.Storage.title a.localSlot [] w) ∧ List.lookup w.base k.shared.objects = List.lookup w.base h.shared.objects",
+    "Practical.Storage.project_ok": "∀ {x y : Practical.Storage.RegionView} {s : Production.Standard.General.Slot} {suffix : Production.Standard.General.Route} {off : Nat} {z : Production.Standard.General.Source.Raw.Objects.Size} {wr : Bool}, Practical.Storage.projectAt x s suffix off z wr = Option.some y → Practical.Storage.ProjectionOK x y s suffix off z wr",
+    "Practical.Storage.project_safe": "∀ {h : Production.Heap} {x y : Practical.Storage.RegionView} {s : Production.Standard.General.Slot} {route : Production.Standard.General.Route} {off : Nat} {z : Production.Standard.General.Source.Raw.Objects.Size} {wr : Bool}, Practical.Storage.Safe h x → Practical.Storage.projectAt x s route off z wr = Option.some y → Practical.Storage.Safe h y ∧ y.path.epoch = x.path.epoch ∧ (y.path.allocation.mutable = Bool.true → x.path.allocation.mutable = Bool.true) ∧ ¬y.path.release h ∧ ¬Production.Vetting.legal h (Production.Vetting.Access.transfer y.path.allocation) ∧ y.path.allocation.base.offset + z.bytes ≤ x.limit ∧ z.align ∣ y.path.allocation.base.offset",
+    "Practical.Storage.member_exact": "∀ {table : Production.Standard.General.Source.Raw.Objects.Table} {fields : List Production.Standard.General.Ground} {i : Nat} {cell : Production.Standard.General.Ground} {x : Practical.Storage.RegionView} {s : Production.Standard.General.Slot} {name : PartC.Site} {wr : Bool} {y : Practical.Storage.RegionView}, Practical.Storage.member table fields i cell x s name wr = Option.some y → ∃ parent off field, Production.Standard.General.Source.Raw.Objects.layout table (Production.Standard.General.Source.Raw.Objects.Form.record fields) = Option.some parent ∧ parent.offsets[i]? = Option.some off ∧ fields[i]? = Option.some cell ∧ List.lookup cell table = Option.some field ∧ parent.size.bytes = x.used ∧ Practical.Storage.projectAt x s [Production.Standard.General.Projection.field name] off field.size wr = Option.some y",
+    "Practical.Storage.promoted": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {x y : Practical.Storage.RegionView}, Practical.Storage.Safe h x → Practical.Storage.Embedded t x y → Practical.Storage.Safe h y ∧ Practical.Own.Source.Forward x.path y.path ∧ (y.path.allocation.mutable = Bool.true → x.path.allocation.mutable = Bool.true)",
+    "Practical.Storage.portion_ok": "∀ {h : Production.Heap} {x : Practical.Storage.RegionView} {s : Production.Standard.General.Slot} {z : Production.Standard.General.Source.Raw.Objects.Size} {len lo count : Nat} {wr : Bool} {y : Practical.Storage.RegionView}, Practical.Storage.Safe h x → Practical.Storage.portion x s z len lo count wr = Option.some y → lo + count ≤ len ∧ Practical.Storage.Safe h y ∧ y.used = count * z.bytes ∧ y.path.allocation.base.offset = x.path.allocation.base.offset + lo * z.bytes ∧ Practical.Storage.idOf y.path = Practical.Storage.idOf x.path ∧ y.path.allocation.owner = Option.none ∧ (wr = Bool.true → x.path.allocation.mutable = Bool.true)",
+    "Practical.Storage.scaled_exact": "∀ {length copies bound result : Nat}, Practical.Storage.scaled length copies bound = Option.some result ↔ result = length * copies ∧ result ≤ bound",
+    "Practical.Storage.update_lookup": "∀ {xs : List (PartC.Ref × PartC.Value)} {target : PartC.Ref} {v : PartC.Value}, List.lookup target xs = Option.some v → ∀ (r : PartC.Ref) (rhs : PartC.Value), List.lookup r (Practical.Storage.updated xs target rhs) = if r = target then Option.some rhs else List.lookup r xs",
+    "Practical.Storage.write_exact": "∀ {h k : Production.Heap} {width : Nat} {w : Production.Window} {i : Nat} {rhs : PartC.Value}, Production.writeWindow width h w i rhs = Option.some k → w.mutable = Bool.true ∧ ∃ v, Practical.Storage.Stored h k (Production.origin w.base) (w.base.offset + i) width rhs v",
+    "Practical.Storage.store_checked": "∀ {h : Production.Heap} {x : Practical.Storage.RegionView}, Practical.Storage.Safe h x → ∀ {perm : Production.Standard.General.Authority}, perm x.path.path = Option.none → x.path.allocation.mutable = Bool.true → ∀ {rhs : PartC.Value} {i : Nat}, i + List.length rhs.bits ≤ x.used → ∀ (width : Nat), x.path.write perm h i (List.length rhs.bits) ∧ ∃ k v, Production.writeWindow width h x.path.allocation i rhs = Option.some k ∧ Practical.Storage.Stored h k (Production.origin x.path.allocation.base) (x.path.allocation.base.offset + i) width rhs v",
+    "Practical.Storage.stored_size": "∀ {h k : Production.Heap} {target : PartC.Ref} {i width : Nat} {rhs v : PartC.Value}, Practical.Storage.Stored h k target i width rhs v → ∀ (r : PartC.Ref), Option.map (fun x => List.length x.bits) (List.lookup r k.shared.objects) = Option.map (fun x => List.length x.bits) (List.lookup r h.shared.objects)",
+    "Practical.Storage.retained": "∀ {h k : Production.Heap} {target : PartC.Ref} {i width : Nat} {rhs v : PartC.Value}, Practical.Storage.Stored h k target i width rhs v → ∀ (a : Production.Standard.General.Lifetime.AccessPath), (Practical.Storage.active k a ↔ Practical.Storage.active h a) ∧ (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = (Practical.Storage.selected h a).life (Practical.Storage.idOf a) ∧ (Production.Authority.CanEnd k a.allocation ↔ Production.Authority.CanEnd h a.allocation)",
+    "Practical.Storage.pointer_effect": "∀ {h k : Production.Heap} {target : PartC.Ref} {i width : Nat} {rhs v : PartC.Value}, Practical.Storage.Stored h k target i width rhs v → ∀ {after : PartC.Value}, List.lookup target k.shared.objects = Option.some after → ∀ (j : Nat) (r : PartC.Ref), (j, r) ∈ after.references ↔ (j, r) ∈ v.references ∧ (List.isEmpty rhs.bits = Bool.true ∨ j + width ≤ i ∨ i + List.length rhs.bits ≤ j) ∨ ∃ off, j = i + off ∧ (off, r) ∈ rhs.references ∧ 0 < width ∧ off + width ≤ List.length rhs.bits",
+    "Practical.Storage.byte_effect": "∀ {h k : Production.Heap} {target : PartC.Ref} {i width : Nat} {rhs v : PartC.Value}, Practical.Storage.Stored h k target i width rhs v → ∀ {after : PartC.Value}, List.lookup target k.shared.objects = Option.some after → ∀ {j : Nat}, after.bits[j]? = if i ≤ j ∧ j < i + List.length rhs.bits then rhs.bits[j - i]? else v.bits[j]?",
+    "Practical.Storage.branch_iff": "∀ {es : List Practical.Storage.Branch} {k : Practical.Own.Key} (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), (∃ e, e ∈ es ∧ Practical.Own.Exit.key e = k) → (∀ (e : Practical.Storage.Branch), e ∈ es → Practical.Own.Exit.key e = k → Practical.Storage.Fits e.state.heap e.state.access) → (Practical.Storage.permitsBranch es k split ↔ ∀ (e : Practical.Storage.Branch), e ∈ es → Practical.Own.Exit.key e = k → Practical.Storage.active e.state.heap e.state.access)",
+    "Practical.Storage.active_read": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.active h a → ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), Practical.Storage.permitsBranch [Practical.Storage.observe h a] (Practical.Own.Exit.key (Practical.Storage.observe h a)) split ∧ ∀ (i n : Nat), i + n ≤ a.allocation.size → a.read h i n",
+    "Practical.Storage.resize_choice": "∀ {h k : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath} {old : Production.Window} {v : PartC.Value} {need : Nat} {ok : Bool} {next : Option Production.Window} {out : PartC.Value}, Production.Standard.General.Space.Backed h (Option.some old) v → Production.Standard.General.Space.Reserve h (Option.some old) v need ok k next out → PartC.sameAllocation old.base a.allocation.base → Practical.Storage.active h a → ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), Practical.Storage.permitsBranch [Practical.Storage.observe h a, Practical.Storage.observe k a] (Practical.Own.Exit.key (Practical.Storage.observe h a)) split ↔ ok = Bool.false ∨ need ≤ List.length v.bits",
+    "Practical.Storage.paired_read": "∀ {h k : Production.Heap} {a b : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.active h a → Practical.Storage.active k b → ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), Practical.Storage.permitsBranch [Practical.Storage.observe h a, Practical.Storage.observe k b] (Practical.Own.Exit.key (Practical.Storage.observe h a)) split",
+    "Practical.Storage.source_growth": "∀ {j n : Nat} {w : ThorShipReads.World} {p : PartC.Platform} {i : Production.Origins.Prepared} {scan depth steps : Nat} {program : Production.Standard.General.History.Origins.Storage.Source.Program} {reports : List Production.Standard.General.History.Origins.Storage.Path} {code : List Production.Standard.Contracts.Rows.Caller.Op} {branch : Production.Standard.General.History.Origins.Storage.Path} {r : Production.Standard.General.History.Row} {names : Production.Standard.General.History.Origins.Names} {tail : List (Production.Standard.General.History.Row × Production.Standard.General.History.Origins.Names)} {old : Production.Window}, Production.Standard.General.History.Origins.Storage.Growth.replayFiles w p i scan depth steps = Option.some (program, reports) → program.plans[j]? = Option.some code → reports[j]? = Option.some branch → List.drop n branch.receipt.events = (r, names) :: tail → r.op = Option.some (Production.Vetting.Access.relocate old) → ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), ∃ prior dst fresh, Production.Standard.General.History.Origins.Storage.earlier code n [] branch.receipt.events = Option.some prior ∧ r.routes = [Production.Standard.General.History.Origins.direct dst old []] ∧ Production.Standard.General.History.Origins.issued r = Option.some fresh ∧ (∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation old.base a.allocation.base → ∀ (es : List Practical.Storage.Branch), Practical.Storage.observe r.after a ∈ es → ¬Practical.Storage.permitsBranch es (Practical.Own.Exit.key (Practical.Storage.observe r.after a)) split) ∧ ∀ (ix : Nat) (payload : Production.Window), (Production.Standard.General.History.Origins.Storage.prefixOf prior dst)[ix]? = Option.some payload → Production.Standard.General.History.SourcePlace.Calls.Rows.readAt r.after dst old ix payload = Option.none ∧ ∃ a, Production.Standard.General.History.SourcePlace.Calls.Rows.readAt r.before dst old ix payload = Option.some a ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt r.after dst fresh ix payload = Option.some a ∧ Practical.Storage.permitsBranch [Practical.Storage.observe r.before a, Practical.Storage.observe r.after a] (Practical.Own.Exit.key (Practical.Storage.observe r.before a)) split ∧ a.read r.after 0 payload.size ∧ ¬a.release r.after",
+    "Practical.Storage.Trace.dead_refuses": "∀ {h : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.Trace.Dead h a → (Practical.Storage.selected h a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ ∀ (i n : Nat), ¬a.read h i n",
+    "Practical.Storage.Trace.transition": "∀ {h k : Production.Heap} {a : Production.Standard.General.Lifetime.AccessPath} {cut : Prop}, a.allocation.base.generation < h.next → h.next ≤ k.next → Practical.Storage.Trace.Change h k a.allocation.base cut → (Practical.Storage.Trace.Dead h a → Practical.Storage.Trace.Dead k a) ∧ (Practical.Storage.active h a → (cut → Practical.Storage.Trace.Dead k a) ∧ (¬cut → Practical.Storage.active k a))",
+    "Practical.Storage.Trace.no_bytes": "∀ {h : Production.Heap} {r : PartC.Ref}, ¬PartC.live h.shared r → Practical.Storage.Trace.bytes h r = Option.none",
+    "Practical.Storage.Trace.different": "∀ {r x : PartC.Ref}, ¬PartC.sameAllocation x r → Production.origin r ≠ x",
+    "Practical.Storage.Trace.reissued_frame": "∀ (h : Production.Heap) {r x : PartC.Ref}, ¬PartC.sameAllocation x r → ∀ (t : Nat), Practical.Storage.Trace.stampAt (Production.Standard.Flow.reissue h x t) r = Practical.Storage.Trace.stampAt h r",
+    "Practical.Storage.Trace.stored_fresh": "∀ {h k : Production.Heap} {width : Nat} {w : Production.Window} {i : Nat} {rhs : PartC.Value}, Production.Fresh h → Production.writeWindow width h w i rhs = Option.some k → Production.Fresh k",
+    "Practical.Storage.Trace.step": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {e : Production.Standard.Flow.Move m} {locate : Production.Standard.General.History.Resolve m}, Production.Standard.Flow.Tried m q e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal q.fst a) → Production.Fresh q.fst → ∀ {r : PartC.Ref}, r.generation < q.fst.next → Production.Fresh e.after.fst ∧ q.fst.next ≤ e.after.fst.next ∧ Practical.Storage.Trace.Change q.fst e.after.fst r (Production.Standard.General.History.ends r (Production.Standard.General.History.row locate q e))",
+    "Practical.Storage.Trace.older": "∀ {a : Production.Standard.General.Lifetime.AccessPath} {h : Production.Heap}, Production.Fresh h → Practical.Storage.active h a → a.allocation.base.generation < h.next",
+    "Practical.Storage.Trace.permanent": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → Practical.Storage.Trace.Dead q.fst a → Practical.Storage.Trace.Dead k.fst a",
+    "Practical.Storage.Trace.lifetime": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → Practical.Storage.active q.fst a → Production.Standard.General.History.preserved a.allocation.base xs ∧ Practical.Storage.active k.fst a ∨ (∃ event, event ∈ xs ∧ Production.Standard.General.History.ends a.allocation.base event) ∧ Practical.Storage.Trace.Dead k.fst a",
+    "Practical.Storage.Trace.captured": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → Practical.Storage.active q.fst a → ∀ {i n : Nat}, i + n ≤ a.allocation.size → ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), (a.read k.fst i n ↔ Production.Standard.General.History.preserved a.allocation.base xs) ∧ (Practical.Storage.permitsBranch [Practical.Storage.observe k.fst a] (Practical.Own.Exit.key (Practical.Storage.observe k.fst a)) split ↔ Production.Standard.General.History.preserved a.allocation.base xs) ∧ (¬Production.Standard.General.History.preserved a.allocation.base xs → ∀ (es : List Practical.Storage.Branch), Practical.Storage.observe k.fst a ∈ es → ¬Practical.Storage.permitsBranch es (Practical.Own.Exit.key (Practical.Storage.observe k.fst a)) split)",
+    "Practical.Storage.Trace.destination": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → Practical.Storage.active q.fst a → ∀ (perm : Production.Standard.General.Authority) {i n : Nat}, i + n ≤ a.allocation.size → (a.write perm k.fst i n ↔ Production.Standard.General.History.preserved a.allocation.base xs ∧ perm a.path = Option.none ∧ a.allocation.mutable = Bool.true)",
+    "Practical.Storage.Trace.operands": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → ∀ (inputs : List Production.Standard.General.Lifetime.AccessPath), (∀ (b : Production.Standard.General.Lifetime.AccessPath), b ∈ inputs → Practical.Storage.active q.fst b) → ((∀ (b : Production.Standard.General.Lifetime.AccessPath), b ∈ inputs → b.read k.fst 0 b.allocation.size) ↔ ∀ (b : Production.Standard.General.Lifetime.AccessPath), b ∈ inputs → Production.Standard.General.History.preserved b.allocation.base xs)",
+    "Practical.Storage.Trace.holds": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {e : Production.Standard.Flow.Move m}, Production.Standard.Flow.Tried m q e → e.after.fst.shared.loans = q.fst.shared.loans ∧ e.after.fst.shared.pins = q.fst.shared.pins",
+    "Practical.Storage.Trace.geometry": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → ∀ {r : PartC.Ref}, r.generation < q.fst.next → (Practical.Storage.Trace.bytes k.fst r = Option.none ∨ Practical.Storage.Trace.bytes k.fst r = Practical.Storage.Trace.bytes q.fst r) ∧ k.fst.shared.loans = q.fst.shared.loans ∧ k.fst.shared.pins = q.fst.shared.pins",
+    "Practical.Storage.Trace.title_rights": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → ∀ {w : Production.Window}, Production.Standard.Flow.endable q.fst w = Bool.true → ∀ (s : Production.Standard.General.Slot) (route : Production.Standard.General.Route), have a := Practical.Storage.title s route w; Practical.Own.Source.Binding k.fst (Practical.Storage.selected k.fst a) (Practical.Storage.idOf a) a ∧ Practical.Own.Source.Layout k.fst (Practical.Storage.selected k.fst a) a ∧ (a.release k.fst ↔ Production.Standard.General.History.preserved w.base xs) ∧ (Production.Vetting.legal k.fst (Production.Vetting.Access.transfer w) ↔ Production.Standard.General.History.preserved w.base xs)",
+    "Practical.Storage.Trace.fit_after": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → ∀ {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.active q.fst a → Practical.Storage.Fits k.fst a",
+    "Practical.Storage.Trace.at_join": "∀ (paths : List (Practical.Storage.Branch × List Production.Standard.General.History.Row)) (key : Practical.Own.Key) (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), (∀ (p : Practical.Storage.Branch × List Production.Standard.General.History.Row), p ∈ paths → Practical.Own.Exit.key p.fst = key → Practical.Storage.Trace.Reached p.fst p.snd) → (Practical.Storage.permitsBranch (List.map Prod.fst paths) key split ↔ (∃ p, p ∈ paths ∧ Practical.Own.Exit.key p.fst = key) ∧ ∀ (p : Practical.Storage.Branch × List Production.Standard.General.History.Row), p ∈ paths → Practical.Own.Exit.key p.fst = key → Production.Standard.General.History.preserved p.fst.state.access.allocation.base p.snd)",
+    "Practical.Storage.Aliases.recorded": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit : Nat} {roots seen : List Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit roots seen = Bool.true → ∀ {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.Reach h t roots x → x ∈ seen ∧ Practical.Storage.Aliases.checkedAt h t limit seen x = Bool.true",
+    "Practical.Storage.Aliases.omitted": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {roots seen : List Practical.Storage.Aliases.Node} {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.Reach h t roots x → ¬x ∈ seen → ∀ (maxBytes : Nat), Practical.Storage.Aliases.check h t maxBytes roots seen = Bool.false",
+    "Practical.Storage.Aliases.actual": "∀ {h : Production.Heap} {limit : Nat} {r : Production.Standard.General.Source.Raw.Objects.Region}, Practical.Storage.Aliases.fits h limit r = Bool.true → r.used ≤ r.size ∧ r.base.offset + r.size ≤ limit ∧ 0 < r.align ∧ r.align ∣ r.base.offset ∧ ∃ v, List.lookup (Production.origin r.base) h.shared.objects = Option.some v ∧ r.base.offset + r.size ≤ List.length v.bits",
+    "Practical.Storage.Aliases.covers": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit : Nat} {roots seen : List Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit roots seen = Bool.true → ∀ {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.Reach h t roots x → ∃ i s, List.lookup x.snd t = Option.some i ∧ Practical.Storage.Aliases.edges h t x = Option.some s ∧ Practical.Storage.Aliases.fits h limit (Production.Standard.General.Source.Raw.Objects.full x.fst i.size) = Bool.true ∧ ∀ (link : PartC.Ref × Production.Standard.General.Source.Raw.Objects.Region), link ∈ s.links → Practical.Storage.Aliases.fits h limit link.snd = Bool.true",
+    "Practical.Storage.Aliases.edge_read": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit : Nat} {roots seen : List Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit roots seen = Bool.true → ∀ {x : Practical.Storage.Aliases.Node} {s : Production.Standard.General.Source.Raw.Objects.Scan} {loc : PartC.Ref} {region : Production.Standard.General.Source.Raw.Objects.Region}, Practical.Storage.Aliases.Reach h t roots x → Practical.Storage.Aliases.edges h t x = Option.some s → (loc, region) ∈ s.links → ∀ {a : Production.Standard.General.Lifetime.AccessPath}, a.allocation.base = region.base → a.allocation.size ≤ region.used → Practical.Storage.Fits h a ∧ (a.read h 0 a.allocation.size ↔ a.current h) ∧ ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), Practical.Storage.permitsBranch [Practical.Storage.observe h a] (Practical.Own.Exit.key (Practical.Storage.observe h a)) split ↔ a.current h",
+    "Practical.Storage.Aliases.traversal": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit : Nat} {seen : List Practical.Storage.Aliases.Node} {fuel : Nat} {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.audited h t limit fuel x = Option.some seen → Practical.Storage.Aliases.check h t limit [x] seen = Bool.true ∧ ∀ (y : Practical.Storage.Aliases.Node), Practical.Storage.Aliases.Reach h t [x] y → y ∈ seen",
+    "Practical.Storage.Aliases.next_cell": "∀ {h : Production.Heap} {width : Nat} {root x y : PartC.Ref}, Production.Standard.Graph.Path h width root (Production.origin x) → Practical.Storage.Aliases.backedEdge h width x y = Bool.true → Production.Standard.Graph.Path h width root (Production.origin y)",
+    "Practical.Storage.Aliases.physical_path": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {width limit : Nat} {seen : List Practical.Storage.Aliases.Node} {x y : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit [x] seen = Bool.true → Practical.Storage.Aliases.recordedEdges h t width seen = Bool.true → Practical.Storage.Aliases.Reach h t [x] y → Production.Standard.Graph.Path h width (Production.origin x.fst) (Production.origin y.fst)",
+    "Practical.Storage.Aliases.physical_region": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {width limit : Nat} {seen : List Practical.Storage.Aliases.Node} {x y : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit [x] seen = Bool.true → Practical.Storage.Aliases.recordedEdges h t width seen = Bool.true → Practical.Storage.Aliases.Reach h t [x] y → ∀ {s : Production.Standard.General.Source.Raw.Objects.Scan} {l : PartC.Ref × Production.Standard.General.Source.Raw.Objects.Region}, Practical.Storage.Aliases.edges h t y = Option.some s → l ∈ s.links → Production.Standard.Graph.Path h width (Production.origin x.fst) (Production.origin l.snd.base)",
+    "Practical.Storage.Aliases.all_links": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {width limit : Nat} {seen : List Practical.Storage.Aliases.Node} {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit [x] seen = Bool.true → Practical.Storage.Aliases.recordedEdges h t width seen = Bool.true → ∀ {r : PartC.Ref}, Practical.Storage.Aliases.Linked h t x r → Production.Standard.Graph.Path h width (Production.origin x.fst) (Production.origin r)",
+    "Practical.Storage.Aliases.clone_cells": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit : Nat} {seen : List Practical.Storage.Aliases.Node} {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit [x] seen = Bool.true → ∀ (s : Production.Standard.Blocks.Script) (f : Production.Standard.Graph.Frame), Practical.Storage.Aliases.recordedEdges h t f.size seen = Bool.true → ∀ (dst : Nat), Production.Fresh h → Production.Standard.Graph.Fails s (Production.Standard.Graph.scanAt s h f (Production.origin x.fst) (Production.Standard.Graph.Goal.copy dst) { pending := [Production.origin x.fst] }) ∨ ∃ cs k m, Production.Standard.Graph.Copy s f h (Production.origin x.fst) dst cs k m ∧ ∀ (r : PartC.Ref), Practical.Storage.Aliases.Linked h t x r → Production.origin r ∈ Production.Standard.Graph.keys cs",
+    "Practical.Storage.Aliases.dispose_aliases": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit : Nat} {seen : List Practical.Storage.Aliases.Node} {x : Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.check h t limit [x] seen = Bool.true → ∀ (s : Production.Standard.Blocks.Script) (f : Production.Standard.Graph.Frame), Practical.Storage.Aliases.recordedEdges h t f.size seen = Bool.true → Production.Standard.Graph.Fails s (Production.Standard.Graph.scanAt s h f (Production.origin x.fst) Production.Standard.Graph.Goal.dispose { pending := [Production.origin x.fst] }) ∨ ∃ k, Production.Steps (Production.Standard.Flow.motion (Production.Standard.Blocks.machine s)) (Production.Standard.Graph.scanAt s h f (Production.origin x.fst) Production.Standard.Graph.Goal.dispose { pending := [Production.origin x.fst] }) [] (k, f.rest) ∧ ∀ (r : PartC.Ref), Practical.Storage.Aliases.Linked h t x r → ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation r a.allocation.base → (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ ∀ (es : List Practical.Storage.Branch), Practical.Storage.observe k a ∈ es → ∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), ¬Practical.Storage.permitsBranch es (Practical.Own.Exit.key (Practical.Storage.observe k a)) split",
+    "Practical.Storage.Tickets.physical": "∀ (w : Production.Window) (h : Production.Heap) (b : VetTickets.Book) (es : List VetTickets.Event), VetTickets.Valid b → Practical.Storage.Tickets.run w h b es = if VetTickets.destructions b es = 0 then h else Production.retire h w.base",
+    "Practical.Storage.Tickets.lifecycle": "∀ {w : Production.Window} {h : Production.Heap}, Production.Fresh h → Production.Authority.CanEnd h w → ∀ (es : List VetTickets.Event) (s : Production.Standard.General.Slot) (route : Production.Standard.General.Route), have b := VetTickets.play VetTickets.initial es; have k := Practical.Storage.Tickets.run w h VetTickets.initial es; VetTickets.Valid b ∧ (VetOwnership.pinned b.cell = Bool.true → k = h ∧ Practical.Storage.active k (Practical.Storage.title s route w) ∧ VetTickets.destructions VetTickets.initial es = 0) ∧ (¬VetOwnership.pinned b.cell = Bool.true → VetTickets.destructions VetTickets.initial es = 1 ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation w.base a.allocation.base → (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ ∀ (i n : Nat), ¬a.read k i n)",
+    "Practical.Storage.Tickets.usable_pins": "∀ {b : VetTickets.Book} {t : VetTickets.Ticket} {wr : Bool}, Practical.Storage.Tickets.usable b t wr = Bool.true → VetOwnership.pinned b.cell = Bool.true ∧ (wr = Bool.true → t.kind = VetTickets.Kind.write)",
+    "Practical.Storage.Tickets.closed_guard": "∀ {b : VetTickets.Book}, VetTickets.Valid b → ∀ (t : VetTickets.Ticket), t ∈ b.active → ∀ (es : List VetTickets.Event) (wr : Bool), have final := VetTickets.play (VetTickets.step b (VetTickets.Event.release t)) es; ¬Practical.Storage.Tickets.usable final t wr = Bool.true ∧ VetTickets.step final (VetTickets.Event.release t) = final ∧ ∀ (k : VetTickets.Kind), VetTickets.step final (VetTickets.Event.acquire t k) = final",
+    "Practical.Storage.Regions.transport": "∀ {h k : Production.Heap} {w : Production.Window}, Production.Authority.CanEnd h w → Practical.Storage.Frame h k w.base → Production.freeOfLoans k.shared w.base → Production.Authority.CanEnd k w",
+    "Practical.Storage.Regions.pushed": "∀ {h : Production.Heap} {ws : List Production.Window} {key : Nat}, Practical.Storage.Regions.Stock h ws → Production.Standard.General.Space.Grantable h key → ∀ (ticket : Nat) (v : PartC.Value), Practical.Storage.Regions.Stock (Production.claim h key ticket v).snd ((Production.claim h key ticket v).fst :: ws)",
+    "Practical.Storage.Regions.linked": "∀ {h : Production.Heap} {rs : Production.Standard.Arena.Stack} {ws : List Production.Window}, Practical.Storage.Regions.Builds h rs ws → Production.Standard.Arena.Linked 1 rs ∧ Production.Standard.Arena.owned rs = ws ∧ Practical.Storage.Regions.Stock h ws",
+    "Practical.Storage.Regions.drain": "∀ (script : Production.Standard.Blocks.Script) {s : Production.Standard.Blocks.State} {ws : List Production.Window} {final : Production.Standard.Blocks.State}, Production.Standard.Arena.Emitted s ws final → ∀ {h : Production.Heap}, Practical.Storage.Regions.Stock h ws → Production.Steps (Production.Standard.Flow.motion (Production.Standard.Blocks.machine script)) (h, s) [] (Production.Standard.Arena.after h ws, final)",
+    "Practical.Storage.Regions.cleanup": "∀ {h : Production.Heap} {rs : Production.Standard.Arena.Stack} {ws : List Production.Window}, Practical.Storage.Regions.Builds h rs ws → ∀ (script : Production.Standard.Blocks.Script) (s : Production.Standard.Blocks.State) (tail : List Production.Standard.Blocks.Stmt), s.returning = Bool.true ∨ tail = [] → Production.Steps (Production.Standard.Flow.motion (Production.Standard.Blocks.machine script)) (h, Production.Standard.Arena.ready s [] rs tail) [] (Production.Standard.Arena.after h ws, Production.Standard.Arena.left s [] []) ∧ (∀ (r : PartC.Ref), PartC.live (Production.Standard.Arena.after h ws).shared r ↔ Production.Standard.Arena.lifetime h ws r) ∧ ∀ (w : Production.Window), w ∈ ws → ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation w.base a.allocation.base → (Practical.Storage.selected (Production.Standard.Arena.after h ws) a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ ∀ (i n : Nat), ¬a.read (Production.Standard.Arena.after h ws) i n",
+    "Practical.Storage.Builder.next": "∀ {s : Production.Standard.General.Resolved.Core.Transfer.Lists.State} {w : Production.Window} {answer : Option Nat}, s.valid → Production.Standard.General.Resolved.Core.Transfer.Lists.Incoming s.heap s.outer s.rows w → Production.Standard.General.Resolved.Core.Transfer.Lists.Allowed s answer → Production.Standard.General.Resolved.Core.Transfer.Lists.attempt s w answer = Option.some (Bool.false, s) ∧ answer = Option.none ∧ s.rows.length * 16 = List.length s.block.bits ∧ Production.Authority.CanEnd s.heap w ∨ ∃ k t, Production.Standard.General.Resolved.Core.Transfer.Lists.attempt s w answer = Option.some (Bool.true, k) ∧ Production.Standard.General.Resolved.Core.Transfer.Lists.Accepted s w k ∧ w.owner = Option.some t ∧ k.rows = s.rows ++ [Production.Standard.Flow.successor w t] ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation w.base a.allocation.base → a.current s.heap → ¬a.current k.heap ∧ ∀ (i n : Nat), ¬a.read k.heap i n",
+    "Practical.Storage.Builder.initialized": "∀ {s k : Production.Standard.General.Resolved.Core.Transfer.Lists.State} {xs : List Production.Window}, Practical.Storage.Builder.Prefix s xs k → s.valid → k.valid ∧ List.map Production.Window.base k.rows = List.map Production.Window.base s.rows ++ List.map Production.Window.base xs ∧ ∀ (w : Production.Window), w ∈ s.rows → w ∈ k.rows ∧ List.lookup w.base k.heap.shared.objects = List.lookup w.base s.heap.shared.objects",
+    "Practical.Storage.Builder.prefix_slot": "∀ {s k : Production.Standard.General.Resolved.Core.Transfer.Lists.State} {xs : List Production.Window} {i : Nat} {w : Production.Window}, Practical.Storage.Builder.Prefix s xs k → s.valid → k.rows[i]? = Option.some w → ∀ (binder : Production.Standard.General.Slot) (route : Production.Standard.General.Route), (i + 1) * 16 ≤ List.length k.block.bits ∧ Production.Standard.General.Resolved.Core.Transfer.Lists.physical w = Option.some (Production.Standard.General.Resolved.Core.Transfer.Lists.cell k.block i) ∧ Practical.Storage.active k.heap (Practical.Storage.title binder route w) ∧ (Practical.Storage.selected k.heap (Practical.Storage.title binder route w)).life (Practical.Storage.idOf (Practical.Storage.title binder route w)) = Practical.Own.Life.live",
+    "Practical.Storage.Keys.hit": "∀ {α : Type} (same : α → α → Bool) (x : α) (xs : List α), Production.Standard.General.Table.Native.found { same := same, replaceRepresentative := Bool.false } x xs = Bool.true → Production.Standard.General.Table.Native.insert { same := same, replaceRepresentative := Bool.false } x xs = xs",
+    "Practical.Storage.Keys.first_removed": "∀ {α : Type} (same : α → α → Bool) (x : α) (xs : List α), Production.Standard.General.Table.Native.remove { same := same, replaceRepresentative := Bool.false } x xs = xs ∨ ∃ pre y post, xs = pre ++ y :: post ∧ (∀ (z : α), z ∈ pre → same x z = Bool.false) ∧ same x y = Bool.true ∧ Production.Standard.General.Table.Native.remove { same := same, replaceRepresentative := Bool.false } x xs = pre ++ post",
+    "Practical.Storage.Keys.insert_exact": "∀ {e : Production.Standard.General.Gather.Layout} (same : Production.Standard.General.Source.Raw.Sets.Compare e) (xs : List (Production.Standard.General.Source.Raw.Sets.Key e)) (key : Production.Standard.General.Source.Raw.Sets.Key e), Production.Standard.General.Source.Raw.Sets.change same Bool.false xs key = if Production.Standard.General.Table.Native.found { same := same, replaceRepresentative := Bool.false } (Production.Standard.General.Gather.Element.copy key) xs = Bool.true then xs else xs ++ [Production.Standard.General.Gather.Element.copy key]",
+    "Practical.Storage.Keys.borrow_exact": "∀ {e : Production.Standard.General.Gather.Layout} {h : Production.Heap} {x : Production.Standard.General.Source.Raw.Sets.Key e}, Practical.Storage.Keys.backed h (Production.Standard.General.Gather.Element.copy x) ↔ Practical.Storage.Keys.backed h x",
+    "Practical.Storage.Keys.changed": "∀ {e : Production.Standard.General.Gather.Layout} {r : Production.Standard.General.Source.Raw.Sets.Reading e} {h : Production.Heap} {drop : Bool} {p v addr : Production.Standard.General.Resolved.Core.Item} {ys : List (Production.Standard.General.Source.Raw.Sets.Key e)}, Production.Standard.General.Source.Raw.Sets.result r h (Production.Standard.General.Source.Raw.Sets.Action.change drop) [p, v] (Production.Standard.General.Source.Raw.Sets.Result.write addr ys) → addr = p ∧ ∃ xs key, r.atPlace h p = Option.some xs ∧ r.repr.element e v = Option.some key ∧ (∀ (y : Production.Standard.General.Source.Raw.Sets.Key e), y ∈ ys → y ∈ xs ∨ drop = Bool.false ∧ y = key.copy) ∧ ∀ (k : Production.Heap), (∀ (y : Production.Standard.General.Source.Raw.Sets.Key e), y ∈ xs → Practical.Storage.Keys.backed k y) → Practical.Storage.Keys.backed k key → ∀ (y : Production.Standard.General.Source.Raw.Sets.Key e), y ∈ ys → Practical.Storage.Keys.backed k y",
+    "Practical.Storage.Keys.borrowed_key": "∀ {e : Production.Standard.General.Gather.Layout} {h : Production.Heap} {x : Production.Standard.General.Source.Raw.Sets.Key e} {i : Nat} {r : PartC.Ref}, (i, r) ∈ x.stored.contents.raw.references → Practical.Storage.Keys.backed h x → (Production.Standard.General.Gather.Element.copy x).current h i ∧ ¬Practical.Storage.Keys.backed (Production.retire h r) (Production.Standard.General.Gather.Element.copy x) ∧ ∀ (t : Nat), x.epoch i = Option.some t → ¬Practical.Storage.Keys.backed (Production.Standard.Flow.reissue h (Production.origin r) t) (Production.Standard.General.Gather.Element.copy x)",
+    "Practical.Storage.Keys.shallow": "∀ {e : Production.Standard.General.Gather.Layout} {h : Production.Heap} {a b : Production.Standard.General.Lifetime.AccessPath} (db : PartC.Ref → List (Production.Standard.General.Source.Raw.Sets.Key e)) (ys : List (Production.Standard.General.Source.Raw.Sets.Key e)), a.allocation.base = b.allocation.base → ∀ (x : Production.Standard.General.Source.Raw.Sets.Key e), Practical.Storage.Keys.inspect h (fun r => if r = a.allocation.base then ys else db r) b x ↔ Practical.Storage.active h b ∧ x ∈ ys ∧ Practical.Storage.Keys.backed h x",
+    "Practical.Storage.Keys.separate": "∀ {e : Production.Standard.General.Gather.Layout} {h : Production.Heap} {a b : Production.Standard.General.Lifetime.AccessPath} (db : PartC.Ref → List (Production.Standard.General.Source.Raw.Sets.Key e)) (ys : List (Production.Standard.General.Source.Raw.Sets.Key e)), b.allocation.base ≠ a.allocation.base → ∀ (x : Production.Standard.General.Source.Raw.Sets.Key e), Practical.Storage.Keys.inspect h (fun r => if r = a.allocation.base then ys else db r) b x ↔ Practical.Storage.Keys.inspect h db b x",
+    "Practical.Storage.Keys.fold_keeps": "∀ {α : Type} {f : List α → α → List α} (p : α → Prop), (∀ (xs : List α) (x : α), (∀ (a : α), a ∈ xs → p a) → p x → ∀ (b : α), b ∈ f xs x → p b) → ∀ {xs ys : List α}, (∀ (a : α), a ∈ xs → p a) → (∀ (x : α), x ∈ ys → p x) → ∀ (b : α), b ∈ List.foldl f xs ys → p b",
+    "Practical.Storage.Keys.insert_keeps": "∀ {e : Production.Standard.General.Gather.Layout} (same : Production.Standard.General.Source.Raw.Sets.Compare e) (h : Production.Heap) (xs : List (Production.Standard.General.Source.Raw.Sets.Key e)) (x : Production.Standard.General.Source.Raw.Sets.Key e), (∀ (a : Production.Standard.General.Source.Raw.Sets.Key e), a ∈ xs → Practical.Storage.Keys.backed h a) → Practical.Storage.Keys.backed h x → ∀ (b : Production.Standard.General.Source.Raw.Sets.Key e), b ∈ Production.Standard.General.Table.Native.insert { same := same, replaceRepresentative := Bool.false } x xs → Practical.Storage.Keys.backed h b",
+    "Practical.Storage.Keys.erase_keeps": "∀ {e : Production.Standard.General.Gather.Layout} (same : Production.Standard.General.Source.Raw.Sets.Compare e) (h : Production.Heap) (xs : List (Production.Standard.General.Source.Raw.Sets.Key e)) (x : Production.Standard.General.Source.Raw.Sets.Key e), (∀ (a : Production.Standard.General.Source.Raw.Sets.Key e), a ∈ xs → Practical.Storage.Keys.backed h a) → ∀ (b : Production.Standard.General.Source.Raw.Sets.Key e), b ∈ Production.Standard.General.Table.Native.remove { same := same, replaceRepresentative := Bool.false } x xs → Practical.Storage.Keys.backed h b",
+    "Practical.Storage.Keys.literal_keeps": "∀ {e : Production.Standard.General.Gather.Layout} {h : Production.Heap} (same : Production.Standard.General.Source.Raw.Sets.Compare e) {xs : List (Production.Standard.General.Source.Raw.Sets.Key e)}, (∀ (x : Production.Standard.General.Source.Raw.Sets.Key e), x ∈ xs → Practical.Storage.Keys.backed h x) → ∀ (y : Production.Standard.General.Source.Raw.Sets.Key e), y ∈ Production.Standard.General.Source.Raw.Sets.literal same xs → Practical.Storage.Keys.backed h y",
+    "Practical.Storage.Keys.algebra_keeps": "∀ {e : Production.Standard.General.Gather.Layout} {h : Production.Heap} {same : Production.Standard.General.Source.Raw.Sets.Compare e} {op : Production.Standard.General.Table.Op} {inPlace : Bool} {xs ys out : List (Production.Standard.General.Source.Raw.Sets.Key e)}, (∀ (x : Production.Standard.General.Source.Raw.Sets.Key e), x ∈ xs → Practical.Storage.Keys.backed h x) → (∀ (y : Production.Standard.General.Source.Raw.Sets.Key e), y ∈ ys → Practical.Storage.Keys.backed h y) → Production.Standard.General.Source.Raw.Sets.combine same op inPlace xs ys out → ∀ (z : Production.Standard.General.Source.Raw.Sets.Key e), z ∈ out → Practical.Storage.Keys.backed h z",
+    "Practical.Storage.Call.includes": "∀ {x : Production.Standard.General.Agreement.Argument} {a : Production.Standard.General.Lifetime.AccessPath}, a ∈ Production.Standard.General.Agreement.parts x → a.allocation ∈ Practical.Storage.Call.exposed x",
+    "Practical.Storage.Call.exclusive": "∀ {xs : List Production.Standard.General.Agreement.Argument} {x : Production.Standard.General.Agreement.Argument}, Practical.Storage.Call.isolated xs x = Bool.true → (List.map Production.Standard.General.Agreement.Argument.component xs).Nodup ∧ Production.Standard.General.Agreement.disjoint xs x ∧ Production.Standard.General.Agreement.independent (Production.Standard.General.Agreement.parts x) ∧ ∀ (y : Production.Standard.General.Agreement.Argument), y ∈ xs → y.component ≠ x.component → ∀ (a : Production.Window), a ∈ Practical.Storage.Call.exposed x → ∀ (b : Production.Window), b ∈ Practical.Storage.Call.exposed y → ¬PartC.sameAllocation a.base b.base",
+    "Practical.Storage.Call.names": "∀ {xs : List Production.Standard.General.History.Row}, xs.all Practical.Storage.Call.named = Bool.true ↔ Production.Standard.General.History.authorized xs",
+    "Practical.Storage.Call.duration_exact": "∀ {src view : Production.Standard.General.Lifetime.AccessPath} {ex : Bool} {xs : List Production.Standard.General.History.Row}, Practical.Storage.Call.durationOK src view ex xs = Bool.true ↔ Production.Standard.General.History.authorized xs ∧ Production.Standard.General.History.loan view (Production.Standard.General.Agreement.conflict src view ex) xs",
+    "Practical.Storage.Call.last_use": "∀ {src view : Production.Standard.General.Lifetime.AccessPath} {ex : Bool} {before : List Production.Standard.General.History.Row} {op : Production.Standard.General.History.Row} {after : List Production.Standard.General.History.Row} {sub : Production.Standard.General.Lifetime.AccessPath} {s : Production.Standard.General.Slot} {route : Production.Standard.General.Route} {i n : Nat} {wr : Bool} {r : Production.Standard.General.History.Row}, view.borrow s route i n wr = Option.some sub → Production.Standard.General.Agreement.conflict src view ex op → r ∈ after → sub ∈ r.routes → ¬Practical.Storage.Call.durationOK src view ex (before ++ op :: after) = Bool.true",
+    "Practical.Storage.Call.retain": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {body : List Production.Standard.General.History.Row} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q body k → Production.Fresh q.fst → Practical.Storage.active q.fst a → Practical.Storage.Call.unchanged body a = Bool.true → Practical.Storage.active k.fst a ∧ Production.Standard.General.History.preserved a.allocation.base body",
+    "Practical.Storage.Call.provided": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {f : Production.Standard.General.Agreement.Frame} {x : Production.Standard.General.Agreement.Argument} {write : Bool}, Production.Standard.General.History.Segment locate q f.body k → f.before = q.fst → f.after = k.fst → Production.Fresh q.fst → Practical.Storage.Call.checkInputs f x write = Bool.true → Production.Standard.General.History.authorized f.body ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ Production.Standard.General.Agreement.parts x → Practical.Storage.active f.before a ∧ Production.Standard.General.Agreement.retains f a ∧ if write = Bool.true then a.allocation.mutable = Bool.true else Production.Standard.General.Agreement.unchangedThrough f.body a",
+    "Practical.Storage.Call.read_or_write": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {f : Production.Standard.General.Agreement.Frame} {x : Production.Standard.General.Agreement.Argument} {d : Production.Standard.Contracts.Demand}, Production.Standard.General.History.Segment locate q f.body k → f.before = q.fst → f.after = k.fst → Production.Fresh q.fst → d.clause.test = Option.none → d.clause.kind = Production.Standard.Contracts.Kind.read ∨ d.clause.kind = Production.Standard.Contracts.Kind.write → Practical.Storage.Call.checkInputs f x (d.clause.kind == Production.Standard.Contracts.Kind.write) = Bool.true → Production.Standard.General.Agreement.requirement f x d",
+    "Practical.Storage.Call.unique_input": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {f : Production.Standard.General.Agreement.Frame} {x : Production.Standard.General.Agreement.Argument} {d : Production.Standard.Contracts.Demand}, Production.Standard.General.History.Segment locate q f.body k → f.before = q.fst → f.after = k.fst → Production.Fresh q.fst → d.clause.test = Option.none → d.clause.kind = Production.Standard.Contracts.Kind.exclusive → Practical.Storage.Call.checkInputs f x Bool.true = Bool.true → Practical.Storage.Call.isolated f.inputs x = Bool.true → Decidable.decide (Production.freeOfLoans f.before.shared x.path.allocation.base) = Bool.true → Production.Standard.General.Agreement.requirement f x d",
+    "Practical.Storage.Call.uncontested": "∀ {f : Production.Standard.General.Agreement.Frame} {x : Production.Standard.General.Agreement.Argument} {d : Production.Standard.Contracts.Demand}, d.clause.kind = Production.Standard.Contracts.Kind.exclusive → Practical.Storage.Call.checkDemand f d x = Bool.true → x.rows = [] ∧ ∀ (r : Production.Standard.General.History.Row), r ∈ f.body → ¬Production.Standard.General.Agreement.conflict x.path x.path Bool.true r",
+    "Practical.Storage.Call.checked_inputs": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {f : Production.Standard.General.Agreement.Frame} {ds : List Production.Standard.Contracts.Demand}, Production.Standard.General.History.Segment locate q f.body k → f.before = q.fst → f.after = k.fst → Production.Fresh q.fst → Practical.Storage.Call.coversInputs f ds = Bool.true → (List.map Production.Standard.General.Agreement.Argument.component f.inputs).Nodup ∧ (∀ (arg : Production.Standard.General.Agreement.Argument), arg ∈ f.inputs → ∃ demand, demand ∈ ds ∧ demand.input = arg.component) ∧ ∀ (demand : Production.Standard.Contracts.Demand), demand ∈ ds → ∃ arg, arg ∈ f.inputs ∧ arg.component = demand.input ∧ Production.Standard.General.Agreement.requirement f arg demand",
+    "Practical.Storage.Call.guarded": "∀ {f : Production.Standard.General.Agreement.Frame} {a : Production.Standard.General.Lifetime.AccessPath} {t : Nat} {test : Option Production.Standard.Contracts.Condition}, Practical.Storage.active f.before a → Production.Standard.Flow.endable f.before a.allocation = Bool.true → a.allocation.owner = Option.some t → (Production.Standard.General.Agreement.matchesGuard f.flag test → f.after = Production.Standard.Flow.reissue f.before a.allocation.base t ∧ (∃ r, r ∈ f.body ∧ r.op = Option.some (Production.Vetting.Access.transfer a.allocation)) ∧ ∃ out, out ∈ f.outputs ∧ out.snd.allocation = Production.Standard.Flow.successor a.allocation t) → (¬Production.Standard.General.Agreement.matchesGuard f.flag test → f.after = f.before ∧ Practical.Storage.Call.unchanged f.body a = Bool.true) → Production.Standard.General.Agreement.take f a Option.none (Production.Standard.General.Agreement.matchesGuard f.flag test) ∧ (Production.Standard.General.Agreement.matchesGuard f.flag test → ∀ (old : Production.Standard.General.Lifetime.AccessPath), PartC.sameAllocation old.allocation.base a.allocation.base → old.current f.before → ∀ (i n : Nat), ¬old.read f.after i n)",
+    "Practical.Storage.Views.flatten": "∀ {a b : Production.Standard.General.Lifetime.AccessPath}, Practical.Own.Source.Forward a b → b.descends a.localSlot ∧ b.epoch = a.epoch ∧ ∃ offset, a.allocation.project offset b.allocation.size b.allocation.mutable = Option.some b.allocation",
+    "Practical.Storage.Views.returned": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {f : Production.Standard.General.Agreement.Frame} {choices : List Production.Standard.Contracts.Component} {x : Production.Standard.General.Agreement.Argument} {b : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q f.body k → Production.Fresh q.fst → f.after = k.fst → x ∈ f.inputs → x.component ∈ choices → Practical.Storage.active q.fst x.path → Practical.Storage.Call.unchanged f.body x.path = Bool.true → Practical.Own.Source.Forward x.path b → Production.Standard.General.Agreement.possible f choices b ∧ Practical.Storage.active f.after b ∧ ¬b.release f.after",
+    "Practical.Storage.Views.view_promise": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {f : Production.Standard.General.Agreement.Frame} {summary : Production.Standard.Contracts.Summary} {promise : Production.Standard.Contracts.Promise} {choices : List Production.Standard.Contracts.Component} {x : Production.Standard.General.Agreement.Argument} {b : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q f.body k → Production.Fresh q.fst → f.after = k.fst → promise.origin = Production.Standard.Contracts.Origin.view choices → x ∈ f.inputs → x.component ∈ choices → Practical.Storage.active q.fst x.path → Practical.Storage.Call.unchanged f.body x.path = Bool.true → Practical.Own.Source.Forward x.path b → (∀ (d : Production.Standard.Contracts.Demand), d ∈ summary.demands → d.input ∈ choices → ∀ (y : Production.Standard.General.Agreement.Argument), y ∈ f.inputs → y.component = d.input → Practical.Storage.Call.durationOK y.path b (d.clause.kind == Production.Standard.Contracts.Kind.exclusive) f.later = Bool.true) → Production.Standard.General.Agreement.promised summary f promise b",
+    "Practical.Storage.Views.joined": "∀ {es : List Practical.Storage.Branch} {key : Practical.Own.Key} (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), (∃ e, e ∈ es ∧ Practical.Own.Exit.key e = key) → (∀ (e : Practical.Storage.Branch), e ∈ es → Practical.Own.Exit.key e = key → ∃ src, Practical.Storage.active e.state.heap src ∧ Practical.Own.Source.Forward src e.state.access) → Practical.Storage.permitsBranch es key split ∧ ∀ (e : Practical.Storage.Branch), e ∈ es → Practical.Own.Exit.key e = key → ¬e.state.access.release e.state.heap",
+    "Practical.Storage.Views.permission": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row} {a : Production.Standard.General.Lifetime.AccessPath}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → Practical.Storage.active q.fst a → ∀ (head body : Option PartC.Site) {i n : Nat}, i + n ≤ a.allocation.size → (a.write (Production.Standard.General.Authority.slice head body) k.fst i n ↔ Production.Standard.General.History.preserved a.allocation.base xs ∧ (if Production.Standard.General.Projection.backing ∈ a.path then body else head) = Option.none ∧ a.allocation.mutable = Bool.true)",
+    "Practical.Storage.Views.readonly": "∀ {a : Production.Standard.General.Lifetime.AccessPath}, a.allocation.mutable = Bool.false → ∀ (h : Production.Heap) (perm : Production.Standard.General.Authority) (i n : Nat), ¬a.write perm h i n ∧ ¬a.release h ∧ ¬Production.Vetting.legal h (Production.Vetting.Access.transfer a.allocation)",
+    "Practical.Storage.Typed.ready_iff": "∀ {h : Production.Heap} {x : Practical.Storage.RegionView}, Practical.Storage.Typed.ready h x = Bool.true ↔ Practical.Storage.Safe h x",
+    "Practical.Storage.Typed.field_exact": "∀ {t : Production.Standard.General.Source.Raw.Objects.Table} {names : Practical.Storage.Typed.Labels} {ty : Production.Standard.General.Ground} {x : Practical.Storage.RegionView} {i : Nat} {name : PartC.Site} {cell : Production.Standard.General.Ground} {s : Production.Standard.General.Slot} {wr : Bool} {y : Practical.Storage.RegionView}, Practical.Storage.Typed.fieldAt t names ty x i name cell s wr = Option.some y → ∃ parent fields offset, List.lookup ty t = Option.some parent ∧ parent.form = Production.Standard.General.Source.Raw.Objects.Form.record fields ∧ (names ty)[i]? = Option.some name ∧ fields[i]? = Option.some cell ∧ parent.offsets[i]? = Option.some offset ∧ y.path.allocation.base = Production.Standard.General.Source.Raw.Objects.plus x.path.allocation.base offset ∧ Practical.Storage.member t fields i cell x s name wr = Option.some y",
+    "Practical.Storage.Typed.embedding": "∀ {t : Production.Standard.General.Source.Raw.Objects.Table} {names : Practical.Storage.Typed.Labels} {h : Production.Heap} {root : Production.Standard.General.Ground} {x : Practical.Storage.RegionView} {result : Production.Standard.General.Ground} {y : Practical.Storage.RegionView}, Practical.Storage.Typed.ready h x = Bool.true → Practical.Storage.Typed.Chain t names root x result y → Practical.Storage.Safe h y ∧ Practical.Own.Source.Forward x.path y.path ∧ (y.path.allocation.mutable = Bool.true → x.path.allocation.mutable = Bool.true)",
+    "Practical.Storage.Typed.typed_access": "∀ {t : Production.Standard.General.Source.Raw.Objects.Table} {ty : Production.Standard.General.Ground} {repr : Production.Standard.General.Representation Production.Standard.General.Ground} {h : Production.Heap} {x : Practical.Storage.RegionView} {s : Production.Standard.General.Slot} {i : Nat} {wr : Bool} {y : Practical.Storage.RegionView}, Practical.Storage.Typed.ready h x = Bool.true → Practical.Storage.Typed.typedAt t ty repr x s i wr = Option.some y → repr.source = ty ∧ repr.width = y.used ∧ Practical.Storage.Safe h y ∧ y.path.read h 0 repr.width ∧ ¬y.path.release h",
+    "Practical.Storage.Typed.zip": "∀ {h : Production.Heap} {cols : List Practical.Storage.Typed.Column} {i : Nat} {items : List Practical.Storage.RegionView}, (∀ (c : Practical.Storage.Typed.Column), c ∈ cols → Practical.Storage.Typed.ready h c.view = Bool.true) → List.mapM (fun c => Practical.Storage.Typed.fetch c i) cols = Option.some items → Practical.Storage.Typed.Matched (fun c y => i < c.len ∧ Practical.Storage.Safe h y ∧ y.path.allocation.base.offset = c.view.path.allocation.base.offset + i * c.element.bytes ∧ Practical.Storage.idOf y.path = Practical.Storage.idOf c.view.path ∧ y.path.allocation.owner = Option.none ∧ (c.wr = Bool.true → c.view.path.allocation.mutable = Bool.true)) cols items",
+    "Practical.Storage.Operations.repeat_check": "∀ (len limit : Nat) (n : Int), ThorValues.allowed Bool.true limit len n = Bool.true ↔ 0 ≤ n ∧ (Practical.Storage.scaled len n.toNat limit).isSome = Bool.true",
+    "Practical.Storage.Operations.repetition": "∀ {n : Production.Standard.General.Spec.Native} {s : Production.Standard.General.Spec.Operators.Text} {count : Option Production.Standard.General.Ground} {k : Int} {out : Production.Standard.General.Spec.Operators.Text}, Production.Standard.General.Spec.Operators.repetition n s count k = Option.some out → ∀ (slots : Nat), k.toNat < 2 ^ slots → ThorValues.allowed Bool.true Production.Standard.Constants.limit s.bytes.length k = Bool.true ∧ Practical.Storage.scaled s.bytes.length k.toNat Production.Standard.Constants.limit = Option.some out.bytes.length ∧ Practical.Expr.emit slots k.toNat s.bytes [] = out.bytes",
+    "Practical.Storage.Operations.wrote": "∀ {h k : Production.Heap} {w : Practical.Storage.Operations.Write}, Practical.Storage.Operations.apply h w = Option.some k → w.whereTo.path.write w.permission h w.offset (List.length w.rhs.bits) ∧ ∃ before, Practical.Storage.Stored h k (Production.origin w.whereTo.path.allocation.base) (w.whereTo.path.allocation.base.offset + w.offset) w.width w.rhs before",
+    "Practical.Storage.Operations.old_places": "∀ {h k : Production.Heap} {ws : List (Option Practical.Storage.Operations.Write)}, Practical.Storage.Operations.assign h ws = Option.some k → ∀ (a : Production.Standard.General.Lifetime.AccessPath), (Practical.Storage.active k a ↔ Practical.Storage.active h a) ∧ (Practical.Storage.selected k a).life (Practical.Storage.idOf a) = (Practical.Storage.selected h a).life (Practical.Storage.idOf a) ∧ (Production.Authority.CanEnd k a.allocation ↔ Production.Authority.CanEnd h a.allocation)",
+    "Practical.Storage.Operations.last_writer": "∀ {h k : Production.Heap} {ws : List (Option Practical.Storage.Operations.Write)}, Practical.Storage.Operations.assign h ws = Option.some k → ∀ (r : PartC.Ref) (i : Nat), ((List.lookup r k.shared.objects).bind fun v => v.bits[i]?) = List.foldl (Practical.Storage.Operations.updateByte r i) ((List.lookup r h.shared.objects).bind fun v => v.bits[i]?) ws",
+    "Practical.Storage.Checks.packed": "Production.Standard.General.History.Origins.Storage.load Practical.Storage.Checks.outer.snd Practical.Storage.Checks.outer.fst [Practical.Storage.Checks.payload.fst] = Option.some Practical.Storage.Checks.bits ∧ Production.Standard.General.History.Origins.Storage.load Practical.Storage.Checks.moved Practical.Storage.Checks.replacement [Practical.Storage.Checks.payload.fst] = Option.some Practical.Storage.Checks.grown.snd.snd.snd ∧ Production.Standard.General.History.Origins.Storage.load Practical.Storage.Checks.moved Practical.Storage.Checks.outer.fst [Practical.Storage.Checks.payload.fst] = Option.none ∧ Production.Standard.General.History.Origins.Storage.load Practical.Storage.Checks.moved Practical.Storage.Checks.replacement [Practical.Storage.Checks.replacement] = Option.none",
+    "Practical.Storage.Checks.row_retained": "(Production.Standard.General.History.SourcePlace.Calls.Rows.readAt Practical.Storage.Checks.outer.snd Practical.Storage.Checks.site Practical.Storage.Checks.outer.fst 0 Practical.Storage.Checks.payload.fst).isSome = Bool.true ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt Practical.Storage.Checks.moved Practical.Storage.Checks.site Practical.Storage.Checks.replacement 0 Practical.Storage.Checks.payload.fst = Production.Standard.General.History.SourcePlace.Calls.Rows.readAt Practical.Storage.Checks.outer.snd Practical.Storage.Checks.site Practical.Storage.Checks.outer.fst 0 Practical.Storage.Checks.payload.fst ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt Practical.Storage.Checks.moved Practical.Storage.Checks.site Practical.Storage.Checks.outer.fst 0 Practical.Storage.Checks.payload.fst = Option.none ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt Practical.Storage.Checks.moved Practical.Storage.Checks.site Practical.Storage.Checks.replacement 0 (have __src := Practical.Storage.Checks.payload.fst; { base := __src.base, size := __src.size, mutable := __src.mutable, owner := Option.some 8 }) = Option.none ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt Practical.Storage.Checks.moved Practical.Storage.Checks.site Practical.Storage.Checks.replacement 1 Practical.Storage.Checks.payload.fst = Option.none",
+    "Practical.Storage.Checks.grow_outcomes": "Practical.Storage.Checks.compact = (Bool.true, Practical.Storage.Checks.outer.snd, Option.some Practical.Storage.Checks.outer.fst, Practical.Storage.Checks.bits) ∧ Practical.Storage.Checks.failed = (Bool.false, Practical.Storage.Checks.outer.snd, Option.some Practical.Storage.Checks.outer.fst, Practical.Storage.Checks.bits) ∧ Practical.Storage.Checks.replacement.base.object = Practical.Storage.Checks.outer.fst.base.object ∧ Practical.Storage.idOf Practical.Storage.Checks.current ≠ Practical.Storage.idOf Practical.Storage.Checks.listRef ∧ (Practical.Storage.selected Practical.Storage.Checks.moved Practical.Storage.Checks.current).life (Practical.Storage.idOf Practical.Storage.Checks.current) = Practical.Own.Life.live ∧ (Practical.Storage.selected Practical.Storage.Checks.moved Practical.Storage.Checks.listRef).life (Practical.Storage.idOf Practical.Storage.Checks.listRef) = Practical.Own.Life.dead ∧ (Practical.Storage.selected Practical.Storage.Checks.moved Practical.Storage.Checks.row).life (Practical.Storage.idOf Practical.Storage.Checks.row) = Practical.Own.Life.live",
+    "Practical.Storage.Checks.late_arms": "Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.listRef) (Practical.Storage.Checks.slots Practical.Storage.Checks.good Bool.true) = Bool.true ∧ Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.listRef) (Practical.Storage.Checks.slots Practical.Storage.Checks.good Bool.false) = Bool.true ∧ Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.current) (Practical.Storage.Checks.slots Practical.Storage.Checks.good Bool.false) = Bool.true ∧ Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.row) (Practical.Storage.Checks.slots Practical.Storage.Checks.good Bool.false) = Bool.true ∧ ¬Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.listRef) (Practical.Storage.Checks.slots Practical.Storage.Checks.bad Bool.true) = Bool.true ∧ ¬Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.listRef) (Practical.Storage.Checks.slots Practical.Storage.Checks.bad Bool.false) = Bool.true ∧ ¬Practical.Storage.Checks.pass (Practical.Storage.idOf Practical.Storage.Checks.listRef) (Practical.Storage.Checks.slots Practical.Storage.Checks.bad.reverse Bool.true) = Bool.true",
+    "Practical.Storage.Checks.reticket": "have k := Production.Standard.Flow.reissue Practical.Storage.Checks.outer.snd Practical.Storage.Checks.payload.fst.base 7; have now := Practical.Storage.title Practical.Storage.Checks.binder [] (Production.Standard.Flow.successor Practical.Storage.Checks.payload.fst 7); Practical.Storage.idOf Practical.Storage.Checks.row ≠ Practical.Storage.idOf now ∧ (Practical.Storage.selected k Practical.Storage.Checks.row).life (Practical.Storage.idOf Practical.Storage.Checks.row) = Practical.Own.Life.dead ∧ (Practical.Storage.selected k now).life (Practical.Storage.idOf now) = Practical.Own.Life.live ∧ (Practical.Storage.selected k Practical.Storage.Checks.listRef).life (Practical.Storage.idOf Practical.Storage.Checks.listRef) = Practical.Own.Life.live ∧ Production.readable k Practical.Storage.Checks.payload.fst 0 8 = Production.readable Practical.Storage.Checks.outer.snd Practical.Storage.Checks.payload.fst 0 8",
+    "Practical.Storage.Checks.empty_presence": "have q := Production.claim Practical.Storage.Checks.start 0 0 Production.Standard.General.Space.vacant; have a := Practical.Storage.title Practical.Storage.Checks.binder [] q.fst; (Practical.Storage.selected Practical.Storage.Checks.start a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ (Practical.Storage.selected q.snd a).life (Practical.Storage.idOf a) = Practical.Own.Life.live ∧ (Practical.Storage.selected (Production.retire q.snd q.fst.base) a).life (Practical.Storage.idOf a) = Practical.Own.Life.dead ∧ (Production.readable q.snd q.fst 0 0).isSome = Bool.true ∧ (Production.readable q.snd q.fst 0 1).isNone = Bool.true",
+    "Practical.Storage.Checks.geometry": "Practical.Storage.Checks.half.isSome = Bool.true ∧ Option.map (fun a => a.path.allocation.base.offset) Practical.Storage.Checks.half = Option.some 8 ∧ (Practical.Storage.Checks.half.bind fun a => Practical.Storage.portion a Practical.Storage.Checks.binder Practical.Storage.Checks.ints 1 0 1 Bool.true) = Option.none ∧ Practical.Storage.portion Practical.Storage.Checks.buf Practical.Storage.Checks.binder Practical.Storage.Checks.ints 2 2 1 Bool.false = Option.none ∧ (Practical.Storage.portion Practical.Storage.Checks.buf Practical.Storage.Checks.binder Practical.Storage.Checks.ints 2 2 0 Bool.false).isSome = Bool.true ∧ Practical.Storage.portion Practical.Storage.Checks.buf Practical.Storage.Checks.binder Practical.Storage.Checks.ints 4 2 1 Bool.true = Option.none ∧ (Practical.Storage.projectAt Practical.Storage.Checks.buf Practical.Storage.Checks.binder [] 1 Practical.Storage.Checks.ints Bool.false).isNone = Bool.true ∧ (Practical.Storage.projectAt Practical.Storage.Checks.buf Practical.Storage.Checks.binder [] 0 { bytes := 8, align := 16 } Bool.false).isNone = Bool.true ∧ (Practical.Storage.projectAt Practical.Storage.Checks.buf Practical.Storage.Checks.binder [] 0 { bytes := 8, align := 0 } Bool.false).isNone = Bool.true",
+    "Practical.Storage.Checks.products": "Practical.Storage.scaled 7 9 63 = Option.some 63 ∧ Practical.Storage.scaled 8 8 63 = Option.none ∧ Practical.Storage.scaled 0 64 63 = Option.some 0 ∧ Practical.Storage.scaled 64 0 63 = Option.some 0 ∧ (Practical.Storage.portion (have __src := Practical.Storage.Checks.buf; { path := __src.path, used := 0, baseAlignment := __src.baseAlignment, limit := __src.limit }) Practical.Storage.Checks.binder { bytes := 0, align := 1 } 3 3 0 Bool.true).isSome = Bool.true ∧ (Practical.Storage.portion (have __src := Practical.Storage.Checks.buf; { path := __src.path, used := 0, baseAlignment := __src.baseAlignment, limit := __src.limit }) Practical.Storage.Checks.binder { bytes := 0, align := 1 } 3 3 1 Bool.true).isNone = Bool.true",
+    "Practical.Storage.Checks.partial_store": "have rhs := { ty := \"byte\", bits := [3], references := [(0, Practical.Storage.Checks.outer.fst.base)] }; (Production.overwrite 8 Practical.Storage.Checks.bits 1 rhs).references = [] ∧ (Production.overwrite 8 Practical.Storage.Checks.bits 8 rhs).references = Practical.Storage.Checks.bits.references ∧ (Production.overwrite 8 Practical.Storage.Checks.bits 5 Production.Standard.General.Space.vacant).references = Practical.Storage.Checks.bits.references ∧ (Production.writeWindow 8 Practical.Storage.Checks.moved Practical.Storage.Checks.replacement 32 rhs).isNone = Bool.true ∧ (Production.writeWindow 8 Practical.Storage.Checks.moved Practical.Storage.Checks.outer.fst 0 rhs).isNone = Bool.true ∧ (Production.writeWindow 8 Practical.Storage.Checks.moved Practical.Storage.Checks.replacement 0 rhs).isSome = Bool.true",
+    "Practical.Storage.LoanChecks.collisions": "Practical.Storage.Call.isolated [Practical.Storage.LoanChecks.x, Practical.Storage.LoanChecks.y] Practical.Storage.LoanChecks.x = Bool.true ∧ ¬Practical.Storage.Call.isolated [Practical.Storage.LoanChecks.x, Practical.Storage.LoanChecks.x] Practical.Storage.LoanChecks.x = Bool.true ∧ ¬Practical.Storage.Call.isolated [Practical.Storage.LoanChecks.x, have __src := Practical.Storage.LoanChecks.y; { component := __src.component, path := __src.path, rows := [Practical.Storage.LoanChecks.nested], contents := __src.contents, finalContents := __src.finalContents }] Practical.Storage.LoanChecks.x = Bool.true ∧ ¬Practical.Storage.Call.isolated [Practical.Storage.LoanChecks.x, have __src := Practical.Storage.LoanChecks.y; { component := __src.component, path := __src.path, rows := __src.rows, contents := [Practical.Storage.LoanChecks.sub.allocation], finalContents := __src.finalContents }] Practical.Storage.LoanChecks.x = Bool.true ∧ ¬Practical.Storage.Call.isolated [Practical.Storage.LoanChecks.y] (have __src := Practical.Storage.LoanChecks.y; { component := __src.component, path := __src.path, rows := [Practical.Storage.Checks.row, Practical.Storage.LoanChecks.sibling], contents := __src.contents, finalContents := __src.finalContents }) = Bool.true",
+    "Practical.Storage.LoanChecks.paths": "Practical.Storage.Call.checkInputs Practical.Storage.LoanChecks.f Practical.Storage.LoanChecks.x Bool.false = Bool.true ∧ ¬Practical.Storage.Call.checkInputs Practical.Storage.LoanChecks.f (have __src := Practical.Storage.LoanChecks.x; { component := __src.component, path := Practical.Storage.LoanChecks.sibling, rows := __src.rows, contents := __src.contents, finalContents := __src.finalContents }) Bool.false = Bool.true ∧ Practical.Storage.Call.checkInputs Practical.Storage.LoanChecks.f (have __src := Practical.Storage.LoanChecks.x; { component := __src.component, path := Practical.Storage.LoanChecks.sibling, rows := __src.rows, contents := __src.contents, finalContents := __src.finalContents }) Bool.true = Bool.true ∧ ¬Practical.Storage.Call.checkInputs Practical.Storage.LoanChecks.f (have __src := Practical.Storage.LoanChecks.x; { component := __src.component, path := __src.path, rows := [Practical.Storage.LoanChecks.nested], contents := __src.contents, finalContents := __src.finalContents }) Bool.true = Bool.true ∧ ¬Practical.Storage.Call.checkInputs (have __src := Practical.Storage.LoanChecks.f; { before := __src.before, after := __src.after, body := [have __src := Practical.Storage.LoanChecks.otherWrite; { site := __src.site, before := __src.before, op := __src.op, after := __src.after, routes := [] }], later := __src.later, flag := __src.flag, inputs := __src.inputs, outputs := __src.outputs }) Practical.Storage.LoanChecks.x Bool.false = Bool.true",
+    "Practical.Storage.LoanChecks.future": "Practical.Storage.Call.durationOK Practical.Storage.Checks.row Practical.Storage.LoanChecks.sub Bool.true [Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested, Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.sibling] = Bool.true ∧ ¬Practical.Storage.Call.durationOK Practical.Storage.Checks.row Practical.Storage.LoanChecks.sub Bool.true [Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.sibling, Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested] = Bool.true ∧ Practical.Storage.Call.durationOK Practical.Storage.Checks.row Practical.Storage.LoanChecks.sub Bool.false [Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.sibling, Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested] = Bool.true ∧ ¬Practical.Storage.Call.durationOK Practical.Storage.Checks.row Practical.Storage.LoanChecks.sub Bool.false [have __src := Practical.Storage.LoanChecks.op Practical.Storage.Checks.row; { site := __src.site, before := __src.before, op := Option.some (Production.Vetting.Access.release Practical.Storage.Checks.row.allocation), after := __src.after, routes := __src.routes }, Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested] = Bool.true ∧ ¬Practical.Storage.Call.durationOK Practical.Storage.Checks.row Practical.Storage.LoanChecks.sub Bool.true [have __src := Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.sibling; { site := __src.site, before := __src.before, op := __src.op, after := __src.after, routes := [] }, Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested] = Bool.true",
+    "Practical.Storage.LoanChecks.traced": "Production.Standard.General.History.Segment Practical.Storage.LoanChecks.resolve Practical.Storage.LoanChecks.src [Production.Standard.General.History.row Practical.Storage.LoanChecks.resolve Practical.Storage.LoanChecks.src Practical.Storage.LoanChecks.send] Practical.Storage.LoanChecks.dst",
+    "Practical.Storage.LoanChecks.copied_after_move": "¬Practical.Storage.Call.named (have __src := Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested; { site := __src.site, before := Practical.Storage.LoanChecks.dst.fst, op := __src.op, after := __src.after, routes := __src.routes }) = Bool.true ∧ Practical.Storage.Call.named (Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested) = Bool.true ∧ (Practical.Storage.selected Practical.Storage.LoanChecks.dst.fst Practical.Storage.LoanChecks.nested).life (Practical.Storage.idOf Practical.Storage.LoanChecks.nested) = Practical.Own.Life.dead ∧ (Practical.Storage.selected Practical.Storage.LoanChecks.dst.fst Practical.Storage.Checks.listRef).life (Practical.Storage.idOf Practical.Storage.Checks.listRef) = Practical.Own.Life.live",
+    "Practical.Storage.LoanChecks.lost_destination": "¬Practical.Storage.Checks.row.write (fun x => Option.none) Practical.Storage.LoanChecks.dst.fst 0 1",
+    "Practical.Storage.LoanChecks.role_change": "¬Practical.Storage.Checks.row.release Practical.Storage.LoanChecks.dst.fst ∧ Practical.Storage.Checks.listRef.release Practical.Storage.LoanChecks.dst.fst ∧ ¬Production.Vetting.legal Practical.Storage.LoanChecks.dst.fst (Production.Vetting.Access.transfer Practical.Storage.Checks.payload.fst)",
+    "Practical.Storage.LoanChecks.no_end": "(Production.readable Practical.Storage.LoanChecks.pin Practical.Storage.Checks.payload.fst 0 1).isSome = Bool.true ∧ ¬Production.Standard.Flow.endable Practical.Storage.LoanChecks.pin Practical.Storage.Checks.payload.fst = Bool.true ∧ Production.Standard.Flow.endable Practical.Storage.LoanChecks.pin Practical.Storage.Checks.outer.fst = Bool.true ∧ ¬Production.Standard.Flow.endable Practical.Storage.Checks.outer.snd (have __src := Practical.Storage.Checks.payload.fst; { base := __src.base, size := 1, mutable := __src.mutable, owner := __src.owner }) = Bool.true ∧ ¬Production.Standard.Flow.endable Practical.Storage.Checks.outer.snd Practical.Storage.LoanChecks.nested.allocation = Bool.true ∧ ¬Production.Standard.Flow.endable Practical.Storage.Checks.outer.snd (have __src := Practical.Storage.Checks.payload.fst; { base := __src.base, size := __src.size, mutable := __src.mutable, owner := Option.some 42 }) = Bool.true",
+    "Practical.Storage.LoanChecks.guarded_edges": "∀ (yes : Bool), Production.Standard.General.Agreement.take (Practical.Storage.LoanChecks.offer yes) Practical.Storage.Checks.row Option.none (Production.Standard.General.Agreement.matchesGuard (Practical.Storage.LoanChecks.offer yes).flag (Option.some { name := \"ok\", positive := Bool.true }))",
+    "Practical.Storage.LoanChecks.joined_loss": "∀ (split : Practical.Own.Key → Practical.Own.Facts → Practical.Own.Facts → Bool), ¬Practical.Storage.permitsBranch [Practical.Storage.observe Practical.Storage.LoanChecks.src.fst Practical.Storage.Checks.row, Practical.Storage.observe Practical.Storage.LoanChecks.dst.fst Practical.Storage.Checks.listRef, Practical.Storage.observe Practical.Storage.LoanChecks.dst.fst Practical.Storage.Checks.row] (Practical.Own.Exit.key (Practical.Storage.observe Practical.Storage.LoanChecks.dst.fst Practical.Storage.Checks.row)) split",
+    "Practical.Storage.LoanChecks.matching": "Practical.Storage.Call.coversInputs (have __src := Practical.Storage.LoanChecks.f; { before := __src.before, after := __src.after, body := [Practical.Storage.LoanChecks.op Practical.Storage.LoanChecks.nested], later := __src.later, flag := __src.flag, inputs := __src.inputs, outputs := __src.outputs }) [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.exclusive, Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.y Production.Standard.Contracts.Kind.write] = Bool.true ∧ ¬Practical.Storage.Call.coversInputs Practical.Storage.LoanChecks.f [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.exclusive, Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.y Production.Standard.Contracts.Kind.write] = Bool.true ∧ ¬Practical.Storage.Call.coversInputs Practical.Storage.LoanChecks.f [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.read] = Bool.true ∧ ¬Practical.Storage.Call.coversInputs (have __src := Practical.Storage.LoanChecks.f; { before := __src.before, after := __src.after, body := __src.body, later := __src.later, flag := __src.flag, inputs := [Practical.Storage.LoanChecks.x], outputs := __src.outputs }) [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.read, Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.y Production.Standard.Contracts.Kind.write] = Bool.true ∧ ¬Practical.Storage.Call.coversInputs (have __src := Practical.Storage.LoanChecks.f; { before := __src.before, after := __src.after, body := __src.body, later := __src.later, flag := __src.flag, inputs := [Practical.Storage.LoanChecks.x, Practical.Storage.LoanChecks.x], outputs := __src.outputs }) [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.read] = Bool.true ∧ ¬Practical.Storage.Call.coversInputs (have __src := Practical.Storage.LoanChecks.f; { before := Practical.Storage.LoanChecks.pin, after := __src.after, body := [], later := __src.later, flag := __src.flag, inputs := __src.inputs, outputs := __src.outputs }) [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.exclusive, Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.y Production.Standard.Contracts.Kind.read] = Bool.true ∧ ¬Practical.Storage.Call.coversInputs Practical.Storage.LoanChecks.f [Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.x Production.Standard.Contracts.Kind.take, Practical.Storage.LoanChecks.demand Practical.Storage.LoanChecks.y Production.Standard.Contracts.Kind.write] = Bool.true",
+    "Practical.Storage.TypeChecks.zipped": "(Practical.Storage.TypeChecks.both 0).isSome = Bool.true ∧ Option.map (fun xs => List.map (fun x => Practical.Storage.idOf x.path) xs) (Practical.Storage.TypeChecks.both 0) = Option.some [Practical.Storage.idOf Practical.Storage.Checks.current, Practical.Storage.idOf Practical.Storage.Checks.row] ∧ Option.map (fun xs => List.map (fun x => x.path.allocation.mutable) xs) (Practical.Storage.TypeChecks.both 0) = Option.some [Bool.true, Bool.false] ∧ (Practical.Storage.Typed.fetch Practical.Storage.TypeChecks.col 1).isSome = Bool.true ∧ (Practical.Storage.TypeChecks.both 1).isNone = Bool.true",
+    "Practical.Storage.TypeChecks.ordered": "Practical.Storage.TypeChecks.peek [Option.some (Practical.Storage.TypeChecks.write 1 4), Option.none, Option.some (Practical.Storage.TypeChecks.write 1 5)] 1 = Option.some 5 ∧ Practical.Storage.TypeChecks.peek [Option.some (Practical.Storage.TypeChecks.write 1 4), Option.some (Practical.Storage.TypeChecks.write 2 5), Option.none] 1 = Option.some 4 ∧ (Practical.Storage.Operations.assign Practical.Storage.Checks.moved [Option.some (Practical.Storage.TypeChecks.write 16 7)]).isNone = Bool.true ∧ (Practical.Storage.Operations.assign Practical.Storage.Checks.moved [Option.some (have __src := Practical.Storage.TypeChecks.write 1 4; { whereTo := __src.whereTo, permission := fun x => Option.some Practical.Storage.Checks.site, offset := __src.offset, width := __src.width, rhs := __src.rhs })]).isNone = Bool.true ∧ (Practical.Storage.Operations.assign Practical.Storage.Checks.outer.snd [Option.some (Practical.Storage.TypeChecks.write 1 4)]).isNone = Bool.true",
+    "Practical.Storage.TypeChecks.malformed": "Practical.Storage.Typed.ready Practical.Storage.Checks.moved Practical.Storage.Checks.buf = Bool.true ∧ ¬Practical.Storage.Typed.ready Practical.Storage.Checks.moved (have __src := Practical.Storage.Checks.buf; { path := __src.path, used := 33, baseAlignment := __src.baseAlignment, limit := __src.limit }) = Bool.true ∧ ¬Practical.Storage.Typed.ready Practical.Storage.Checks.moved (have __src := Practical.Storage.Checks.buf; { path := __src.path, used := __src.used, baseAlignment := __src.baseAlignment, limit := 31 }) = Bool.true ∧ ¬Practical.Storage.Typed.ready Practical.Storage.Checks.moved (have __src := Practical.Storage.Checks.buf; { path := __src.path, used := __src.used, baseAlignment := 0, limit := __src.limit }) = Bool.true ∧ ¬Practical.Storage.Typed.ready Practical.Storage.Checks.outer.snd Practical.Storage.Checks.buf = Bool.true",
+    "Practical.Storage.TypeChecks.constant": "Practical.Storage.Typed.ready Practical.Storage.TypeChecks.staticHeap (have __src := Practical.Storage.Checks.buf; { path := Practical.Storage.TypeChecks.staticPath, used := __src.used, baseAlignment := __src.baseAlignment, limit := __src.limit }) = Bool.true ∧ (Production.readable Practical.Storage.TypeChecks.staticHeap Practical.Storage.TypeChecks.staticPath.allocation 0 8).isSome = Bool.true ∧ ¬Production.Standard.Flow.endable Practical.Storage.TypeChecks.staticHeap Practical.Storage.TypeChecks.staticPath.allocation = Bool.true ∧ (Production.writeWindow 8 Practical.Storage.TypeChecks.staticHeap Practical.Storage.TypeChecks.staticPath.allocation 0 (Production.Pilot.encode 1)).isNone = Bool.true ∧ (Practical.Storage.TypeChecks.staticPath.borrow Practical.Storage.Checks.binder [] 0 1 Bool.true).isNone = Bool.true ∧ (Practical.Storage.TypeChecks.staticPath.borrow Practical.Storage.Checks.binder [] 0 1 Bool.false).isSome = Bool.true",
+    "Practical.Storage.TypeChecks.bounds": "ThorValues.allowed Bool.true 16 0 128 = Bool.true ∧ ¬ThorValues.allowed Bool.true 16 0 (-1) = Bool.true ∧ ThorValues.allowed Bool.true 16 8 2 = Bool.true ∧ ¬ThorValues.allowed Bool.true 16 8 3 = Bool.true ∧ Practical.Storage.scaled 8 3 16 = Option.none ∧ Practical.Storage.scaled 0 128 16 = Option.some 0",
+    "Practical.Storage.ContainerChecks.retry": "∃ k, Practical.Storage.Builder.Prefix Practical.Storage.ContainerChecks.blank [Practical.Storage.Checks.payload.fst] k ∧ k.valid ∧ ¬Practical.Storage.Checks.row.current k.heap ∧ Practical.Storage.active k.heap (Practical.Storage.title Practical.Storage.Checks.binder [] (Production.Standard.Flow.successor Practical.Storage.Checks.payload.fst 7)) ∧ Production.Standard.General.Resolved.Core.Transfer.Lists.physical (Production.Standard.Flow.successor Practical.Storage.Checks.payload.fst 7) = Option.some (Production.Standard.General.Resolved.Core.Transfer.Lists.cell k.block 0) ∧ k.rows[1]? = Option.none",
+    "Practical.Storage.ContainerChecks.build_arena": "Practical.Storage.Regions.Builds Practical.Storage.Checks.outer.snd Practical.Storage.ContainerChecks.regions [Practical.Storage.Checks.outer.fst, Practical.Storage.Checks.payload.fst]",
+    "Practical.Storage.ContainerChecks.drained": "have complete := Production.Standard.Arena.after Practical.Storage.Checks.outer.snd (Production.Standard.Arena.owned Practical.Storage.ContainerChecks.regions); have leaked := Production.Standard.Arena.after Practical.Storage.Checks.outer.snd [Practical.Storage.Checks.outer.fst]; (Practical.Storage.selected complete Practical.Storage.Checks.row).life (Practical.Storage.idOf Practical.Storage.Checks.row) = Practical.Own.Life.dead ∧ (Practical.Storage.selected complete Practical.Storage.Checks.listRef).life (Practical.Storage.idOf Practical.Storage.Checks.listRef) = Practical.Own.Life.dead ∧ (Practical.Storage.selected leaked Practical.Storage.Checks.row).life (Practical.Storage.idOf Practical.Storage.Checks.row) = Practical.Own.Life.live",
+    "Practical.Storage.ContainerChecks.sharing": "have b := VetTickets.play VetTickets.initial Practical.Storage.ContainerChecks.pins; have endBook := VetTickets.play VetTickets.initial Practical.Storage.ContainerChecks.closed; have gone := Practical.Storage.Tickets.run Practical.Storage.Checks.payload.fst Practical.Storage.Checks.outer.snd VetTickets.initial Practical.Storage.ContainerChecks.closed; Practical.Storage.Tickets.run Practical.Storage.Checks.payload.fst Practical.Storage.Checks.outer.snd VetTickets.initial Practical.Storage.ContainerChecks.pins = Practical.Storage.Checks.outer.snd ∧ Practical.Storage.Tickets.usable b Practical.Storage.ContainerChecks.reader Bool.false = Bool.true ∧ ¬Practical.Storage.Tickets.usable b Practical.Storage.ContainerChecks.reader Bool.true = Bool.true ∧ ¬Practical.Storage.Tickets.usable b Practical.Storage.ContainerChecks.weak Bool.false = Bool.true ∧ b.count VetTickets.Kind.write = 0 ∧ b.count VetTickets.Kind.strong = 0 ∧ VetTickets.destructions VetTickets.initial Practical.Storage.ContainerChecks.closed = 1 ∧ endBook.active = [] ∧ (Practical.Storage.selected gone Practical.Storage.Checks.row).life (Practical.Storage.idOf Practical.Storage.Checks.row) = Practical.Own.Life.dead ∧ (Practical.Storage.selected gone Practical.Storage.Checks.listRef).life (Practical.Storage.idOf Practical.Storage.Checks.listRef) = Practical.Own.Life.live",
+    "Practical.Storage.ContainerChecks.stale": "¬Practical.Storage.Keys.backed (Production.retire Practical.Storage.Checks.outer.snd Practical.Storage.Checks.payload.fst.base) (Practical.Storage.ContainerChecks.key Practical.Storage.Checks.row).copy ∧ ¬Practical.Storage.Keys.backed (Production.Standard.Flow.reissue Practical.Storage.Checks.outer.snd Practical.Storage.Checks.payload.fst.base 7) (Practical.Storage.ContainerChecks.key Practical.Storage.Checks.row).copy",
+    "Practical.Storage.ContainerChecks.different_offsets": "PartC.sameAllocation Practical.Storage.ContainerChecks.firstCell.allocation.base Practical.Storage.ContainerChecks.secondCell.allocation.base ∧ (∀ (db : PartC.Ref → List (Production.Standard.General.Source.Raw.Sets.Key Practical.Storage.ContainerChecks.keyType)) (ys : List (Production.Standard.General.Source.Raw.Sets.Key Practical.Storage.ContainerChecks.keyType)) (x : Production.Standard.General.Source.Raw.Sets.Key Practical.Storage.ContainerChecks.keyType), Practical.Storage.Keys.inspect Practical.Storage.Checks.outer.snd (fun r => if r = Practical.Storage.ContainerChecks.firstCell.allocation.base then ys else db r) Practical.Storage.ContainerChecks.secondCell x ↔ Practical.Storage.Keys.inspect Practical.Storage.Checks.outer.snd db Practical.Storage.ContainerChecks.secondCell x) ∧ (Practical.Storage.selected (Production.retire Practical.Storage.Checks.outer.snd Practical.Storage.Checks.outer.fst.base) Practical.Storage.ContainerChecks.firstCell).life (Practical.Storage.idOf Practical.Storage.ContainerChecks.firstCell) = Practical.Own.Life.dead ∧ (Practical.Storage.selected (Production.retire Practical.Storage.Checks.outer.snd Practical.Storage.Checks.outer.fst.base) Practical.Storage.ContainerChecks.secondCell).life (Practical.Storage.idOf Practical.Storage.ContainerChecks.secondCell) = Practical.Own.Life.dead"
+  },
+  "grid": {
+    "branch": 1024,
+    "range": 1800,
+    "write": 128
+  }
+}

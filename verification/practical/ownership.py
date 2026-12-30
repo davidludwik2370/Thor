@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import os
 import re
+import shutil
 import tempfile
 
 from verification.phase3 import check as phase
@@ -33,9 +34,7 @@ def prepare(root, cache, extra=()):
         queue.extend(re.findall(r'^import +(\w+)', code, re.M))
     if any(re.search(r'^import +P3Index\b', code, re.M) for code in needed.values()):
         phase.lean(root, search, 'P3Index', phase.library.index_module(review, phase.base.coverage()))
-    for name in phase.TAIL:
-        if name in needed:
-            phase.lean(root, search, name, needed[name])
+    phase.compile_group(root, search, {n: needed[n] for n in phase.TAIL if n in needed}, 4)
     return search
 
 
@@ -86,7 +85,16 @@ def dependencies(names, text):
     return results
 
 
-def check(root, search):
+# The independent executable grid imports only these five modules.
+GRID = ('OwnJoin','OwnBranches','OwnIteration','OwnEffects','OwnWitness')
+
+
+def build_grid(root):
+    for name in GRID:
+        phase.lean(root, str(root), name, phase.base.read(HERE/(name+'.lean')).decode())
+
+
+def check(root, search, *, grid=None):
     from .ownership_grid import compare
     phase.need({p.stem for p in HERE.glob('Own*.lean')} == MODULES.keys(), 'changed ownership modules')
     names, sources = [], {}
@@ -94,7 +102,11 @@ def check(root, search):
         code = phase.base.read(HERE/(name+'.lean'))
         sources[name] = phase.base.digest(code)
         names.extend(declarations(name, code.decode()))
-        phase.lean(root, search, name, code.decode())
+        if grid and name in GRID:
+            phase.need(phase.base.read(grid/(name+'.lean')) == code, 'changed grid source')
+            shutil.copyfile(grid/(name+'.olean'), root/(name+'.olean'))
+        else:
+            phase.lean(root, search, name, code.decode())
     audit = 'import OwnComposition\n' + ''.join('#print axioms '+n+'\n' for n in names)
     (root/'Audit.lean').write_text(audit)
     output = phase.base.run(['lean','-DwarningAsError=true','Audit.lean'], root, search)

@@ -400,6 +400,20 @@ def validator_digest(library):
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+def checked_validator_digest(library, *, generic=False):
+    """Check the new arm and its unique position before checking the pinned remainder."""
+    # Reconstruct the exact emitted spelling, including the recursive mode
+    # and its placement between the reference-input and dynamic-array arms.
+    # This preserves all reviewed target-specific helper bytes.
+    name = '__pure_validate' if generic else VALIDATE
+    fixed = ('else when Result && __meta.type_is_fixed_capacity_dynamic_array(T){'
+             + name + '_mode(__meta.type_elem_type(T),true,false,false,Depth+1,Site,4)} ')
+    marker = 'else when __meta.type_is_dynamic_array(T){'
+    match(library.count(marker) == 1 and library.count(fixed) == 1
+          and fixed + marker in library, 'incorrect fixed-capacity type validator')
+    return validator_digest(library.replace(fixed + marker, marker, 1))
+
+
 class Control(Expressions):
     def metadata(self, f):
         self.pure = {n['start'] for n in f['nodes'] if n['kind'] == 'Procedure' and n.get('pure')}
@@ -425,7 +439,7 @@ class Control(Expressions):
         end = odin.find('\n', last + 1)
         match(0 <= lib < last < end, 'missing fn type library')
         library = odin[lib:end].strip().replace(prefix, '__')
-        match(validator_digest(library) == PURE_LIBRARY, 'unreviewed fn type library')
+        match(checked_validator_digest(library) == PURE_LIBRARY, 'unreviewed fn type library')
         return (odin[:lib] + odin[end:]).replace(
             '" [' + prefix + 'pure_type_site_', '" [__pure_type_site_'
         )
@@ -614,7 +628,7 @@ context.temp_allocator=context.allocator"""
         xs = self.render(b(3), inner, query)
         item = self.render(b(1), inner, query)
         keep = self.render(b(4), inner, query)
-        first = f'(type_of(__comprehension.first({src}))){{}}'
+        first = f'__default_value((type_of(__comprehension.first({src}))){{}})'
         witness = self.render(b(1), {**env, v: (first, first)}, True)
         name = self.name('comprehension', n, query)
         result = '__comprehension_' + site(span(n))

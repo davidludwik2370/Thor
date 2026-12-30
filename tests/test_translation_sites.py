@@ -296,22 +296,26 @@ example : ¬ Sim (Agree []) (mark 1) (seq (mark 1) (mark 1)) := by
                 lean(str(script))
 
     def test_mutated_actual_odin(self):
+        # Reproduce the double underscore that can occur in a temporary path.
+        self.source = self.source.with_name('name__with__underscores.thor')
         unit = self.unit(EFFECTS)
         original = unit.read()
         private = PREFIX.search(unit.odin)[0]
-        code = PREFIX.sub('__', unit.odin)
+        code = unit.odin
 
-        def candidate(text):
-            return replace(unit, odin=re.sub(r'__(?!thor_runtime:)', private, text))
+        # Expand shorthand in our mutation templates only. The actual
+        # source locations and collection names must survive unchanged.
+        def expand(template):
+            return re.sub(r'__(?!thor_runtime:)', private, template)
 
         def swap(pattern, text):
             a, b = re.search(pattern, text).groups()
             return text.replace(a + b, b + a, 1)
 
         # Private names can be consistently renamed without changing the program.
-        renamed = re.sub(r'__owned_value_(\d+)', r'__owned_value_900\1', code)
+        renamed = re.sub(expand(r'__owned_value_(\d+)'), expand(r'__owned_value_900\1'), code)
         self.assertNotEqual(code, renamed)
-        other = candidate(renamed + '\n// harmless trailing comment\n').read()
+        other = replace(unit, odin=renamed + '\n// harmless trailing comment\n').read()
         self.assertEqual(original, other)
 
         changes = [
@@ -351,10 +355,10 @@ example : ¬ Sim (Agree []) (mark 1) (seq (mark 1) (mark 1)) := by
             ('import', '"__thor_runtime:sequence"', '"other:sequence"'),
             ('additional operation', 'trace = 0', 'trace = 0; trace += 1'),
         ]
-        mutations = [(label, code.replace(old, new, 1)) for label, old, new in changes]
+        mutations = [(label, code.replace(expand(old), expand(new), 1)) for label, old, new in changes]
         mutations.append(('interval order', swap(r'(.* = mark\(1,0\)\n)(.* = mark\(2,1\)\n)', code)))
         mutations.append(('endpoint order', swap(r'(.* := mark\(2,-3\)\n)(.* := mark\(3,-1\)\n)', code)))
-        helper = re.search(r'__access_\d+_\d+ :: proc [^\n]+\n.*?\n}\n', code, re.S)[0]
+        helper = re.search(expand(r'__access_\d+_\d+ :: proc [^\n]+\n.*?\n}\n'), code, re.S)[0]
         missing = code.replace(helper, '', 1)
         mutations.extend(
             [
@@ -363,7 +367,7 @@ example : ¬ Sim (Agree []) (mark 1) (seq (mark 1) (mark 1)) := by
                 ('wrong scope', missing.replace('main :: proc() {', 'main :: proc() {\n' + helper)),
                 (
                     'extra helper',
-                    code.replace(helper, helper.replace('__access_', '__access_9') + helper),
+                    code.replace(helper, helper.replace(expand('__access_'), expand('__access_9')) + helper),
                 ),
             ]
         )
@@ -371,7 +375,7 @@ example : ¬ Sim (Agree []) (mark 1) (seq (mark 1) (mark 1)) := by
             with self.subTest(label=label):
                 self.assertNotEqual(code, changed)
                 with self.assertRaises(Mismatch):
-                    candidate(changed).read()
+                    replace(unit, odin=changed).read()
 
     def test_unsupported_never_counts_as_a_proof(self):
         for body in (

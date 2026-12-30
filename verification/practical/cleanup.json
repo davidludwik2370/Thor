@@ -1,0 +1,1204 @@
+{
+  "modules": {
+    "CleanupOrder": "1409898fd1852e72945e47e24f28a1f89f054c1a79412e090bcd11b983c8b466",
+    "CleanupPairs": "af293e62df3288840518244eb18b50912e726e5229f6bbd48946f4343a0d6d61",
+    "CleanupPaths": "cc5a5cc221dc3250aae8056c8538cba82bc3f1247b171e5571b944776fd247be",
+    "CleanupFrame": "6a505840e6c71823c545cacd02bb115a81ace055a9ac21f4b3a6e215a3bafe82",
+    "CleanupPublication": "e35c7466e0d0359df722006c1bbc515096f54fbfadcfde7e5c4d3ac8da35d309",
+    "CleanupReview": "d3b686719aa8b53911b489c98fc21d66b86323c27ec30cc5167104534e2872a1",
+    "CleanupChecked": "003a1b9b104f597b4d6fa572906c6ecec73d7777ef15f7925bf95eef58adc536",
+    "CleanupInvariant": "7e3563ff789de3d1c9c0def9112b234d5f76f3a64b3574479b66c74fd265fc32",
+    "CleanupSlots": "45af3d8da8a89a331f0a1683cd9538bfad077fea0d4b80520f675abe4651f725",
+    "CleanupMachine": "fa406cf068699543f46e2c81b82088aeab7e6ffae2f1025e349256e534a0ab3b",
+    "CleanupSelection": "d2dabd1631efecd70eeceb2940f59b9385e853f4ece7f3285a02656f572ce48b",
+    "CleanupEmit": "2a19e6df6b6ca04faeba8c0aabd46975b88bcc22d1dd6c43338c42d08e070735",
+    "CleanupOnce": "3c5fa82097981764e82551b55aab1b36b964c27017b844787905a37b69b50eba",
+    "CleanupFate": "3029d06a1734ccc6c0a0bccd2fad77e9414c752cbff9e1897a5b7164b4eca2bc",
+    "CleanupSettlement": "231b16041654260214f28d155c1ee894dc71df5f7c456233843c3d5f93e4561d",
+    "CleanupWitness": "62be55e3267280148bafa5f76ae554d2b4150b7b2d6b3aa986bd5a85fb74f556",
+    "CleanupCustody": "5e878f193e1446e2dfc1a98a44ab19efdd150f152afc1750ffd2b0d97c1d897f",
+    "CleanupRows": "df7cd08ab49a230d9cb3193d01d4193734c554446e00cca7a12981f2b37eafa5",
+    "CleanupRetained": "93d27d69b532cbe1d80ce6265594dc0aa55a975b29a900e6a5d4f2c229614f8b",
+    "CleanupValues": "6919f1b62f78c54008925d9c2f5a2fa1da2f408a1c88c184bdd4af3735a3ec24",
+    "CleanupHandoff": "c0fca4dfee44c91e23bf71189c4a17e0bf12af833f8e5db3e16af4ae11c9dc3b",
+    "CleanupCaseChecks": "fd03bd06c211419b1460af719dfbc797cdeb53c3a6db91df5286e162e7439a72",
+    "CleanupExitChecks": "50fce8f94e306bb47c88530c11c2bf47e99d5f5d7d435192df2a90e3c3a33fc2",
+    "CleanupTransferChecks": "68cf0ebf7a93eef13f714e43d3913a318e236eb8311a3c8db8f5b935731aaf7c",
+    "CleanupReturnChecks": "4c913b415038ad37f336fc6880d7c3163b01b335afad1735f50c399b363bf419",
+    "CleanupLoopChecks": "6c9da37767a585955ad1d17e263b80c7219ea7c1832a42ff92eab445a1cf48e8",
+    "CleanupHandoffChecks": "882a3084cb3d26744ed96b4e49547b6baf8b098f52b10922cfffe4dfb30bfd83",
+    "CleanupRowChecks": "4d1736ade98567db37f356a81cc92abd7e4de018716683969766046e6cecd23c",
+    "CleanupGrid": "021c7b293380196f40d79ef076ca6cacfc54c9cbac29dafab4d75854b722c0c7"
+  },
+  "foundation": {
+    "phase_two": "04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d",
+    "modules": 596,
+    "sources": "a09618f93b0373b64cf372eadb733a1d5299bd94814f76eb9cdb6066f5a5e906"
+  },
+  "storage": "92320bc20511b1fc5a1b26757bafab5c4e58325df68f7f79dfb8b71c2f49b963",
+  "claims": {
+    "Practical.Cleanup.Order.lifo": "CleanupOrder",
+    "Practical.Cleanup.Order.order": "CleanupOrder",
+    "Practical.Cleanup.Order.registered": "CleanupOrder",
+    "Practical.Cleanup.Order.selected": "CleanupOrder",
+    "Practical.Cleanup.Order.jump": "CleanupOrder",
+    "Practical.Cleanup.Order.iteration": "CleanupOrder",
+    "Practical.Cleanup.Order.switchExit": "CleanupOrder",
+    "Practical.Cleanup.Order.leave": "CleanupOrder",
+    "Practical.Cleanup.atLeft": "CleanupPairs",
+    "Practical.Cleanup.atRight": "CleanupPairs",
+    "Practical.Cleanup.Publication.reaches": "CleanupPaths",
+    "Practical.Cleanup.Publication.bodies": "CleanupPaths",
+    "Practical.Cleanup.Publication.pairwise": "CleanupPaths",
+    "Practical.Cleanup.Publication.preserved": "CleanupPaths",
+    "Practical.Cleanup.Publication.coveredLeft": "CleanupPaths",
+    "Practical.Cleanup.Publication.coveredRight": "CleanupPaths",
+    "Practical.Cleanup.Publication.retained": "CleanupFrame",
+    "Practical.Cleanup.Publication.restore": "CleanupFrame",
+    "Practical.Cleanup.Publication.valid": "CleanupFrame",
+    "Practical.Cleanup.Publication.ready": "CleanupFrame",
+    "Practical.Cleanup.Publication.single": "CleanupPublication",
+    "Practical.Cleanup.Publication.inventory": "CleanupPublication",
+    "Practical.Cleanup.Publication.equivalent": "CleanupPublication",
+    "Practical.Cleanup.Publication.survivor": "CleanupPublication",
+    "Practical.Cleanup.Publication.releasable": "CleanupPublication",
+    "Practical.Cleanup.Review.choices": "CleanupReview",
+    "Practical.Cleanup.Review.advance": "CleanupReview",
+    "Practical.Cleanup.Review.exit": "CleanupReview",
+    "Practical.Cleanup.Review.activation": "CleanupReview",
+    "Practical.Cleanup.Review.safe": "CleanupChecked",
+    "Practical.Cleanup.Review.proper": "CleanupChecked",
+    "Practical.Cleanup.Review.returned": "CleanupChecked",
+    "Practical.Cleanup.Review.checked": "CleanupChecked",
+    "Practical.Cleanup.Review.named": "CleanupChecked",
+    "Practical.Cleanup.Review.attempted": "CleanupChecked",
+    "Practical.Cleanup.Review.stable_state": "CleanupInvariant",
+    "Practical.Cleanup.Review.privacy": "CleanupInvariant",
+    "Practical.Cleanup.Review.finite": "CleanupInvariant",
+    "Practical.Cleanup.Review.next_step": "CleanupInvariant",
+    "Practical.Cleanup.Review.histories": "CleanupInvariant",
+    "Practical.Cleanup.Review.ledgerAt": "CleanupInvariant",
+    "Practical.Cleanup.Review.end_state": "CleanupInvariant",
+    "Practical.Cleanup.Review.pureBody": "CleanupInvariant",
+    "Practical.Cleanup.Program.stored": "CleanupSlots",
+    "Practical.Cleanup.Program.apart": "CleanupSlots",
+    "Practical.Cleanup.Program.position": "CleanupSlots",
+    "Practical.Cleanup.Program.untouched": "CleanupSlots",
+    "Practical.Cleanup.Program.finalWrite": "CleanupSlots",
+    "Practical.Cleanup.Program.snapshot": "CleanupSlots",
+    "Practical.Cleanup.Program.polarity": "CleanupSlots",
+    "Practical.Cleanup.Program.scratch": "CleanupSlots",
+    "Practical.Cleanup.Program.charge": "CleanupSlots",
+    "Practical.Cleanup.Program.fixed": "CleanupMachine",
+    "Practical.Cleanup.Program.complete": "CleanupMachine",
+    "Practical.Cleanup.Program.scopedCapture": "CleanupMachine",
+    "Practical.Cleanup.Program.lastSlot": "CleanupMachine",
+    "Practical.Cleanup.Program.installed": "CleanupMachine",
+    "Practical.Cleanup.Program.component": "CleanupSelection",
+    "Practical.Cleanup.Program.status": "CleanupSelection",
+    "Practical.Cleanup.Program.dispatch": "CleanupSelection",
+    "Practical.Cleanup.Program.noRedirect": "CleanupSelection",
+    "Practical.Cleanup.Program.activation": "CleanupEmit",
+    "Practical.Cleanup.Program.beforeExit": "CleanupEmit",
+    "Practical.Cleanup.Program.keep": "CleanupEmit",
+    "Practical.Cleanup.Program.independent": "CleanupEmit",
+    "Practical.Cleanup.Settlement.affected": "CleanupOnce",
+    "Practical.Cleanup.Settlement.destroys": "CleanupOnce",
+    "Practical.Cleanup.Settlement.absent": "CleanupOnce",
+    "Practical.Cleanup.Settlement.linear": "CleanupOnce",
+    "Practical.Cleanup.Settlement.counted": "CleanupFate",
+    "Practical.Cleanup.Settlement.liveDebt": "CleanupFate",
+    "Practical.Cleanup.Settlement.binding": "CleanupFate",
+    "Practical.Cleanup.Settlement.count_one": "CleanupSettlement",
+    "Practical.Cleanup.Settlement.actuallyReleased": "CleanupSettlement",
+    "Practical.Cleanup.Settlement.exactlyOnce": "CleanupSettlement",
+    "Practical.Cleanup.Settlement.aliases": "CleanupSettlement",
+    "Practical.Cleanup.Witness.observed": "CleanupWitness",
+    "Practical.Cleanup.Witness.both": "CleanupWitness",
+    "Practical.Cleanup.Custody.paid": "CleanupCustody",
+    "Practical.Cleanup.Custody.due": "CleanupCustody",
+    "Practical.Cleanup.Custody.receipts": "CleanupCustody",
+    "Practical.Cleanup.Custody.append": "CleanupCustody",
+    "Practical.Cleanup.Custody.edited": "CleanupCustody",
+    "Practical.Cleanup.Custody.continuation": "CleanupCustody",
+    "Practical.Cleanup.Rows.once": "CleanupRows",
+    "Practical.Cleanup.Rows.closeAll": "CleanupRows",
+    "Practical.Cleanup.Rows.appendOuter": "CleanupRows",
+    "Practical.Cleanup.Rows.construction": "CleanupRows",
+    "Practical.Cleanup.Rows.unallocated": "CleanupRows",
+    "Practical.Cleanup.Rows.actual": "CleanupRows",
+    "Practical.Cleanup.Rows.conditional": "CleanupRows",
+    "Practical.Cleanup.Rows.regions": "CleanupRows",
+    "Practical.Cleanup.Retained.disposal": "CleanupRetained",
+    "Practical.Cleanup.Retained.copied": "CleanupRetained",
+    "Practical.Cleanup.Retained.ticket": "CleanupRetained",
+    "Practical.Cleanup.Retained.afterRelease": "CleanupRetained",
+    "Practical.Cleanup.Retained.combineKeys": "CleanupRetained",
+    "Practical.Cleanup.Values.operand": "CleanupValues",
+    "Practical.Cleanup.Values.repeated": "CleanupValues",
+    "Practical.Cleanup.Values.bytes": "CleanupValues",
+    "Practical.Cleanup.Values.scratchGone": "CleanupValues",
+    "Practical.Cleanup.Handoff.sameResult": "CleanupHandoff",
+    "Practical.Cleanup.Handoff.member": "CleanupHandoff",
+    "Practical.Cleanup.Handoff.installed": "CleanupHandoff",
+    "Practical.Cleanup.Handoff.owned": "CleanupHandoff",
+    "Practical.Cleanup.Cases.accepts": "CleanupCaseChecks",
+    "Practical.Cleanup.Cases.allExits": "CleanupCaseChecks",
+    "Practical.Cleanup.Cases.rejects": "CleanupCaseChecks",
+    "Practical.Cleanup.LoopChecks.opposite": "CleanupLoopChecks",
+    "Practical.Cleanup.LoopChecks.finiteBody": "CleanupLoopChecks",
+    "Practical.Cleanup.LoopChecks.closed": "CleanupLoopChecks",
+    "Practical.Cleanup.LoopChecks.unbounded": "CleanupLoopChecks",
+    "Practical.Cleanup.HandoffChecks.arena": "CleanupHandoffChecks",
+    "Practical.Cleanup.HandoffChecks.keyLifetime": "CleanupHandoffChecks"
+  },
+  "guards": [
+    "ExitChecks.order",
+    "ExitChecks.early",
+    "ExitChecks.stop",
+    "ExitChecks.post",
+    "ExitChecks.trap",
+    "ExitChecks.private",
+    "TransferChecks.anon",
+    "TransferChecks.revoked",
+    "TransferChecks.scoped",
+    "TransferChecks.taken",
+    "TransferChecks.conditional",
+    "TransferChecks.assignment",
+    "ReturnChecks.delayed",
+    "ReturnChecks.descendant",
+    "ReturnChecks.overwritten",
+    "ReturnChecks.repeated",
+    "ReturnChecks.tampering",
+    "ReturnChecks.status",
+    "LoopChecks.finiteRefusal",
+    "HandoffChecks.origin",
+    "HandoffChecks.addition",
+    "HandoffChecks.taken",
+    "RowChecks.plan",
+    "RowChecks.tableOrder",
+    "RowChecks.tempUse"
+  ],
+  "handoffs": {
+    "eval-order/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Program.beforeExit",
+        "Values.operand"
+      ],
+      "control": "TransferChecks.revoked",
+      "scope": "At every attempted use, demand the retained generation and epoch."
+    },
+    "eval-choice/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Order.selected",
+        "Program.complete",
+        "Review.choices"
+      ],
+      "control": "Cases.rejects",
+      "scope": "Check both possible arms. A resolved skipped term emits no registration."
+    },
+    "eval-exit/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Order.jump",
+        "Order.leave",
+        "Review.end_state"
+      ],
+      "control": "ExitChecks.early",
+      "scope": "Return unwinds the reached frames and bypasses later statements."
+    },
+    "eval-exit/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Witness.both",
+        "Settlement.exactlyOnce"
+      ],
+      "control": "LoopChecks.opposite",
+      "scope": "Witness both histories, each with its own survivor and release."
+    },
+    "eval-defer/extent": {
+      "classification": "L3",
+      "proofs": [
+        "Order.registered",
+        "Order.order",
+        "Order.lifo"
+      ],
+      "control": "ExitChecks.order",
+      "scope": "Only reached registrations enter the stack. Execute newest first."
+    },
+    "eval-defer/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Program.snapshot",
+        "Order.leave",
+        "Publication.inventory"
+      ],
+      "control": "ReturnChecks.delayed",
+      "scope": "A saved value and a named slot have different read times."
+    },
+    "storage-clean/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Settlement.linear",
+        "Settlement.exactlyOnce",
+        "Settlement.actuallyReleased"
+      ],
+      "control": "Cases.rejects",
+      "scope": "Every charge at a normal exit has an actual release or an endable output."
+    },
+    "storage-clean/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Settlement.binding",
+        "Settlement.aliases",
+        "Review.ledgerAt"
+      ],
+      "control": "TransferChecks.revoked",
+      "scope": "Aliases share a physical end. A relocation changes the generation owed."
+    },
+    "expr-array/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.construction",
+        "Rows.once"
+      ],
+      "control": "RowChecks.tableOrder",
+      "scope": "Release the initialized row prefix, then the independently owned backing."
+    },
+    "expr-ternary/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Order.selected",
+        "Review.advance"
+      ],
+      "control": "ExitChecks.early",
+      "scope": "Only the chosen branch updates the account of that execution."
+    },
+    "expr-repeat/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Values.repeated",
+        "Values.operand",
+        "Values.scratchGone"
+      ],
+      "control": "RowChecks.tempUse",
+      "scope": "Combine checked extent with preservation through last use and scratch removal."
+    },
+    "loop-typed/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Order.iteration",
+        "Review.pureBody",
+        "Settlement.exactlyOnce"
+      ],
+      "control": "ExitChecks.post",
+      "scope": "Drain the current iteration before the post on a matching continue."
+    },
+    "format-life/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Program.scratch",
+        "Program.charge",
+        "Values.scratchGone"
+      ],
+      "control": "TransferChecks.anon",
+      "scope": "Distinguish anonymous buffers from later named bindings."
+    },
+    "format-life/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Values.bytes",
+        "Publication.releasable"
+      ],
+      "control": "RowChecks.tempUse",
+      "scope": "Retain the output bytes in whole fresh caller storage."
+    },
+    "collection-build/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.unallocated",
+        "Rows.construction",
+        "Rows.appendOuter"
+      ],
+      "control": "RowChecks.tableOrder",
+      "scope": "Only successful additions extend the cleanup list, even across retries."
+    },
+    "collection-set/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Retained.combineKeys",
+        "Retained.afterRelease"
+      ],
+      "control": "HandoffChecks.keyLifetime",
+      "scope": "Keys retain the original backing epoch exactly across disjoint releases."
+    },
+    "switch-result/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Program.component",
+        "Program.snapshot",
+        "Publication.coveredLeft"
+      ],
+      "control": "ReturnChecks.delayed",
+      "scope": "Check each saved result path against the post-cleanup caller."
+    },
+    "switch-skip/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Program.untouched",
+        "Program.finalWrite",
+        "Custody.edited"
+      ],
+      "control": "TransferChecks.assignment",
+      "scope": "Skipped destinations perform no write. Prior owners remain charged."
+    },
+    "switch-compare/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Order.switchExit",
+        "Order.lifo"
+      ],
+      "control": "ExitChecks.stop",
+      "scope": "Drain before matching a break and pass unmatched labels outward."
+    },
+    "optional-list/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Order.selected",
+        "Program.position"
+      ],
+      "control": "TransferChecks.assignment",
+      "scope": "Fallback selection preserves positional blanks and the selected effects."
+    },
+    "optional-return/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Program.status",
+        "Program.noRedirect",
+        "Program.snapshot",
+        "Order.leave"
+      ],
+      "control": "ReturnChecks.status",
+      "scope": "A resolved status and the result slots travel through early exit."
+    },
+    "fn-result/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Publication.inventory",
+        "Publication.equivalent",
+        "Publication.survivor",
+        "Publication.releasable"
+      ],
+      "control": "ReturnChecks.tampering",
+      "scope": "Match all root and nested references both ways and exclude extra caller storage."
+    },
+    "fn-named/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Review.named",
+        "Settlement.exactlyOnce"
+      ],
+      "control": "TransferChecks.anon",
+      "scope": "Require settlement for each reached binding on every normal exit."
+    },
+    "fn-named/interaction": {
+      "classification": "D3",
+      "proofs": [
+        "Review.ledgerAt",
+        "Custody.edited",
+        "Settlement.binding"
+      ],
+      "control": "ReturnChecks.overwritten",
+      "scope": "Replacing a held slot cannot forgive the previous generation."
+    },
+    "fn-tail/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Review.returned",
+        "Program.activation"
+      ],
+      "control": "LoopChecks.finiteBody",
+      "scope": "The same checked exit applies after a resolved terminal expression."
+    },
+    "scope-owner/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Program.scopedCapture",
+        "Program.lastSlot"
+      ],
+      "control": "TransferChecks.scoped",
+      "scope": "Register the allocator, then release the current slot with that allocator."
+    },
+    "scope-owner/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Order.registered",
+        "Settlement.exactlyOnce"
+      ],
+      "control": "ExitChecks.order",
+      "scope": "Follow slot replacement, aliases and reached defers to actual ends."
+    },
+    "contract-consume/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.conditional",
+        "Rows.once"
+      ],
+      "control": "RowChecks.tableOrder",
+      "scope": "Consume rows followed by the outer owner on success, neither on failure."
+    },
+    "contract-consume/interaction": {
+      "classification": "L3",
+      "proofs": [
+        "Rows.conditional",
+        "Handoff.sameResult"
+      ],
+      "control": "RowChecks.plan",
+      "scope": "Use the path's actual status after ordinary or deferred outer cleanup."
+    },
+    "contract-owns/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Handoff.installed",
+        "Program.installed"
+      ],
+      "control": "HandoffChecks.addition",
+      "scope": "Require the selected source and destination, exact appended owner or unchanged list."
+    },
+    "contract-owns/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Custody.edited",
+        "Custody.continuation"
+      ],
+      "control": "TransferChecks.taken",
+      "scope": "Follow displaced and installed obligations through the actual remaining execution."
+    },
+    "contract-drain/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.actual",
+        "Rows.once"
+      ],
+      "control": "RowChecks.tableOrder",
+      "scope": "Read the ordered owned table and retain its separately endable outer block."
+    },
+    "contract-drain/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.actual",
+        "Rows.appendOuter"
+      ],
+      "control": "RowChecks.plan",
+      "scope": "Keep the outer release separate from the row loop."
+    },
+    "contract-return-owned/extent": {
+      "classification": "P3",
+      "proofs": [
+        "Handoff.owned",
+        "Publication.releasable"
+      ],
+      "control": "HandoffChecks.taken",
+      "scope": "Allow a fresh result or an actual active take with revocation and caller separation."
+    },
+    "contract-guard/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Handoff.sameResult",
+        "Handoff.installed",
+        "Program.polarity",
+        "Program.dispatch"
+      ],
+      "control": "HandoffChecks.origin",
+      "scope": "Match the copied status, result slot, revision, activation and polarity."
+    },
+    "number-big/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Values.bytes",
+        "Publication.equivalent"
+      ],
+      "control": "ReturnChecks.tampering",
+      "scope": "Preserve the numeric representation of reference-free backing and root payload."
+    },
+    "basic-map/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.construction",
+        "Rows.once"
+      ],
+      "control": "RowChecks.tableOrder",
+      "scope": "Settle a partial sequence of owned outputs after any admitted element step."
+    },
+    "basic-arena/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Rows.regions",
+        "Rows.once"
+      ],
+      "control": "HandoffChecks.arena",
+      "scope": "Include the manager and every block in the recorded region."
+    },
+    "basic-clone/interaction": {
+      "classification": "P3",
+      "proofs": [
+        "Retained.copied",
+        "Retained.disposal"
+      ],
+      "control": "ReturnChecks.repeated",
+      "scope": "Retain shared identity in a graph copy and free each reached physical cell once."
+    }
+  },
+  "dependencies": {
+    "Practical.Cleanup.Order.lifo": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.order": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.registered": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.selected": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.jump": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.iteration": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.switchExit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Order.leave": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.atLeft": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.atRight": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.reaches": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.bodies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.pairwise": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.preserved": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.coveredLeft": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.coveredRight": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.retained": [
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.restore": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.valid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.ready": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.single": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.inventory": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.equivalent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.survivor": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Publication.releasable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.choices": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.advance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.exit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.activation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.proper": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.returned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.checked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.named": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.attempted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.stable_state": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.privacy": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.finite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.next_step": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.histories": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.ledgerAt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.end_state": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Review.pureBody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.stored": [
+      "propext"
+    ],
+    "Practical.Cleanup.Program.apart": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.position": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.untouched": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.finalWrite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.snapshot": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.polarity": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.scratch": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.charge": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.fixed": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.complete": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.scopedCapture": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.lastSlot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.installed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.component": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.status": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.dispatch": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.noRedirect": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.activation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.beforeExit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Program.keep": [],
+    "Practical.Cleanup.Program.independent": [
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.affected": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.destroys": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.absent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.linear": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.counted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.liveDebt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.binding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.count_one": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.actuallyReleased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.exactlyOnce": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Settlement.aliases": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Cleanup.Witness.observed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Witness.both": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Custody.paid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Custody.due": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Custody.receipts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Custody.append": [],
+    "Practical.Cleanup.Custody.edited": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Custody.continuation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.once": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.closeAll": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.appendOuter": [],
+    "Practical.Cleanup.Rows.construction": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.unallocated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.actual": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.conditional": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Rows.regions": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Retained.disposal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Retained.copied": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Retained.ticket": [
+      "propext"
+    ],
+    "Practical.Cleanup.Retained.afterRelease": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Retained.combineKeys": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Values.operand": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Values.repeated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Values.bytes": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Values.scratchGone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Handoff.sameResult": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Handoff.member": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Handoff.installed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Handoff.owned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Cases.accepts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Cases.allExits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.Cases.rejects": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.LoopChecks.opposite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.LoopChecks.finiteBody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.LoopChecks.closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.LoopChecks.unbounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.HandoffChecks.arena": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Cleanup.HandoffChecks.keyLifetime": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "statements": {
+    "Practical.Cleanup.Order.lifo": "∀ {α : Type} (capture : α → Option α) (t : Nat → Option Bool) (sig : Practical.Cleanup.Order.Signal) (pending earlier : List α) (outer : Practical.Cleanup.Order.Stack α), Practical.Cleanup.Order.Issues capture t (Practical.Cleanup.Order.Cursor.drain sig (pending ++ earlier) outer) pending (Practical.Cleanup.Order.Cursor.drain sig earlier outer)",
+    "Practical.Cleanup.Order.order": "∀ {α : Type} (capture : α → Option α) (t : Nat → Option Bool) (sig : Practical.Cleanup.Order.Signal) (reached earlier : List α) (outer : Practical.Cleanup.Order.Stack α), Practical.Cleanup.Order.Issues capture t (Practical.Cleanup.Order.Cursor.drain sig (List.foldl (fun xs a => a :: xs) earlier reached) outer) reached.reverse (Practical.Cleanup.Order.Cursor.drain sig earlier outer)",
+    "Practical.Cleanup.Order.registered": "∀ {α : Type} (capture : α → Option α) (t : Nat → Option Bool) (b : Bool) (a saved : α), capture a = Option.some saved → ∀ (rest : List (Practical.Cleanup.Order.Code α)) (pending : List α) (stack : Practical.Cleanup.Order.Stack α), Practical.Cleanup.Order.next capture t b (Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.register a :: rest) pending stack) = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run rest (saved :: pending) stack)",
+    "Practical.Cleanup.Order.selected": "∀ {α : Type} (capture : α → Option α) (t : Nat → Option Bool) (b : Bool) (x y : Practical.Cleanup.Order.Code α) (rest : List (Practical.Cleanup.Order.Code α)) (pending : List α) (stack : Practical.Cleanup.Order.Stack α), Practical.Cleanup.Order.next capture t b (Practical.Cleanup.Order.Cursor.run (x.choose y :: rest) pending stack) = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run ((if b = Bool.true then x else y) :: rest) pending stack)",
+    "Practical.Cleanup.Order.jump": "∀ {α : Type} (capture : α → Option α) (t : Nat → Option Bool) (b : Bool) (why : Practical.Cleanup.Order.Signal) (rest : List (Practical.Cleanup.Order.Code α)) (pending : List α) (stack : Practical.Cleanup.Order.Stack α), Practical.Cleanup.Order.next capture t b (Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.jump why :: rest) pending stack) = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.drain why pending stack)",
+    "Practical.Cleanup.Order.iteration": "∀ {α : Type} (capture : α → Option α) (t : Nat → Option Bool) (b : Bool) (l : Nat) (body post : Practical.Cleanup.Order.Code α) (rest : List (Practical.Cleanup.Order.Code α)) (pending : List α) (stack : Practical.Cleanup.Order.Stack α), Practical.Cleanup.Order.next capture t b (Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.loop l body post :: rest) pending stack) = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run [body] [] ({ target := Practical.Cleanup.Order.Target.loop l [post, Practical.Cleanup.Order.Code.loop l body post], rest := rest, pending := pending } :: stack)) ∧ ∀ (why : Practical.Cleanup.Order.Signal), why = Practical.Cleanup.Order.Signal.next ∨ why = Practical.Cleanup.Order.Signal.again l → Practical.Cleanup.Order.next capture t b (Practical.Cleanup.Order.Cursor.drain why [] ({ target := Practical.Cleanup.Order.Target.loop l [post, Practical.Cleanup.Order.Code.loop l body post], rest := rest, pending := pending } :: stack)) = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run (post :: Practical.Cleanup.Order.Code.loop l body post :: rest) pending stack)",
+    "Practical.Cleanup.Order.switchExit": "∀ {α : Type} (l i : Nat) (rest : List (Practical.Cleanup.Order.Code α)) (pending : List α) (stack : List (Practical.Cleanup.Order.Frame α)), Practical.Cleanup.Order.resume (Practical.Cleanup.Order.Signal.stop i) ({ target := Practical.Cleanup.Order.Target.switch l, rest := rest, pending := pending } :: stack) = if i = l then Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run rest pending stack) else Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.drain (Practical.Cleanup.Order.Signal.stop i) pending stack)",
+    "Practical.Cleanup.Order.leave": "∀ {α : Type} (f : Practical.Cleanup.Order.Frame α) (stack : List (Practical.Cleanup.Order.Frame α)), Practical.Cleanup.Order.resume Practical.Cleanup.Order.Signal.returning (f :: stack) = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.drain Practical.Cleanup.Order.Signal.returning f.pending stack)",
+    "Practical.Cleanup.atLeft": "∀ {α : Type} {f : Nat → α → α → Bool} {n : Nat} {xs ys : List α}, Practical.Cleanup.zipCheck f n xs ys = Bool.true → ∀ {i : Nat} {x : α}, xs[i]? = Option.some x → ∃ y, ys[i]? = Option.some y ∧ f (n + i) x y = Bool.true",
+    "Practical.Cleanup.atRight": "∀ {α : Type} {f : Nat → α → α → Bool} {n : Nat} {xs ys : List α}, Practical.Cleanup.zipCheck f n xs ys = Bool.true → ∀ {i : Nat} {y : α}, ys[i]? = Option.some y → ∃ x, xs[i]? = Option.some x ∧ f (n + i) x y = Bool.true",
+    "Practical.Cleanup.Publication.reaches": "∀ {h : Production.Heap} {vs : List PartC.Value} {p : Practical.Cleanup.Publication.Path} {a : PartC.Ref}, Practical.Cleanup.Publication.lookup h vs p = Option.some a → Production.Standard.General.Safety.At h vs p a",
+    "Practical.Cleanup.Publication.bodies": "∀ {h k : Production.Heap} {ls : Practical.Cleanup.Publication.Links} {l : Practical.Cleanup.Publication.Link}, Practical.Cleanup.Publication.node h k ls l = Bool.true → ∃ a b, Practical.Cleanup.Publication.cell h l.sent.original.base = Option.some a ∧ Practical.Cleanup.Publication.cell k l.sent.published.base = Option.some b ∧ Practical.Cleanup.Publication.image ls (fun j => j :: l.path) a b = Bool.true",
+    "Practical.Cleanup.Publication.pairwise": "∀ {α : Type} {f : Nat → α → α → Bool} {rel : α → α → Prop}, (∀ (i : Nat) (a b : α), f i a b = Bool.true → rel a b) → ∀ {n : Nat} {xs ys : List α}, Practical.Cleanup.zipCheck f n xs ys = Bool.true → Production.Standard.General.Safety.Pairs rel xs ys",
+    "Practical.Cleanup.Publication.preserved": "∀ {ls : Practical.Cleanup.Publication.Links} {idx : Nat → Practical.Cleanup.Publication.Path} {a b : PartC.Value}, Practical.Cleanup.Publication.image ls idx a b = Bool.true → Production.Standard.General.Safety.payload (Practical.Cleanup.Publication.related ls) a b",
+    "Practical.Cleanup.Publication.coveredLeft": "∀ {ls : Practical.Cleanup.Publication.Links} {h k : Production.Heap} {vs ws : List PartC.Value}, Practical.Cleanup.zipCheck (Practical.Cleanup.Publication.roots ls) 0 vs ws = Bool.true → (∀ (l : Practical.Cleanup.Publication.Link), l ∈ ls → Practical.Cleanup.Publication.node h k ls l = Bool.true) → ∀ {p : List Nat} {a : PartC.Ref}, Production.Standard.General.Safety.At h vs p a → ∃ l, l ∈ ls ∧ l.path = p ∧ l.sent.original.base = a",
+    "Practical.Cleanup.Publication.coveredRight": "∀ {ls : Practical.Cleanup.Publication.Links} {h k : Production.Heap} {vs ws : List PartC.Value}, Practical.Cleanup.zipCheck (Practical.Cleanup.Publication.roots ls) 0 vs ws = Bool.true → (∀ (l : Practical.Cleanup.Publication.Link), l ∈ ls → Practical.Cleanup.Publication.node h k ls l = Bool.true) → ∀ {p : List Nat} {b : PartC.Ref}, Production.Standard.General.Safety.At k ws p b → ∃ l, l ∈ ls ∧ l.path = p ∧ l.sent.published.base = b",
+    "Practical.Cleanup.Publication.retained": "∀ {α : Type} {r : PartC.Ref} {n : Nat}, r.generation < n → ∀ (xs : List (PartC.Ref × α)), List.lookup r (Practical.Cleanup.Publication.old n xs) = List.lookup r xs",
+    "Practical.Cleanup.Publication.restore": "∀ {h : Production.Heap} {out : Production.Standard.General.Safety.Return}, Practical.Cleanup.Publication.frame h out = Bool.true → Production.Standard.General.Functions.ReturnFrame h out",
+    "Practical.Cleanup.Publication.valid": "∀ {entry h : Production.Heap} {w : Production.Window}, Practical.Cleanup.Publication.validOwner entry h w = Bool.true → Production.Standard.General.Pure.sourceOwner entry h w ∧ Production.Authority.CanEnd h w",
+    "Practical.Cleanup.Publication.ready": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {xs : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.accepts entry h vs xs c = Bool.true → Practical.Cleanup.Publication.Ready entry h vs xs c",
+    "Practical.Cleanup.Publication.single": "∀ {α β : Type} {f : α → β} {ls : List α}, (List.map f ls).Nodup → ∀ {a b : α}, a ∈ ls → b ∈ ls → f a = f b → a = b",
+    "Practical.Cleanup.Publication.inventory": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {xs : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.Ready entry h vs xs c → Production.Standard.General.Safety.Inventory h vs (Practical.Cleanup.Publication.deliver c)",
+    "Practical.Cleanup.Publication.equivalent": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {xs : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.Ready entry h vs xs c → Production.Standard.General.Safety.published h c.caller (Practical.Cleanup.Publication.deliver c).owners vs c.results",
+    "Practical.Cleanup.Publication.survivor": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {xs : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.accepts entry h vs xs c = Bool.true → ∀ {r : PartC.Ref}, entry.next ≤ r.generation → r ∈ List.map Prod.fst c.caller.shared.objects ∨ r ∈ List.map Prod.fst c.caller.shared.owners → ∃ p, Production.Standard.General.Safety.At c.caller c.results p r",
+    "Practical.Cleanup.Publication.releasable": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {xs : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.accepts entry h vs xs c = Bool.true → ∀ {p : List Nat} {r : PartC.Ref}, Production.Standard.General.Safety.At c.caller c.results p r → ∃ w, w.base = r ∧ entry.next ≤ w.base.generation ∧ Production.Authority.CanEnd c.caller w",
+    "Practical.Cleanup.Review.choices": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {initial : Production.Heap} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat}, Practical.Cleanup.Review.check p initial (n + 1) q ds = Bool.true → ∀ (i : Nat), Practical.Cleanup.Review.test p initial q ds (Practical.Cleanup.Review.check p initial n) i = Bool.true",
+    "Practical.Cleanup.Review.advance": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {initial : Production.Heap} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat}, Practical.Cleanup.Review.check p initial n q ds = Bool.true → ∀ {e : Production.Standard.Flow.Move m}, Production.Standard.Flow.Tried m q e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal q.fst a) ∧ Production.Standard.General.History.current (Practical.Cleanup.Review.event p q e).fst ∧ ∃ ds', Production.Standard.General.Pure.changes initial (Practical.Cleanup.Review.event p q e).fst (Practical.Cleanup.Review.event p q e).snd ds ds' ∧ Practical.Cleanup.Review.check p initial (n - 1) e.after ds' = Bool.true",
+    "Practical.Cleanup.Review.exit": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {initial : Production.Heap} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat}, Practical.Cleanup.Review.check p initial n q ds = Bool.true → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ c, p.output q vs = Option.some c ∧ Practical.Cleanup.Publication.accepts initial q.fst vs ds c = Bool.true",
+    "Practical.Cleanup.Review.activation": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {initial : Production.Heap} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat}, Practical.Cleanup.Review.check p initial n q ds = Bool.true → ∀ {log : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config m}, Production.Standard.General.Safety.Recorded p.labels q log t → Production.Standard.General.History.authorized (List.map Prod.fst log) ∧ ∃ left, Production.Standard.General.Pure.Tracked initial ds log left ∧ Practical.Cleanup.Review.check p initial (n - List.length log) t left = Bool.true",
+    "Practical.Cleanup.Review.safe": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start : Production.Standard.Flow.Config m} {fuel : Nat}, Practical.Cleanup.Review.check p start.fst fuel start [] = Bool.true → Production.Vetting.Safe (Production.Standard.Flow.fromStarts m fun q => q = start)",
+    "Practical.Cleanup.Review.proper": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start : Production.Standard.Flow.Config m} {fuel : Nat}, Practical.Cleanup.Review.check p start.fst fuel start [] = Bool.true → Production.Standard.General.Safety.Proper p.labels fun q => q = start",
+    "Practical.Cleanup.Review.returned": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start last : Production.Standard.Flow.Config m} {fuel : Nat} {xs : Production.Standard.General.Safety.Trace} {i : Nat} {vs : List PartC.Value}, Practical.Cleanup.Review.check p start.fst fuel start [] = Bool.true → Production.Standard.General.Safety.Recorded p.labels start xs last → Production.Standard.Flow.perform m last.fst (m.next last.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ c, p.output last vs = Option.some c ∧ Production.Standard.General.Functions.ReturnFrame start.fst (Practical.Cleanup.Publication.deliver c) ∧ Production.Standard.General.Safety.correct p.labels start last xs vs (Practical.Cleanup.Publication.deliver c)",
+    "Practical.Cleanup.Review.checked": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start : Production.Standard.Flow.Config m} {fuel : Nat}, Practical.Cleanup.Review.check p start.fst fuel start [] = Bool.true → Production.Standard.General.Safety.Checked p.labels (fun q => q = start) (Practical.Cleanup.Review.produces p)",
+    "Practical.Cleanup.Review.named": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start last : Production.Standard.Flow.Config m} {fuel : Nat} {xs : Production.Standard.General.Safety.Trace} {i : Nat} {vs : List PartC.Value}, Practical.Cleanup.Review.check p start.fst fuel start [] = Bool.true → Production.Standard.General.Safety.Recorded p.labels start xs last → Production.Standard.Flow.perform m last.fst (m.next last.snd i) = Sum.inl (PartC.Stop.returned vs) → ∀ {n : Nat} {r : Production.Standard.General.History.Row} {names : Production.Standard.General.Safety.BindingEvent} {rest : List (Production.Standard.General.History.Row × Production.Standard.General.Safety.BindingEvent)} {site : PartC.Site} {w : Production.Window}, List.drop n xs = (r, names) :: rest → (site, w) ∈ names → Production.Standard.General.Pure.Settlement.Fate (fun ref => ∃ path a, Production.Standard.General.Safety.At last.fst vs path a ∧ Production.origin a = ref) (Production.origin w.base) (List.map Prod.fst rest)",
+    "Practical.Cleanup.Review.attempted": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start last : Production.Standard.Flow.Config m} {fuel : Nat} {xs : Production.Standard.General.Safety.Trace}, Practical.Cleanup.Review.check p start.fst fuel start [] = Bool.true → Production.Standard.General.Safety.Recorded p.labels start xs last → ∀ {e : Production.Standard.Flow.Move m}, Production.Standard.Flow.Tried m last e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal last.fst a) ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ p.labels.paths last e → a.current last.fst",
+    "Practical.Cleanup.Review.stable_state": "∀ {initial h : Production.Heap}, Practical.Cleanup.Review.stable initial h = Bool.true → Production.Standard.General.Functions.preserves initial h",
+    "Practical.Cleanup.Review.privacy": "∀ {initial : Production.Heap} {r : Production.Standard.General.History.Row}, Practical.Cleanup.Review.localEffect initial r = Bool.true → Production.Standard.General.Functions.privateStep initial r",
+    "Practical.Cleanup.Review.finite": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start : Production.Standard.Flow.Config m} {n : Nat}, Practical.Cleanup.Review.check p start.fst n start [] = Bool.true → Practical.Cleanup.Review.Closed p start fun q ds => ∃ fuel, Practical.Cleanup.Review.check p start.fst fuel q ds = Bool.true",
+    "Practical.Cleanup.Review.next_step": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start q : Production.Standard.Flow.Config m} {inv : Production.Standard.Flow.Config m → Production.Standard.General.Pure.Ledger → Prop} {ds : Production.Standard.General.Pure.Ledger}, Practical.Cleanup.Review.Closed p start inv → inv q ds → ∀ {e : Production.Standard.Flow.Move m}, Production.Standard.Flow.Tried m q e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal q.fst a) ∧ Production.Standard.General.History.current (Practical.Cleanup.Review.event p q e).fst ∧ Production.Standard.General.Functions.privateStep start.fst (Practical.Cleanup.Review.event p q e).fst ∧ ∃ ds', Production.Standard.General.Pure.changes start.fst (Practical.Cleanup.Review.event p q e).fst (Practical.Cleanup.Review.event p q e).snd ds ds' ∧ inv e.after ds'",
+    "Practical.Cleanup.Review.histories": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start q : Production.Standard.Flow.Config m} {inv : Production.Standard.Flow.Config m → Production.Standard.General.Pure.Ledger → Prop} {ds : Production.Standard.General.Pure.Ledger}, Practical.Cleanup.Review.Closed p start inv → inv q ds → ∀ {xs : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config m}, Production.Standard.General.Safety.Recorded p.labels q xs t → Production.Standard.General.History.authorized (List.map Prod.fst xs) ∧ ∃ left, Production.Standard.General.Pure.Tracked start.fst ds xs left ∧ inv t left",
+    "Practical.Cleanup.Review.ledgerAt": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start q : Production.Standard.Flow.Config m} {inv : Production.Standard.Flow.Config m → Production.Standard.General.Pure.Ledger → Prop} {ds : Production.Standard.General.Pure.Ledger}, Practical.Cleanup.Review.Closed p start inv → inv q ds → ∀ {xs : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config m}, Production.Standard.General.Safety.Recorded p.labels q xs t → ∃ left, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger start.fst ds xs = Option.some left ∧ inv t left",
+    "Practical.Cleanup.Review.end_state": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {start : Production.Standard.Flow.Config m} {inv : Production.Standard.Flow.Config m → Production.Standard.General.Pure.Ledger → Prop}, Practical.Cleanup.Review.Closed p start inv → ∀ {xs : Production.Standard.General.Safety.Trace} {t : Production.Standard.Flow.Config m}, Production.Standard.General.Safety.Recorded p.labels start xs t → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform m t.fst (m.next t.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ c, p.output t vs = Option.some c ∧ Production.Standard.General.Functions.ReturnFrame start.fst (Practical.Cleanup.Publication.deliver c) ∧ Production.Standard.General.Safety.correct p.labels start t xs vs (Practical.Cleanup.Publication.deliver c)",
+    "Practical.Cleanup.Review.pureBody": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {entry : Production.Standard.Flow.Config m → Prop}, (∃ q, entry q) → (∀ (q : Production.Standard.Flow.Config m), entry q → ∃ inv, Practical.Cleanup.Review.Closed p q inv) → Production.Standard.General.Functions.PureBody (Practical.Cleanup.Review.body p entry)",
+    "Practical.Cleanup.Program.stored": "∀ (s : Practical.Cleanup.Program.Store) (p : Practical.Cleanup.Program.Place) (v : Practical.Cleanup.Program.Handle), List.lookup p (Practical.Cleanup.Program.put s p v).slots = Option.some v",
+    "Practical.Cleanup.Program.apart": "∀ (s : Practical.Cleanup.Program.Store) (p q : Practical.Cleanup.Program.Place) (v : Practical.Cleanup.Program.Handle), q ≠ p → List.lookup q (Practical.Cleanup.Program.put s p v).slots = List.lookup q s.slots",
+    "Practical.Cleanup.Program.position": "∀ (s : Practical.Cleanup.Program.Store) (ps : List (Option Practical.Cleanup.Program.Place)) (vs : List Practical.Cleanup.Program.Handle) (k : Practical.Cleanup.Program.Store), Practical.Cleanup.Program.placeAll s ps vs = Option.some k → ps.length = vs.length ∧ k.publish = s.publish ∧ k.flags = s.flags",
+    "Practical.Cleanup.Program.untouched": "∀ (s : Practical.Cleanup.Program.Store) (ps : List (Option Practical.Cleanup.Program.Place)) (vs : List Practical.Cleanup.Program.Handle) (k : Practical.Cleanup.Program.Store), Practical.Cleanup.Program.placeAll s ps vs = Option.some k → ∀ (q : Practical.Cleanup.Program.Place), ¬Option.some q ∈ ps → List.lookup q k.slots = List.lookup q s.slots",
+    "Practical.Cleanup.Program.finalWrite": "∀ (s : Practical.Cleanup.Program.Store) (p : Practical.Cleanup.Program.Place) (ps : List (Option Practical.Cleanup.Program.Place)) (v : Practical.Cleanup.Program.Handle) (vs : List Practical.Cleanup.Program.Handle) (k : Practical.Cleanup.Program.Store), Practical.Cleanup.Program.placeAll s (Option.some p :: ps) (v :: vs) = Option.some k → ¬Option.some p ∈ ps → List.lookup p k.slots = Option.some v",
+    "Practical.Cleanup.Program.snapshot": "∀ (s : Practical.Cleanup.Program.Store) (ps : List Practical.Cleanup.Program.Operand) (bs : Practical.Cleanup.Program.Store) (vs : List Practical.Cleanup.Program.Result), List.mapM (Practical.Cleanup.Program.operand s.slots s.flags) ps = Option.some vs → Practical.Cleanup.Program.save s ps Bool.false = Option.some { slots := s.slots, flags := s.flags, publish := Practical.Cleanup.Program.Delivery.now vs, edges := s.edges } ∧ Practical.Cleanup.Program.results { slots := bs.slots, flags := bs.flags, publish := Practical.Cleanup.Program.Delivery.now vs, edges := bs.edges } = Option.some vs ∧ Practical.Cleanup.Program.save s ps Bool.true = Option.some { slots := s.slots, flags := s.flags, publish := Practical.Cleanup.Program.Delivery.final ps, edges := s.edges } ∧ Practical.Cleanup.Program.results { slots := bs.slots, flags := bs.flags, publish := Practical.Cleanup.Program.Delivery.final ps, edges := bs.edges } = List.mapM (Practical.Cleanup.Program.operand bs.slots bs.flags) ps",
+    "Practical.Cleanup.Program.polarity": "∀ (s : Practical.Cleanup.Program.Store) (i : Nat) (b : Bool), List.lookup i (Practical.Cleanup.Program.flag s i b).flags = Option.some b",
+    "Practical.Cleanup.Program.scratch": "∀ (i : Nat) (v : Practical.Cleanup.Program.Handle), Practical.Cleanup.Program.named (Option.some (Practical.Cleanup.Program.Place.temp i), v) = []",
+    "Practical.Cleanup.Program.charge": "∀ (i : Nat) (w : Production.Window) (a t : Nat), w.owner = Option.some t → Practical.Cleanup.Program.named (Option.some (Practical.Cleanup.Program.Place.local i), Practical.Cleanup.Program.issued w a) = [(Practical.Cleanup.Program.source (Practical.Cleanup.Program.Place.local i), w)]",
+    "Practical.Cleanup.Program.fixed": "∀ (s : Practical.Cleanup.Program.State), Practical.Cleanup.Program.fork s = Bool.false → Practical.Cleanup.Program.edge s Bool.true = Practical.Cleanup.Program.edge s Bool.false",
+    "Practical.Cleanup.Program.complete": "∀ (s : Practical.Cleanup.Program.State) (i : Nat), Practical.Cleanup.Program.machine.next s i = Practical.Cleanup.Program.machine.next s 0 ∨ Practical.Cleanup.Program.fork s = Bool.true ∧ Practical.Cleanup.Program.machine.next s i = Practical.Cleanup.Program.machine.next s 1",
+    "Practical.Cleanup.Program.scopedCapture": "∀ {s : Practical.Cleanup.Program.Store} {p : Practical.Cleanup.Program.Place} {v : Practical.Cleanup.Program.Handle}, List.lookup p s.slots = Option.some v → ∀ (rest : List (Practical.Cleanup.Order.Code Practical.Cleanup.Program.Action)) (pending : List Practical.Cleanup.Program.Action) (outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (b : Bool), Practical.Cleanup.Program.edge { pc := Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.register (Practical.Cleanup.Program.Action.scoped p) :: rest) pending outer, data := s } b = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run rest (Practical.Cleanup.Program.Action.release p (Option.some v.arena) :: pending) outer)",
+    "Practical.Cleanup.Program.lastSlot": "∀ {s : Practical.Cleanup.Program.Store} {p : Practical.Cleanup.Program.Place} {v : Practical.Cleanup.Program.Handle}, Practical.Cleanup.Program.fetch s p = Option.some v → ∀ (k : Practical.Cleanup.Order.Cursor Practical.Cleanup.Program.Action) (a : Nat), Practical.Cleanup.Program.action s k (Practical.Cleanup.Program.Action.release p (Option.some a)) = if a = v.arena then Option.some (Production.Standard.Flow.Instruction.release (Practical.Cleanup.Program.source p) v.window { pc := k, data := Practical.Cleanup.Program.clear s p }) else Option.none",
+    "Practical.Cleanup.Program.installed": "∀ {s : Practical.Cleanup.Program.Store} {p d : Practical.Cleanup.Program.Place} {v : Practical.Cleanup.Program.Handle}, Practical.Cleanup.Program.fetch s p = Option.some v → ∀ (k : Practical.Cleanup.Order.Cursor Practical.Cleanup.Program.Action), Practical.Cleanup.Program.action s k (Practical.Cleanup.Program.Action.install d p) = if (Practical.Cleanup.Program.fetch s d).isNone = Bool.true then Option.some (Production.Standard.Flow.Instruction.transfer (Practical.Cleanup.Program.source p) v.window (Practical.Cleanup.Program.owned (Practical.Cleanup.Program.clear s p) k d v.arena)) else Option.none",
+    "Practical.Cleanup.Program.component": "∀ {s : Practical.Cleanup.Program.Store} {ops : List Practical.Cleanup.Program.Operand} {vs : List Practical.Cleanup.Program.Result}, List.mapM (Practical.Cleanup.Program.operand s.slots s.flags) ops = Option.some vs → ∀ {i : Nat} {op : Practical.Cleanup.Program.Operand}, ops[i]? = Option.some op → ∃ v, vs[i]? = Option.some v ∧ Practical.Cleanup.Program.operand s.slots s.flags op = Option.some v",
+    "Practical.Cleanup.Program.status": "∀ {s : Practical.Cleanup.Program.Store} {ops : List Practical.Cleanup.Program.Operand} {vs : List Practical.Cleanup.Program.Result}, List.mapM (Practical.Cleanup.Program.operand s.slots s.flags) ops = Option.some vs → ∀ {i key : Nat}, ops[i]? = Option.some (Practical.Cleanup.Program.Operand.status key) → ∃ b, List.lookup key s.flags = Option.some b ∧ vs[i]? = Option.some (Practical.Cleanup.Program.Result.scalar b.toNat)",
+    "Practical.Cleanup.Program.dispatch": "∀ {s : Practical.Cleanup.Program.Store} {i : Nat} {b : Bool}, List.lookup i s.flags = Option.some b → ∀ (want : Bool) (yes no : Practical.Cleanup.Order.Code Practical.Cleanup.Program.Action) (rest : List (Practical.Cleanup.Order.Code Practical.Cleanup.Program.Action)) (pending : List Practical.Cleanup.Program.Action) (outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (names : Production.Standard.General.Safety.BindingEvent) (pick : Bool), Practical.Cleanup.Program.edge { pc := Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.flag i want yes no :: rest) pending outer, data := s, names := names } pick = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run ((if b = want then yes else no) :: rest) pending outer)",
+    "Practical.Cleanup.Program.noRedirect": "∀ (s : Practical.Cleanup.Program.Store) (ops : List Practical.Cleanup.Program.Operand) (mode : Bool) (rest : List (Practical.Cleanup.Order.Code Practical.Cleanup.Program.Action)) (pending : List Practical.Cleanup.Program.Action) (outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (names : Production.Standard.General.Safety.BindingEvent) (pick : Bool), Practical.Cleanup.Program.edge { pc := Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.register (Practical.Cleanup.Program.Action.output ops mode) :: rest) pending outer, data := s, names := names } pick = Practical.Cleanup.Order.Edge.invalid",
+    "Practical.Cleanup.Program.activation": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {copy : Bool} {n : Nat} {c : Practical.Cleanup.Program.Cmd}, Practical.Cleanup.Program.validates h s copy n c = Bool.true → Production.Standard.General.Safety.Checked Practical.Cleanup.Program.labels (fun q => q = Practical.Cleanup.Program.beginAt h s c) (Practical.Cleanup.Review.produces (Practical.Cleanup.Program.plan h copy))",
+    "Practical.Cleanup.Program.beforeExit": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {copy : Bool} {n : Nat} {c : Practical.Cleanup.Program.Cmd} {log : Production.Standard.General.Safety.Trace} {last : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.Cleanup.Program.validates h s copy n c = Bool.true → Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels (Practical.Cleanup.Program.beginAt h s c) log last → ∀ {e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine}, Production.Standard.Flow.Tried Practical.Cleanup.Program.machine last e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal last.fst a) ∧ ∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ Practical.Cleanup.Program.resolve last e → a.current last.fst",
+    "Practical.Cleanup.Program.keep": "∀ (n : Nat) (p : Practical.Cleanup.Publication.Path) (w : Production.Window) (i : Nat), (Practical.Cleanup.Program.send Bool.false n ((p, w), i)).sent.published = w",
+    "Practical.Cleanup.Program.independent": "∀ (n : Nat) (p q : Practical.Cleanup.Publication.Path) (x y : Production.Window) (i j : Nat), i ≠ j → ¬PartC.sameAllocation (Practical.Cleanup.Program.send Bool.true n ((p, x), i)).sent.published.base (Practical.Cleanup.Program.send Bool.true n ((q, y), j)).sent.published.base",
+    "Practical.Cleanup.Settlement.affected": "∀ {r : Production.Standard.General.History.Row} {a : PartC.Ref}, Production.Standard.General.Pure.Settlement.affects a r ↔ Practical.Cleanup.Settlement.retired r = Option.some a",
+    "Practical.Cleanup.Settlement.destroys": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q : Production.Standard.Flow.Config m} {e : Production.Standard.Flow.Move m} {a : PartC.Ref}, Production.Standard.Flow.Tried m q e → (∀ (b : Production.Vetting.Access), e.access = Option.some b → Production.Vetting.legal q.fst b) → Practical.Cleanup.Settlement.retired (Production.Standard.General.History.row locate q e) = Option.some a → Production.Fresh q.fst → a.generation < q.fst.next ∧ Practical.Storage.Trace.bytes q.fst a ≠ Option.none ∧ Practical.Storage.Trace.bytes e.after.fst a = Option.none",
+    "Practical.Cleanup.Settlement.absent": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → ∀ {a : PartC.Ref}, a.generation < q.fst.next → Practical.Storage.Trace.bytes q.fst a = Option.none → ¬a ∈ Practical.Cleanup.Settlement.endsOf xs ∧ Practical.Storage.Trace.bytes k.fst a = Option.none",
+    "Practical.Cleanup.Settlement.linear": "∀ {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q k : Production.Standard.Flow.Config m} {xs : List Production.Standard.General.History.Row}, Production.Standard.General.History.Segment locate q xs k → Production.Fresh q.fst → 0 < q.fst.next → (Practical.Cleanup.Settlement.endsOf xs).Nodup ∧ ∀ (a : PartC.Ref), a ∈ Practical.Cleanup.Settlement.endsOf xs → Practical.Storage.Trace.bytes k.fst a = Option.none",
+    "Practical.Cleanup.Settlement.counted": "∀ {m : Production.Standard.Flow.Machine} {q k : Production.Standard.Flow.Config m} {plan : Practical.Cleanup.Review.Plan m} {h : Production.Heap} {n : Nat} {before : Production.Standard.General.Pure.Ledger} {log : Production.Standard.General.Safety.Trace}, Practical.Cleanup.Review.check plan h n q before = Bool.true → Production.Standard.General.Safety.Recorded plan.labels q log k → ∃ after, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger h before log = Option.some after ∧ Practical.Cleanup.Review.check plan h (n - List.length log) k after = Bool.true",
+    "Practical.Cleanup.Settlement.liveDebt": "∀ {h : Production.Heap} {log : Production.Standard.General.Safety.Trace} {before after : Production.Standard.General.Pure.Ledger}, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger h before log = Option.some after → ∀ {d : Production.Standard.General.Pure.Debt}, d ∈ before → Practical.Cleanup.Settlement.arrived after d.atName (List.map Prod.fst log) d.generation",
+    "Practical.Cleanup.Settlement.binding": "∀ {h : Production.Heap} {log : Production.Standard.General.Safety.Trace} {before after : Production.Standard.General.Pure.Ledger} {n : Nat} {r : Production.Standard.General.History.Row} {names : Production.Standard.General.Safety.BindingEvent} {rest : List (Production.Standard.General.History.Row × Production.Standard.General.Safety.BindingEvent)} {site : PartC.Site} {w : Production.Window}, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger h before log = Option.some after → List.drop n log = (r, names) :: rest → (site, w) ∈ names → Practical.Cleanup.Settlement.arrived after site (List.map Prod.fst rest) (Production.origin w.base)",
+    "Practical.Cleanup.Settlement.count_one": "∀ {rs : List PartC.Ref}, rs.Nodup → ∀ {x : PartC.Ref}, x ∈ rs → List.count x rs = 1",
+    "Practical.Cleanup.Settlement.actuallyReleased": "∀ {rs : List Production.Standard.General.History.Row} {a b : PartC.Ref}, Practical.Cleanup.Settlement.follow rs a = Option.some (Practical.Cleanup.Settlement.Outcome.released b) → ∃ r, r ∈ rs ∧ ∃ w, r.op = Option.some (Production.Vetting.Access.release w) ∧ Production.origin w.base = b",
+    "Practical.Cleanup.Settlement.exactlyOnce": "∀ {m : Production.Standard.Flow.Machine} {q k : Production.Standard.Flow.Config m} {p : Practical.Cleanup.Review.Plan m} {i : Nat} {vs : List PartC.Value} {log : Production.Standard.General.Safety.Trace} {inv : Production.Standard.Flow.Config m → Production.Standard.General.Pure.Ledger → Prop}, Practical.Cleanup.Review.Closed p q inv → Production.Fresh q.fst → 0 < q.fst.next → Production.Standard.General.Safety.Recorded p.labels q log k → Production.Standard.Flow.perform m k.fst (m.next k.snd i) = Sum.inl (PartC.Stop.returned vs) → ∀ {n : Nat} {r : Production.Standard.General.History.Row} {names : Production.Standard.General.Safety.BindingEvent} {rest : List (Production.Standard.General.History.Row × Production.Standard.General.Safety.BindingEvent)} {site : PartC.Site} {w : Production.Window}, List.drop n log = (r, names) :: rest → (site, w) ∈ names → have rows := List.map Prod.fst rest; have charges := Practical.Cleanup.Settlement.endsOf (List.map Prod.fst log); (∃ b, Practical.Cleanup.Settlement.follow rows (Production.origin w.base) = Option.some (Practical.Cleanup.Settlement.Outcome.released b) ∧ List.count b charges = 1 ∧ Practical.Storage.Trace.bytes k.fst b = Option.none ∧ ∃ edge, edge ∈ rows ∧ ∃ u, edge.op = Option.some (Production.Vetting.Access.release u) ∧ Production.origin u.base = b) ∨ ∃ c l, p.output k vs = Option.some c ∧ l ∈ c.links ∧ Practical.Cleanup.Settlement.follow rows (Production.origin w.base) = Option.some (Practical.Cleanup.Settlement.Outcome.returned (Production.origin l.sent.original.base)) ∧ ¬Production.origin l.sent.original.base ∈ charges ∧ Production.Standard.General.Safety.At k.fst vs l.path l.sent.original.base ∧ Production.Standard.General.Safety.At c.caller c.results l.path l.sent.published.base ∧ Production.Authority.CanEnd c.caller l.sent.published",
+    "Practical.Cleanup.Settlement.aliases": "∀ {r : Production.Standard.General.History.Row} {rs : List Production.Standard.General.History.Row} {a b : PartC.Ref}, Production.origin a = Production.origin b → Practical.Cleanup.Settlement.follow (r :: rs) (Production.origin a) = Practical.Cleanup.Settlement.follow (r :: rs) (Production.origin b)",
+    "Practical.Cleanup.Witness.observed": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {pick : m.Control → Nat} {n : Nat} {q : Production.Standard.Flow.Config m} {r : Practical.Cleanup.Witness.Result m}, Practical.Cleanup.Witness.run p pick n q = Option.some r → Production.Standard.General.Safety.Recorded p.labels q r.log r.last ∧ Production.Standard.Flow.perform m r.last.fst (m.next r.last.snd (pick r.last.snd)) = Sum.inl (PartC.Stop.returned r.vs)",
+    "Practical.Cleanup.Witness.both": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {pick : m.Control → Nat} {n : Nat} {q : Production.Standard.Flow.Config m} {fuel : Nat}, Practical.Cleanup.Review.check p q.fst fuel q [] = Bool.true → ∀ {freed kept : List PartC.Ref}, Option.any (fun r => Practical.Cleanup.Witness.ended r == freed && Practical.Cleanup.Witness.survivors p r == Option.some kept) (Practical.Cleanup.Witness.run p pick n q) = Bool.true → ∃ xs t vs c, Production.Standard.General.Safety.Recorded p.labels q xs t ∧ Production.Standard.Flow.perform m t.fst (m.next t.snd (pick t.snd)) = Sum.inl (PartC.Stop.returned vs) ∧ Production.Standard.General.Safety.correct p.labels q t xs vs (Practical.Cleanup.Publication.deliver c) ∧ Practical.Cleanup.Settlement.endsOf (List.map Prod.fst xs) = freed ∧ List.map (fun l => l.sent.published.base) c.links = kept",
+    "Practical.Cleanup.Custody.paid": "∀ {m : Production.Standard.Flow.Machine} {last : Production.Standard.Flow.Config m} {entry : Production.Heap} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.Ready entry last.fst vs ds c → ∀ (d : Production.Standard.General.Pure.Debt), d ∈ ds → ∃ w, w ∈ Practical.Cleanup.Custody.escaping c ∧ w.base = d.generation ∧ w.owns last.fst.shared",
+    "Practical.Cleanup.Custody.due": "∀ {ds : Production.Standard.General.Pure.Ledger} {ws : List Production.Window}, Practical.Cleanup.Custody.tracks ds ws = Bool.true → ∀ {w : Production.Window}, w ∈ ws → ∃ d, d ∈ ds ∧ d.generation = Production.origin w.base",
+    "Practical.Cleanup.Custody.receipts": "∀ {m : Production.Standard.Flow.Machine} {plan : Practical.Cleanup.Review.Plan m} {q last : Production.Standard.Flow.Config m} {entry : Production.Heap} {edits : Production.Standard.General.Safety.Trace} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal} {after : Production.Standard.General.Pure.Ledger}, Production.Standard.General.Safety.Recorded plan.labels q edits last → Practical.Cleanup.Publication.Ready entry last.fst vs after c → Production.Standard.General.Pure.Tracked entry ds edits after → ∀ {ws : List Production.Window}, Practical.Cleanup.Custody.tracks ds ws = Bool.true → ∀ {w : Production.Window}, w ∈ ws → Production.Standard.General.Spec.Custody.owed q.fst (List.map Prod.fst edits) (Practical.Cleanup.Custody.escaping c) (Production.origin w.base)",
+    "Practical.Cleanup.Custody.append": "∀ {m : Production.Standard.Flow.Machine} {q k last : Production.Standard.Flow.Config m} {edits later : Production.Standard.General.Safety.Trace} {labels : Production.Standard.General.Safety.Labels m}, Production.Standard.General.Safety.Recorded labels q edits k → Production.Standard.General.Safety.Recorded labels k later last → Production.Standard.General.Safety.Recorded labels q (edits ++ later) last",
+    "Practical.Cleanup.Custody.edited": "∀ {m : Production.Standard.Flow.Machine} {plan : Practical.Cleanup.Review.Plan m} {q k last : Production.Standard.Flow.Config m} {entry : Production.Heap} {edits later : Production.Standard.General.Safety.Trace} {n i : Nat} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {a b : Production.Standard.General.Spec.Custody.Inventory} {pos count : Nat} {inserted removed : List Production.Window}, Production.Standard.General.Spec.Custody.valid q.fst a → Production.Standard.General.Spec.Custody.valid k.fst b → a.descriptor = b.descriptor ∧ a.storage = b.storage ∧ a.capacity = b.capacity → Production.Standard.General.Spec.Custody.edit a.items pos count inserted = Option.some (b.items, removed) → Practical.Cleanup.Review.check plan entry n q ds = Bool.true → Production.Standard.General.Safety.Recorded plan.labels q edits k → Production.Standard.General.Safety.Recorded plan.labels k later last → Production.Standard.Flow.perform m last.fst (m.next last.snd i) = Sum.inl (PartC.Stop.returned vs) → Practical.Cleanup.Custody.tracks ds removed = Bool.true → Option.any (fun next => Practical.Cleanup.Custody.tracks next inserted) (Production.Standard.General.History.SourcePlace.Calls.Replay.ledger entry ds edits) = Bool.true → ∃ c, plan.output last vs = Option.some c ∧ Production.Standard.General.Spec.Custody.replacement a b pos count inserted q.fst (List.map Prod.fst edits) (List.map Prod.fst later) (Practical.Cleanup.Custody.escaping c)",
+    "Practical.Cleanup.Custody.continuation": "∀ {m : Production.Standard.Flow.Machine} {plan : Practical.Cleanup.Review.Plan m} {q last : Production.Standard.Flow.Config m} {entry : Production.Heap} {later : Production.Standard.General.Safety.Trace} {n i : Nat} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {summary : Production.Standard.Contracts.Summary} {f : Production.Standard.General.Agreement.Frame}, Practical.Cleanup.Review.check plan entry n q ds = Bool.true → Production.Standard.General.Safety.Recorded plan.labels q later last → Production.Standard.Flow.perform m last.fst (m.next last.snd i) = Sum.inl (PartC.Stop.returned vs) → f.after = q.fst → f.later = List.map Prod.fst later → (∀ (debt : Production.Standard.General.Pure.Debt), debt ∈ Production.Standard.General.Agreement.receipts summary f → ∃ d, d ∈ ds ∧ d.generation = debt.generation) → ∃ c, plan.output last vs = Option.some c ∧ Production.Standard.General.Spec.Custody.settlement summary f (Practical.Cleanup.Custody.escaping c)",
+    "Practical.Cleanup.Rows.once": "∀ {h : Production.Heap} {ws : List Production.Window} {k : Production.Heap}, Production.Standard.Contracts.Containers.Releases h ws k → (Practical.Cleanup.Rows.ids ws).Nodup ∧ ∀ (w : Production.Window), w ∈ ws → List.count (Production.origin w.base) (Practical.Cleanup.Rows.ids ws) = 1 ∧ ¬PartC.live k.shared w.base",
+    "Practical.Cleanup.Rows.closeAll": "∀ {h : Production.Heap} {ws : List Production.Window}, (∀ (w : Production.Window), w ∈ ws → Production.Authority.CanEnd h w) → List.Pairwise (fun a b => ¬PartC.sameAllocation a.base b.base) ws → Production.Standard.Contracts.Containers.Releases h ws (Practical.Cleanup.Rows.close h ws)",
+    "Practical.Cleanup.Rows.appendOuter": "∀ {h : Production.Heap} {ws : List Production.Window} {k : Production.Heap}, Production.Standard.Contracts.Containers.Releases h ws k → ∀ {w : Production.Window}, Production.Authority.CanEnd k w → Production.Standard.Contracts.Containers.Releases h (ws ++ [w]) (Production.retire k w.base)",
+    "Practical.Cleanup.Rows.construction": "∀ {s k : Production.Standard.General.Resolved.Core.Transfer.Lists.State} {inputs : List Production.Window} {block : Production.Window}, Practical.Storage.Builder.Prefix s inputs k → s.valid → k.outer = Option.some block → Production.freeOfLoans k.heap.shared block.base → List.map Production.Window.base k.rows = List.map Production.Window.base s.rows ++ List.map Production.Window.base inputs ∧ Production.Standard.Contracts.Containers.Releases k.heap k.rows (Practical.Cleanup.Rows.close k.heap k.rows) ∧ Production.Authority.CanEnd (Practical.Cleanup.Rows.close k.heap k.rows) block ∧ Production.Standard.Contracts.Containers.Releases k.heap (k.rows ++ [block]) (Production.retire (Practical.Cleanup.Rows.close k.heap k.rows) block.base) ∧ (Practical.Cleanup.Rows.ids (k.rows ++ [block])).Nodup",
+    "Practical.Cleanup.Rows.unallocated": "∀ {s k : Production.Standard.General.Resolved.Core.Transfer.Lists.State} {inputs : List Production.Window}, Practical.Storage.Builder.Prefix s inputs k → s.valid → k.outer = Option.none → k.rows = [] ∧ s.rows = [] ∧ inputs = [] ∧ Production.Standard.Contracts.Containers.Releases k.heap k.rows k.heap",
+    "Practical.Cleanup.Rows.actual": "∀ {h : Production.Heap} {outer : Production.Window} {rows : List Production.Window} {p : Production.Standard.Contracts.Rows.Procedure} {s : Production.Standard.Contracts.Rows.Path} {d : Production.Standard.Contracts.Demand}, Production.Standard.General.Resolved.Core.Nested.owners h outer = Option.some rows → Production.Standard.Contracts.Rows.Checked p s d → d.clause.kind = Production.Standard.Contracts.Kind.drain → d.destination = Option.none → have k := Production.Standard.Contracts.Rows.applyTable h outer rows (s.actions d.input.binder); Production.Standard.Contracts.Containers.Releases h rows k ∧ Production.Authority.CanEnd k outer ∧ ∀ (w : Production.Window), w ∈ rows → List.count (Production.origin w.base) (Practical.Cleanup.Rows.ids rows) = 1 ∧ ¬PartC.live k.shared w.base",
+    "Practical.Cleanup.Rows.conditional": "∀ {h : Production.Heap} {outer : Production.Window} {rows : List Production.Window} {p : Production.Standard.Contracts.Rows.Procedure} {s : Production.Standard.Contracts.Rows.Path} {d : Production.Standard.Contracts.Demand}, Production.Standard.General.Resolved.Core.Nested.owners h outer = Option.some rows → Production.Standard.Contracts.Rows.Checked p s d → d.clause.kind = Production.Standard.Contracts.Kind.consume → d.destination = Option.none → have k := Production.Standard.Contracts.Rows.applyTable h outer rows (s.actions d.input.binder); have todo := if d.active (Production.Standard.Contracts.Rows.outcome s) = Bool.true then rows ++ [outer] else []; Production.Standard.Contracts.Containers.Releases h todo k ∧ (Practical.Cleanup.Rows.ids todo).Nodup ∧ ∀ (r : PartC.Ref), PartC.live k.shared r ↔ PartC.live h.shared r ∧ ∀ (w : Production.Window), w ∈ todo → ¬PartC.sameAllocation w.base r",
+    "Practical.Cleanup.Rows.regions": "∀ {h : Production.Heap} {stack : Production.Standard.Arena.Stack} {ws : List Production.Window}, Practical.Storage.Regions.Builds h stack ws → Production.Standard.Contracts.Containers.Releases h (Production.Standard.Arena.owned stack) (Production.Standard.Arena.after h ws) ∧ (Practical.Cleanup.Rows.ids ws).Nodup",
+    "Practical.Cleanup.Retained.disposal": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit fuel : Nat} {x : Practical.Storage.Aliases.Node} {seen : List Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.audited h t limit fuel x = Option.some seen → ∀ (s : Production.Standard.Blocks.Script) (f : Production.Standard.Graph.Frame), Practical.Storage.Aliases.recordedEdges h t f.size seen = Bool.true → Production.Standard.Graph.Fails s (Production.Standard.Graph.scanAt s h f (Production.origin x.fst) Production.Standard.Graph.Goal.dispose { pending := [Production.origin x.fst] }) ∨ ∃ cs, (Production.Standard.Graph.keys cs).Nodup ∧ Production.Steps (Production.Standard.Flow.motion (Production.Standard.Blocks.machine s)) (Production.Standard.Graph.scanAt s h f (Production.origin x.fst) Production.Standard.Graph.Goal.dispose { pending := [Production.origin x.fst] }) [] (Production.Standard.Graph.releaseCells h cs, f.rest) ∧ (∀ (r : PartC.Ref), r ∈ Production.Standard.Graph.keys cs ↔ Production.Standard.Graph.Path h f.size (Production.origin x.fst) r) ∧ ∀ (r : PartC.Ref), Practical.Storage.Aliases.Linked h t x r → List.count (Production.origin r) (Production.Standard.Graph.keys cs) = 1",
+    "Practical.Cleanup.Retained.copied": "∀ {h : Production.Heap} {t : Production.Standard.General.Source.Raw.Objects.Table} {limit fuel : Nat} {x : Practical.Storage.Aliases.Node} {seen : List Practical.Storage.Aliases.Node}, Practical.Storage.Aliases.audited h t limit fuel x = Option.some seen → ∀ (s : Production.Standard.Blocks.Script) (f : Production.Standard.Graph.Frame), Practical.Storage.Aliases.recordedEdges h t f.size seen = Bool.true → ∀ (dst : Nat), Production.Fresh h → Production.Standard.Graph.Fails s (Production.Standard.Graph.scanAt s h f (Production.origin x.fst) (Production.Standard.Graph.Goal.copy dst) { pending := [Production.origin x.fst] }) ∨ ∃ cs k m, Production.Standard.Graph.Copy s f h (Production.origin x.fst) dst cs k m ∧ ∀ (r : PartC.Ref), Practical.Storage.Aliases.Linked h t x r → List.count (Production.origin r) (Production.Standard.Graph.keys cs) = 1",
+    "Practical.Cleanup.Retained.ticket": "∀ {h k : Production.Heap} {ws : List Production.Window}, Production.Standard.Contracts.Containers.Releases h ws k → ∀ (r : PartC.Ref), (∀ (w : Production.Window), w ∈ ws → ¬PartC.sameAllocation w.base r) → List.lookup (Production.origin r) k.shared.owners = List.lookup (Production.origin r) h.shared.owners",
+    "Practical.Cleanup.Retained.afterRelease": "∀ {h k : Production.Heap} {e : Production.Standard.General.Gather.Layout} {ws : List Production.Window}, Production.Standard.Contracts.Containers.Releases h ws k → ∀ {key : Production.Standard.General.Source.Raw.Sets.Key e}, Practical.Storage.Keys.backed h key → (Practical.Storage.Keys.backed k key ↔ ∀ (i : Nat) (r : PartC.Ref), (i, r) ∈ key.stored.contents.raw.references → ∀ (w : Production.Window), w ∈ ws → ¬PartC.sameAllocation w.base r)",
+    "Practical.Cleanup.Retained.combineKeys": "∀ {h k : Production.Heap} {e : Production.Standard.General.Gather.Layout} {same : Production.Standard.General.Source.Raw.Sets.Compare e} {op : Production.Standard.General.Table.Op} {inPlace : Bool} {xs ys out : List (Production.Standard.General.Source.Raw.Sets.Key e)} {ws : List Production.Window}, (∀ (a : Production.Standard.General.Source.Raw.Sets.Key e), a ∈ xs → Practical.Storage.Keys.backed h a) → (∀ (b : Production.Standard.General.Source.Raw.Sets.Key e), b ∈ ys → Practical.Storage.Keys.backed h b) → Production.Standard.General.Source.Raw.Sets.combine same op inPlace xs ys out → Production.Standard.Contracts.Containers.Releases h ws k → ∀ (z : Production.Standard.General.Source.Raw.Sets.Key e), z ∈ out → (Practical.Storage.Keys.backed k z ↔ ∀ (i : Nat) (r : PartC.Ref), (i, r) ∈ z.stored.contents.raw.references → ∀ (w : Production.Window), w ∈ ws → ¬PartC.sameAllocation w.base r)",
+    "Practical.Cleanup.Values.operand": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {q k : Production.Standard.Flow.Config m} {xs : Production.Standard.General.Safety.Trace} {n : Nat}, Practical.Cleanup.Review.check p q.fst n q [] = Bool.true → Production.Fresh q.fst → Production.Standard.General.Safety.Recorded p.labels q xs k → ∀ {a : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.active q.fst a → ∀ {e : Production.Standard.Flow.Move m}, Production.Standard.Flow.Tried m k e → a ∈ p.labels.paths k e → ∀ {i len : Nat}, e.access = Option.some (Production.Vetting.Access.read a.allocation i len) → i + len ≤ a.allocation.size → a.read k.fst i len ∧ Production.Standard.General.History.preserved a.allocation.base (List.map Prod.fst xs)",
+    "Practical.Cleanup.Values.repeated": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {q : Production.Standard.Flow.Config m} {xs : Production.Standard.General.Safety.Trace} {ctx : Production.Standard.General.Spec.Native} {s : Production.Standard.General.Spec.Operators.Text} {count : Option Production.Standard.General.Ground} {k : Int} {out : Production.Standard.General.Spec.Operators.Text} {k' : Production.Standard.Flow.Config m}, Production.Standard.General.Spec.Operators.repetition ctx s count k = Option.some out → ∀ (slots : Nat), k.toNat < 2 ^ slots → Production.Standard.General.Safety.Recorded p.labels q xs k' → Production.Fresh q.fst → ∀ {temp : Production.Standard.General.Lifetime.AccessPath}, Practical.Storage.active q.fst temp → s.bytes.length = temp.allocation.size → Production.Standard.General.History.preserved temp.allocation.base (List.map Prod.fst xs) → temp.read k'.fst 0 s.bytes.length ∧ ThorValues.allowed Bool.true Production.Standard.Constants.limit s.bytes.length k = Bool.true ∧ Practical.Storage.scaled s.bytes.length k.toNat Production.Standard.Constants.limit = Option.some out.bytes.length ∧ Practical.Expr.emit slots k.toNat s.bytes [] = out.bytes",
+    "Practical.Cleanup.Values.bytes": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.accepts entry h vs ds c = Bool.true → ∀ {l : Practical.Cleanup.Publication.Link}, l ∈ c.links → ∀ {data : ThorInput.Bytes}, Production.Standard.General.Formatting.Delivery.owned h data (Option.some l.sent.original) → Production.Standard.General.Formatting.Delivery.published entry c.caller data (Option.some l.sent.published)",
+    "Practical.Cleanup.Values.scratchGone": "∀ {entry h : Production.Heap} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger} {c : Practical.Cleanup.Publication.Proposal}, Practical.Cleanup.Publication.accepts entry h vs ds c = Bool.true → ∀ (r : PartC.Ref), entry.next ≤ r.generation → (∀ (path : List Nat), ¬Production.Standard.General.Safety.At c.caller c.results path r) → ¬r ∈ List.map Prod.fst c.caller.shared.objects ∧ ¬r ∈ List.map Prod.fst c.caller.shared.owners",
+    "Practical.Cleanup.Handoff.sameResult": "∀ {a b : Production.Standard.General.Agreement.Outcome} {t : Production.Standard.Contracts.Condition}, Practical.Cleanup.Handoff.selected a b t = Bool.true → Production.Standard.General.Agreement.evidence a b t",
+    "Practical.Cleanup.Handoff.member": "∀ {f : Production.Standard.General.Agreement.Frame} {a : Production.Standard.General.Agreement.Argument}, Practical.Cleanup.Handoff.contains f a = Bool.true → a ∈ f.inputs",
+    "Practical.Cleanup.Handoff.installed": "∀ {f : Production.Standard.General.Agreement.Frame} {x dst : Production.Standard.General.Agreement.Argument} {d : Production.Standard.Contracts.Demand}, Practical.Cleanup.Handoff.add f x dst d = Bool.true → x ∈ f.inputs ∧ dst ∈ f.inputs ∧ (Practical.Cleanup.Rows.ids dst.finalContents).Nodup ∧ (∀ (w : Production.Window), w ∈ dst.finalContents → Production.Authority.CanEnd f.after w) ∧ d.clause.kind = Production.Standard.Contracts.Kind.take ∧ x.component = d.input ∧ d.destination = Option.some dst.component ∧ (∀ (t : Production.Standard.Contracts.Condition), d.clause.test = Option.some t → ∃ o, f.flag = Option.some o ∧ o.name = t.name) ∧ Production.Standard.General.Spec.Custody.install f x dst (Production.Standard.General.Agreement.matchesGuard f.flag d.clause.test)",
+    "Practical.Cleanup.Handoff.owned": "∀ {s : Production.Standard.Contracts.Summary} {f : Production.Standard.General.Agreement.Frame} {p : Production.Standard.Contracts.Promise} {a : Production.Standard.General.Lifetime.AccessPath} {kept : List Production.Window}, Practical.Cleanup.Handoff.eligible s f p a kept = Bool.true → (List.map Production.Standard.General.Pure.Debt.generation (Production.Standard.General.Agreement.receipts s f)).Nodup ∧ (Practical.Cleanup.Rows.ids kept).Nodup ∧ (p.result, a) ∈ f.outputs ∧ Production.Standard.General.Agreement.promised s f p a ∧ p.origin = Production.Standard.Contracts.Origin.owned ∧ Production.Authority.CanEnd f.after a.allocation ∧ ∀ (w : Production.Window), w ∈ kept → Production.Authority.CanEnd f.after w ∧ ¬PartC.sameAllocation w.base a.allocation.base",
+    "Practical.Cleanup.Cases.accepts": "Practical.Cleanup.Cases.verify Practical.Cleanup.Cases.shared = Bool.true",
+    "Practical.Cleanup.Cases.allExits": "Production.Standard.General.Safety.Checked Practical.Cleanup.Program.labels (fun q => q = Practical.Cleanup.Program.beginAt Practical.Cleanup.Cases.empty { } Practical.Cleanup.Cases.shared) (Practical.Cleanup.Review.produces (Practical.Cleanup.Program.plan Practical.Cleanup.Cases.empty Bool.false))",
+    "Practical.Cleanup.Cases.rejects": "¬Practical.Cleanup.Cases.verify Practical.Cleanup.Cases.wrong = Bool.true ∧ ¬Practical.Cleanup.Cases.verify Practical.Cleanup.Cases.omitted = Bool.true ∧ ¬Practical.Cleanup.Cases.verify Practical.Cleanup.Cases.twice = Bool.true ∧ ¬Practical.Cleanup.Cases.verify Practical.Cleanup.Cases.stale = Bool.true ∧ ¬Practical.Cleanup.Cases.verify Practical.Cleanup.Cases.shared Bool.false 4 = Bool.true",
+    "Practical.Cleanup.LoopChecks.opposite": "∀ (i : Nat), i = 0 ∨ i = 1 → ∃ xs t vs c, Production.Standard.General.Safety.Recorded Practical.Cleanup.Program.labels Practical.Cleanup.LoopChecks.sharedEntry xs t ∧ Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd i) = Sum.inl (PartC.Stop.returned vs) ∧ Production.Standard.General.Safety.correct Practical.Cleanup.Program.labels Practical.Cleanup.LoopChecks.sharedEntry t xs vs (Practical.Cleanup.Publication.deliver c) ∧ Practical.Cleanup.Settlement.endsOf (List.map Prod.fst xs) = [{ object := 2, generation := 1 + i, offset := 0 }] ∧ List.map (fun l => l.sent.published.base) c.links = [{ object := 2, generation := 2 - i, offset := 0 }]",
+    "Practical.Cleanup.LoopChecks.finiteBody": "Production.Standard.General.Functions.PureBody (Practical.Cleanup.Review.body (Practical.Cleanup.Program.plan Practical.Cleanup.Cases.empty Bool.false) fun q => q = Practical.Cleanup.LoopChecks.sharedEntry)",
+    "Practical.Cleanup.LoopChecks.closed": "Practical.Cleanup.Review.Closed Practical.Cleanup.LoopChecks.loop Practical.Cleanup.LoopChecks.entry Practical.Cleanup.LoopChecks.inv",
+    "Practical.Cleanup.LoopChecks.unbounded": "Production.Standard.General.Functions.PureBody (Practical.Cleanup.Review.body Practical.Cleanup.LoopChecks.loop fun q => q = Practical.Cleanup.LoopChecks.entry)",
+    "Practical.Cleanup.HandoffChecks.arena": "Production.Standard.Contracts.Containers.Releases Practical.Storage.Checks.outer.snd (Production.Standard.Arena.owned Practical.Storage.ContainerChecks.regions) (Production.Standard.Arena.after Practical.Storage.Checks.outer.snd [Practical.Storage.Checks.outer.fst, Practical.Storage.Checks.payload.fst]) ∧ (Practical.Cleanup.Rows.ids [Practical.Storage.Checks.outer.fst, Practical.Storage.Checks.payload.fst]).Nodup",
+    "Practical.Cleanup.HandoffChecks.keyLifetime": "Practical.Storage.Keys.backed (Production.retire Practical.Storage.Checks.outer.snd Practical.Storage.Checks.outer.fst.base) (Practical.Storage.ContainerChecks.key Practical.Storage.Checks.row) ∧ ¬Practical.Storage.Keys.backed (Production.retire Practical.Storage.Checks.outer.snd Practical.Storage.Checks.payload.fst.base) (Practical.Storage.ContainerChecks.key Practical.Storage.Checks.row)"
+  },
+  "grid": {
+    "branch": 1024,
+    "delayed": 32,
+    "index": 864,
+    "rotation": 64
+  }
+}

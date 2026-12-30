@@ -1,6 +1,6 @@
 # Step 2 verification coverage
 
-2026-12-26 UTC · `darwin_arm64` · [Reproduce and query](README.md) · [Machine evidence](baseline.json) · [Roadmap](../phase3/practical-roadmap.md)
+2026-12-28 UTC · `darwin_arm64` · [Reproduce and query](README.md) · [Machine evidence](baseline.json) · [Roadmap](../phase3/practical-roadmap.md)
 
 ## How much is exercised?
 
@@ -67,9 +67,9 @@ Each ratio uses its own denominator. Tests count distinct methods in the family.
 
 ## Interactions
 
-The register maps 83 grammar forms and 31 operators to reviewed contexts. It records 741 form occurrences and 614 context-to-rule links. These are inventory counts only.
+The register maps 83 grammar forms and 31 operators to reviewed contexts. It records 743 form occurrences and 618 context-to-rule links. These are inventory counts only.
 
-Of 332 reviewed contexts, 29 carry restrictions. 35 have explicit joint samples here. 297 have no explicit sample assigned. An assigned sample can address just part of a context. Across 137 multi-rule language contexts the formal reader has 14 shared citations, 120 separate sets and 3 with missing citations. Citations alone earn no joint test credit.
+Of 333 reviewed contexts, 29 carry restrictions. 35 have explicit joint samples here. 298 have no explicit sample assigned. An assigned sample can address just part of a context. Across 138 multi-rule language contexts the formal reader has 14 shared citations, 120 separate sets and 4 with missing citations. Citations alone earn no joint test credit.
 
 The 51 selected exercises include 17 bounded generators and touch 67/94 rules. Each status counts one test method. Sample sizes describe the inputs and must not be summed as tests. All seven full composition obligations remain open.
 
@@ -158,7 +158,7 @@ The dedicated matrix crosses five profiles, four compile-time policies and two c
 | unchecked | aggressive | 864/864 | passed / passed | undetermined / undetermined |
 | unchecked | override | 864/864 | passed / passed | undetermined / undetermined |
 
-Each row includes cold then warm. Cold starts with a fresh Thor cache directory. Warm repeats the request there. Warm invocations recorded more syntax hits in 56/56 successful pairs. A cold command can reuse syntax internally. The histories do not imply all caches missed or hit. The unsupported vet requests stop before compilation.
+Each row includes cold then warm. Cold starts with a fresh Thor cache directory. Warm repeats the request there. Warm invocations recorded more syntax hits in 55/56 successful pairs. A cold command can reuse syntax internally. The histories do not imply all caches missed or hit. The unsupported vet requests stop before compilation.
 
 Profile flags in addition to the policy and history settings
 
@@ -222,9 +222,3 @@ Each project counts once. Both checks must agree on its status. An unsupported r
 | `local/sudoku` | sudoku.thor(3:1) import outside the supported package model: vendor:raylib |
 | `local/tetris` | tetris.thor(2:1) import outside the supported package model: vendor:raylib |
 | `local/triangle_solver` | triangle_solver.thor(6:16) unsupported declaration for 'RAD_PER_DEG' after '::' |
-
-## Repeated checks
-
-Repeated 19 methods across the affected modules on the same compiler. Counts above use the latest outcome once per method. Changed or initially unsuccessful results follow.
-
-* `tests.test_translation_scope.Scope.test_surface` — failed → passed

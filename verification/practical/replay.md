@@ -22,6 +22,23 @@ python3 -u -m verification.practical.validate release "$D/release" --jobs 3
 | `collect "$D/release"` | Reconcile separately completed runs on the current host and compiler, then replay the saved witnesses. Use the same names as in the release run and an output directory without a summary. |
 | `recorded` | Recheck the published reports against the current plans, without running any compiler. This checks consistency only. |
 
+Release groups positive differential cases by 48 seeds, rewrites by five
+rule combinations and successful ownership checks by six families. The
+ownership rejection batches retain one family each. Every expected
+diagnostic is matched at its rebased line, including multiple errors in
+one procedure. Each value row still has a separate expectation in order.
+The original 16-seed generation campaign, vet cases, individual negative
+controls and guard programs keep their original boundaries. With at least
+four workers one lane runs the isolated mutations and reductions in order
+while independent comparisons proceed.
+
+Use `--original-groups` with `release` for the earlier partition. The
+standalone suite commands and fast sample also keep their original group
+sizes. Reconciliation checks the exact schedule and rejects mixtures of
+the two partitions. Compare observation counts and identities across
+partitions, since the number of compiler invocations changes. The
+reducer recognizes the `pack-` labels in the new reports.
+
 [CI](../../.github/workflows/practical.yml) runs the fast check on pull
 requests and the extended check on main, version tags and manual runs. Both
 run the regression modules and the [Step 9 inventory controls](../../tests/test_practical_selected.py).

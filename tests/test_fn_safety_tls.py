@@ -9,6 +9,29 @@ class FnSafetyTLSTests(unittest.TestCase):
     hover=base.TLSTests.hover
     position=staticmethod(base.TLSTests.position)
 
+    def test_repeated_condition_tracks_the_saved_view_across_edits(self):
+        from verification.practical import memory_cases
+
+        examples = {p.name: p.source for p in memory_cases.routes() if p.checked}
+        bad = examples['route-slot-index-copy-b-now-fn']
+        good = examples['route-slot-index-copy-a-now-fn']
+        client, path = self.open(bad, checker_args='--comptime=required')
+        uri = path.as_uri()
+        for version, text in enumerate((bad, good, bad), 1):
+            if version > 1:
+                client.notifications.clear()
+                client.send('textDocument/didChange', {
+                    'textDocument': {'uri': uri, 'version': version},
+                    'contentChanges': [{'text': text}]})
+            if text == good:
+                client.diagnostic(uri, empty=True)
+                continue
+            findings = client.diagnostic(uri, code='thor/fn-safety')
+            errors = [f for f in findings if f['severity'] == 1]
+            self.assertEqual([f['code'] for f in errors], ['thor/fn-safety'])
+            self.assertEqual(errors[0]['range']['start'], self.position(text, 'saved[0]', 0))
+            self.assertIn('released', errors[0]['message'])
+
     def test_named_format_owner_error_and_unsaved_repair(self):
         text = 'package main\nf::fn(n:int)->string{ /* 🪴 */ x:=f"{n}"; return f"{n}" }\nmain::proc(){}\n'
         client, path = self.open(text, checker_args='--comptime=required')

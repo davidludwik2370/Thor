@@ -1,0 +1,1003 @@
+{
+  "modules": {
+    "MsImage": "81a3e2d8cdeaf5d3831d867939888bc7d399043d750b44e836454b52b0e822e2",
+    "MsEntry": "4439d2eee02661c332ab43d54a003d999cb2df28f3b77ec6f88dcf2b95942e6a",
+    "MsCells": "345c0d7f1fe290c902913da244315f8a2946fe5f476a27c17d06519b2007ae11",
+    "MsInstall": "e08e5f92b5d917eb932c523416f9fc97025617415baa4f40d4e5a6f5e32b3766",
+    "MsStack": "77fd9e461fe30c65b062f6e9d0fb9a6331f5c3064169b94f0f679e9afcde418f",
+    "MsDebt": "f5241b1aad140d41e383d9eb5e4f7d5db8fe0a9ca168aeb770be2a571c339933",
+    "MsFinite": "2df4daf4d4c7a6430a45300cd86389b26e61ae6697d4f33debcb7a98ce6fbd45",
+    "MsChecked": "19600503a00d77bbc2434fae10d5008cc0279795aab49f9fa038b08c1f90c1f9",
+    "MsImageChecks": "bf01f3e636d66b3f77cfb3a9521ea220d68b024a4518b8a40e897e87a5a1936c",
+    "MsCellChecks": "c932774a47258465ae1f4158cb9e38749f795a12e95dd584faba4d3506717cdf",
+    "MsStackChecks": "e69f4536fb73425e8c3f01fd4c7ed2cd9dcac7b34a01186fee798a4e1fe07a53",
+    "MsNestedChecks": "0638de8f2f934e0ce2fffd1aa2c2a08cdc09a01e59f6606a87aa2cc000d408ba",
+    "MsDepthChecks": "fb889989b1b20591d7f0578396d3e4a923f8a243ca32f14d055beef25a78e4e2",
+    "MsInspect": "edf8d9441aa25010f67473e9abbb798585fe49e7189936d95289d724ea8134c3",
+    "MsTable": "3aac10c80664d25bc48be8797c9046572fb02d707d037bc73eab044c639cc6f0",
+    "MsGrowth": "f2ec7c94d40922ee1f79c20fc548c8299863a04b6dac99fd6445f80f154fb529",
+    "MsLift": "ea1ad346e170da4777097c19c99e7bb7e4d4951ed5894b35ecb1126367446200",
+    "MsCut": "96c438f915cef1ef5e7f22f89238a39bf64d81fa0d7db67a61b432585a86c847",
+    "MsFragment": "bafa6b9459fa16145c93e67896763c993b18a6aa4c90a681316d662c20e99053",
+    "MsMethods": "240c30e1f59fcf71721f6f1b1d2f734ed2aba4a29f05460c63f08e51d04a0820",
+    "MsStorageChecks": "60d2f947ce960857daafb52c54f1848bd5d7cfbb4210e140b90a998c020e00e5",
+    "MsFragmentChecks": "ebb6d54e577ac5b882e77124492a40b66e7f30a08b241d99fb16e61f37ff979d",
+    "MsMethodChecks": "6fd04a807b90d74e2508629fedf5a941bf2a98bf6e9163e9bd7dccc72e55535b",
+    "MsMirror": "2b561944657766f54220b986d4eb8b025fa5b82ca145ac59722ae852caaf32a5",
+    "MsFault": "18eb192ebc66049d17ec06609e1880bb9a1d7b655900b22edbdc5232ba5f11a5",
+    "MsRoutines": "be272844444225ce9678c317fcb5785a1164dc1b9649180900b6035313615df4",
+    "MsContainers": "07ddcf214a8906e6ab57bfe4ea35ed84f9d6d623b0d9a02cd4bcd3329a3a3672",
+    "MsMirrorChecks": "b356daf5e4f8e12f3d0de7c3c1cc9110ab4c02543a6aebcc1448b7ca1629b2de",
+    "MsBuffers": "e7f2c88094f75e4e9f7a0b7356229d51166a58069df5a9470b45bfab6bfe93f1",
+    "MsRelocation": "e045b7b44d59428f4f5d9d1255747910b449d72380fa871a94f2ed73cf87ec1a",
+    "MsUnwind": "3e8a32f389c09ffd9c45ce8a89e2b9094a587f4bb24dbaded839396779cae04a",
+    "MsHelpers": "88e17e4c96f2fed95f26e88d3902018e2a9c455f815ad619cdb82d454dbc383d",
+    "MsDispatch": "7bd715e82fc21ac8e4ff4d54ffaa55a572da2b57dc74067f4de80590b84b841e",
+    "MsStaged": "aefe1d4bc58c929a81c738e618f6449a953a1d7c6b3fd6d84170fcfde75fb10f",
+    "MsTarget": "104423e1bbf5c9196b21127a465420c7f95866d42456a40e22b53bf7dcb66a4a",
+    "MsBundle": "1a686c46509a0a7c135e6f3a098a14d85b24adc6a2677786406bd9986fd31590",
+    "MsChain": "14c1bfd37a76c5239a8888c8b2ab00e8bbfe7fc6b14dd6a1927e1c42d21cc0a0",
+    "MsAssurance": "9f24e8b39f6ad424a04856970a21e5d30a8e0e8b65190c88005951d16a2d0143",
+    "MsLowerChecks": "813a9f97af4cdbebe2d44d536a33d9826631ed430af9365ec581cfcd8820a9f9",
+    "MsGrid": "0f09ca66f97545c704c0504f9fe643785c60b5e7a16fe630bc2452ddfd65c8f7"
+  },
+  "foundation": {
+    "phase_two": "04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d",
+    "modules": 557,
+    "sources": "0b39e683c5b3b847a19faf4a0952db577dca0ae250d22b6561b84498727c8bf4"
+  },
+  "verdicts": "4949ca9df0ef09c5213fd32b1b84a23770c81bf294fa407daa20e8d4c1a7ca84",
+  "campaign": "715ca1fa6344a3d4f47b8d10a526c9343ae2731b0105ace0a68044069f04570b",
+  "answers": "5fb3b0eeaa022cba7061e31cc48f2294650ca2068cfc42e968da03d35067bed9",
+  "claims": {
+    "Practical.Memory.Image.exactArgs": "MsImage",
+    "Practical.Memory.Image.edge": "MsImage",
+    "Practical.Memory.Image.live": "MsImage",
+    "Practical.Memory.Image.keep": "MsImage",
+    "Practical.Memory.Image.readOnly": "MsImage",
+    "Practical.Memory.Image.projection": "MsImage",
+    "Practical.Memory.Entry.covered": "MsEntry",
+    "Practical.Memory.Entry.throughBody": "MsEntry",
+    "Practical.Memory.Entry.throughReturn": "MsEntry",
+    "Practical.Memory.Entry.reader": "MsEntry",
+    "Practical.Memory.Cells.samePath": "MsCells",
+    "Practical.Memory.Cells.single": "MsCells",
+    "Practical.Memory.Cells.sound": "MsCells",
+    "Practical.Memory.Cells.placement": "MsCells",
+    "Practical.Memory.Cells.unaffected": "MsCells",
+    "Practical.Memory.Cells.overwritten": "MsCells",
+    "Practical.Memory.Cells.everyRead": "MsCells",
+    "Practical.Memory.Cells.invalidated": "MsCells",
+    "Practical.Memory.Install.prior": "MsInstall",
+    "Practical.Memory.Install.storedEdge": "MsInstall",
+    "Practical.Memory.Install.namedChild": "MsInstall",
+    "Practical.Memory.Install.hidden": "MsInstall",
+    "Practical.Memory.Stack.reviewed": "MsStack",
+    "Practical.Memory.Stack.accountWith": "MsStack",
+    "Practical.Memory.Stack.dispatchWith": "MsStack",
+    "Practical.Memory.Stack.guarded": "MsStack",
+    "Practical.Memory.Stack.child": "MsStack",
+    "Practical.Memory.Stack.summary": "MsStack",
+    "Practical.Memory.Stack.safe": "MsStack",
+    "Practical.Memory.Debt.prepend": "MsDebt",
+    "Practical.Memory.Debt.complete": "MsDebt",
+    "Practical.Memory.Debt.imported": "MsDebt",
+    "Practical.Memory.Debt.exit": "MsDebt",
+    "Practical.Memory.Finite.closed": "MsFinite",
+    "Practical.Memory.Checked.safety": "MsChecked",
+    "Practical.Memory.ImageChecks.unbounded": "MsImageChecks",
+    "Practical.Memory.CellChecks.runtimeIndex": "MsCellChecks",
+    "Practical.Memory.CellChecks.lost": "MsCellChecks",
+    "Practical.Memory.StackChecks.accepted": "MsStackChecks",
+    "Practical.Memory.StackChecks.closure": "MsStackChecks",
+    "Practical.Memory.StackChecks.arbitraryDepth": "MsStackChecks",
+    "Practical.Memory.StackChecks.forwarded": "MsStackChecks",
+    "Practical.Memory.DepthChecks.witness": "MsDepthChecks",
+    "Practical.Memory.DepthChecks.leaf": "MsDepthChecks",
+    "Practical.Memory.DepthChecks.terminates": "MsDepthChecks",
+    "Practical.Memory.DepthChecks.anyDepth": "MsDepthChecks",
+    "Practical.Memory.Inspect.read": "MsInspect",
+    "Practical.Memory.Inspect.legal": "MsInspect",
+    "Practical.Memory.Inspect.frame": "MsInspect",
+    "Practical.Memory.Inspect.gone": "MsInspect",
+    "Practical.Memory.Inspect.revoked": "MsInspect",
+    "Practical.Memory.Inspect.sold": "MsInspect",
+    "Practical.Memory.Inspect.arena": "MsInspect",
+    "Practical.Memory.Table.shared": "MsTable",
+    "Practical.Memory.Table.distinct": "MsTable",
+    "Practical.Memory.Table.insertCoverage": "MsTable",
+    "Practical.Memory.Table.inspected": "MsTable",
+    "Practical.Memory.Table.original": "MsTable",
+    "Practical.Memory.Table.detached": "MsTable",
+    "Practical.Memory.Growth.oldAlias": "MsGrowth",
+    "Practical.Memory.Growth.disjoint": "MsGrowth",
+    "Practical.Memory.Growth.unpack": "MsGrowth",
+    "Practical.Memory.Lift.allows": "MsLift",
+    "Practical.Memory.Lift.returned": "MsLift",
+    "Practical.Memory.Cut.advance": "MsCut",
+    "Practical.Memory.Cut.allIterations": "MsCut",
+    "Practical.Memory.Cut.joined": "MsCut",
+    "Practical.Memory.Fragment.checked": "MsFragment",
+    "Practical.Memory.Fragment.summary": "MsFragment",
+    "Practical.Memory.Fragment.now": "MsFragment",
+    "Practical.Memory.Fragment.late": "MsFragment",
+    "Practical.Memory.Methods.attach": "MsMethods",
+    "Practical.Memory.Methods.arms": "MsMethods",
+    "Practical.Memory.Methods.allRoutes": "MsMethods",
+    "Practical.Memory.Methods.independent": "MsMethods",
+    "Practical.Memory.MethodChecks.repeatable": "MsMethodChecks",
+    "Practical.Memory.MethodChecks.recursiveOwner": "MsMethodChecks",
+    "Practical.Memory.Mirror.successful": "MsMirror",
+    "Practical.Memory.Mirror.covered": "MsMirror",
+    "Practical.Memory.Fault.reached": "MsFault",
+    "Practical.Memory.Fault.impossible": "MsFault",
+    "Practical.Memory.Routines.clean": "MsRoutines",
+    "Practical.Memory.Containers.loaded": "MsContainers",
+    "Practical.Memory.Buffers.allocated": "MsBuffers",
+    "Practical.Memory.Buffers.fitsIff": "MsBuffers",
+    "Practical.Memory.Buffers.bounds": "MsBuffers",
+    "Practical.Memory.Buffers.cloned": "MsBuffers",
+    "Practical.Memory.Buffers.distinct": "MsBuffers",
+    "Practical.Memory.Buffers.moved": "MsBuffers",
+    "Practical.Memory.Buffers.expired": "MsBuffers",
+    "Practical.Memory.Relocation.projection": "MsRelocation",
+    "Practical.Memory.Relocation.commute": "MsRelocation",
+    "Practical.Memory.Relocation.generation": "MsRelocation",
+    "Practical.Memory.Relocation.reserve": "MsRelocation",
+    "Practical.Memory.Relocation.oldViews": "MsRelocation",
+    "Practical.Memory.Unwind.roundtrip": "MsUnwind",
+    "Practical.Memory.Unwind.exit": "MsUnwind",
+    "Practical.Memory.Unwind.lowered": "MsUnwind",
+    "Practical.Memory.Helpers.arity": "MsHelpers",
+    "Practical.Memory.Helpers.simultaneous": "MsHelpers",
+    "Practical.Memory.Helpers.staged": "MsHelpers",
+    "Practical.Memory.Helpers.emitted": "MsHelpers",
+    "Practical.Memory.Helpers.steps": "MsHelpers",
+    "Practical.Memory.Dispatch.exactTargets": "MsDispatch",
+    "Practical.Memory.Dispatch.matchesSource": "MsDispatch",
+    "Practical.Memory.Dispatch.guarded": "MsDispatch",
+    "Practical.Memory.Staged.domainEq": "MsStaged",
+    "Practical.Memory.Staged.separate": "MsStaged",
+    "Practical.Memory.Staged.keysFresh": "MsStaged",
+    "Practical.Memory.Staged.point": "MsStaged",
+    "Practical.Memory.Staged.build": "MsStaged",
+    "Practical.Memory.Staged.packed": "MsStaged",
+    "Practical.Memory.Target.replaced": "MsTarget",
+    "Practical.Memory.Target.sameOnSuccess": "MsTarget",
+    "Practical.Memory.Target.observed": "MsTarget",
+    "Practical.Memory.Target.covered": "MsTarget",
+    "Practical.Memory.Target.transfer": "MsTarget",
+    "Practical.Memory.Target.safeReport": "MsTarget",
+    "Practical.Memory.Target.one": "MsTarget",
+    "Practical.Memory.Bundle.paired": "MsBundle",
+    "Practical.Memory.Bundle.installed": "MsBundle",
+    "Practical.Memory.Chain.segment": "MsChain",
+    "Practical.Memory.Chain.terminal": "MsChain",
+    "Practical.Memory.Chain.entering": "MsChain",
+    "Practical.Memory.Chain.protectedNil": "MsChain",
+    "Practical.Memory.Chain.results": "MsChain",
+    "Practical.Memory.Chain.attempts": "MsChain",
+    "Practical.Memory.Assurance.prefixSafe": "MsAssurance",
+    "Practical.Memory.Assurance.exitSafe": "MsAssurance",
+    "Practical.Memory.Assurance.stagedTwice": "MsAssurance",
+    "Practical.Memory.LowerChecks.recursive": "MsLowerChecks",
+    "Practical.Memory.LowerChecks.delivery": "MsLowerChecks",
+    "Practical.Memory.LowerChecks.throughReplay": "MsLowerChecks",
+    "Practical.Memory.LowerChecks.captured": "MsLowerChecks"
+  },
+  "controls": [
+    "CellChecks.lost",
+    "CellChecks.runtimeIndex",
+    "DepthChecks.anyDepth",
+    "DepthChecks.leaf",
+    "DepthChecks.terminates",
+    "DepthChecks.witness",
+    "ImageChecks.unbounded",
+    "LowerChecks.captured",
+    "LowerChecks.delivery",
+    "LowerChecks.recursive",
+    "LowerChecks.throughReplay",
+    "MethodChecks.recursiveOwner",
+    "MethodChecks.repeatable",
+    "StackChecks.accepted",
+    "StackChecks.arbitraryDepth",
+    "StackChecks.closure",
+    "StackChecks.forwarded"
+  ],
+  "guards": [
+    "ImageChecks.layout",
+    "ImageChecks.provenance",
+    "ImageChecks.columns",
+    "ImageChecks.readOnly",
+    "CellChecks.wildcard",
+    "CellChecks.branchReads",
+    "StackChecks.omitted",
+    "StackChecks.resumedCleanup",
+    "StackChecks.callbacks",
+    "NestedChecks.linked",
+    "NestedChecks.unseen",
+    "NestedChecks.resend",
+    "StorageChecks.snapshots",
+    "StorageChecks.mapSlots",
+    "StorageChecks.relocated",
+    "FragmentChecks.currentSlot",
+    "FragmentChecks.merged",
+    "FragmentChecks.loopScope",
+    "MethodChecks.domain",
+    "MethodChecks.completeAlternatives",
+    "MethodChecks.staleResult",
+    "MirrorChecks.emission",
+    "MirrorChecks.malformed",
+    "MirrorChecks.widths",
+    "MirrorChecks.badTag",
+    "LowerChecks.loweredCopy",
+    "LowerChecks.loweredGrowth",
+    "LowerChecks.loweredReplay",
+    "LowerChecks.exitModes"
+  ],
+  "dependencies": {
+    "Practical.Memory.Image.exactArgs": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Image.edge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Image.live": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Image.keep": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Image.readOnly": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Image.projection": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Entry.covered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Entry.throughBody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Entry.throughReturn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Entry.reader": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.samePath": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.single": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.placement": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.unaffected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.overwritten": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.everyRead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cells.invalidated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Install.prior": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Install.storedEdge": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Install.namedChild": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Install.hidden": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.reviewed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.accountWith": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.dispatchWith": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.guarded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.child": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.summary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Stack.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Debt.prepend": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Debt.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Debt.imported": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Debt.exit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Finite.closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Checked.safety": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.ImageChecks.unbounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.CellChecks.runtimeIndex": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.CellChecks.lost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.StackChecks.accepted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.StackChecks.closure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.StackChecks.arbitraryDepth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.StackChecks.forwarded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.DepthChecks.witness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.DepthChecks.leaf": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.DepthChecks.terminates": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.DepthChecks.anyDepth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Inspect.read": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Inspect.legal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Inspect.frame": [
+      "propext"
+    ],
+    "Practical.Memory.Inspect.gone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Inspect.revoked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Inspect.sold": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Inspect.arena": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Table.shared": [
+      "propext"
+    ],
+    "Practical.Memory.Table.distinct": [
+      "propext"
+    ],
+    "Practical.Memory.Table.insertCoverage": [
+      "propext"
+    ],
+    "Practical.Memory.Table.inspected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Table.original": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Table.detached": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Growth.oldAlias": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Growth.disjoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Growth.unpack": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Lift.allows": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Lift.returned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cut.advance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cut.allIterations": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Cut.joined": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Fragment.checked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Fragment.summary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Fragment.now": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Fragment.late": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Methods.attach": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Methods.arms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Methods.allRoutes": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Methods.independent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.MethodChecks.repeatable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.MethodChecks.recursiveOwner": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Mirror.successful": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Mirror.covered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Fault.reached": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Fault.impossible": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Routines.clean": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Containers.loaded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Buffers.allocated": [],
+    "Practical.Memory.Buffers.fitsIff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Buffers.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Buffers.cloned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Buffers.distinct": [
+      "propext"
+    ],
+    "Practical.Memory.Buffers.moved": [],
+    "Practical.Memory.Buffers.expired": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Relocation.projection": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Relocation.commute": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Relocation.generation": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Relocation.reserve": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Relocation.oldViews": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Unwind.roundtrip": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Unwind.exit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Unwind.lowered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Helpers.arity": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Helpers.simultaneous": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Helpers.staged": [],
+    "Practical.Memory.Helpers.emitted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Helpers.steps": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Dispatch.exactTargets": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Dispatch.matchesSource": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Dispatch.guarded": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Memory.Staged.domainEq": [
+      "propext"
+    ],
+    "Practical.Memory.Staged.separate": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Staged.keysFresh": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Staged.point": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Staged.build": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Staged.packed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Target.replaced": [],
+    "Practical.Memory.Target.sameOnSuccess": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Target.observed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Target.covered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Target.transfer": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Target.safeReport": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Target.one": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Bundle.paired": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Bundle.installed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Chain.segment": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Chain.terminal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Chain.entering": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Chain.protectedNil": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Chain.results": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Chain.attempts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Assurance.prefixSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Assurance.exitSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.Assurance.stagedTwice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.LowerChecks.recursive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.LowerChecks.delivery": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.LowerChecks.throughReplay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Memory.LowerChecks.captured": [
+      "Classical.choice",
+      "propext"
+    ]
+  },
+  "statements": {
+    "Practical.Memory.Image.exactArgs": "∀ {a : Practical.Memory.Image.Image} {v : Practical.Cleanup.Program.Handle}, v ∈ Practical.Memory.Image.args a ↔ Practical.Memory.Image.Member a v",
+    "Practical.Memory.Image.edge": "∀ {c : Practical.Memory.Image.Image} {v : Practical.Cleanup.Program.Handle} {r : Practical.Memory.Image.Header} {h : Production.Heap}, Practical.Memory.Image.validate h (Practical.Memory.Image.Image.indirect r c) = Bool.true → r.origin = Option.some v → ∀ {offset : Nat} {ptr : PartC.Ref}, (offset, ptr) ∈ Practical.Memory.Image.refs 0 c → ∃ block, List.lookup (Production.origin v.window.base) h.shared.objects = Option.some block ∧ offset + 8 ≤ Practical.Memory.Image.size c ∧ (v.window.base.offset + offset, ptr) ∈ block.references",
+    "Practical.Memory.Image.live": "∀ {a : Practical.Memory.Image.Image} {v : Practical.Cleanup.Program.Handle} {h : Production.Heap}, Practical.Memory.Image.validate h a = Bool.true → Practical.Memory.Image.Member a v → Practical.Memory.Image.usable h v",
+    "Practical.Memory.Image.keep": "∀ {v : Practical.Cleanup.Program.Handle} {h k : Production.Heap}, Production.Fresh h → Production.Standard.General.Functions.preserves h k → Practical.Memory.Image.usable h v → Practical.Memory.Image.usable k v",
+    "Practical.Memory.Image.readOnly": "∀ {v : Practical.Cleanup.Program.Handle} {h : Production.Heap}, Practical.Memory.Image.usable h v → ∀ (p : Practical.Cleanup.Program.Place) {i n : Nat}, i + n ≤ v.window.size → (Practical.Cleanup.Program.path p v).read h i n ∧ ¬(Practical.Cleanup.Program.path p v).release h ∧ ¬Production.Vetting.legal h (Production.Vetting.Access.write v.window i n)",
+    "Practical.Memory.Image.projection": "∀ {c : Practical.Memory.Image.Image} {v : Practical.Cleanup.Program.Handle} {r : Practical.Memory.Image.Header} {h : Production.Heap} {xs : List Practical.Memory.Image.Column} {n i : Nat}, Practical.Memory.Image.soa h n xs = Bool.true → (r, c) ∈ xs → r.origin = Option.some v → i < n → Practical.Memory.Image.Member (Practical.Memory.Image.columns xs) (Practical.Memory.Image.view r v) ∧ (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local 0) (Practical.Memory.Image.view r v)).read h (i * r.width) r.width",
+    "Practical.Memory.Entry.covered": "∀ {shape : Practical.Memory.Entry.Domain} {f : Practical.Calls.Activation.Code} {i : Practical.Memory.Entry.Instance}, Practical.Memory.Entry.Checked shape f → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → Practical.CheckedFn.Coverage.accept (Practical.Memory.Entry.atHeap shape i.heap f)",
+    "Practical.Memory.Entry.throughBody": "∀ {shape : Practical.Memory.Entry.Domain} {f : Practical.Calls.Activation.Code} {i : Practical.Memory.Entry.Instance} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.Memory.Entry.Checked shape f → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine (Practical.Calls.Activation.start (Practical.Memory.Entry.input i) f) q → Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Coverage.body (Practical.Memory.Entry.atHeap shape i.heap f)) ∧ (∀ (e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine), Production.Standard.Flow.Tried Practical.Cleanup.Program.machine q e → Practical.CheckedFn.Segment.permission (Practical.Cleanup.Program.plan i.heap f.copy) i.heap q e) ∧ ∀ (v : Practical.Cleanup.Program.Handle), Practical.Memory.Image.Member i.data v → Practical.Memory.Image.usable q.fst v ∧ ∀ (p : Practical.Cleanup.Program.Place) (j n : Nat), j + n ≤ v.window.size → (Practical.Cleanup.Program.path p v).read q.fst j n ∧ ¬(Practical.Cleanup.Program.path p v).release q.fst ∧ ¬Production.Vetting.legal q.fst (Production.Vetting.Access.write v.window j n)",
+    "Practical.Memory.Entry.throughReturn": "∀ {shape : Practical.Memory.Entry.Domain} {f : Practical.Calls.Activation.Code} {i : Practical.Memory.Entry.Instance} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.Memory.Entry.Checked shape f → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine (Practical.Calls.Activation.start (Practical.Memory.Entry.input i) f) q → ∀ {j : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd j) = Sum.inl (PartC.Stop.returned vs) → ∃ out, (Practical.CheckedFn.Coverage.body (Practical.Memory.Entry.atHeap shape i.heap f)).publish q vs out ∧ (∀ (v : Practical.Cleanup.Program.Handle), Practical.Memory.Image.Member i.data v → Practical.Memory.Image.usable out.caller v) ∧ ∀ (r : PartC.Ref), i.heap.next ≤ r.generation → r ∈ List.map Prod.fst out.caller.shared.objects ∨ r ∈ List.map Prod.fst out.caller.shared.owners → ∃ route, Production.Standard.General.Safety.At out.caller out.results route r",
+    "Practical.Memory.Entry.reader": "∀ (i : Practical.Memory.Entry.Instance), Production.Fresh i.heap → Practical.CheckedFn.Reader.prior i.heap i.heap.shared.owners → Practical.Memory.Image.validate i.heap i.data = Bool.true → ∀ {v : Practical.Cleanup.Program.Handle}, Practical.Memory.Image.Member i.data v → v.epoch.isSome = Bool.true → Practical.CheckedFn.Coverage.accept (Practical.CheckedFn.Reader.reader i.heap) ∧ Practical.CheckedFn.Reader.admissible i.heap v",
+    "Practical.Memory.Cells.samePath": "∀ {ms : List (Option Nat)} {x y : List Nat}, ms.all Option.isSome = Bool.true → Practical.Memory.Cells.matchesPath ms x = Bool.true → Practical.Memory.Cells.matchesPath ms y = Bool.true → x = y",
+    "Practical.Memory.Cells.single": "∀ {p : Practical.Memory.Cells.Mask} {a b : Practical.Memory.Cells.Address}, Practical.Memory.Cells.fixed p = Bool.true → Practical.Memory.Cells.potential p a = Bool.true → Practical.Memory.Cells.potential p b = Bool.true → a = b",
+    "Practical.Memory.Cells.sound": "∀ {p : Practical.Memory.Cells.Mask} {a : Practical.Memory.Cells.Address} {s : Practical.Memory.Cells.Store} {vs : Practical.Memory.Cells.Values} {v : Practical.Cleanup.Program.Handle}, Practical.Memory.Cells.models vs s → Practical.Memory.Cells.potential p a = Bool.true → Practical.Memory.Cells.models (Practical.Memory.Cells.update vs p v) (Practical.Memory.Cells.write s a v)",
+    "Practical.Memory.Cells.placement": "∀ {p : Practical.Memory.Cells.Mask} {a : Practical.Memory.Cells.Address} {s : Practical.Memory.Cells.Store} {v : Practical.Cleanup.Program.Handle} {region : Practical.Memory.Cells.Address → Prop}, Practical.Memory.Cells.potential p a = Bool.true → (∀ (x : Practical.Memory.Cells.Address), Practical.Memory.Cells.potential p x = Bool.true → region x) → Practical.Memory.Cells.placed (Practical.Memory.Cells.write s a v) region v",
+    "Practical.Memory.Cells.unaffected": "∀ {p : Practical.Memory.Cells.Mask} {a : Practical.Memory.Cells.Address} {s : Practical.Memory.Cells.Store} {v : Practical.Cleanup.Program.Handle} {region : Practical.Memory.Cells.Address → Prop} {u : Practical.Cleanup.Program.Handle}, Practical.Memory.Cells.placed s region v → Practical.Memory.Cells.potential p a = Bool.true → (∀ (x : Practical.Memory.Cells.Address), region x → ¬Practical.Memory.Cells.potential p x = Bool.true) → Practical.Memory.Cells.placed (Practical.Memory.Cells.write s a u) region v",
+    "Practical.Memory.Cells.overwritten": "∀ {a : Practical.Memory.Cells.Address} {s : Practical.Memory.Cells.Store} {v : Practical.Cleanup.Program.Handle} {region : Practical.Memory.Cells.Address → Prop} {u : Practical.Cleanup.Program.Handle}, (∀ (b : Practical.Memory.Cells.Address), region b → s b = Option.some v → b = a) → u ≠ v → ¬Practical.Memory.Cells.placed (Practical.Memory.Cells.write s a u) region v",
+    "Practical.Memory.Cells.everyRead": "∀ {s : Practical.Memory.Cells.Store} {v : Practical.Cleanup.Program.Handle} {paths : List Practical.Memory.Cells.Arm} {arm : Practical.Memory.Cells.Arm} {i n : Nat}, (paths.all fun t => Practical.Memory.Cells.permits t i n) = Bool.true → arm ∈ paths → Practical.Memory.Cells.models arm.values s → s arm.address = Option.some v → (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local 0) v).read arm.heap i n",
+    "Practical.Memory.Cells.invalidated": "∀ {s : Practical.Memory.Cells.Store} {v : Practical.Cleanup.Program.Handle} {m : Production.Standard.Flow.Machine} {locate : Production.Standard.General.History.Resolve m} {q t : Production.Standard.Flow.Config m} {log : List Production.Standard.General.History.Row} {paths : List Practical.Memory.Cells.Arm} {arm : Practical.Memory.Cells.Arm} {i n : Nat}, Production.Standard.General.History.Segment locate q log t → Production.Fresh q.fst → Practical.Storage.active q.fst (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local 0) v) → arm.heap = t.fst → arm ∈ paths → Practical.Memory.Cells.models arm.values s → s arm.address = Option.some v → ¬Production.Standard.General.History.preserved v.window.base log → ¬(paths.all fun a => Practical.Memory.Cells.permits a i n) = Bool.true",
+    "Practical.Memory.Install.prior": "∀ {k : Practical.Calls.Resume.Caller} {out : Practical.Cleanup.Publication.Proposal} {d : Production.Standard.General.Pure.Debt}, d ∈ k.pending → d ∈ Practical.Memory.Install.bills k out",
+    "Practical.Memory.Install.storedEdge": "∀ {out : Practical.Cleanup.Publication.Proposal} {r : PartC.Ref} {j : Nat} {v : Practical.Cleanup.Program.Handle}, ((r, j), v) ∈ List.flatMap (Practical.Memory.Install.children out) out.links → ∃ parent, parent ∈ out.links ∧ ∃ child, child ∈ out.links ∧ ∃ raw, parent.sent.published.base = r ∧ Practical.Cleanup.Publication.cell out.caller r = Option.some raw ∧ (j, v.window.base) ∈ raw.references ∧ v.window = child.sent.published ∧ v.epoch = child.sent.published.owner",
+    "Practical.Memory.Install.namedChild": "∀ {k : Practical.Calls.Resume.Caller} {out : Practical.Cleanup.Publication.Proposal} {h final : Production.Heap} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger}, Practical.Cleanup.Publication.accepts h final vs ds out = Bool.true → ∀ {p : List Nat} {r : PartC.Ref}, Production.Standard.General.Safety.At out.caller out.results p r → Practical.Memory.Install.namedAt (k.dest p) = Bool.true → ∃ d, d ∈ Practical.Memory.Install.bills k out ∧ d.generation = Production.origin r ∧ d.atName = Practical.Cleanup.Program.source (k.dest p)",
+    "Practical.Memory.Install.hidden": "∀ {k : Practical.Calls.Resume.Caller} {out : Practical.Cleanup.Publication.Proposal} {h final : Production.Heap} {vs : List PartC.Value} {ds : Production.Standard.General.Pure.Ledger}, Practical.Cleanup.Publication.accepts h final vs ds out = Bool.true → ∀ {p : List Nat} {r : PartC.Ref}, Production.Standard.General.Safety.At out.caller out.results p r → Practical.Memory.Install.namedAt (k.dest p) = Bool.false → ∀ (d : Production.Standard.General.Pure.Debt), d ∈ Practical.Memory.Install.bills k out → ¬d ∈ k.pending → d.generation ≠ Production.origin r",
+    "Practical.Memory.Stack.reviewed": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block}, Practical.Memory.Stack.Closed s c → c.region f = Bool.true → (∃ i, s.block f.key f.pc i = b) → Practical.Memory.Stack.check s c f b = Bool.true",
+    "Practical.Memory.Stack.accountWith": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block} {q : Practical.Memory.Stack.Point} {xs : Production.Standard.General.Safety.Trace} {vs : List PartC.Value}, Practical.Memory.Stack.check s c f b = Bool.true → Practical.Memory.Stack.Finish s f b xs q vs → Production.Standard.General.History.SourcePlace.Calls.Replay.ledger f.arg.heap f.debt xs = Option.some (Practical.Memory.Stack.balance f xs) ∧ Practical.Memory.Stack.finishCheck s c f b q (Practical.Memory.Stack.balance f xs) vs = Bool.true",
+    "Practical.Memory.Stack.dispatchWith": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block} {a : Practical.Memory.Stack.Call} {q : Practical.Memory.Stack.Point} {xs : Production.Standard.General.Safety.Trace} {vs : List PartC.Value}, Practical.Memory.Stack.check s c f b = Bool.true → Practical.Memory.Stack.Finish s f b xs q vs → b.target = Option.some a → Practical.CheckedFn.Splice.atCut q = Bool.true ∧ vs = [] ∧ a.use.active = Bool.true ∧ Practical.CheckedFn.Splice.knownNil a.use = Bool.false ∧ ∃ arg, Practical.Memory.Stack.parameters a q = Option.some arg ∧ (Practical.Calls.Targets.verify Bool.true a.use.guarded a.use.env a.use.expr fun k => Practical.Memory.Stack.targetOK s c a arg k && c.gate f a q (Practical.Memory.Stack.balance f xs) k arg) = Bool.true",
+    "Practical.Memory.Stack.guarded": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block} {a : Practical.Memory.Stack.Call} {q : Practical.Memory.Stack.Point} {xs : Production.Standard.General.Safety.Trace} {vs : List PartC.Value}, Practical.Memory.Stack.Closed s c → c.region f = Bool.true → Practical.Memory.Stack.Finish s f b xs q vs → b.target = Option.some a → Practical.Calls.Targets.Eval a.use.env a.use.expr Option.none → a.use.guarded = Bool.true",
+    "Practical.Memory.Stack.child": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {a : Practical.Memory.Stack.Call} {q : Practical.Memory.Stack.Point} {xs : Production.Standard.General.Safety.Trace} {x : Practical.Calls.Activation.Input} {k : PartC.Callee}, Practical.Memory.Stack.Closed s c → c.region f = Bool.true → Practical.Memory.Stack.Pause s f a q xs x k → s.family k = Option.some a.use.family ∧ c.region (Practical.Memory.Stack.entry k x) = Bool.true ∧ Production.Standard.General.Functions.preserves f.arg.heap x.heap ∧ Production.Standard.General.Pure.Tracked f.arg.heap f.debt xs (Practical.Memory.Stack.balance f xs)",
+    "Practical.Memory.Stack.summary": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Stack.Closed s c → Practical.Memory.Stack.Returns s f xs out → c.region f = Bool.true → c.post f.key f.arg out = Bool.true ∧ Practical.Memory.Stack.Paid f.arg.heap out",
+    "Practical.Memory.Stack.safe": "∀ {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {q : Practical.Memory.Stack.Point}, Practical.Memory.Stack.Closed s c → Practical.Memory.Stack.Visit s f q → c.region f = Bool.true → Practical.CheckedFn.Whole.safe f.arg.heap q",
+    "Practical.Memory.Debt.prepend": "∀ {before after : Production.Standard.General.Pure.Ledger} {xs ys : Production.Standard.General.Safety.Trace} {h : Production.Heap} {out : Practical.Cleanup.Publication.Proposal}, Production.Standard.General.Pure.Tracked h before xs after → Practical.Memory.Debt.Settled after ys out → Practical.Memory.Debt.Settled before (xs ++ ys) out",
+    "Practical.Memory.Debt.complete": "∀ {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal} {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame}, Practical.Memory.Stack.Closed s c → Practical.Memory.Stack.Returns s f xs out → c.region f = Bool.true → Practical.Memory.Debt.Settled f.debt xs out",
+    "Practical.Memory.Debt.imported": "∀ {xs ys : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal} {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame} {a : Practical.Memory.Stack.Call} {q : Practical.Memory.Stack.Point} {x : Practical.Calls.Activation.Input} {k : PartC.Callee} {result : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Stack.Closed s c → c.region f = Bool.true → Practical.Memory.Stack.Pause s f a q xs x k → ∀ {calls : Production.Standard.General.Safety.Trace}, Practical.Memory.Stack.Returns s (Practical.Memory.Stack.entry k x) calls result → Practical.Memory.Stack.Returns s (Practical.Memory.Stack.back f a q (Practical.Memory.Stack.balance f xs) result) ys out → ∀ {p : List Nat} {r : PartC.Ref}, Production.Standard.General.Safety.At result.caller result.results p r → Practical.Memory.Install.namedAt (a.dest p) = Bool.true → (∃ w, w.base = r ∧ x.heap.next ≤ w.base.generation ∧ Production.Authority.CanEnd result.caller w) ∧ Production.Standard.General.Pure.Settlement.Fate (Practical.Memory.Debt.reaches out) (Production.origin r) (List.map Prod.fst ys)",
+    "Practical.Memory.Debt.exit": "∀ {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal} {s : Practical.Memory.Stack.Source} {c : Practical.Memory.Stack.Certificate} {f : Practical.Memory.Stack.Frame}, Practical.Memory.Stack.Closed s c → Practical.Memory.Stack.Returns s f xs out → c.region f = Bool.true → Production.Standard.General.Functions.ReturnFrame f.arg.heap (Practical.Cleanup.Publication.deliver out) ∧ Practical.Memory.Debt.Settled f.debt xs out ∧ ∀ (r : PartC.Ref), f.arg.heap.next ≤ r.generation → r ∈ List.map Prod.fst out.caller.shared.objects ∨ r ∈ List.map Prod.fst out.caller.shared.owners → ∃ p, Production.Standard.General.Safety.At out.caller out.results p r",
+    "Practical.Memory.Finite.closed": "∀ {s : Practical.Memory.Stack.Source} {t : Practical.Memory.Finite.Table} {choices : List Nat}, Practical.Memory.Finite.verify s t choices = Bool.true → (∀ (f : Practical.Memory.Stack.Frame), f ∈ t.states → ∀ (i : Nat), ∃ j, j ∈ choices ∧ s.block f.key f.pc i = s.block f.key f.pc j) → Practical.Memory.Stack.Closed s (Practical.Memory.Finite.cert t)",
+    "Practical.Memory.Checked.safety": "∀ {s : Practical.Memory.Stack.Source} {cert : Practical.Memory.Stack.Certificate} {k : PartC.Callee} {shape : Practical.Memory.Entry.Domain} {i : Practical.Memory.Entry.Instance}, Practical.Memory.Checked.Family s cert k shape → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → (∀ (q : Practical.Memory.Stack.Point), Practical.Memory.Stack.Visit s (Practical.Memory.Stack.entry k (Practical.Memory.Entry.input i)) q → Practical.CheckedFn.Whole.safe i.heap q ∧ ∀ (v : Practical.Cleanup.Program.Handle), Practical.Memory.Image.Member i.data v → Practical.Memory.Image.usable q.fst v) ∧ ∀ (xs : Production.Standard.General.Safety.Trace) (out : Practical.Cleanup.Publication.Proposal), Practical.Memory.Stack.Returns s (Practical.Memory.Stack.entry k (Practical.Memory.Entry.input i)) xs out → Production.Standard.General.Functions.ReturnFrame i.heap (Practical.Cleanup.Publication.deliver out) ∧ Practical.Memory.Debt.Settled [] xs out ∧ (∀ (v : Practical.Cleanup.Program.Handle), Practical.Memory.Image.Member i.data v → Practical.Memory.Image.usable out.caller v) ∧ ∀ (r : PartC.Ref), i.heap.next ≤ r.generation → r ∈ List.map Prod.fst out.caller.shared.objects ∨ r ∈ List.map Prod.fst out.caller.shared.owners → ∃ p, Production.Standard.General.Safety.At out.caller out.results p r",
+    "Practical.Memory.ImageChecks.unbounded": "Practical.CheckedFn.Coverage.accept (Practical.CheckedFn.Reader.reader Practical.Memory.ImageChecks.table.snd) ∧ Practical.CheckedFn.Reader.admissible Practical.Memory.ImageChecks.table.snd (Practical.Memory.Image.view Practical.Memory.ImageChecks.text Practical.Memory.ImageChecks.short)",
+    "Practical.Memory.CellChecks.runtimeIndex": "∀ (n : Nat), Practical.Memory.Cells.placed (Practical.Memory.Cells.write (fun x => Option.none) (Practical.Memory.CellChecks.index n) Practical.Memory.CellChecks.a) (fun loc => loc.fst = Practical.Memory.CellChecks.left.fst.base) Practical.Memory.CellChecks.a",
+    "Practical.Memory.CellChecks.lost": "∀ (n : Nat), ¬Practical.Memory.Cells.placed (Practical.Memory.Cells.write (Practical.Memory.Cells.write (fun x => Option.none) (Practical.Memory.CellChecks.index n) Practical.Memory.CellChecks.a) (Practical.Memory.CellChecks.index n) Practical.Memory.CellChecks.b) (fun loc => loc.fst = Practical.Memory.CellChecks.left.fst.base) Practical.Memory.CellChecks.a",
+    "Practical.Memory.StackChecks.accepted": "Practical.Memory.StackChecks.passes Practical.Memory.StackChecks.program Practical.Memory.StackChecks.table = Bool.true",
+    "Practical.Memory.StackChecks.closure": "Practical.Memory.Stack.Closed Practical.Memory.StackChecks.program (Practical.Memory.Finite.cert Practical.Memory.StackChecks.table)",
+    "Practical.Memory.StackChecks.arbitraryDepth": "∀ {q : Practical.Memory.Stack.Point}, Practical.Memory.Stack.Visit Practical.Memory.StackChecks.program (Practical.Memory.StackChecks.initial 1) q → Practical.CheckedFn.Whole.safe Practical.Cleanup.Cases.empty q",
+    "Practical.Memory.StackChecks.forwarded": "∀ {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Stack.Returns Practical.Memory.StackChecks.program (Practical.Memory.StackChecks.initial 1) xs out → out = Practical.Memory.StackChecks.reply ∧ Production.Standard.General.Functions.ReturnFrame Practical.Cleanup.Cases.empty (Practical.Cleanup.Publication.deliver out)",
+    "Practical.Memory.DepthChecks.witness": "∀ {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block} {r : Practical.Cleanup.Witness.Result Practical.Cleanup.Program.machine}, (∃ i, Practical.Memory.StackChecks.program.block f.key f.pc i = b) → Practical.Cleanup.Witness.run (Practical.Memory.Stack.policy f b) (fun x => 0) 24 (Practical.Memory.Stack.start f b) = Option.some r → Practical.Memory.Stack.Finish Practical.Memory.StackChecks.program f b r.log r.last r.vs",
+    "Practical.Memory.DepthChecks.leaf": "∀ {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block}, (∃ i, Practical.Memory.StackChecks.program.block f.key f.pc i = b) → b.target = Option.none → Option.any (fun r => Decidable.decide ((Practical.Memory.Stack.policy f b).output r.last r.vs = Option.some Practical.Memory.StackChecks.reply)) (Practical.Memory.DepthChecks.run f b) = Bool.true → ∃ xs, Practical.Memory.Stack.Returns Practical.Memory.StackChecks.program f xs Practical.Memory.StackChecks.reply",
+    "Practical.Memory.DepthChecks.terminates": "∀ {path : List Nat} {f : Practical.Memory.Stack.Frame}, Practical.Memory.DepthChecks.Chain path f → ∃ xs, Practical.Memory.Stack.Returns Practical.Memory.StackChecks.program f xs Practical.Memory.StackChecks.reply",
+    "Practical.Memory.DepthChecks.anyDepth": "∀ (path : List Nat), (∀ (j : Nat), j ∈ path → j = 1 ∨ j = 2) → ∀ (i : Nat), Practical.Memory.DepthChecks.Chain path (Practical.Memory.StackChecks.initial i)",
+    "Practical.Memory.Inspect.read": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice}, Practical.Memory.Inspect.ok h s = Bool.true → Practical.Memory.Inspect.current h s",
+    "Practical.Memory.Inspect.legal": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice}, Practical.Memory.Inspect.ok h s = Bool.true → Production.Vetting.legal h (Practical.Memory.Inspect.use s)",
+    "Practical.Memory.Inspect.frame": "∀ {h k : Production.Heap} {s : Practical.Memory.Inspect.Slice}, Practical.Storage.Frame h k s.ptr.window.base → Practical.Memory.Inspect.ok k s = Practical.Memory.Inspect.ok h s",
+    "Practical.Memory.Inspect.gone": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice}, ¬PartC.live h.shared s.ptr.window.base → ¬Practical.Memory.Inspect.ok h s = Bool.true",
+    "Practical.Memory.Inspect.revoked": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice} {w : Production.Window}, PartC.sameAllocation w.base s.ptr.window.base → ¬Practical.Memory.Inspect.ok (Production.retire h w.base) s = Bool.true",
+    "Practical.Memory.Inspect.sold": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice} {t : Nat}, s.ptr.epoch = Option.some t → ¬Practical.Memory.Inspect.ok (Production.Standard.Flow.reissue h (Production.origin s.ptr.window.base) t) s = Bool.true",
+    "Practical.Memory.Inspect.arena": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice} {ws : List Production.Window}, Practical.Memory.Inspect.ok (Production.Standard.Arena.after h ws) s = Bool.true ↔ Practical.Memory.Inspect.ok h s = Bool.true ∧ ∀ (w : Production.Window), w ∈ ws → ¬PartC.sameAllocation w.base s.ptr.window.base",
+    "Practical.Memory.Table.shared": "∀ {a b : Practical.Cleanup.Program.Handle} {db : Practical.Memory.Table.DB} {j : Nat} {x y : Practical.Memory.Table.Slot}, a.window.base = b.window.base → db a.window.base j = Option.some x → Practical.Memory.Table.putAt db a j y b.window.base j = Option.some { key := x.key, payload := y.payload } ∧ Practical.Memory.Table.write db a j Option.none b.window.base j = Option.none",
+    "Practical.Memory.Table.distinct": "∀ {a b : Practical.Cleanup.Program.Handle} {db : Practical.Memory.Table.DB} {j i : Nat}, b.window.base ≠ a.window.base ∨ i ≠ j → ∀ {v : Option Practical.Memory.Table.Slot}, Practical.Memory.Table.write db a j v b.window.base i = db b.window.base i",
+    "Practical.Memory.Table.insertCoverage": "∀ {a : Practical.Cleanup.Program.Handle} {db : Practical.Memory.Table.DB} {j : Nat} {y : Practical.Memory.Table.Slot} {rows : List Practical.Memory.Table.Slot}, Practical.Memory.Table.covered db a rows → Practical.Memory.Table.covered (Practical.Memory.Table.putAt db a j y) a ({ key := (Option.map Practical.Memory.Table.Slot.key (db a.window.base j)).getD y.key, payload := y.payload } :: rows)",
+    "Practical.Memory.Table.inspected": "∀ {h : Production.Heap} {b : Practical.Cleanup.Program.Handle} {db : Practical.Memory.Table.DB} {keys : List Practical.Memory.Inspect.Slice} {rows : List Practical.Memory.Table.Slot}, Practical.Memory.Table.covered db b rows → Practical.Memory.Table.lookupOK h b keys rows = Bool.true → Practical.Storage.active h (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local 0) b) ∧ (∀ (s : Practical.Memory.Inspect.Slice), s ∈ keys → Practical.Memory.Inspect.current h s) ∧ ∀ (i : Nat) (x : Practical.Memory.Table.Slot), db b.window.base i = Option.some x → ∀ (s : Practical.Memory.Inspect.Slice), s ∈ x.key → Practical.Memory.Inspect.current h s",
+    "Practical.Memory.Table.original": "∀ {h : Production.Heap} {a b : Practical.Cleanup.Program.Handle} {db : Practical.Memory.Table.DB} {j : Nat} {x y : Practical.Memory.Table.Slot} {ws : List Production.Window} {s : Practical.Memory.Inspect.Slice} {w : Production.Window} {rows : List Practical.Memory.Table.Slot} {keys : List Practical.Memory.Inspect.Slice}, a.window.base = b.window.base → db a.window.base j = Option.some x → s ∈ x.key → w ∈ ws → PartC.sameAllocation w.base s.ptr.window.base → Practical.Memory.Table.covered (Practical.Memory.Table.putAt db a j y) b rows → ¬Practical.Memory.Table.lookupOK (Production.Standard.Arena.after h ws) b keys rows = Bool.true",
+    "Practical.Memory.Table.detached": "∀ {h : Production.Heap} {a : Practical.Cleanup.Program.Handle} {db : Practical.Memory.Table.DB} {i : Nat} {x : Practical.Memory.Table.Slot} {s : Practical.Memory.Inspect.Slice}, db a.window.base i = Option.some x → s ∈ x.payload → x.payload.all (Practical.Memory.Inspect.ok h) = Bool.true → Practical.Memory.Table.write db a i Option.none a.window.base i = Option.none ∧ Practical.Memory.Inspect.current h s ∧ ¬Practical.Memory.Inspect.ok (Production.retire h s.ptr.window.base) s = Bool.true ∧ db a.window.base i = Option.some x",
+    "Practical.Memory.Growth.oldAlias": "∀ {h k : Production.Heap} {s : Practical.Memory.Inspect.Slice} {old : Production.Window} {v : PartC.Value} {need : Nat} {success : Bool} {next : Option Production.Window} {out : PartC.Value}, Production.Standard.General.Space.Backed h (Option.some old) v → Production.Standard.General.Space.Reserve h (Option.some old) v need success k next out → PartC.sameAllocation old.base s.ptr.window.base → Practical.Memory.Inspect.ok h s = Bool.true → (Practical.Memory.Inspect.ok k s = Bool.true ↔ success = Bool.false ∨ need ≤ List.length v.bits)",
+    "Practical.Memory.Growth.disjoint": "∀ {h k : Production.Heap} {s : Practical.Memory.Inspect.Slice} {v : PartC.Value} {need : Nat} {success : Bool} {next : Option Production.Window} {out : PartC.Value} {prior : Option Production.Window}, Production.Standard.General.Space.Reserve h prior v need success k next out → Production.Standard.General.Space.apart prior s.ptr.window → Practical.Memory.Inspect.ok h s = Bool.true → Practical.Memory.Inspect.ok k s = Bool.true ∧ Production.Standard.General.Space.apart next s.ptr.window",
+    "Practical.Memory.Growth.unpack": "∀ {h k : Production.Heap} {old : Production.Window} {v : PartC.Value} {need : Nat} {success : Bool} {next : Option Production.Window} {out : PartC.Value} {xs : List Production.Window} {i : Nat} {w : Production.Window}, Production.Standard.General.Resolved.Core.Transfer.Lists.Loaded h (Option.some old) v xs → Production.Standard.General.Space.Reserve h (Option.some old) v (need * 16) success k next out → need * 16 < 2 ^ 63 → xs[i]? = Option.some w → ∀ (dst : PartC.Site), ∃ fresh a, next = Option.some fresh ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt h dst old i w = Option.some a ∧ Production.Standard.General.History.SourcePlace.Calls.Rows.readAt k dst fresh i w = Option.some a ∧ a.allocation.owner = Option.none ∧ ∀ (j n : Nat), j + n ≤ w.size → a.read k j n",
+    "Practical.Memory.Lift.allows": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {e : Production.Standard.Flow.Move m}, Practical.Memory.Lift.Permit q e → Production.Standard.Flow.passes q.fst e.access = Bool.true",
+    "Practical.Memory.Lift.returned": "∀ {s : Practical.Memory.Stack.Source} {cert : Practical.Memory.Stack.Certificate} {k : PartC.Callee} {shape : Practical.Memory.Entry.Domain} {i : Practical.Memory.Entry.Instance} {trace : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Checked.Family s cert k shape → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → Practical.Memory.Stack.Returns s (Practical.Memory.Stack.entry k (Practical.Memory.Entry.input i)) trace out → ∀ {path : List Nat} {r : PartC.Ref}, Production.Standard.General.Safety.At out.caller out.results path r → ∃ w, w.base = r ∧ i.heap.next ≤ w.base.generation ∧ Production.Authority.CanEnd out.caller w",
+    "Practical.Memory.Cut.advance": "∀ {m : Production.Standard.Flow.Machine} (p : Practical.Memory.Cut.Proof m) (q : Production.Standard.Flow.Config m), Practical.Memory.Cut.covered p q → ∀ (i : Nat), Practical.Verdicts.Reach.step m q.fst (Practical.Memory.Cut.covered p) (Production.Standard.Flow.Path.action q i)",
+    "Practical.Memory.Cut.allIterations": "∀ {m : Production.Standard.Flow.Machine} (p : Practical.Memory.Cut.Proof m), Production.Vetting.Safe (Production.Standard.Flow.memory m)",
+    "Practical.Memory.Cut.joined": "∀ {m : Production.Standard.Flow.Machine} (p : Practical.Memory.Cut.Proof m) {incoming : List (Production.Standard.Flow.Config m)}, (∀ (q : Production.Standard.Flow.Config m), q ∈ incoming → Practical.Memory.Cut.covered p q) → ∀ {q : Production.Standard.Flow.Config m}, q ∈ incoming → Practical.Verdicts.Reach.entire m q",
+    "Practical.Memory.Fragment.checked": "∀ {q : Practical.Memory.Fragment.Point} {op : PartC.Stop ⊕ Production.Standard.Flow.Move Practical.Cleanup.Program.machine} {next : Practical.Memory.Fragment.Point → Bool} {P : Practical.Memory.Fragment.Point → Prop}, Practical.Memory.Fragment.edgeOK q next op = Bool.true → (∀ (t : Practical.Memory.Fragment.Point), next t = Bool.true → P t) → Practical.Memory.Cut.link q P op",
+    "Practical.Memory.Fragment.summary": "∀ {heads : Practical.Memory.Fragment.Point → Bool} {n : Nat} {q : Practical.Memory.Fragment.Point}, Practical.Memory.Fragment.scan heads n q = Bool.true → Practical.Memory.Cut.walk Practical.Memory.Fragment.choices (fun t => heads t = Bool.true) n q",
+    "Practical.Memory.Fragment.now": "∀ {s : Practical.Cleanup.Program.Store} {p : Practical.Cleanup.Program.Place} {v : Practical.Cleanup.Program.Handle}, Practical.Cleanup.Program.fetch s p = Option.some v → ∀ (h : Production.Heap) (sig : Practical.Cleanup.Order.Signal) (rest : List Practical.Cleanup.Program.Action) (outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (i n : Nat) (names : Production.Standard.General.Safety.BindingEvent), have atExit := (h, have this := { pc := Practical.Cleanup.Order.Cursor.drain sig (Practical.Cleanup.Program.Action.read p i n :: rest) outer, data := s, names := names }; this); have after := (h, have this := { pc := Practical.Cleanup.Order.Cursor.drain sig rest outer, data := s }; this); ∀ (pick : Nat), Production.Standard.Flow.Path.action atExit pick = Sum.inr { site := Option.some (Practical.Cleanup.Program.source p), access := Option.some (Production.Vetting.Access.read v.window i n), out := Option.none, after := after }",
+    "Practical.Memory.Fragment.late": "∀ {heads : Practical.Memory.Fragment.Point → Bool} {s : Practical.Cleanup.Program.Store} {old fresh : Practical.Cleanup.Program.Handle} {p : Practical.Cleanup.Program.Place}, Practical.Cleanup.Program.fetch s p = Option.some old → ∀ (h : Production.Heap) (sig : Practical.Cleanup.Order.Signal) (rest : List Practical.Cleanup.Program.Action) (outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (i n : Nat) (names : Production.Standard.General.Safety.BindingEvent) {fuel : Nat}, Practical.Memory.Fragment.scan heads (fuel + 1) (h, have this := { pc := Practical.Cleanup.Order.Cursor.drain sig (Practical.Cleanup.Program.Action.read p i n :: rest) outer, data := Practical.Cleanup.Program.put s p fresh, names := names }; this) = Bool.true → Practical.Cleanup.Program.fetch s p = Option.some old ∧ Production.Vetting.legal h (Production.Vetting.Access.read fresh.window i n)",
+    "Practical.Memory.Methods.attach": "∀ {m : Production.Standard.Flow.Machine} {q : Production.Standard.Flow.Config m} {k : Practical.Verdicts.Rights.Method} {n : Practical.Verdicts.Rights.Notes} {e : PartC.Stop ⊕ Production.Standard.Flow.Move m} {next : Production.Standard.Flow.Config m → Bool}, Practical.Verdicts.Region.test k n q.fst next e = Bool.true → Practical.Memory.Cut.link q (fun t => next t = Bool.true) e",
+    "Practical.Memory.Methods.arms": "∀ {m : Production.Standard.Flow.Machine} {t : Practical.Verdicts.Table.Table m}, Practical.Verdicts.Table.check t = Bool.true → (∃ p, Production.Vetting.Safe (Production.Standard.Flow.memory m) ∧ ∀ (q : Production.Standard.Flow.Config m), Production.Standard.Flow.Entry m q → Practical.Memory.Cut.covered p q) ∧ Practical.Verdicts.Table.work t ≤ 4096",
+    "Practical.Memory.Methods.allRoutes": "∀ {meaning : Practical.Verdicts.Decision.Meaning} (r : Practical.Verdicts.Decision.Review meaning) (fs : List Production.Native.Finding), (Practical.Verdicts.Report.render r fs).verdict = Production.Native.Verdict.safe ↔ Practical.Verdicts.Decision.ready r = Bool.true ∧ (Practical.Memory.Methods.route r.execution).isSome = Bool.true",
+    "Practical.Memory.Methods.independent": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.Verdicts.Alternative.Review m} {k : Practical.Memory.Methods.Route}, Practical.Memory.Methods.route r = Option.some k → Production.Vetting.Safe (Production.Standard.Flow.memory m) ∧ (k = Practical.Memory.Methods.Route.paths ∧ r.primary.domain.isSome = Bool.true ∨ (Practical.Verdicts.Search.result r.primary).answer = Production.Vetting.Replay.Finish.unresolved ∧ Practical.Verdicts.Alternative.check r.other = Bool.true)",
+    "Practical.Memory.MethodChecks.repeatable": "(∃ p, Production.Vetting.Safe (Production.Standard.Flow.memory (Practical.Verdicts.Cases.machine { extra := Practical.Verdicts.Cases.Outcome.diverge })) ∧ ∀ (q : Production.Standard.Flow.Config (Practical.Verdicts.Cases.machine { extra := Practical.Verdicts.Cases.Outcome.diverge })), Production.Standard.Flow.Entry (Practical.Verdicts.Cases.machine { extra := Practical.Verdicts.Cases.Outcome.diverge }) q → Practical.Memory.Cut.covered p q) ∧ Practical.Verdicts.Table.work Practical.Memory.MethodChecks.repeated ≤ 4096",
+    "Practical.Memory.MethodChecks.recursiveOwner": "∀ (path : List Nat), (∀ (j : Nat), j ∈ path → j = 1 ∨ j = 2) → (∃ xs, Practical.Memory.Stack.Returns Practical.Memory.StackChecks.program (Practical.Memory.StackChecks.initial 1) xs Practical.Memory.StackChecks.reply) ∧ Practical.Memory.Fragment.scan (fun x => Bool.false) 30 (Practical.Cleanup.Program.beginAt Practical.Memory.StackChecks.reply.caller (Practical.Memory.StackChecks.resumed 1).store (Practical.Cleanup.Cases.seq [Practical.Cleanup.Cases.touch Practical.Cleanup.Cases.first, Practical.Cleanup.Cases.free Practical.Cleanup.Cases.first])) = Bool.true",
+    "Practical.Memory.Mirror.successful": "∀ {fuel : Nat} {q : Practical.Memory.Fragment.Point} {value : Option Nat} {x : Nat}, Practical.Memory.Mirror.measure fuel q value = Practical.Memory.Mirror.Result.success x → Practical.Memory.Fragment.scan (fun x => Bool.false) fuel q = Bool.true",
+    "Practical.Memory.Mirror.covered": "∀ {fuel : Nat} {q : Practical.Memory.Fragment.Point} {value : Option Nat} {x : Nat}, Practical.Memory.Mirror.measure fuel q value = Practical.Memory.Mirror.Result.success x → Practical.Memory.Cut.walk Practical.Memory.Fragment.choices (fun x => False) fuel q",
+    "Practical.Memory.Fault.reached": "∀ {fuel : Nat} {q : Practical.Memory.Fragment.Point} {val : Option Nat} {result : Practical.Memory.Mirror.Result}, result = Practical.Memory.Mirror.Result.readFault ∨ result = Practical.Memory.Mirror.Result.releaseFault → Practical.Memory.Mirror.measure fuel q val = result → Practical.Memory.Fault.First result q",
+    "Practical.Memory.Fault.impossible": "∀ {fuel : Nat} {q : Practical.Memory.Fragment.Point} {val : Option Nat} {result : Practical.Memory.Mirror.Result}, result = Practical.Memory.Mirror.Result.readFault ∨ result = Practical.Memory.Mirror.Result.releaseFault → Practical.Memory.Mirror.measure fuel q val = result → ¬Practical.Verdicts.Reach.entire Practical.Cleanup.Program.machine q",
+    "Practical.Memory.Routines.clean": "∀ {cs : List Practical.Cleanup.Program.Cmd} {n : Nat}, Practical.Memory.Routines.check cs = Practical.Memory.Mirror.Result.success n → Practical.Memory.Cut.walk Practical.Memory.Fragment.choices (fun x => False) 1600 (Practical.Cleanup.Program.beginAt Practical.Cleanup.Cases.empty { } (Practical.Cleanup.Cases.seq cs))",
+    "Practical.Memory.Containers.loaded": "∀ {h : Production.Heap} {s : Practical.Memory.Inspect.Slice} {n : Nat}, Practical.Memory.Containers.load h s = Practical.Memory.Mirror.Result.success n → s.size = 1 ∧ Practical.Memory.Inspect.current h s ∧ ∃ b j, Production.readable h s.ptr.window s.start s.size = Option.some (b, j) ∧ b.bits[j]? = Option.some n",
+    "Practical.Memory.Buffers.allocated": "∀ (h : Production.Heap) (key t : Nat) (v : PartC.Value), Practical.Memory.Buffers.issue h key t v = Production.claim h key t v",
+    "Practical.Memory.Buffers.fitsIff": "∀ (a n len : Nat), Practical.Memory.Buffers.fits a n len ↔ a + n ≤ len",
+    "Practical.Memory.Buffers.bounds": "∀ (h : Production.Heap) (w : Production.Window) (i n : Nat), Practical.Memory.Buffers.range h w i n = Production.readable h w i n",
+    "Practical.Memory.Buffers.cloned": "∀ {h : Production.Heap} {w : Production.Window} {i n : Nat} {v : PartC.Value} {j : Nat}, Production.readable h w i n = Option.some (v, j) → ∀ (width key : Nat) (ty : String), Practical.Memory.Buffers.clone width h w i n key ty = Option.some (Production.claim h key 0 (Production.bytesAt width v j n ty))",
+    "Practical.Memory.Buffers.distinct": "∀ {h : Production.Heap} {w : Production.Window} {i n width key : Nat} {ty : String} {cell : Production.Window × Production.Heap}, Production.Fresh h → Practical.Memory.Buffers.clone width h w i n key ty = Option.some cell → Production.Fresh cell.snd ∧ ¬PartC.live h.shared cell.fst.base ∧ List.lookup cell.fst.base cell.snd.shared.objects = Practical.Memory.Buffers.copy width h w i n ty",
+    "Practical.Memory.Buffers.moved": "∀ (h : Production.Heap) (w : Production.Window), Practical.Memory.Buffers.handoff h w = (Production.Standard.Flow.successor w (w.owner.getD 0), Production.Standard.Flow.reissue h w.base (w.owner.getD 0))",
+    "Practical.Memory.Buffers.expired": "∀ (h : Production.Heap) (w : Production.Window) (s : Practical.Memory.Inspect.Slice), Production.origin s.ptr.window.base = w.base → s.ptr.epoch = Option.some (w.owner.getD 0) → ¬Practical.Memory.Inspect.ok (Practical.Memory.Buffers.handoff h w).snd s = Bool.true",
+    "Practical.Memory.Relocation.projection": "∀ (w : Production.Window) (i n : Nat) (write : Bool), Practical.Memory.Relocation.view w i n write = w.project i n write",
+    "Practical.Memory.Relocation.commute": "∀ {h : Production.Heap} {old : Production.Window}, old.base.generation < h.next → ∀ (key t : Nat) (v : PartC.Value), Practical.Memory.Relocation.replace h (Option.some old) key t v = Production.replaceBlock h old.base key t v",
+    "Practical.Memory.Relocation.generation": "∀ {h : Production.Heap} {old : Production.Window}, Production.Fresh h → old.owns h.shared → old.base.generation < h.next",
+    "Practical.Memory.Relocation.reserve": "∀ {h : Production.Heap} {prior : Option Production.Window} {v : PartC.Value}, Production.Fresh h → Production.Standard.General.Space.Backed h prior v → ∀ (need : Nat) (response : Option Nat), Practical.Memory.Relocation.grow h prior v need response = Production.Standard.General.Space.reserve h prior v need response",
+    "Practical.Memory.Relocation.oldViews": "∀ {h : Production.Heap} {w : Production.Window} {v : PartC.Value}, Production.Fresh h → Production.Standard.General.Space.Backed h (Option.some w) v → ∀ (need : Nat) (response : Option Nat), (List.length v.bits < need → ∀ (key : Nat), response = Option.some key → Production.Standard.General.Space.Accessible h (Option.some w) ∧ Production.Standard.General.Space.Grantable h key) → ∀ {s : Practical.Memory.Inspect.Slice}, PartC.sameAllocation w.base s.ptr.window.base → Practical.Memory.Inspect.ok h s = Bool.true → have r := Practical.Memory.Relocation.grow h (Option.some w) v need response; Practical.Memory.Inspect.ok r.snd.fst s = Bool.true ↔ r.fst = Bool.false ∨ need ≤ List.length v.bits",
+    "Practical.Memory.Unwind.roundtrip": "∀ {α : Type} (c : Practical.Cleanup.Order.Cursor α), Practical.Memory.Unwind.encode (Practical.Memory.Unwind.encode c) = c",
+    "Practical.Memory.Unwind.exit": "∀ {α : Type} (why : Practical.Cleanup.Order.Signal) (outer : Practical.Cleanup.Order.Stack α), Practical.Memory.Unwind.project (Practical.Memory.Unwind.leave why (List.map Practical.Memory.Unwind.frame outer)) = Practical.Cleanup.Order.resume why outer",
+    "Practical.Memory.Unwind.lowered": "∀ {α : Type} (save : α → Option α) (read : Nat → Option Bool) (pick : Bool) (pc : Practical.Cleanup.Order.Cursor α), Practical.Memory.Unwind.project (Practical.Memory.Unwind.tick save read pick (Practical.Memory.Unwind.encode pc)) = Practical.Cleanup.Order.next save read pick pc",
+    "Practical.Memory.Helpers.arity": "∀ (s : Practical.Cleanup.Program.Store) (ps : List (Option Practical.Cleanup.Program.Place)) (vs : List Practical.Cleanup.Program.Handle), (if ps.length = vs.length then Option.some (Practical.Memory.Helpers.flush s (ps.zip vs)) else Option.none) = Practical.Cleanup.Program.placeAll s ps vs",
+    "Practical.Memory.Helpers.simultaneous": "∀ (s : Practical.Cleanup.Program.Store) (ps : List (Option Practical.Cleanup.Program.Place)) (qs : List Practical.Cleanup.Program.Place), Practical.Memory.Helpers.parallel s ps qs = Practical.Cleanup.Program.assign s ps qs",
+    "Practical.Memory.Helpers.staged": "∀ (s : Practical.Cleanup.Program.Store) (xs : List Practical.Cleanup.Program.Operand) (mode : Bool), Practical.Memory.Helpers.stage s xs mode = Practical.Cleanup.Program.save s xs mode",
+    "Practical.Memory.Helpers.emitted": "∀ (s : Practical.Cleanup.Program.Store) (next : Practical.Cleanup.Order.Cursor Practical.Cleanup.Program.Action) (a : Practical.Cleanup.Program.Action), Practical.Memory.Helpers.emit s next a = Practical.Cleanup.Program.action s next a",
+    "Practical.Memory.Helpers.steps": "∀ (s : Practical.Cleanup.Program.State) (pick : Bool), Practical.Memory.Helpers.inst s pick = Practical.Cleanup.Program.execute s pick",
+    "Practical.Memory.Dispatch.exactTargets": "∀ {K : Type} (e : Practical.Calls.Targets.Expr K) (s : Practical.Calls.Targets.Env K) (initial : Option K) (out : Practical.Memory.Dispatch.Reg K), Practical.Memory.Dispatch.run (Practical.Memory.Dispatch.emit e) (s, initial) out ↔ out.fst = s ∧ Practical.Calls.Targets.Eval s e out.snd",
+    "Practical.Memory.Dispatch.matchesSource": "∀ (u : Practical.Calls.Graph.Use) (key : Option PartC.Callee), Practical.Memory.Dispatch.selected u key ↔ Practical.Calls.Targets.Eval u.env u.expr key",
+    "Practical.Memory.Dispatch.guarded": "∀ {u : Practical.Calls.Graph.Use} {ok : PartC.Callee → Bool}, Practical.Calls.Targets.verify Bool.true u.guarded u.env u.expr ok = Bool.true → ∀ (key : Option PartC.Callee), Practical.Memory.Dispatch.selected u key → key.elim u.guarded ok = Bool.true",
+    "Practical.Memory.Staged.domainEq": "∀ (n : Nat) (slot : Nat → Nat) (keys : List PartC.Ref), List.map Prod.fst (Practical.Memory.Staged.layout n slot keys) = keys",
+    "Practical.Memory.Staged.separate": "∀ (n : Nat) (slot : Nat → Nat) (keys : List PartC.Ref), Production.Standard.Graph.Separate (Practical.Memory.Staged.layout n slot keys) n (n + keys.length)",
+    "Practical.Memory.Staged.keysFresh": "∀ {h : Production.Heap} {m : Production.Standard.Graph.Moved} {cs : Production.Standard.Graph.Cells}, Production.Fresh h → Production.Standard.Graph.Closed cs m → Production.Standard.Graph.Separate m h.next (h.next + List.length m) → Production.Fresh (Practical.Memory.Staged.fill h m (Production.Standard.Graph.rewriteCells m cs))",
+    "Practical.Memory.Staged.point": "∀ {m : Production.Standard.Graph.Moved} {cs : Production.Standard.Graph.Cells}, Production.Standard.Graph.Closed cs m → ∀ (v : PartC.Value), (∀ (e : Nat × PartC.Ref), e ∈ v.references → Production.origin e.snd ∈ Production.Standard.Graph.keys cs) → Production.Standard.Graph.patch m v = Option.some (Production.Standard.Graph.rewriteValue m v)",
+    "Practical.Memory.Staged.build": "∀ {last src : Production.Heap} {vs : List PartC.Value} {root : PartC.Value} {ds : Production.Standard.General.Staging.Publication.Serial.Ledger}, Production.Standard.General.Staging.Publication.Serial.Output last src vs root ds → ∀ (slot : Nat → Nat) {h : Production.Heap}, Production.Fresh h → ∃ cs k m v, Production.Standard.General.Staging.Publication.Serial.cells src ds = Option.some cs ∧ Practical.Memory.Staged.restore h slot { value := root, cells := cs } = Option.some (k, v) ∧ Production.Standard.General.Staging.Publication.Materialized src h k { value := root, cells := cs } m v",
+    "Practical.Memory.Staged.packed": "∀ {entry : Production.Heap} {c : Practical.Cleanup.Publication.Proposal} {root : PartC.Value}, Practical.Memory.Stack.Paid entry c → c.results = [root] → ∃ last vs, Production.Standard.General.Staging.Publication.Serial.Output last c.caller vs root (Practical.Cleanup.Publication.deliver c).owners",
+    "Practical.Memory.Target.replaced": "∀ (h : Production.Heap) (old : Production.Window) (key t : Nat) (v : PartC.Value), Practical.Memory.Target.renew h old key t v = Production.replaceBlock h old.base key t v",
+    "Practical.Memory.Target.sameOnSuccess": "∀ {h : Production.Heap} {w : Production.Window}, Production.Fresh h → Production.Standard.Flow.permitted h (Production.Vetting.Access.relocate w) = Bool.true → ∀ (key t : Nat) (v : PartC.Value), Practical.Memory.Target.renew h w key t v = Practical.Memory.Relocation.replace h (Option.some w) key t v",
+    "Practical.Memory.Target.observed": "∀ (m : Production.Standard.Flow.Machine) (h : Production.Heap) (op : Production.Standard.Flow.Instruction m.Control), Practical.Memory.Target.execute m h op = Production.Standard.Flow.perform m h op",
+    "Practical.Memory.Target.covered": "∀ (m : Production.Standard.Flow.Machine) (p : Practical.Memory.Cut.Proof m) {q : Production.Standard.Flow.Config m}, Practical.Memory.Cut.covered p q → ∀ (choice : Nat), Practical.Verdicts.Reach.step m q.fst (Practical.Memory.Cut.covered p) (Practical.Memory.Target.effect m q choice)",
+    "Practical.Memory.Target.transfer": "∀ (m : Production.Standard.Flow.Machine), Practical.Memory.Target.delivered m = Production.Standard.Flow.memory m",
+    "Practical.Memory.Target.safeReport": "∀ {meaning : Practical.Verdicts.Decision.Meaning} {r : Practical.Verdicts.Decision.Review meaning} {findings : List Production.Native.Finding}, (Practical.Verdicts.Report.render r findings).verdict = Production.Native.Verdict.safe → Production.Vetting.Safe (Practical.Memory.Target.delivered (Practical.Verdicts.Decision.model r))",
+    "Practical.Memory.Target.one": "∀ (q : Practical.Memory.Stack.Point) (i : Nat), Practical.Memory.Target.step q i = Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i)",
+    "Practical.Memory.Bundle.paired": "∀ {α β γ : Type} (left : α → Option β) (right : α → Option γ) (items : List α), Practical.Memory.Bundle.gather left right items = do let objects ← List.mapM left items let owners ← List.mapM right items Pure.pure (objects, owners)",
+    "Practical.Memory.Bundle.installed": "∀ (copy : Bool) (entry h : Production.Heap) (s : Practical.Cleanup.Program.Store) (vs : List PartC.Value), Practical.Memory.Bundle.publish copy entry h s vs = Practical.Cleanup.Program.make copy entry h s vs",
+    "Practical.Memory.Chain.segment": "∀ {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block} {xs : Production.Standard.General.Safety.Trace} {q p : Practical.Memory.Stack.Point}, Practical.Memory.Chain.Raw f b p xs q ↔ Practical.CheckedFn.Segment.Raw (Practical.Memory.Stack.policy f b) p xs q",
+    "Practical.Memory.Chain.terminal": "∀ {s : Practical.Memory.Stack.Source} {f : Practical.Memory.Stack.Frame} {b : Practical.Memory.Stack.Block} {xs : Production.Standard.General.Safety.Trace} {q : Practical.Memory.Stack.Point} {vs : List PartC.Value}, Practical.Memory.Chain.Done s f b xs q vs ↔ Practical.Memory.Stack.Finish s f b xs q vs",
+    "Practical.Memory.Chain.entering": "∀ {s : Practical.Memory.Stack.Source} {f : Practical.Memory.Stack.Frame} {a : Practical.Memory.Stack.Call} {xs : Production.Standard.General.Safety.Trace} {q : Practical.Memory.Stack.Point} {x : Practical.Calls.Activation.Input} {k : PartC.Callee}, Practical.Memory.Chain.Enter s f a q xs x k ↔ Practical.Memory.Stack.Pause s f a q xs x k",
+    "Practical.Memory.Chain.protectedNil": "∀ {s : Practical.Memory.Stack.Source} {f : Practical.Memory.Stack.Frame} {a : Practical.Memory.Stack.Call} {b : Practical.Memory.Stack.Block} {xs : Production.Standard.General.Safety.Trace} {q : Practical.Memory.Stack.Point} {vs : List PartC.Value} {c : Practical.Memory.Stack.Certificate}, Practical.Memory.Stack.Closed s c → c.region f = Bool.true → Practical.Memory.Chain.Done s f b xs q vs → b.target = Option.some a → Practical.Memory.Dispatch.selected a.use Option.none → a.use.guarded = Bool.true",
+    "Practical.Memory.Chain.results": "∀ {s : Practical.Memory.Stack.Source} {f : Practical.Memory.Stack.Frame} {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Chain.Run s f xs out ↔ Practical.Memory.Stack.Returns s f xs out",
+    "Practical.Memory.Chain.attempts": "∀ {s : Practical.Memory.Stack.Source} {f : Practical.Memory.Stack.Frame} {q : Practical.Memory.Stack.Point}, Practical.Memory.Chain.Seen s f q ↔ Practical.Memory.Stack.Visit s f q",
+    "Practical.Memory.Assurance.prefixSafe": "∀ {s : Practical.Memory.Stack.Source} {cert : Practical.Memory.Stack.Certificate} {key : PartC.Callee} {shape : Practical.Memory.Entry.Domain} {i : Practical.Memory.Entry.Instance}, Practical.Memory.Checked.Family s cert key shape → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → ∀ {q : Practical.Memory.Stack.Point}, Practical.Memory.Chain.Seen s (Practical.Memory.Stack.entry key (Practical.Memory.Entry.input i)) q → (∀ (n : Nat) (e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine), Practical.Memory.Target.step q n = Sum.inr e → Production.Standard.Flow.passes q.fst e.access = Bool.true ∧ Production.Standard.General.History.current (Production.Standard.General.History.row Practical.Cleanup.Program.labels.paths q e) ∧ Production.Standard.General.Functions.privateStep i.heap (Production.Standard.General.History.row Practical.Cleanup.Program.labels.paths q e)) ∧ (∀ (n : Nat) (status : PartC.Stop), Practical.Memory.Target.step q n = Sum.inl status → (∃ vs, status = PartC.Stop.returned vs) ∨ ∃ p why, status = PartC.Stop.trapped p why) ∧ ∀ (v : Practical.Cleanup.Program.Handle), Practical.Memory.Image.Member i.data v → Practical.Memory.Image.usable q.fst v",
+    "Practical.Memory.Assurance.exitSafe": "∀ {s : Practical.Memory.Stack.Source} {cert : Practical.Memory.Stack.Certificate} {key : PartC.Callee} {shape : Practical.Memory.Entry.Domain} {i : Practical.Memory.Entry.Instance} {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Checked.Family s cert key shape → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → Practical.Memory.Chain.Run s (Practical.Memory.Stack.entry key (Practical.Memory.Entry.input i)) xs out → Production.Standard.General.Functions.ReturnFrame i.heap (Practical.Cleanup.Publication.deliver out) ∧ Practical.Memory.Debt.Settled [] xs out ∧ (∀ (v : Practical.Cleanup.Program.Handle), Practical.Memory.Image.Member i.data v → Practical.Memory.Image.usable out.caller v) ∧ ∀ (r : PartC.Ref), i.heap.next ≤ r.generation → (∀ (p : List Nat), ¬Production.Standard.General.Safety.At out.caller out.results p r) → ¬r ∈ List.map Prod.fst out.caller.shared.objects ∧ ¬r ∈ List.map Prod.fst out.caller.shared.owners",
+    "Practical.Memory.Assurance.stagedTwice": "∀ {s : Practical.Memory.Stack.Source} {cert : Practical.Memory.Stack.Certificate} {key : PartC.Callee} {shape : Practical.Memory.Entry.Domain} {i : Practical.Memory.Entry.Instance} {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Checked.Family s cert key shape → Production.Fresh i.heap → shape i.data → Practical.Memory.Image.validate i.heap i.data = Bool.true → Practical.Memory.Chain.Run s (Practical.Memory.Stack.entry key (Practical.Memory.Entry.input i)) xs out → ∀ {root : PartC.Value}, out.results = [root] → ∀ {h : Production.Heap}, Production.Fresh h → ∀ (left right : Nat → Nat), ∃ cs k final x y, Production.Standard.General.Staging.Publication.Serial.cells out.caller (Practical.Cleanup.Publication.deliver out).owners = Option.some cs ∧ Practical.Memory.Staged.restore h left { value := root, cells := cs } = Option.some (k, x) ∧ Practical.Memory.Staged.restore k right { value := root, cells := cs } = Option.some (final, y) ∧ Production.Fresh final ∧ (∀ (p : List Nat) (a : PartC.Ref), Production.Standard.General.Safety.At k [x] p a → ∃ w, w.base = a ∧ w.owns k.shared ∧ h.next ≤ a.generation) ∧ ∀ (p q : List Nat) (a b : PartC.Ref), Production.Standard.General.Safety.At k [x] p a → Production.Standard.General.Safety.At final [y] q b → ¬PartC.sameAllocation a b",
+    "Practical.Memory.LowerChecks.recursive": "∀ {q : Practical.Memory.Stack.Point}, Practical.Memory.Chain.Seen Practical.Memory.StackChecks.program (Practical.Memory.StackChecks.initial 1) q → ∀ (n : Nat) (e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine), Practical.Memory.Target.step q n = Sum.inr e → Production.Standard.Flow.passes q.fst e.access = Bool.true",
+    "Practical.Memory.LowerChecks.delivery": "∀ {xs : Production.Standard.General.Safety.Trace} {out : Practical.Cleanup.Publication.Proposal}, Practical.Memory.Chain.Run Practical.Memory.StackChecks.program (Practical.Memory.StackChecks.initial 1) xs out → out = Practical.Memory.StackChecks.reply ∧ Production.Standard.General.Functions.ReturnFrame Practical.Cleanup.Cases.empty (Practical.Cleanup.Publication.deliver out)",
+    "Practical.Memory.LowerChecks.throughReplay": "∀ (route : List Nat), (∀ (k : Nat), k ∈ route → k = 1 ∨ k = 2) → ∀ (h : Production.Heap), Production.Fresh h → ∀ (slot : Nat → Nat), ∃ xs cs k m v, Practical.Memory.DepthChecks.Chain route (Practical.Memory.StackChecks.initial 1) ∧ Practical.Memory.Chain.Run Practical.Memory.StackChecks.program (Practical.Memory.StackChecks.initial 1) xs Practical.Memory.StackChecks.reply ∧ Production.Standard.General.Staging.Publication.Serial.cells Practical.Memory.StackChecks.reply.caller (Practical.Cleanup.Publication.deliver Practical.Memory.StackChecks.reply).owners = Option.some cs ∧ Practical.Memory.Staged.restore h slot { value := Practical.Cleanup.Program.value (Practical.Cleanup.Program.Result.allocation (Practical.Cleanup.Program.issued Practical.Memory.StackChecks.owned.fst 2)), cells := cs } = Option.some (k, v) ∧ Production.Standard.General.Staging.Publication.Materialized Practical.Memory.StackChecks.owned.snd h k { value := Practical.Cleanup.Program.value (Practical.Cleanup.Program.Result.allocation (Practical.Cleanup.Program.issued Practical.Memory.StackChecks.owned.fst 2)), cells := cs } m v",
+    "Practical.Memory.LowerChecks.captured": "∀ (n : Option Nat), Practical.Memory.Dispatch.run (Practical.Memory.Dispatch.emit Practical.Memory.LowerChecks.nested) ([Option.some 31], Option.some 43) ([Option.some 31], n) ↔ n = Option.some 17 ∨ n = Option.some 29"
+  },
+  "grid": {
+    "mixed": 4358,
+    "containers": 5760,
+    "lowered": 128,
+    "table": 32,
+    "exit": 32,
+    "nested": 64,
+    "choices": 324
+  }
+}

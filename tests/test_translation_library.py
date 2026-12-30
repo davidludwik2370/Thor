@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from tests import test_rust_compiler as base
-from tests.test_translation_composition import corrupt
+from tests.test_translation_composition import bare_visits, corrupt
 from tools import translation_project as driver, verify_translation as verify
 from tools.translation_flow import HEADER
 from tools.translation_sites import Mismatch, Outside
@@ -231,6 +231,11 @@ class StandardProjects(unittest.TestCase):
                         self.assertIn('thor:basic::sorted', resolution['external'])
                     if key == 'imports':
                         self.assertEqual(set(project.trusted), set(driver.LIBRARY))
+                    if key == 'scoped_owners':
+                        for plan in bare_visits(project.plans['main.thor'], 2):
+                            bad = replace(project, plans={**project.plans, 'main.thor': plan})
+                            script.write_text(HEADER + bad.code(negative=True))
+                            lean(str(script))
                     for index, (name, before, after) in enumerate(mutations):
                         with self.subTest(index=index, token=before):
                             plan = project.plans[name]

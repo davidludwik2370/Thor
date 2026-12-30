@@ -1286,7 +1286,8 @@ class Register(unittest.TestCase):
         items = revision(check.ROOT,self.review)
         text = source_module(check.ROOT,items)
         self.assertEqual(text.count('include_str '),len(items))
-        self.assertEqual(len(items),380)
+        self.assertIn('rust/src/memory_product.rs', items)
+        self.assertEqual(len(items),381)
         changed = deepcopy(self.review)
         changed['inputs']['rust/src/driver_plan.rs'] = '0'*64
         with self.assertRaisesRegex(ValueError,'Changed production source'):

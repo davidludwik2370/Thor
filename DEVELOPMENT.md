@@ -44,8 +44,115 @@ Thor/Odin code fence. Introduce Thor syntax before using it in later examples;
 use `values ~:=` / `values ~:>` as the conventional scoped-owner spellings while
 retaining tests of all accepted spacing forms.
 
+## Local test tiers
+
+Run one tier from the repository root. Each larger tier includes the checks
+from the smaller tiers. Running all three in sequence repeats work.
+
+| Command | Use | What runs |
+| --- | --- | --- |
+| `python3 tools/test_tiers.py quick` | While editing | Rebuild the compiler and TLS, then test a fixed set of compiler, cache, safety, vet, TLS and test-runner modules. |
+| `python3 tools/test_tiers.py full` | Before merging compiler work | All maintained native Python tests, both Cargo suites, Odin runtime packages, checked TLS and editor unit tests. |
+| `python3 tools/test_tiers.py release` | Comprehensive local verification | Full with fresh proof imports, the other TLS profiles, demo, VSIX and live editor tests, verification pilots, proof and diagnostic audits, CLI modes, project replays and the generated release campaign. |
+
+Use `--list` for the Python method roster. Use `--jobs N` (1–10) to control
+test workers. The default is the CPU count capped at eight. Individual
+tools also use their own threads. Reports, logs and per-method timings
+go under `dist/validation/tiers` or a new `--output` directory.
+Pass a previous run directory or `tests.json` to `--timings` for scheduling. A timing
+changes the order of work only. The runner checks the exact set of outcomes,
+records skips separately and fails on missing or duplicate methods.
+
+Release runs all three TLS profiles in sequence while Lean prepares its
+imports. By default, the generated campaign and project checks start after
+the verification pilots and Lean audit. With nine or ten workers, two run
+the generated campaign in isolated directories during import preparation
+and native tests. In that mode project replays and coverage checks follow
+a successful campaign and can overlap the pilots and audit.
+The audit schedules large
+Lean reductions one at a time, reserving the whole proof pool for the
+three largest. All schedules use the same proof graph and test roster.
+
+On macOS a supervisor samples the test process tree and system every 250 ms.
+It starts only under normal memory pressure with working measurements.
+Critical or unknown pressure stops the group immediately. An ordinary
+warning stops it after 30 continuous seconds with the test footprint at
+or above one eighth of physical RAM. Returning to normal pressure or
+finishing a large job and dropping below that size resets the timer.
+
+The first sampled limit reached also stops the group, even during the
+warning grace period. All sizes use physical RAM as the reference.
+
+| Limit | Threshold | On a 32 GiB Mac |
+| --- | --- | --- |
+| Combined test footprint | RAM minus the larger of 25% or 2 GiB | 24 GiB |
+| Test footprint growth within one second | Smaller of 12.5% or 4 GiB | 4 GiB |
+| System compressed memory growth since start | 25% | 8 GiB |
+| System swap growth above the lowest usage seen during this run | Smaller of 6.25% or 2 GiB | 2 GiB |
+
+These are stop conditions. They cannot reserve RAM or prevent every
+memory spike. See `memory.json` for limits, peaks and the stop reason,
+and `memory.jsonl` for five-second snapshots and pressure changes.
+A stopped run fails. Close memory-heavy apps or reduce `--jobs` before
+rerunning in a new output directory.
+
+Full and release need Lean 4, the locked Cargo dependencies available offline
+and the VS Code extension's npm dependencies installed. Release also needs a
+graphical session with VS Code and CodeLLDB. Keep the desktop unlocked for
+the live editor tests at the beginning of the run. They open temporary editor
+windows. Use `--local-projects PATH` for the local corpus (default
+`~/Code/Thor`). For the optional macOS Finder launch check, set
+`THOR_TEST_LAUNCH_SERVICES=1`. Install fish to include its PATH checks.
+Review platform skips before claiming coverage for another OS.
+
+The runner builds a shared Lean import library and checks its sources,
+toolchain and artifacts. Full can reuse the existing bounded Part C cache.
+Release schedules the entire fresh import graph together, then makes the
+checked Part C subset available to the independent proof check. The main
+Lean audit likewise schedules the foundation, generated modules and statement
+checks by import readiness. It uses the number of `decide +kernel` calls
+to prioritize expensive chains. The selected proofs run in the full audit's
+workspace. Every replay, mutation and runtime comparison still executes.
+The release coverage report draws its named sample from that same native run.
+
+By default each generated Lean replay runs in a fresh process. The
+experimental `THOR_TEST_REUSE_LEAN=1` path allows one test shard per
+library on macOS or Linux to keep the same imports for up to eight
+requests in a private workspace. The first two requests use the CLI.
+Every body is checked afresh. Errors retire the worker. Custom builds,
+different imports and standalone proof checks use separate processes.
+`THOR_TEST_FRESH_LEAN=1` forces fresh processes even with reuse enabled.
+
+The worker requests a 1 GiB Lean memory limit. During a request it also
+samples the macOS process footprint or Linux resident plus swapped memory
+every 50 ms. If memory reaches the threshold or cannot be measured, the
+shard disables reuse and repeats any unfinished check with the CLI.
+Sampling cannot impose a hard operating system limit. Leave reuse off
+for ordinary suites.
+
+The [release campaign](verification/practical/replay.md) groups independent
+generated observations into larger programs. Each group still gets an
+isolated workspace, a cold run and a warm run. Thor's CLI starts afresh for
+each invocation. Automatic evaluation can now batch calls that pass a
+concrete, named top-level pure function. Computed callback arguments,
+local captures and explicit `#run` lookahead retain their existing rules.
+
+On POSIX hosts using the default Odin, selected positive verification fixtures
+can reuse one native executable within a single build/run or cold/warm pair.
+Both Thor commands and both program executions still run. The first build
+must finish without diagnostics. Reuse requires matching generated code,
+Odin source dependencies, package membership, compiler, environment and
+flags, allowing only the expected change of output path. Each pair has its
+own temporary directory, removed when the pair finishes. Direct Odin
+comparisons, debug builds, `#run` helpers and negative tests compile normally.
+To compare against independent native builds, prefix the test command with
+`THOR_TEST_REBUILD_ODIN=1`. Set `THOR_TEST_ODIN_REPORT` to a fresh absolute
+file path to record one line per avoided native compile.
+
+For a focused check, the individual commands remain available.
+
 ```sh
-THOR_TEST_PREBUILT=1 python3 tools/test_compiler.py
+python3 tools/test_compiler.py --match 'tests.test_rust_compiler\.'
 ./thor run demo
 python3 tools/build_tls.py test
 odin test runtime/pure -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true

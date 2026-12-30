@@ -70,7 +70,7 @@ class RustCompilerTests(unittest.TestCase):
         if args:
             argv += ['--', *args]
         return subprocess.run(argv, capture_output=True, text=True, cwd=self.root,
-                              env=env, timeout=60)
+                              env=env, timeout=getattr(self, 'command_timeout', 60))
 
     def compare(self, source, *, files=None, command='run', flags=(), expected=None,
                 fail=None, directory=False, args=()):

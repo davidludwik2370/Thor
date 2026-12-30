@@ -47,6 +47,7 @@ pub(super) struct Maps {
 }
 
 impl Maps {
+    pub(super) fn is_empty(&self) -> bool { self.tables.is_empty() }
     pub(super) fn len(&self, id: usize) -> i32 {
         self.tables[id].entries.len() as i32
     }
@@ -180,6 +181,36 @@ impl Execution<'_, '_> {
                 Err(self.gap(at,"The map key is unresolved. Vet cannot determine which entry may be read, replaced or removed."))
             }
         }
+    }
+
+    // A copied header permits lookups only while the original table layout
+    // stays stable. It conveys neither mutation rights nor ownership.
+    pub(super) fn snapshot_map(&self, at: Ref, id: usize) -> Result<Value> {
+        self.table_live(at, id)?;
+        Ok(Value::MapRead(id, self.maps.tables[id].generation))
+    }
+
+    pub(super) fn snapshot_lookup(
+        &mut self,
+        at: Ref,
+        frame: &Frame,
+        depth: usize,
+    ) -> Result<Option<Value>> {
+        let base = self.field(at, "expr")?;
+        if self.kind(base) != "Ident" {
+            return Ok(None);
+        }
+        let Some(&Value::MapRead(id, generation)) = frame.get(self.text(base)) else {
+            return Ok(None);
+        };
+        if self.maps.tables[id].generation != generation {
+            return Err(self.gap(
+                at,
+                "The map changed after the header copy. Look up the key through the current owner.",
+            ));
+        }
+        self.map_lookup(at, id, frame, depth)
+            .map(|(value, _)| Some(value))
     }
 
     pub(super) fn map_lookup(

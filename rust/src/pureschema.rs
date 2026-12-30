@@ -141,6 +141,9 @@ impl Lower<'_, '_> {
             format!("else when Depth>24{{#panic(\"Pure functions do not support recursive reference-containing types or value nesting deeper than 24 levels\"+Site)}}"),
             format!("else when Allow_Refs && {meta}.type_is_pointer(T) && T!={builtin}.rawptr{{{name}({meta}.type_elem_type(T),Result,Allow_Owned,Allow_Refs,Depth+1,Site,Mode)}}"),
             format!("else when Allow_Refs && {meta}.type_is_fixed_capacity_dynamic_array(T){{{name}({meta}.type_elem_type(T),Result,Allow_Owned,Allow_Refs,Depth+1,Site,Mode)}}"),
+            // Public fixed-capacity results carry inline values only. Mode 4
+            // also rejects procedure values in a project with fn callbacks.
+            format!("else when Result && {meta}.type_is_fixed_capacity_dynamic_array(T){{{name}({meta}.type_elem_type(T),true,false,false,Depth+1,Site,4)}}"),
             format!("else when {meta}.type_is_dynamic_array(T){{when Result && !Allow_Owned{{#panic(\"Contextless compile-time procedures cannot return dynamic arrays; use fn or a contextful proc\"+Site)}}else when Result || Allow_Refs{{{name}({meta}.type_elem_type(T),Result,Allow_Owned,Allow_Refs,Depth+1,Site,Mode)}}else{{{module}.validate(T,false,Depth,Site)}}}}"),
         ];
         if self.big_enabled(){

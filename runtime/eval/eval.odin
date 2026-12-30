@@ -68,7 +68,7 @@ write :: proc(builder:^strings.Builder,value:$T,$Depth:int) {
         hex(builder,transmute([]u8)value);strings.write_string(builder,`"}`)
     } else when intrinsics.type_is_enumerated_array(T) {
         write_dynamic(builder,any(value),Depth)
-    } else when intrinsics.type_is_dynamic_array(T) {
+    } else when intrinsics.type_is_dynamic_array(T)||intrinsics.type_is_fixed_capacity_dynamic_array(T) {
         write_dynamic(builder,any(value),Depth)
     } else when intrinsics.type_is_array(T)||intrinsics.type_is_slice(T) {
         strings.write_string(builder,`{"kind":"sequence","storage":"`)
@@ -210,11 +210,16 @@ write_dynamic :: proc(builder:^strings.Builder,value:any,depth:int) {
             write_dynamic(builder,item,depth+1);strings.write_byte(builder,']')
         }
         strings.write_string(builder,` ]}`)
-    case typeinfo.Type_Info_Array,typeinfo.Type_Info_Slice,typeinfo.Type_Info_Dynamic_Array:
+    case typeinfo.Type_Info_Array,typeinfo.Type_Info_Slice,typeinfo.Type_Info_Dynamic_Array,typeinfo.Type_Info_Fixed_Capacity_Dynamic_Array:
         count,stride,capacity:=0,0,0
         pointer:=value.data;elem:^runtime.Type_Info;is_nil:=false
         #partial switch item in info.variant {
         case typeinfo.Type_Info_Array:count=item.count;stride=item.elem_size;elem=item.elem
+        case typeinfo.Type_Info_Fixed_Capacity_Dynamic_Array:
+            // Inline storage. The type carries capacity and a literal sets
+            // length from the live prefix. Never serialize spare elements.
+            count=typeinfo.fixed_length(item,value.data)
+            stride=item.elem_size;elem=item.elem
         case typeinfo.Type_Info_Slice:
             slice:=(cast(^runtime.Raw_Slice)value.data)^;count=slice.len;pointer=slice.data
             stride=item.elem_size;elem=item.elem;is_nil=pointer==nil
@@ -295,6 +300,32 @@ emit :: proc(value:$T) {
     write(&builder,value,0)
     strings.write_byte(&builder,'}')
     print_packet(builder)
+}
+
+// Encode the same sequence as emit([N]T{...}), but finish reading each
+// owned result before its individual evaluation scratch is destroyed.
+Batch :: struct {
+    builder: strings.Builder,
+    count: int,
+}
+
+begin_batch :: proc(batch:^Batch) {
+    batch.count=0
+    strings.builder_init(&batch.builder)
+    strings.write_string(&batch.builder,`{"thor_value":1,"value":{"kind":"sequence","storage":"array","nil":false,"values":[`)
+}
+
+append_batch :: proc(batch:^Batch,value:$T) {
+    if batch.count>0 {strings.write_byte(&batch.builder,',')}
+    write(&batch.builder,value,1)
+    batch.count+=1
+    if len(strings.to_string(batch.builder))>16*1024*1024 {panic("Compile-time result is too large")}
+}
+
+end_batch :: proc(batch:^Batch) {
+    defer strings.builder_destroy(&batch.builder)
+    strings.write_string(&batch.builder,` ]}}`)
+    print_packet(batch.builder)
 }
 
 print_packet :: proc(builder:strings.Builder) {

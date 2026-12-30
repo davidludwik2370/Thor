@@ -193,7 +193,7 @@ writer cannot bless a source change or award coverage.
 
 ## Reviewed inventory
 
-94 rules, 626 scoped obligations, 332 cases and 66 implementation groups.
+94 rules, 626 scoped obligations, 333 cases and 66 implementation groups.
 Each obligation inherits its rule’s review path. Each case combines the paths of all
 applicable rules. These assignments confer no proof credit. See the
 [machine-readable ledger](translation-boundary.json) for the group mapping.

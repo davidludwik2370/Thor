@@ -186,9 +186,68 @@ impl Lower<'_, '_> {
         } else {
             self.result_type_code(id, call, &results)?
         };
+        let code = self.return_query_witness(id, code, &results);
         Ok(Some(
             code.expansion(&self.source.path, self.source.node(id).span),
         ))
+    }
+
+    // Odin checks a return annotation with new polymorphic parameters
+    // disabled, even while resolving the callee's own generic declaration.
+    // A fixed primitive return slot can be named directly. Keep the full
+    // native witness in the same procedure, where the arguments are visible
+    // and the callee can introduce its parameters. A disagreement is an error.
+    fn return_query_witness(&mut self, id: NodeId, witness: Code, results: &Results) -> Code {
+        let Some(sig) = self
+            .source
+            .ancestors(id)
+            .take_while(|&p| self.source.node(p).kind != "Procedure")
+            .find(|&p| self.source.node(p).kind == "ProcedureType")
+        else {
+            return witness;
+        };
+        let Some(body) = self
+            .source
+            .role(sig, "results")
+            .filter(|&fields| {
+                self.source
+                    .node(fields)
+                    .span
+                    .contains(self.source.node(id).span)
+            })
+            .and_then(|_| self.source.node(sig).parent)
+            .filter(|&proc| self.source.node(proc).kind == "Procedure")
+            .and_then(|proc| self.source.role(proc, "body"))
+        else {
+            return witness;
+        };
+        let target = results.signature;
+        let owner = &self.resolver.sources[target.file];
+        if !owner
+            .descendants(target.node)
+            .any(|n| owner.node(n).kind == "PolyType")
+        {
+            return witness;
+        }
+        let fields = self.resolver.fields(target, "results");
+        let [(_, Some(annotation))] = fields.as_slice() else {
+            return witness;
+        };
+        let Some(Type::Scalar { name, .. } | Type::String { name, .. }) =
+            self.resolver.primitive(*annotation)
+        else {
+            return witness;
+        };
+        let ty = self.native(&name);
+        let check = Code::concat([
+            self.g("\nwhen ", id), witness,
+            self.g(format!(" != {ty} {{ #panic(\"result_type_of: generic result disagrees with its declared type\") }}\n"), id),
+        ]);
+        self.helpers.insert(
+            (body, self.prefix.clone(), format!("return_query_{}", id.0)),
+            check,
+        );
+        self.g(ty, id)
     }
 
     // Keep the complete call in an unevaluated type operand so Odin checks

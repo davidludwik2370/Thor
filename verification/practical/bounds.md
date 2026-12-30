@@ -33,8 +33,10 @@ cleanup belongs on the original binding. A released read or return belongs on
 the use. The checker must report every required site and no extra errors, even
 when one path introduces more than one problem.
 
-Each profile uses 76 batches of at most 20 functions, separated by expected
-outcome. Run both inputs for every accepted function. Check a cold and warm
+The standalone comparison uses 76 batches per profile of at most 20
+functions, separated by expected outcome. The [release runner](replay.md)
+uses three positive and 18 negative batches per profile for the same cases.
+Run both inputs for every accepted function. Check a cold and warm
 history with the normal compile-time policy. Reproduce with
 `python3 -m verification.practical.bounded run "$D/bounded.json"` and
 `python3 -m verification.practical.bounded verify "$D/bounded.json" --raw "$D/bounded.jsonl"`.

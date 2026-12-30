@@ -24,6 +24,28 @@ class Measurement(unittest.TestCase):
         self.assertEqual(len(m.manifest()),64)
         self.assertNotEqual(ch.identify(self.jobs),ch.identify(self.jobs+tuple(m.additions())))
 
+    def test_archived_source_inventory_is_not_used_for_fresh_measurements(self):
+        archive = Path(m.__file__).with_suffix('.json')
+        frozen = ch.load(archive)['manifest']
+        # Even when the file digests match, a live run must fingerprint the
+        # current transformation, while the published run keeps the original.
+        live = ch.fingerprint([[vars(c), m.PUBLISHED[c.file]]
+                               for c in m.DEVELOPMENT + m.RESERVED])
+        self.assertNotEqual(live, frozen)
+        self.assertEqual(m.manifest(archive), frozen)
+        with tempfile.TemporaryDirectory() as d, patch.object(ch,'ROOT',Path(d)):
+            root = ch.ROOT/'rust/src'
+            root.mkdir(parents=True)
+            for change in m.DEVELOPMENT + m.RESERVED:
+                (root/change.file).write_text(change.name)
+            copied = Path(d)/archive.name
+            copied.write_bytes(archive.read_bytes())
+            self.assertEqual(m.manifest(archive), frozen)
+            self.assertNotEqual(m.manifest(copied), frozen)
+            self.assertEqual(m.manifest(copied), m.manifest())
+            with self.assertRaisesRegex(ValueError, 'changed campaign'):
+                m.verify(copied)
+
     def test_scoring_requires_complete_results_or_a_witness(self):
         change=m.DEVELOPMENT[0]
         self.assertEqual(m.classify(change,self.jobs,self.pass_rows),'surviving')
@@ -94,6 +116,7 @@ class Measurement(unittest.TestCase):
             path=Path(d)/'evidence.json'
             for edit in ('control','reserved','retest','total','witness'):
                 packet=ch.load(report)
+                packet['manifest']=m.manifest()
                 groups=packet['groups']
                 if edit=='control':
                     packet['baseline'].pop()

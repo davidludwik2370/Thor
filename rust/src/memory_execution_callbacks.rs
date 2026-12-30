@@ -294,9 +294,9 @@ impl Execution<'_, '_> {
         match self.expr(sub, frame, depth + 1)? {
             Value::Int(i) => {
                 let slot = self.sequence_offset(at, i, size)?;
-                if slot < size { Ok(slot) } else { Err(Stop::Trap) }
+                if slot < size { Ok(slot) } else { Err(Stop::Trap(None)) }
             }
-            Value::UnknownInt if size == 0 => Err(Stop::Trap),
+            Value::UnknownInt if size == 0 => Err(Stop::Trap(None)),
             Value::UnknownInt => {
                 // Checked out-of-bounds paths trap. Every continuing slot is
                 // considered, using the existing execution and branch budgets.
@@ -366,16 +366,31 @@ impl Execution<'_, '_> {
     ) -> Result<()> {
         let i = self.table_index(at, id, frame, false, depth)?;
         let target = self.callback_value(rhs, frame, depth + 1)?;
+        self.replace_callbacks(at, self.text(base).to_owned(), id, [(i, target)], frame, depth)
+    }
+
+    pub(super) fn replace_callbacks(
+        &mut self,
+        at: Ref,
+        name: String,
+        id: usize,
+        edits: impl IntoIterator<Item = (usize, Target)>,
+        frame: &mut Frame,
+        depth: usize,
+    ) -> Result<()> {
         // Table handles denote immutable snapshots. Copy work counts toward
-        // the same budget as visiting the original entries.
+        // the same budget as visiting the original entries. Commit all edits
+        // to this binding together, copying the old table only once.
         for _ in 0..self.callbacks.tables[id].len() {
             self.step(at, depth)?;
         }
         let mut entries = self.callbacks.tables[id].clone();
-        entries[i] = target;
+        for (i, target) in edits {
+            entries[i] = target;
+        }
         let updated = self.callbacks.tables.len();
         self.callbacks.tables.push(entries);
-        frame.insert(self.text(base).into(), Value::CallbackTable(updated));
+        frame.insert(name, Value::CallbackTable(updated));
         self.coverage.checked(at);
         Ok(())
     }
@@ -387,7 +402,7 @@ impl Execution<'_, '_> {
         id: usize,
         frame: &mut Frame,
         depth: usize,
-    ) -> Result<Option<Value>> {
+    ) -> Result<Flow> {
         let names = self.list(at, "names");
         if !(1..=2).contains(&names.len())
             || names
@@ -407,7 +422,7 @@ impl Execution<'_, '_> {
         let local = self.table_binding(range, frame).is_some();
         let size = self.callbacks.tables[id].len();
         let body = self.field(at, "body")?;
-        let mut result = None;
+        let mut result = Flow::Next;
         for iter in 0..size {
             self.step(at, depth)?;
             let i = if self.s(at).node(at.node).op == "reverse" {
@@ -437,8 +452,8 @@ impl Execution<'_, '_> {
                     frame.insert(self.text(*n).into(), Value::Int(i as i32));
                 }
             }
-            result = self.block(body, frame, depth + 1)?;
-            if result.is_some() {
+            if let Some(exit) = self.block(body, frame, depth + 1)?.loop_exit() {
+                result = exit;
                 break;
             }
         }
@@ -537,7 +552,7 @@ impl Execution<'_, '_> {
                     values::Elements::Bytes if value.plain_scalar() => {
                         self.allocations[id].entries.insert(index, value.stored_byte());
                     }
-                    values::Elements::Plain if value.plain_scalar() => {}
+                    values::Elements::Plain if value.plain_scalar() => self.store_plain(id, index, value),
                     values::Elements::Slices if matches!(value, Value::Slice { id, .. } if self.allocations[id].elements == values::Elements::Integers)
                         || matches!(value, Value::EmptyRow) => {
                         self.allocations[id].entries.insert(index, value);
@@ -579,5 +594,395 @@ impl Execution<'_, '_> {
         }
         self.coverage.checked(lhs);
         Ok(true)
+    }
+}
+
+impl Execution<'_, '_> {
+    // Interpret the returning path, rather than inferring a length or
+    // assuming successful allocation from purity. Retain exact identities
+    // only for disjoint, fresh, entire buffers after scope cleanup.
+    pub(super) fn owned_call(
+        &mut self,
+        proc: Ref,
+        sig: Ref,
+        site: Ref,
+        args: &[Value],
+        depth: usize,
+    ) -> Result<Option<Value>> {
+        let Some(fields) = self.role(sig, "results") else {
+            return Ok(None);
+        };
+        let s = &self.r.sources[proc.file];
+        let results = &s.node(fields.node).children;
+        let Some(&head) = results.first() else {
+            return Ok(None);
+        };
+        if !s
+            .role(head, "type")
+            .is_some_and(|t| s.node(t).kind == "ArrayType" && s.role(t, "len").is_none())
+        {
+            return Ok(None);
+        }
+        let Some(bindings) = self.checked_bindings(proc, site, None) else {
+            return Ok(None);
+        };
+        let int = |t| {
+            self.r.native_builtin(t, "int")
+                || matches!(self.r.bound_type(t,&bindings),
+            Some(crate::semantics::Type::Scalar{name,..}) if name=="int")
+        };
+        let mut frame = Frame::new();
+        let mut outputs = Vec::new();
+        for &node in results.iter() {
+            let field = Ref { node, ..proc };
+            self.step(field, depth)?;
+            if self.kind(field) != "Field"
+                || self.role(field, "default").is_some()
+                || !s.group(node, "attributes").is_empty()
+                || !self.role(field, "type").is_some_and(|ty| {
+                    self.kind(ty) == "ArrayType"
+                        && self.role(ty, "len").is_none()
+                        && self.role(ty, "elem").is_some_and(int)
+                })
+            {
+                return Ok(None);
+            }
+            let names = self.list(field, "names");
+            if names.is_empty() {
+                outputs.push(String::new());
+            }
+            for n in names {
+                let name = self.text(n).to_owned();
+                frame.insert(name.clone(), Value::EmptyRow);
+                outputs.push(name);
+            }
+        }
+        if self.role(sig, "params").is_some_and(|params| {
+            s.node(params.node).children.iter().any(|&n| {
+                s.node(n).data["variadic"] == true
+                    || s.role(n, "default").is_some()
+                    || !s.group(n, "attributes").is_empty()
+            })
+        }) {
+            return Ok(None);
+        }
+        let params = self.r.fields(sig, "params");
+        if args.len() != params.len() {
+            return Ok(None);
+        }
+        for ((name, t), &v) in params.into_iter().zip(args) {
+            let Some(ty) = t else { return Ok(None) };
+            match v {
+                Value::Int(_) if int(ty) => {}
+                Value::Callback(Target::Body(body))
+                    if self.kind(ty) == "ProcedureType"
+                        && self.s(body).node(body.node).data["pure"] == true
+                        && self.proofs.is_some_and(|p| p.checked_monomorphic(body)) => {}
+                _ => return Ok(None),
+            }
+            frame.insert(name, v);
+        }
+        let body = self.field(proc, "body")?;
+        let statements = &s.node(body.node).children;
+        // Exclude deferred rewrites and implicit cleanup until their effect
+        // on the returned value can be established independently.
+        if !statements.iter().all(|&n| match s.node(n).kind.as_str() {
+            "Declaration" => crate::scoped::names(s, n).is_empty(),
+            "Assignment" | "Return" | "ExpressionStatement" => true,
+            _ => comment_group(s, n),
+        }) {
+            return Ok(None);
+        }
+        let mark = self.allocations.len();
+        self.output_frames.push((proc, outputs, bindings));
+        let value = match statements.as_ref() {
+            [n] if s.node(*n).kind == "ExpressionStatement" => self.expr(
+                self.field(Ref { node: *n, ..proc }, "expr")?,
+                &frame,
+                depth + 1,
+            )?,
+            _ => {
+                let Flow::Return(value) = self.block(body, &mut frame, depth + 1)? else {
+                    return Err(self.gap(site, "The function needs an established returning path."));
+                };
+                value
+            }
+        };
+        let (_, outputs, _) = self.output_frames.pop().unwrap();
+        let vs = match value {
+            Value::Results(id) => self.results[id].clone(),
+            _ => vec![value],
+        };
+        let mut distinct = HashSet::new();
+        if vs.len() != outputs.len() {
+            return Err(self.gap(site, "Unresolved owner count."));
+        }
+        for v in vs {
+            let Value::Slice { id, start: 0, len } = v else {
+                return Err(self.gap(
+                    site,
+                    "The function must return a whole buffer for this summary.",
+                ));
+            };
+            let slot = &self.allocations[id];
+            if id < mark
+                || len != slot.len
+                || slot.local
+                || slot.region.is_some()
+                || self.released(id)
+                || slot.elements != values::Elements::Integers
+                || !distinct.insert(id)
+            {
+                return Err(self.gap(
+                    site,
+                    "Vet needs distinct, live, independently allocated results.",
+                ));
+            }
+            self.record(
+                site,
+                format!(
+                    "Transfer ownership of allocation {} from the checked function.",
+                    id + 1
+                ),
+            );
+        }
+        Ok(Some(value))
+    }
+
+    fn checked_bindings(
+        &mut self,
+        proc: Ref,
+        call: Ref,
+        outer: Option<&crate::semantics::Substitutions>,
+    ) -> Option<crate::semantics::Substitutions> {
+        let proofs = self.proofs?;
+        if proofs.checked_monomorphic(proc) {
+            return Some(Default::default());
+        }
+        let instances = proofs.instances.get(&proc)?;
+        let shapes = self
+            .reader_shapes
+            .get_or_insert_with(|| Box::new(values::Shapes::new(self.r, self.folded)));
+        let bindings = shapes.specialization_in(proc, call, outer)?;
+        instances.contains(&bindings).then_some(bindings)
+    }
+
+    // An exact projection can establish both the value on success and the
+    // particular read on failure. The checked fn summary alone proves neither.
+    pub(super) fn reader_projection(
+        &mut self,
+        mut proc: Ref,
+        call: Ref,
+        inputs: &[Value],
+    ) -> Option<(Ref, Ref, Value)> {
+        use crate::semantics::Type;
+        let proofs = self.proofs?;
+        let mut bindings = self.checked_bindings(proc, call, None)?;
+        let mut forwarded_direct = false;
+        // At most one callback and one direct forwarding call with the slice passed unchanged
+        // to the actual function value. Do not infer a target from a type.
+        let mut forwarded = None;
+        loop {
+            let s = &self.r.sources[proc.file];
+            let at = |node| Ref { node, ..proc };
+            let signature = s.role(proc.node, "type")?;
+            if s.node(proc.node).data["pure"] != true || has_directive(s.text(signature), &[]) {
+                return None;
+            }
+            let int = |t| {
+                self.r.native_builtin(at(t), "int")
+                    || matches!(self.r.bound_type(at(t), &bindings), Some(Type::Scalar {name,..}) if name == "int")
+            };
+            let [result] = s.node(s.role(signature, "results")?).children.as_ref() else {
+                return None;
+            };
+            if s.role(*result, "default").is_some()
+                || !s.group(*result, "attributes").is_empty()
+                || !int(s.role(*result, "type")?)
+            {
+                return None;
+            }
+            let params = &s.node(s.role(signature, "params")?).children;
+            let values = forwarded
+                .as_ref()
+                .map(std::slice::from_ref)
+                .unwrap_or(inputs);
+            if params.len() != values.len() {
+                return None;
+            }
+            let (mut data, mut callback) = (None, None);
+            for (&field, &value) in params.iter().zip(values) {
+                let [name] = s.group(field, "names") else {
+                    return None;
+                };
+                if s.role(field, "default").is_some()
+                    || s.node(field).data["variadic"] == true
+                    || !s.group(field, "attributes").is_empty()
+                {
+                    return None;
+                }
+                let typ = s.role(field, "type")?;
+                match value {
+                    Value::Slice { .. } | Value::EmptyRow
+                        if s.node(typ).kind == "ArrayType"
+                            && s.node(typ).op.is_empty()
+                            && s.role(typ, "len").is_none()
+                            && data.is_none() =>
+                    {
+                        let elem = at(s.role(typ, "elem")?);
+                        let ty = |key: &str| {
+                            self.r.native_builtin(elem, key)
+                                || matches!(self.r.bound_type(elem,&bindings),Some(Type::Scalar{name,..}) if name==key)
+                        };
+                        if let Value::Slice { id, .. } = value {
+                            match self.allocations[id].elements {
+                                values::Elements::Integers if ty("int") => {}
+                                values::Elements::Bytes if ty("u8") || ty("byte") => {}
+                                values::Elements::Plain
+                                    if ["u16", "i16", "u32", "i32", "i8"].iter().any(|k| ty(k)) => {
+                                }
+                                _ => return None,
+                            }
+                        }
+                        data = Some((at(*name), value));
+                    }
+                    Value::Callback(Target::Body(body))
+                        if forwarded.is_none() && proofs.checked_monomorphic(body) =>
+                    {
+                        callback = Some((at(*name), body))
+                    }
+                    _ => return None,
+                }
+            }
+            let (param, view) = data?;
+            let body = s.role(proc.node, "body")?;
+            let [stmt] = s.node(body).children.as_ref() else {
+                return None;
+            };
+            let expr = match s.node(*stmt).kind.as_str() {
+                "Return" => {
+                    let [v] = s.group(*stmt, "values") else {
+                        return None;
+                    };
+                    *v
+                }
+                "ExpressionStatement" => s.role(*stmt, "expr")?,
+                _ => return None,
+            };
+            if let Some((formal, target)) = callback {
+                let [arg] = s.group(expr, "args") else {
+                    return None;
+                };
+                let callee = s.role(expr, "callee")?;
+                if s.node(expr).kind != "Call"
+                    || s.node(callee).kind != "Ident"
+                    || s.node(expr).spans.contains_key("ellipsis")
+                    || self.r.symbol(at(callee))? != self.r.symbol(formal)?
+                    || s.node(*arg).kind != "Ident"
+                    || self.r.symbol(at(*arg))? != self.r.symbol(param)?
+                {
+                    return None;
+                }
+                proc = target;
+                forwarded = Some(view);
+                bindings.clear();
+                continue;
+            }
+            let mut expr = expr;
+            if s.node(expr).kind == "Call" && !s.node(expr).spans.contains_key("ellipsis") {
+                let [arg] = s.group(expr, "args") else {
+                    return None;
+                };
+                let callee = at(s.role(expr, "callee")?);
+                if self.r.native_builtin(callee, "int") {
+                    expr = *arg;
+                } else {
+                    if forwarded_direct
+                        || s.node(*arg).kind != "Ident"
+                        || self.r.symbol(at(*arg))? != self.r.symbol(param)?
+                        || self.kind(callee) != "Ident"
+                    {
+                        return None;
+                    }
+                    let decl = self.r.symbols[self.r.symbol(callee)?].reference;
+                    let target = *self.procedures.get(&decl)?;
+                    bindings = self.checked_bindings(target, at(expr), Some(&bindings))?;
+                    proc = target;
+                    forwarded_direct = true;
+                    forwarded = Some(view);
+                    continue;
+                }
+            }
+            let base = s.role(expr, "expr")?;
+            if s.node(expr).kind != "Index"
+                || s.node(base).kind != "Ident"
+                || self.r.symbol(at(base))? != self.r.symbol(param)?
+                || !self.simple_bound(at(s.role(expr, "index")?))
+            {
+                return None;
+            }
+            return Some((at(expr), param, view));
+        }
+    }
+
+    pub(super) fn read_projection(
+        &mut self,
+        call: Ref,
+        input: Ref,
+        access: Ref,
+        param: Ref,
+        view: Value,
+        depth: usize,
+    ) -> Result<Value> {
+        if matches!(view, Value::EmptyRow) {
+            if self
+                .role(access, "index")
+                .is_some_and(|i| self.kind(i) == "Literal")
+            {
+                return Err(Stop::Trap(None));
+            }
+            return Err(self.gap(
+                call,
+                "Check the index expression before reading the empty slice.",
+            ));
+        }
+        let Value::Slice { id, .. } = view else {
+            return Err(self.gap(call, "Unknown reader input."));
+        };
+        let inputs = Frame::from([(self.text(param).to_owned(), view)]);
+        let result = self.index(access, &inputs, depth);
+        if self.released(id) {
+            // A stale argument alone does not prove an actual invalid read.
+            // Bounds traps and unknown indices cannot provide a witness.
+            if matches!(result, Err(Stop::Violation(_))) {
+                self.record(
+                    access,
+                    format!(
+                        "The checked fn reads '{}' before returning.",
+                        self.text(access)
+                    ),
+                );
+                return Err(self.ended(call, id));
+            }
+            return Err(self.released_argument(input));
+        }
+        let Some((owner, index)) = result? else {
+            return Err(self.gap(call, "Unknown reader extent."));
+        };
+        self.coverage.checked(access);
+        self.record(
+            call,
+            format!("Read '{}' through the checked function.", self.text(access)),
+        );
+        if self.allocations[owner].elements == values::Elements::Plain {
+            return Ok(self.allocations[owner].entries.get(&index).copied().unwrap_or(Value::UnknownInt));
+        }
+        match self
+            .element_value(access, owner, index)?
+            .comparison_operand()
+        {
+            v @ Value::Int(_) => Ok(v),
+            _ => Ok(Value::UnknownInt),
+        }
     }
 }

@@ -158,7 +158,7 @@ python3 tools/test_compiler.py --match '^tests\.test_translation_extensions\.'
 
 ## Operation inventory
 
-94 rules, 332 cases, 614 rule-to-case links.
+94 rules, 333 cases, 618 rule-to-case links.
 The links describe where to check a rule. They confer no additional production proof credit.
 
 | Rule | Scope | Operation | Reviewed results | Limit |
@@ -400,6 +400,7 @@ the [case contract](translation-cases.json). A restriction takes precedence over
 | `native/type` | semantics | — | `program-odin`, `emit-private` |
 | `native/query` | semantics | — | `call-query`, `emit-private` |
 | `native/pack` | semantics | — | `program-odin`, `eval-order` |
+| `native/zip` | semantics | — | `program-odin`, `eval-order`, `basic-zip`, `call-type` |
 | `native/value` | semantics | — | `program-odin`, `storage-clean` |
 | `native/location` | semantics | — | `names-location`, `emit-private` |
 | `native/panic` | semantics | — | `switch-result`, `eval-trap` |

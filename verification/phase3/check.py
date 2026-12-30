@@ -16,7 +16,7 @@ from verification.part_c import check as base
 from verification.phase3 import bridges, completion_audit, definition_audit, library, tasks as proof_tasks
 from verification.phase3.revision import revision, source_module
 
-PIN = '2cdd364434da21302322bcbfb90c4956f39097c2727a3e4a1305e728fc052749'
+PIN = '04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d'
 MODULES = [
     'P3Revision', 'P3History', 'P3Storage', 'P3Authority', 'P3Control', 'P3Order', 'P3Meaning', 'P3Host', 'P3HostAlignment', 'P3HostPauses', 'P3HostTests', 'P3Pilot',
     'P3Rank', 'P3Cut', 'P3Argv', 'P3Commands', 'P3Physical', 'P3FrontendDeclarations', 'P3Frontend', 'P3Journal', 'P3Replay',
@@ -473,10 +473,18 @@ def lean(root, search, name, code):
              root, search)
 
 
-def compile_clean(root, search, src, items):
-    lean(root, search, "P3Source", source_module(ROOT, items))
-    lean(root, search, 'Kernel', base.read(base.HERE / 'Kernel.lean').decode())
-    lean(root, search, 'PhaseTwo', src)
+def compile_group(root, search, sources, jobs):
+    graph = library.dependencies(sources)
+    def compile_one(name):
+        lean(root, search, name, sources[name])
+        print(f'{name} checked', flush=True)
+    # Large kernel computations dominate the cost of many example suites.
+    # This hint changes only which ready module starts first.
+    costs = {name: 1 + code.count('decide +kernel') for name, code in sources.items()}
+    library.schedule(graph, compile_one, jobs, costs)
+
+
+def foundation_sources(root, src, items):
     shutil.copytree(HERE / 'fixtures', root / 'fixtures')
     for example in ('no_alloc', 'pure_callbacks', 'pure_calls', 'implicit_returns', 'extrema', 'switch_comparisons', 'comprehensions', 'big_runtime', 'big_operators', 'big_comptime', 'big_numbers'):
         shutil.copyfile(ROOT / 'examples' / example / 'demo.thor', root / f'{example}.thor')
@@ -486,10 +494,14 @@ def compile_clean(root, search, src, items):
     shutil.copyfile(ROOT / 'examples/switch-results/demo.thor', root / 'switch-results.thor')
     (root / 'rust').mkdir()
     shutil.copyfile(ROOT/'rust/src/driver_plan.rs', root/'rust/driver_plan.rs')
-    for module in MODULES:
-        code = base.read(HERE / (module+'.lean')).decode()
-        lean(root, search, module, code)
-        print(f'{module} checked', flush=True)
+    return {'P3Source': source_module(ROOT, items),
+            'Kernel': base.read(base.HERE / 'Kernel.lean').decode(),
+            'PhaseTwo': src,
+            **{m: base.read(HERE/(m+'.lean')).decode() for m in MODULES}}
+
+
+def compile_clean(root, search, src, items, jobs=4):
+    compile_group(root, search, foundation_sources(root, src, items), jobs)
 
 
 def sheet():
@@ -544,7 +556,8 @@ def check_production_draft(root, search):
 
 
 def inspect(root, search, modules):
-    from verification.phase3 import worksheet
+    from verification.phase3 import core_controls, worksheet
+    core_controls.check(root, search)
     # Import only the public proposition for the dependency inventory. The
     # proof worksheets and the rest of the review are independent of it.
     (root/'P3ClaimInventory.lean').write_bytes(base.read(HERE/'claim-inventory.lean.in'))
@@ -559,7 +572,7 @@ def inspect(root, search, modules):
         (root / (name+'.lean')).write_bytes(base.read(HERE/template))
         print(base.run(['lean','-DwarningAsError=true',name+'.lean'],root,search),end='')
     items = revision(ROOT, json.loads(base.read(base.LOCK)))
-    completion_audit.verify(root, search, production_inventory(), items, lean)
+    completion_audit.verify(root, search, production_inventory(), items)
     check_production_draft(root, search)
     modules = [*modules, *completion_audit.MODULES, *completion_audit.BINDINGS,
                *completion_audit.RULES]
@@ -598,19 +611,21 @@ def compare_packets(search):
                     ROOT, search, timeout=420)
 
 
-def check(fresh=False, packets=False):
+def check(fresh=False, packets=False, *, jobs=4, with_selected=False, shared=None):
     verify_files()
     src, tail, review, tasks, work = foundation()
     report = base.coverage()
     base.compare(review['routing'], base.routes(work, report), 'production routes')
-    cache = base.prepare(fresh)
+    base.need(not (shared and fresh), 'choose either a fresh build or the suite library')
+    cache = shared or base.prepare(fresh)
     with tempfile.TemporaryDirectory(prefix='.phase3-', dir=cache.parent) as t:
         root = Path(t)
         search = str(root) + os.pathsep + str(cache)
-        print(f'Checking {len(library.extension())} additional proof modules', flush=True)
-        library.extra(root, search)
-        compile_clean(root, search, src, revision(ROOT,review))
-        lean(root, search, 'P3Index', library.index_module(review, report))
+        if not shared:
+            print(f'Checking {len(library.extension())} additional proof modules', flush=True)
+            library.extra(root, search, jobs)
+        sources = foundation_sources(root, src, revision(ROOT,review))
+        sources['P3Index'] = library.index_module(review, report)
         for name in TAIL:
             if name == 'P3Bridges':
                 code = bridges.module(tail, tasks)
@@ -618,9 +633,23 @@ def check(fresh=False, packets=False):
                 code = proof_tasks.module(tail, tasks)
             else:
                 code = base.read(HERE/(name+'.lean')).decode()
-            lean(root, search, name, code)
-            print(f'{name} checked', flush=True)
+            sources[name] = code
+        audits = completion_audit.sources()
+        need(sources.keys().isdisjoint(audits), 'Duplicate audit module')
+        sources.update(audits)
+        compile_group(root, search, sources, jobs)
         inspect(root, search, ['PhaseTwo','P3Source','ThorJoinPlan',*MODULES,'P3Index',*TAIL])
+        if with_selected:
+            from verification.practical import (
+                call_proof, cleanup_proof, function_proof, safety_proof, selected, storage_proof, verdict_proof,
+            )
+            selected.check_current(root, search, grid=shared/'grid' if shared else None)
+            storage_proof.check_current(root, search, jobs=jobs)
+            cleanup_proof.check_current(root, search, jobs=jobs)
+            call_proof.check_current(root, search, jobs=jobs)
+            function_proof.check_current(root, search, jobs=jobs)
+            verdict_proof.check_current(root, search, jobs=jobs)
+            safety_proof.check_current(root, search, jobs=jobs)
         compare_sources(search)
         if packets:
             print(compare_packets(search), end='')

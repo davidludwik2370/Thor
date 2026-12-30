@@ -18,7 +18,24 @@ else:
     from translation_sites import Mismatch, Outside, match, require
 
 
+def byte_literal(data, declarations):
+    """Keep large byte lists below Lean's declaration recursion budget."""
+    if len(data) <= 4096:
+        return str(list(data))
+    # Splitting only the syntax still lets Lean fold the entire literal
+    # into one declaration. Give each part its own type-checked definition.
+    parts = []
+    for i in range(0, len(data), 1024):
+        name = f'inputBytes{len(declarations)}'
+        declarations.append(f'def {name} : List Nat := {list(data[i:i+1024])}\n')
+        parts.append(name)
+    return '(List.flatten [' + ','.join(parts) + '])'
+
+
 def definitions(source, target, path):
+    declarations = []
+    src = byte_literal(source, declarations)
+    dst = byte_literal(target, declarations)
     salt = re.findall(rb'(?m)^import __thor_([a-f0-9]{12})_(?:meta|sequence|numeric|scoped|format|big|comprehension) "', target)
     if not salt:
         salt = re.findall(rb'(?m)^__thor_([0-9a-f]{12})_switch_[0-9]+_[0-9]+ :: proc ', target)
@@ -26,8 +43,9 @@ def definitions(source, target, path):
         'import ThorInput\nopen ThorInput\n'
         # Same input literal depth as package replay for generated fn validators.
         'set_option maxRecDepth 16384\nset_option maxHeartbeats 4000000\n'
-        f'def src : Bytes := {list(source)}\n'
-        f'def dst : Bytes := {list(target)}\n'
+        f'{"".join(declarations)}'
+        f'def src : Bytes := {src}\n'
+        f'def dst : Bytes := {dst}\n'
         f'def filePath : Bytes := {list(bytes(path))}\n'
         f'def salt : Bytes := {list(salt[-1]) if salt else []}\n'
     )

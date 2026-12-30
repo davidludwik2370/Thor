@@ -100,11 +100,9 @@ def binding_review():
             'inputs': {str(p.relative_to(HERE)): base.digest(base.read(p)) for p in paths}}
 
 
-def check_handoff(root, search, production, compile_module):
+def check_handoff(root, search, production):
     base.compare(json.loads(base.read(B10 / 'review.json')), binding_review(),
                  'Production handoff review')
-    for name in BINDINGS:
-        compile_module(root, search, name, base.read(B10 / (name + '.lean')).decode())
     target = root / 'HandoffInventory.lean'
     target.write_bytes(base.read(B10 / 'audit.lean.in'))
     output = base.run(['lean', '-DwarningAsError=true', target.name], root, search)
@@ -154,24 +152,31 @@ def check_signature_controls(root, search, draft):
     print(f'Rejected {len(changes)} changes to the conditional statement and draft.', flush=True)
 
 
-def check_rules(root, search, compile_module):
+def sources():
+    """Collect the registered audit inputs for the shared Lean build graph."""
+    result = {}
+    for directory, names in [(AUDIT, MODULES), (B10, BINDINGS), (B10/'rules', RULES)]:
+        base.need({p.stem for p in directory.glob('*.lean')} == set(names),
+                  f'Unregistered audit module in {directory}')
+        for name in names:
+            base.need(name not in result, 'Duplicate audit module: ' + name)
+            result[name] = base.read(directory / (name+'.lean')).decode()
+    return result
+
+
+def check_rules(root, search):
     """Review provisional external rules separately from the frozen statement."""
     directory = B10 / 'rules'
-    base.need({file.stem for file in directory.glob('*.lean')} == set(RULES),
-              'Unregistered external rule module')
-    for name in RULES:
-        compile_module(root, search, name, base.read(directory / (name + '.lean')).decode())
     target = root / 'IndependentRules.lean'
     target.write_bytes(base.read(directory / 'audit.lean.in'))
     base.run(['lean', '-DwarningAsError=true', target.name], root, search)
     print('Checked independent external rule controls and consistency.', flush=True)
 
 
-def verify(root, search, production, items, compile_module):
-    base.need({file.stem for file in AUDIT.glob('*.lean')} == set(MODULES),
-              'Unregistered completion audit module')
-    for module in MODULES:
-        compile_module(root, search, module, base.read(AUDIT / (module + '.lean')).decode())
+def verify(root, search, production, items):
+    for name, code in sources().items():
+        base.need(base.read(root/(name+'.lean')) == code.encode() and
+                  (root/(name+'.olean')).is_file(), 'Missing or changed audit module: ' + name)
     target = root / 'CompletionDependencies.lean'
     target.write_bytes(base.read(AUDIT / 'dependencies.lean.in'))
     output = base.run(['lean', '-DwarningAsError=true', target.name], root, search)
@@ -179,7 +184,7 @@ def verify(root, search, production, items, compile_module):
                  single(output, 'audit inputs '))
     actual = fingerprint(root, single(output, 'audit modules '), items)
     base.compare(json.loads(base.read(REVIEW)), actual, 'Conditional statement review')
-    check_handoff(root, search, production, compile_module)
-    check_rules(root, search, compile_module)
+    check_handoff(root, search, production)
+    check_rules(root, search)
     print(f"Checked sufficiency, controls and {actual['modules']} statement modules. "
           "Production interpretation and proofs remain open.", flush=True)

@@ -40,8 +40,8 @@ RESERVED = (
            'inserts.push((node.span.start,self.g("return ",id)));',
            'inserts.push((node.span.start,self.g("",id)));'),
     Change('widen-too-soon', 'fnsafety_flow.rs',
-           '&& different_surviving_owners(&first.state, &exit.state)',
-           '&& false && different_surviving_owners(&first.state, &exit.state)'),
+           'different_surviving_owners(&first.state, &exit.state)',
+           '(false && different_surviving_owners(&first.state, &exit.state))'),
     Change('extra-copy', 'repetition.rs', 'let mut previous_result = zero.clone();',
            'let mut previous_result = base.clone();'),
 )
@@ -96,9 +96,38 @@ main :: proc() {
     yield from ch.jobs(case,['run'],('checked','no-assert','unchecked'))
 
 
-def manifest():
+# Historical measurements at 1049c1e. Only the exact published artifacts
+# use this inventory. Temporary and freshly collected runs always check
+# the working sources, even if a filename or a report field matches.
+# The old widening condition used a conjunction. The live mutation disables
+# just the predicate so it also works inside the new disjunction.
+PUBLISHED_WIDEN = Change('widen-too-soon', 'fnsafety_flow.rs',
+                         '&& different_surviving_owners(&first.state, &exit.state)',
+                         '&& false && different_surviving_owners(&first.state, &exit.state)')
+PUBLISHED = {
+    'fnsafety_flow.rs': '900645c6cedb1a3e5ec8153cf14f6d1f9269479369b980ba6109b51f1c93ba22',
+    'index_plan.rs': '10eb513a6056fbacba8384f4cc6856bcbbfe720021bccd920042675f12894414',
+    'index_read.rs': 'e9187fcd52d490e900097d94fecc17036133085f747f641d52bfbca085801dbb',
+    'local_plan.rs': 'f93b38796b9cd523cc59dea2fce0f0c05330966ef96656de73029ddfa9d375b3',
+    'lower.rs': '3cb0af0f449e37b90ef5a176100962b6070a6f3be043cc1ae13b9c99ba234cf0',
+    'repetition.rs': '3921462e76e7a907bff3152fc1271581f2a2800b98f38df6adfc0614a3dda673',
+}
+
+
+def manifest(path=None):
+    archived = False
+    if path is not None:
+        path = Path(path)
+        if path.name in ('mutations.json', 'reduction.json') and path.resolve() == Path(__file__).with_name(path.name):
+            receipt = ch.load(path.with_name('release.json'))
+            ch.require(ch.digest(path.read_bytes()) == receipt['files'][path.stem], 'changed archived report')
+            archived = True
+    changes = DEVELOPMENT + RESERVED
+    if archived:
+        return ch.fingerprint([[vars(PUBLISHED_WIDEN if c.name == PUBLISHED_WIDEN.name else c),
+                                PUBLISHED[c.file]] for c in changes])
     return ch.fingerprint([[vars(c), ch.digest((ch.ROOT/'rust/src'/c.file).read_bytes())]
-                           for c in DEVELOPMENT+RESERVED])
+                           for c in changes])
 
 
 def classify(change, jobs, rows):
@@ -187,7 +216,7 @@ def measure(path, expanded):
 def verify(path):
     report = ch.load(path)
     jobs,more = tuple(panel()),tuple(additions())
-    ch.require(report['host'] in ch.CONFIG['targets'] and report['manifest']==manifest()
+    ch.require(report['host'] in ch.CONFIG['targets'] and report['manifest']==manifest(path)
                and report['panel']==ch.identify(jobs+more),'changed campaign')
     ch.require(report['baseline']==[[j.label,dict.fromkeys(ch.HISTORIES,j.status)] for j in jobs+more],
                'missing clean controls')

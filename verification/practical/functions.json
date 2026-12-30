@@ -1,0 +1,994 @@
+{
+  "modules": {
+    "FnChoices": "cf0efcc17a1c641c149350ce51c6d682cc8db1e17a402132f22a76882357d62d",
+    "FnProfile": "3db5e475465c2cf990afa68d32aa8e0b5fa2eb793e11f48e88047e7970548d1d",
+    "FnKernel": "0285a09340be5c2e2a3f3a66cc446e19b69a1f4640f42a0e26acec5ce2efeb69",
+    "FnCoverage": "5abe3d42e7ee16d0294079888b68f6c53f882c42c17d21d9e1cf667655bd7438",
+    "FnCycles": "a1d7e07b58fd8d244f71cef957d3adac6aa136270fc135a8867e2d302538bfa1",
+    "FnSegment": "33376031bdf418b59432ef16e39cce391c2f40fcfbed4af684decf008a7bbb31",
+    "FnGuards": "acf18e92bbd35285d7a157e50082a5e321d30d42abbbc55b99eb8e4229d9de4f",
+    "FnProject": "8555e8ece8af0355ac8d1e5529937a0a627b6991f39201da598f01ebff8f7ee3",
+    "FnReader": "10145c580d792d23cf54166e095b3269dc5c366e271b8f216084a0560a82d467",
+    "FnEntries": "37ebf6c3cb335d05c4b268bfe05aaf8f192a0f7a876a69e929d514b1fa3943fe",
+    "FnPolicy": "d4492b24832afeb64821706d3569d772f22d8556372edd80951ea44863355de0",
+    "FnEmission": "a04fb600cdd71ffbcb89b43f55c66e5a8fc0049ec89349e60905d2804f3f038e",
+    "FnSplice": "41fa9c14d593f67ec519c856560f0219be3fe09de5f6968a695121487e490fa2",
+    "FnReturn": "f9857a0c256932baa0ec7364f5dfe45bf81b093220da5b8fd6c6fb3c405b8bec",
+    "FnWhole": "7257064b931fe52cf6b7f2556afbc632ab7735eb87a53c33b4cc806991847fe6",
+    "FnControl": "d9e011e8c2bb8b05622b2c181e932f0e0a65bf39ef47622cdf28737be2da9b08",
+    "FnConsensus": "3a692e4ba98e06a07a04612d2201bdb1311f5fd4f63c7cb3b770e93bc25aa442",
+    "FnTeams": "3a7a8bc81ba38f9475252a7481fa833b1c6ebff1ef3a67b0df85a6ec8e3de822",
+    "FnLaunch": "43e80c03e026ea1edd950411b813a6362d320ccdab40d6455fca2eb495455cd3",
+    "FnJoinChecks": "c283e8610023942edea9f442b6bd5ab584fdf1af59ed0077afdf7c5d0c8ec5b8",
+    "FnProofChecks": "a306f14d1f11a5532100d97f9e4d9f9523ba8c1f8e67ca7b0b3af6ac92b6fedd",
+    "FnLoopChecks": "81eb00927564b7c94911c465759d95a33fa1d26440e13d2fb4236d4fa3df464e",
+    "FnPolicyChecks": "7225c224614a43c79c8c02ee7d2a8eddb6f7906fe6b580cd7fc77888b0079776",
+    "FnSiteChecks": "2eef0e173fe5a710d48feb859540893ab056dc0ea7d35cb8f0fdc4b967c17edf",
+    "FnTeamChecks": "dbfbab20c7b50820bba5f9985cd160f4ea9b1fe570d5dfabeff25190d911917a",
+    "FnGrid": "bdb4db0dfdff3586fdefe0f56d3b9989c5e134a33aedbdecf0724a9cbe53b5c9"
+  },
+  "foundation": {
+    "phase_two": "04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d",
+    "modules": 571,
+    "sources": "000d144c0bfe8b9e8dca3b10b01b10631de1ee749decd2160c9a0e8795604a81"
+  },
+  "calls": "000953b33acbcb2da6a3f84a9df12dcb049070df7ee13743661889198cbd3cfa",
+  "policy": "a7b4190add1e1c528b41420476765e4d0cb541526ba97201de37f8b6c82fb304",
+  "claims": {
+    "Practical.CheckedFn.Choices.sound": "FnChoices",
+    "Practical.CheckedFn.Choices.complete": "FnChoices",
+    "Practical.CheckedFn.Choices.accessible": "FnChoices",
+    "Practical.CheckedFn.Choices.exactTargets": "FnChoices",
+    "Practical.CheckedFn.Profile.location": "FnProfile",
+    "Practical.CheckedFn.Profile.interval": "FnProfile",
+    "Practical.CheckedFn.Profile.protectedRead": "FnProfile",
+    "Practical.CheckedFn.Profile.exactWindow": "FnProfile",
+    "Practical.CheckedFn.Profile.size": "FnProfile",
+    "Practical.CheckedFn.Kernel.bounded": "FnKernel",
+    "Practical.CheckedFn.Kernel.branches": "FnKernel",
+    "Practical.CheckedFn.Kernel.derive": "FnKernel",
+    "Practical.CheckedFn.Kernel.recorded": "FnKernel",
+    "Practical.CheckedFn.Kernel.attempt": "FnKernel",
+    "Practical.CheckedFn.Kernel.ledger": "FnKernel",
+    "Practical.CheckedFn.Kernel.gate": "FnKernel",
+    "Practical.CheckedFn.Kernel.outcome": "FnKernel",
+    "Practical.CheckedFn.Coverage.whole": "FnCoverage",
+    "Practical.CheckedFn.Coverage.prefixSafe": "FnCoverage",
+    "Practical.CheckedFn.Coverage.normal": "FnCoverage",
+    "Practical.CheckedFn.Coverage.noScratch": "FnCoverage",
+    "Practical.CheckedFn.Coverage.refused": "FnCoverage",
+    "Practical.CheckedFn.Coverage.unsupported": "FnCoverage",
+    "Practical.CheckedFn.Coverage.finiteInputs": "FnCoverage",
+    "Practical.CheckedFn.Cycles.accurate": "FnCycles",
+    "Practical.CheckedFn.Cycles.closed": "FnCycles",
+    "Practical.CheckedFn.Cycles.family": "FnCycles",
+    "Practical.CheckedFn.Segment.same": "FnSegment",
+    "Practical.CheckedFn.Segment.all": "FnSegment",
+    "Practical.CheckedFn.Segment.move": "FnSegment",
+    "Practical.CheckedFn.Segment.reached": "FnSegment",
+    "Practical.CheckedFn.Segment.prefixSafe": "FnSegment",
+    "Practical.CheckedFn.Segment.returned": "FnSegment",
+    "Practical.CheckedFn.Guards.storedHeader": "FnGuards",
+    "Practical.CheckedFn.Guards.retained": "FnGuards",
+    "Practical.CheckedFn.Guards.issuedRead": "FnGuards",
+    "Practical.CheckedFn.Guards.bounds": "FnGuards",
+    "Practical.CheckedFn.Guards.excluded": "FnGuards",
+    "Practical.CheckedFn.Guards.elided": "FnGuards",
+    "Practical.CheckedFn.Guards.orPanic": "FnGuards",
+    "Practical.CheckedFn.Guards.noContinuation": "FnGuards",
+    "Practical.CheckedFn.Guards.shortage": "FnGuards",
+    "Practical.CheckedFn.Guards.excess": "FnGuards",
+    "Practical.CheckedFn.Project.allBodies": "FnProject",
+    "Practical.CheckedFn.Project.reachable": "FnProject",
+    "Practical.CheckedFn.Project.everyInput": "FnProject",
+    "Practical.CheckedFn.Project.staged": "FnProject",
+    "Practical.CheckedFn.Project.required": "FnProject",
+    "Practical.CheckedFn.Reader.earlier": "FnReader",
+    "Practical.CheckedFn.Reader.restored": "FnReader",
+    "Practical.CheckedFn.Reader.repeated": "FnReader",
+    "Practical.CheckedFn.Reader.universal": "FnReader",
+    "Practical.CheckedFn.Entries.sameTest": "FnEntries",
+    "Practical.CheckedFn.Entries.atHeap": "FnEntries",
+    "Practical.CheckedFn.Entries.universal": "FnEntries",
+    "Practical.CheckedFn.Entries.outputs": "FnEntries",
+    "Practical.CheckedFn.Entries.stale": "FnEntries",
+    "Practical.CheckedFn.Policy.perFile": "FnPolicy",
+    "Practical.CheckedFn.Policy.fixedBounds": "FnPolicy",
+    "Practical.CheckedFn.Policy.checkedBody": "FnPolicy",
+    "Practical.CheckedFn.Policy.noUnchecked": "FnPolicy",
+    "Practical.CheckedFn.Policy.demand": "FnPolicy",
+    "Practical.CheckedFn.Policy.skipped": "FnPolicy",
+    "Practical.CheckedFn.Emission.inherited": "FnEmission",
+    "Practical.CheckedFn.Emission.projection": "FnEmission",
+    "Practical.CheckedFn.Emission.finite": "FnEmission",
+    "Practical.CheckedFn.Emission.protectedAccess": "FnEmission",
+    "Practical.CheckedFn.Emission.certified": "FnEmission",
+    "Practical.CheckedFn.Splice.inputs": "FnSplice",
+    "Practical.CheckedFn.Splice.before": "FnSplice",
+    "Practical.CheckedFn.Splice.linked": "FnSplice",
+    "Practical.CheckedFn.Splice.exact": "FnSplice",
+    "Practical.CheckedFn.Splice.alternatives": "FnSplice",
+    "Practical.CheckedFn.Splice.nullable": "FnSplice",
+    "Practical.CheckedFn.Splice.nilStops": "FnSplice",
+    "Practical.CheckedFn.Splice.target": "FnSplice",
+    "Practical.CheckedFn.Returning.verified": "FnReturn",
+    "Practical.CheckedFn.Returning.child": "FnReturn",
+    "Practical.CheckedFn.Returning.intermediate": "FnReturn",
+    "Practical.CheckedFn.Returning.handoff": "FnReturn",
+    "Practical.CheckedFn.Returning.continuation": "FnReturn",
+    "Practical.CheckedFn.Returning.after": "FnReturn",
+    "Practical.CheckedFn.Returning.paid": "FnReturn",
+    "Practical.CheckedFn.Whole.dispatching": "FnWhole",
+    "Practical.CheckedFn.Whole.resuming": "FnWhole",
+    "Practical.CheckedFn.Whole.frames": "FnWhole",
+    "Practical.CheckedFn.Whole.checked": "FnWhole",
+    "Practical.CheckedFn.Whole.normal": "FnWhole",
+    "Practical.CheckedFn.Control.selected": "FnControl",
+    "Practical.CheckedFn.Control.registered": "FnControl",
+    "Practical.CheckedFn.Control.elision": "FnControl",
+    "Practical.CheckedFn.Control.stopped": "FnControl",
+    "Practical.CheckedFn.Control.guarded": "FnControl",
+    "Practical.CheckedFn.Control.rebound": "FnControl",
+    "Practical.CheckedFn.Consensus.worker": "FnConsensus",
+    "Practical.CheckedFn.Consensus.sameOutput": "FnConsensus",
+    "Practical.CheckedFn.Teams.send": "FnTeams",
+    "Practical.CheckedFn.Teams.join": "FnTeams",
+    "Practical.CheckedFn.Teams.covers": "FnTeams",
+    "Practical.CheckedFn.Teams.agreement": "FnTeams",
+    "Practical.CheckedFn.Teams.reached": "FnTeams",
+    "Practical.CheckedFn.Teams.prefixSafe": "FnTeams",
+    "Practical.CheckedFn.Teams.finished": "FnTeams",
+    "Practical.CheckedFn.Launch.dispatch": "FnLaunch",
+    "Practical.CheckedFn.Launch.assignment": "FnLaunch",
+    "Practical.CheckedFn.JoinChecks.accepts": "FnJoinChecks",
+    "Practical.CheckedFn.JoinChecks.eitherChild": "FnJoinChecks",
+    "Practical.CheckedFn.ProofChecks.accepted": "FnProofChecks",
+    "Practical.CheckedFn.ProofChecks.wholeGraph": "FnProofChecks",
+    "Practical.CheckedFn.ProofChecks.real": "FnProofChecks",
+    "Practical.CheckedFn.ProofChecks.bothEntries": "FnProofChecks",
+    "Practical.CheckedFn.ProofChecks.emptyDomain": "FnProofChecks",
+    "Practical.CheckedFn.ProofChecks.insufficient": "FnProofChecks",
+    "Practical.CheckedFn.LoopChecks.allVisits": "FnLoopChecks",
+    "Practical.CheckedFn.LoopChecks.cannotHide": "FnLoopChecks",
+    "Practical.CheckedFn.SiteChecks.exactReceipts": "FnSiteChecks",
+    "Practical.CheckedFn.SiteChecks.allPoints": "FnSiteChecks",
+    "Practical.CheckedFn.TeamChecks.schedulable": "FnTeamChecks"
+  },
+  "guards": [
+    "JoinChecks.lostBranch",
+    "JoinChecks.lostDebt",
+    "JoinChecks.missingResume",
+    "JoinChecks.beforeTrap",
+    "JoinChecks.noFallthrough",
+    "JoinChecks.nilPath",
+    "JoinChecks.staticAndDynamicNil",
+    "JoinChecks.conditionalRead",
+    "ProofChecks.sampleOnly",
+    "ProofChecks.unsafeIntermediate",
+    "ProofChecks.incomplete",
+    "LoopChecks.truncated",
+    "PolicyChecks.declaringFile",
+    "PolicyChecks.noDefaultPolicy",
+    "PolicyChecks.byteWidth",
+    "PolicyChecks.savedAlias",
+    "PolicyChecks.elided",
+    "PolicyChecks.abortStops",
+    "PolicyChecks.mandatory",
+    "PolicyChecks.phaseChoice",
+    "SiteChecks.localOverride",
+    "SiteChecks.noSyntheticEffects",
+    "SiteChecks.selectedRegistration",
+    "SiteChecks.savedPlace",
+    "TeamChecks.allOrders",
+    "TeamChecks.differentReturn",
+    "TeamChecks.slotsRequired"
+  ],
+  "handoffs": {
+    "program-migration/interaction": {
+      "classification": "P5",
+      "proofs": [
+        "Policy.perFile",
+        "Profile.location",
+        "Profile.interval"
+      ],
+      "control": "PolicyChecks.declaringFile",
+      "scope": "Selected pages, retained occurrence and original package marker."
+    },
+    "eval-order/extent": {
+      "classification": "P5",
+      "proofs": [
+        "Kernel.attempt",
+        "Kernel.ledger",
+        "Segment.reached",
+        "Whole.checked"
+      ],
+      "control": "SiteChecks.exactReceipts",
+      "scope": "Every attempted prefix of the given control machine, including generated slots and the three call phases."
+    },
+    "eval-choice/extent": {
+      "classification": "L5",
+      "proofs": [
+        "Control.selected",
+        "Control.registered",
+        "Control.elision"
+      ],
+      "control": "SiteChecks.selectedRegistration",
+      "scope": "The executed arm registers cleanup on its own cursor. An omitted assertion skips its operands."
+    },
+    "eval-trap/extent": {
+      "classification": "P5",
+      "proofs": [
+        "Kernel.outcome",
+        "Guards.bounds",
+        "Guards.shortage",
+        "Guards.excess",
+        "Splice.nilStops"
+      ],
+      "control": "JoinChecks.beforeTrap",
+      "scope": "Distinguish guarded stops from unsupported operations. Size, service failure, nil dispatch and bounds are separate from assertions."
+    },
+    "eval-trap/interaction": {
+      "classification": "L5",
+      "proofs": [
+        "Control.guarded",
+        "Control.stopped",
+        "Segment.prefixSafe",
+        "Whole.normal"
+      ],
+      "control": "LoopChecks.cannotHide",
+      "scope": "A stopping prefix must be legal. Only a normal exit has settlement duties."
+    },
+    "index-sequence/interaction": {
+      "classification": "P5",
+      "proofs": [
+        "Profile.exactWindow",
+        "Guards.storedHeader",
+        "Control.rebound",
+        "Guards.issuedRead"
+      ],
+      "control": "PolicyChecks.savedAlias",
+      "scope": "Evaluated sequence headers, fresh reserved place, signed index and exact byte projection through rebinding."
+    },
+    "optional-panic/interaction": {
+      "classification": "L5",
+      "proofs": [
+        "Guards.orPanic",
+        "Guards.noContinuation",
+        "Control.stopped"
+      ],
+      "control": "PolicyChecks.abortStops",
+      "scope": "The status is a resolved Boolean. The failed arm stops before pending cleanup or the next operation."
+    },
+    "fn-input/extent": {
+      "classification": "P5",
+      "proofs": [
+        "Coverage.whole",
+        "Coverage.normal",
+        "Entries.universal",
+        "Entries.stale",
+        "Reader.universal",
+        "Project.reachable",
+        "Whole.checked",
+        "Teams.prefixSafe",
+        "Launch.dispatch"
+      ],
+      "control": "JoinChecks.conditionalRead",
+      "scope": "Nonempty input families, aliasing, checked targets, all choices of inspected helpers and separate independent worker entry."
+    },
+    "phase-policy/interaction": {
+      "classification": "P5",
+      "proofs": [
+        "Project.staged",
+        "Project.required",
+        "Policy.demand",
+        "Policy.skipped"
+      ],
+      "control": "PolicyChecks.phaseChoice",
+      "scope": "Scheduling of an already resolved call under an exact transitive effect summary."
+    },
+    "emit-policy/extent": {
+      "classification": "P5",
+      "proofs": [
+        "Emission.inherited",
+        "Emission.projection",
+        "Emission.protectedAccess",
+        "Emission.certified"
+      ],
+      "control": "SiteChecks.localOverride",
+      "scope": "Effective command, file, procedure and statement settings in ordinary profiles. Local bounds omission requires all possible operands to fit."
+    },
+    "emit-policy/interaction": {
+      "classification": "P5",
+      "proofs": [
+        "Policy.checkedBody",
+        "Policy.noUnchecked",
+        "Policy.fixedBounds",
+        "Emission.projection"
+      ],
+      "control": "SiteChecks.noSyntheticEffects",
+      "scope": "Checking-only projections never execute. Global bounds opt-out is outside the theorem."
+    }
+  },
+  "dependencies": {
+    "Practical.CheckedFn.Choices.sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Choices.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Choices.accessible": [
+      "propext"
+    ],
+    "Practical.CheckedFn.Choices.exactTargets": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Profile.location": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Profile.interval": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Profile.protectedRead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Profile.exactWindow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Profile.size": [
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.bounded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.branches": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.derive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.recorded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.attempt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.ledger": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.gate": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Kernel.outcome": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.whole": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.prefixSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.normal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.noScratch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.refused": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.unsupported": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Coverage.finiteInputs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Cycles.accurate": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Cycles.closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Cycles.family": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Segment.same": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Segment.all": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Segment.move": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Segment.reached": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Segment.prefixSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Segment.returned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.storedHeader": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.retained": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.issuedRead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.excluded": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.elided": [
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.orPanic": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.noContinuation": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.shortage": [
+      "propext"
+    ],
+    "Practical.CheckedFn.Guards.excess": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Project.allBodies": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Project.reachable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Project.everyInput": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Project.staged": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Project.required": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Reader.earlier": [
+      "propext"
+    ],
+    "Practical.CheckedFn.Reader.restored": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Reader.repeated": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Reader.universal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Entries.sameTest": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Entries.atHeap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Entries.universal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Entries.outputs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Entries.stale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Policy.perFile": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Policy.fixedBounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Policy.checkedBody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Policy.noUnchecked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Policy.demand": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Policy.skipped": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Emission.inherited": [],
+    "Practical.CheckedFn.Emission.projection": [],
+    "Practical.CheckedFn.Emission.finite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Emission.protectedAccess": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Emission.certified": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.inputs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.before": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.linked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.alternatives": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.nullable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.nilStops": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Splice.target": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.verified": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.child": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.intermediate": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.handoff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.continuation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.after": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Returning.paid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Whole.dispatching": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Whole.resuming": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Whole.frames": [],
+    "Practical.CheckedFn.Whole.checked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Whole.normal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Control.selected": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Control.registered": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Control.elision": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Control.stopped": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.Control.guarded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Control.rebound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Consensus.worker": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Consensus.sameOutput": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.send": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.join": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.covers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.agreement": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.reached": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.prefixSafe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Teams.finished": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Launch.dispatch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.Launch.assignment": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.JoinChecks.accepts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.JoinChecks.eitherChild": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.ProofChecks.accepted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.ProofChecks.wholeGraph": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.ProofChecks.real": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.ProofChecks.bothEntries": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.ProofChecks.emptyDomain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.ProofChecks.insufficient": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.LoopChecks.allVisits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.LoopChecks.cannotHide": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.SiteChecks.exactReceipts": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.CheckedFn.SiteChecks.allPoints": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.CheckedFn.TeamChecks.schedulable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "statements": {
+    "Practical.CheckedFn.Choices.sound": "∀ {K : Type} {env : Practical.Calls.Targets.Env K} {e : Practical.Calls.Targets.Expr K} {k : Option K}, k ∈ Practical.CheckedFn.Choices.choices env e → Practical.Calls.Targets.Eval env e k",
+    "Practical.CheckedFn.Choices.complete": "∀ {K : Type} {env : Practical.Calls.Targets.Env K} {e : Practical.Calls.Targets.Expr K} {k : Option K}, Practical.Calls.Targets.Eval env e k → ∀ {check : Option K → Bool}, Practical.Calls.Targets.walk env e check = Bool.true → k ∈ Practical.CheckedFn.Choices.choices env e",
+    "Practical.CheckedFn.Choices.accessible": "∀ {K : Type} {k : Option K} {xs : List (Option K)}, Practical.CheckedFn.Choices.Select xs k ↔ k ∈ xs",
+    "Practical.CheckedFn.Choices.exactTargets": "∀ {K : Type} {env : Practical.Calls.Targets.Env K} {e : Practical.Calls.Targets.Expr K} {k : Option K} {check : Option K → Bool}, Practical.Calls.Targets.walk env e check = Bool.true → (Practical.CheckedFn.Choices.Select (Practical.CheckedFn.Choices.choices env e) k ↔ Practical.Calls.Targets.Eval env e k)",
+    "Practical.CheckedFn.Profile.location": "∀ {p : PartC.Site} {a : Production.Standard.General.Sequence} {d : Production.Standard.General.Dialect.Source} {i : Int} {fs : List Production.Frontend.Unit} {c : Production.Argv.Command}, Production.Standard.General.Source.FileRules.atSite fs p = Option.some d → a.Fits → Practical.CheckedFn.Profile.select (Practical.CheckedFn.Profile.fromFiles fs c) p a i = Production.Standard.General.Dialect.select d (c.has \"--odin-compatible\") (!c.flags.contains \"-no-bounds-check\") p a Production.Standard.Calls.Subscript.item [i]",
+    "Practical.CheckedFn.Profile.interval": "∀ {m : Practical.CheckedFn.Profile.Mode} {p : PartC.Site} {a : Production.Standard.General.Sequence} {d : Production.Standard.General.Dialect.Source} {i : Int}, m.dialect p = Option.some d → a.Fits → ((∃ v, Practical.CheckedFn.Profile.select m p a i = Option.some (Production.Standard.General.Dialect.Selection.selected v)) ↔ (if d.nativeBounds m.compatible = Bool.true then 0 else -↑a.count) ≤ i ∧ i < ↑a.count)",
+    "Practical.CheckedFn.Profile.protectedRead": "∀ {m : Practical.CheckedFn.Profile.Mode} {p : PartC.Site} {a : Production.Standard.General.Sequence} {d : Production.Standard.General.Dialect.Source} {i : Int}, m.dialect p = Option.some d → a.Fits → m.checked = Bool.true → (i < if d.nativeBounds m.compatible = Bool.true then 0 else -↑a.count) ∨ ↑a.count ≤ i → Practical.CheckedFn.Profile.select m p a i = Option.some (Production.Standard.General.Dialect.Selection.trapped p)",
+    "Practical.CheckedFn.Profile.exactWindow": "∀ {m : Practical.CheckedFn.Profile.Mode} {p : PartC.Site} {a b : Production.Standard.General.Sequence} {d : Production.Standard.General.Dialect.Source} {i : Int}, m.dialect p = Option.some d → Practical.CheckedFn.Profile.select m p a i = Option.some (Production.Standard.General.Dialect.Selection.selected b) → a.Fits ∧ a.backing.project ((Production.Standard.Calls.position a.count i).toNat * a.stride) a.stride a.backing.mutable = Option.some b.backing ∧ b.count = 1 ∧ b.stride = a.stride",
+    "Practical.CheckedFn.Profile.size": "∀ {limit : Nat} {count : Int} {stride : Nat} {available : Bool} {bytes : Nat}, Practical.CheckedFn.Profile.reserve limit count stride available = Practical.CheckedFn.Profile.Request.allocate bytes ↔ 0 ≤ count ∧ count.toNat * stride ≤ limit ∧ available = Bool.true ∧ count.toNat * stride = bytes",
+    "Practical.CheckedFn.Kernel.bounded": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start : Production.Standard.Flow.Config m} {n : Nat}, Practical.CheckedFn.Kernel.finite r start n = Bool.true → Practical.CheckedFn.Kernel.accepts r start",
+    "Practical.CheckedFn.Kernel.branches": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {more : Practical.CheckedFn.Kernel.Region m} {h : Production.Heap}, Practical.CheckedFn.Kernel.visit r h more q ds = Bool.true → ∀ (i : Nat), Practical.Cleanup.Review.test r.p h q ds more i = Bool.true",
+    "Practical.CheckedFn.Kernel.derive": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start : Production.Standard.Flow.Config m}, Practical.CheckedFn.Kernel.accepts r start → Practical.CheckedFn.Kernel.audited r start",
+    "Practical.CheckedFn.Kernel.recorded": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Kernel.accepts r start → Practical.CheckedFn.Kernel.Prefix m start q → ∃ xs, Production.Standard.General.Safety.Recorded r.p.labels start xs q",
+    "Practical.CheckedFn.Kernel.attempt": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Kernel.accepts r start → Practical.CheckedFn.Kernel.Prefix m start q → ∀ {e : Production.Standard.Flow.Move m}, Production.Standard.Flow.Tried m q e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal q.fst a) ∧ (∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ r.p.labels.paths q e → a.current q.fst) ∧ Production.Standard.General.Functions.privateStep start.fst (Production.Standard.General.History.row r.p.labels.paths q e) ∧ Production.Standard.General.Functions.preserves start.fst q.fst ∧ Practical.CheckedFn.Kernel.Prefix m start e.after",
+    "Practical.CheckedFn.Kernel.ledger": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start q : Production.Standard.Flow.Config m} {xs : Production.Standard.General.Safety.Trace}, Practical.CheckedFn.Kernel.accepts r start → Production.Standard.General.Safety.Recorded r.p.labels start xs q → ∃ ds, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger start.fst [] xs = Option.some ds ∧ r.gate q ds = Bool.true ∧ ∀ (i : Nat), ∃ next, Practical.Cleanup.Review.test r.p start.fst q ds next i = Bool.true",
+    "Practical.CheckedFn.Kernel.gate": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Kernel.accepts r start → Practical.CheckedFn.Kernel.Prefix m start q → ∃ ds, r.gate q ds = Bool.true",
+    "Practical.CheckedFn.Kernel.outcome": "∀ {m : Production.Standard.Flow.Machine} {r : Practical.CheckedFn.Kernel.Rules m} {start q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Kernel.accepts r start → Practical.CheckedFn.Kernel.Prefix m start q → ∀ {i : Nat} {a : PartC.Stop}, Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl a → (∃ vs, a = PartC.Stop.returned vs) ∨ ∃ site why, a = PartC.Stop.trapped site why",
+    "Practical.CheckedFn.Coverage.whole": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I}, Practical.CheckedFn.Coverage.accept s → Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Coverage.body s)",
+    "Practical.CheckedFn.Coverage.prefixSafe": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I} {x : I} {q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Coverage.accept s → s.valid x → Practical.CheckedFn.Kernel.Prefix m (s.beginAt x) q → Production.Standard.General.Functions.preserves (s.beginAt x).fst q.fst ∧ ∀ (e : Production.Standard.Flow.Move m), Production.Standard.Flow.Tried m q e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal q.fst a) ∧ (∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ s.rules.p.labels.paths q e → a.current q.fst) ∧ Production.Standard.General.Functions.privateStep (s.beginAt x).fst (Production.Standard.General.History.row s.rules.p.labels.paths q e)",
+    "Practical.CheckedFn.Coverage.normal": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I} {x : I} {q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Coverage.accept s → s.valid x → Practical.CheckedFn.Kernel.Prefix m (s.beginAt x) q → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → (∃ out, (Practical.CheckedFn.Coverage.body s).publish q vs out) ∧ ∀ (xs : Production.Standard.General.Safety.Trace), Production.Standard.General.Safety.Recorded s.rules.p.labels (s.beginAt x) xs q → ∀ (out : Production.Standard.General.Safety.Return), (Practical.CheckedFn.Coverage.body s).publish q vs out → Production.Standard.General.Functions.ReturnFrame (s.beginAt x).fst out ∧ Production.Standard.General.Safety.correct s.rules.p.labels (s.beginAt x) q xs vs out",
+    "Practical.CheckedFn.Coverage.noScratch": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I} {x : I} {q : Production.Standard.Flow.Config m}, Practical.CheckedFn.Coverage.accept s → s.valid x → Practical.CheckedFn.Kernel.Prefix m (s.beginAt x) q → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∀ {out : Production.Standard.General.Safety.Return}, (Practical.CheckedFn.Coverage.body s).publish q vs out → ∀ {r : PartC.Ref}, (s.beginAt x).fst.next ≤ r.generation → r ∈ List.map Prod.fst out.caller.shared.objects ∨ r ∈ List.map Prod.fst out.caller.shared.owners → ∃ route, Production.Standard.General.Safety.At out.caller out.results route r",
+    "Practical.CheckedFn.Coverage.refused": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I} {x : I} {q : Production.Standard.Flow.Config m}, s.valid x → Practical.CheckedFn.Kernel.Prefix m (s.beginAt x) q → ∀ {e : Production.Standard.Flow.Move m} {a : Production.Vetting.Access}, Production.Standard.Flow.Tried m q e → e.access = Option.some a → ¬Production.Vetting.legal q.fst a → ¬Practical.CheckedFn.Coverage.accept s",
+    "Practical.CheckedFn.Coverage.unsupported": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I} {x : I} {q : Production.Standard.Flow.Config m}, s.valid x → Practical.CheckedFn.Kernel.Prefix m (s.beginAt x) q → ∀ {i : Nat} {why : String}, Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl (PartC.Stop.failed why) → ¬Practical.CheckedFn.Coverage.accept s",
+    "Practical.CheckedFn.Coverage.finiteInputs": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {s : Practical.CheckedFn.Coverage.Source m I} {xs : List I} {n : Nat}, Practical.CheckedFn.Coverage.verify s.rules s.beginAt xs n = Bool.true → (∀ (i : I), s.valid i ↔ i ∈ xs) → Practical.CheckedFn.Coverage.accept s",
+    "Practical.CheckedFn.Cycles.accurate": "∀ {m : Production.Standard.Flow.Machine} {key : Practical.CheckedFn.Cycles.Key m} {rows : List (Practical.CheckedFn.Cycles.RowAt m)} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger}, Practical.CheckedFn.Cycles.members key rows q ds = Bool.true ↔ (q, ds) ∈ rows",
+    "Practical.CheckedFn.Cycles.closed": "∀ {m : Production.Standard.Flow.Machine} {key : Practical.CheckedFn.Cycles.Key m} {r : Practical.CheckedFn.Kernel.Rules m} {q : Production.Standard.Flow.Config m} {rows : List (Practical.CheckedFn.Cycles.RowAt m)} {fuel : Nat}, Practical.CheckedFn.Cycles.table key r q rows fuel = Bool.true → Practical.CheckedFn.Kernel.accepts r q",
+    "Practical.CheckedFn.Cycles.family": "∀ {m : Production.Standard.Flow.Machine} {I : Type} {key : Practical.CheckedFn.Cycles.Key m} {s : Practical.CheckedFn.Coverage.Source m I} {xs : List I} {cert : I → List (Practical.CheckedFn.Cycles.RowAt m)} {n : Nat}, (∀ (i : I), s.valid i ↔ i ∈ xs) → (!xs.isEmpty && xs.all fun i => Practical.CheckedFn.Cycles.table key s.rules (s.beginAt i) (cert i) n) = Bool.true → Practical.CheckedFn.Coverage.accept s",
+    "Practical.CheckedFn.Segment.same": "∀ {m : Production.Standard.Flow.Machine} (p : Practical.Cleanup.Review.Plan m) (h : Production.Heap) (n : Nat), Practical.CheckedFn.Segment.run p h (Practical.CheckedFn.Segment.leaf p h) n = Practical.Cleanup.Review.check p h n",
+    "Practical.CheckedFn.Segment.all": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {h : Production.Heap} {last : Practical.CheckedFn.Segment.EndAt m} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat}, Practical.CheckedFn.Segment.run p h last (n + 1) q ds = Bool.true → ∀ (i : Nat), Practical.CheckedFn.Segment.test p h last q ds (Practical.CheckedFn.Segment.run p h last n) i = Bool.true",
+    "Practical.CheckedFn.Segment.move": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {h : Production.Heap} {last : Practical.CheckedFn.Segment.EndAt m} {q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat} {e : Production.Standard.Flow.Move m}, Practical.CheckedFn.Segment.run p h last n q ds = Bool.true → Production.Standard.Flow.Tried m q e → Practical.CheckedFn.Segment.permission p h q e ∧ ∃ next, Practical.Cleanup.Review.charge p h q ds e = Option.some next ∧ Practical.CheckedFn.Segment.run p h last (n - 1) e.after next = Bool.true",
+    "Practical.CheckedFn.Segment.reached": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {h : Production.Heap} {last : Practical.CheckedFn.Segment.EndAt m} {start q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat} {xs : Production.Standard.General.Safety.Trace}, Practical.CheckedFn.Segment.run p h last n start ds = Bool.true → Practical.CheckedFn.Segment.Raw p start xs q → Production.Standard.General.Safety.Recorded p.labels start xs q ∧ ∃ left, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger h ds xs = Option.some left ∧ Practical.CheckedFn.Segment.run p h last (n - List.length xs) q left = Bool.true",
+    "Practical.CheckedFn.Segment.prefixSafe": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {h : Production.Heap} {last : Practical.CheckedFn.Segment.EndAt m} {start q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat} {xs : Production.Standard.General.Safety.Trace}, Practical.CheckedFn.Segment.run p h last n start ds = Bool.true → Practical.CheckedFn.Segment.Raw p start xs q → Production.Standard.General.Functions.preserves h q.fst ∧ (∀ (e : Production.Standard.Flow.Move m), Production.Standard.Flow.Tried m q e → Practical.CheckedFn.Segment.permission p h q e) ∧ ∀ (i : Nat) (a : PartC.Stop), Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl a → (∃ vs, a = PartC.Stop.returned vs) ∨ ∃ site why, a = PartC.Stop.trapped site why",
+    "Practical.CheckedFn.Segment.returned": "∀ {m : Production.Standard.Flow.Machine} {p : Practical.Cleanup.Review.Plan m} {h : Production.Heap} {last : Practical.CheckedFn.Segment.EndAt m} {start q : Production.Standard.Flow.Config m} {ds : Production.Standard.General.Pure.Ledger} {n : Nat} {xs : Production.Standard.General.Safety.Trace}, Practical.CheckedFn.Segment.run p h last n start ds = Bool.true → Practical.CheckedFn.Segment.Raw p start xs q → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform m q.fst (m.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ left, Production.Standard.General.History.SourcePlace.Calls.Replay.ledger h ds xs = Option.some left ∧ last q left vs = Bool.true",
+    "Practical.CheckedFn.Guards.storedHeader": "∀ {s : Practical.Cleanup.Program.Store} {v : Practical.Cleanup.Program.Handle} {src : Practical.Cleanup.Program.Place}, Practical.Cleanup.Program.fetch s src = Option.some v → ∀ (tmp : Nat) (k : Practical.Cleanup.Order.Cursor Practical.Cleanup.Program.Action), Practical.Cleanup.Program.action s k (Practical.Cleanup.Program.Action.bind [Option.some (Practical.Cleanup.Program.Place.temp tmp)] [src]) = Option.some (Practical.Cleanup.Program.jumpTo k (Practical.Cleanup.Program.put s (Practical.Cleanup.Program.Place.temp tmp) v))",
+    "Practical.CheckedFn.Guards.retained": "∀ (s : Practical.Cleanup.Program.Store) (v w : Practical.Cleanup.Program.Handle) (n tmp : Nat), Practical.Cleanup.Program.fetch (Practical.Cleanup.Program.put (Practical.Cleanup.Program.put s (Practical.Cleanup.Program.Place.temp tmp) v) (Practical.Cleanup.Program.Place.local n) w) (Practical.Cleanup.Program.Place.temp tmp) = Option.some v",
+    "Practical.CheckedFn.Guards.issuedRead": "∀ {m : Practical.CheckedFn.Profile.Mode} {a b : Production.Standard.General.Sequence} {d : Production.Standard.General.Dialect.Source} {p : PartC.Site} {i : Int} {s : Practical.Cleanup.Program.Store} {v : Practical.Cleanup.Program.Handle}, m.dialect p = Option.some d → m.checked = Bool.true → Practical.CheckedFn.Profile.select m p a i = Option.some (Production.Standard.General.Dialect.Selection.selected b) → ∀ {tmp : Nat}, Practical.Cleanup.Program.fetch s (Practical.Cleanup.Program.Place.temp tmp) = Option.some v → v.window = a.backing → have off := (Production.Standard.Calls.position a.count i).toNat * a.stride; v.window.project off a.stride v.window.mutable = Option.some b.backing ∧ ((Practical.CheckedFn.Guards.indexed m p tmp a i).bind fun c => Practical.Cleanup.Program.execute { pc := Practical.Cleanup.Order.Cursor.run [c] [] [], data := s } Bool.false) = Option.some (Production.Standard.Flow.Instruction.load (Practical.Cleanup.Program.source (Practical.Cleanup.Program.Place.temp tmp)) v.window off a.stride \"bytes\" fun x => { pc := Practical.Cleanup.Order.Cursor.run [] [] [], data := s })",
+    "Practical.CheckedFn.Guards.bounds": "∀ {m : Practical.CheckedFn.Profile.Mode} {a : Production.Standard.General.Sequence} {d : Production.Standard.General.Dialect.Source} {p : PartC.Site} {i : Int}, m.dialect p = Option.some d → a.Fits → m.checked = Bool.true → (i < if d.nativeBounds m.compatible = Bool.true then 0 else -↑a.count) ∨ ↑a.count ≤ i → ∀ (tmp : Nat), Practical.CheckedFn.Guards.indexed m p tmp a i = Option.some Practical.Cleanup.Order.Code.trap",
+    "Practical.CheckedFn.Guards.excluded": "∀ {m : Practical.CheckedFn.Profile.Mode} {a : Production.Standard.General.Sequence} {p : PartC.Site} {i : Int}, m.checked = Bool.false → ∀ (tmp : Nat), Practical.CheckedFn.Guards.indexed m p tmp a i = Option.none",
+    "Practical.CheckedFn.Guards.elided": "∀ {m : Practical.CheckedFn.Profile.Mode}, m.assertions = Bool.false → ∀ (eval : Practical.Cleanup.Program.Cmd) (index : Nat), Practical.CheckedFn.Guards.assertion m eval index = Practical.Cleanup.Order.Code.skip",
+    "Practical.CheckedFn.Guards.orPanic": "∀ {s : Practical.Cleanup.Program.Store} {idx : Nat}, List.lookup idx s.flags = Option.some Bool.false → ∀ (body : Practical.Cleanup.Program.Cmd) (rest : List (Practical.Cleanup.Order.Code Practical.Cleanup.Program.Action)) (pending : List Practical.Cleanup.Program.Action) (stack : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (pick : Bool), Practical.Cleanup.Program.edge { pc := Practical.Cleanup.Order.Cursor.run (Practical.CheckedFn.Guards.optional idx body :: rest) pending stack, data := s } pick = Practical.Cleanup.Order.Edge.advance (Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.trap :: rest) pending stack)",
+    "Practical.CheckedFn.Guards.noContinuation": "∀ (s : Practical.Cleanup.Program.Store) (rest : List (Practical.Cleanup.Order.Code Practical.Cleanup.Program.Action)) (pending : List Practical.Cleanup.Program.Action) (outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action) (pick : Bool), Practical.Cleanup.Program.execute { pc := Practical.Cleanup.Order.Cursor.run (Practical.Cleanup.Order.Code.trap :: rest) pending outer, data := s } pick = Option.some (Production.Standard.Flow.Instruction.stop (PartC.Stop.trapped Practical.Cleanup.Program.defaultSite \"trap\"))",
+    "Practical.CheckedFn.Guards.shortage": "∀ (p : Practical.Cleanup.Program.Place) (a lim : Nat) (n : Int) (stride : Nat), Practical.CheckedFn.Guards.allocate p a lim n stride Bool.false = Practical.Cleanup.Order.Code.trap",
+    "Practical.CheckedFn.Guards.excess": "∀ {n : Int} {limit stride : Nat}, n < 0 ∨ limit < n.toNat * stride → ∀ (p : Practical.Cleanup.Program.Place) (arena : Nat) (service : Bool), Practical.CheckedFn.Guards.allocate p arena limit n stride service = Practical.Cleanup.Order.Code.trap",
+    "Practical.CheckedFn.Project.allBodies": "∀ {p : Practical.CheckedFn.Project.Project}, Practical.CheckedFn.Project.Accepted p → Production.Standard.General.Functions.obligations (Practical.CheckedFn.Project.model p) p.root",
+    "Practical.CheckedFn.Project.reachable": "∀ {p : Practical.CheckedFn.Project.Project} {k : PartC.Callee}, Practical.CheckedFn.Project.Accepted p → Production.Standard.General.Functions.Reaches (Practical.CheckedFn.Project.model p) p.root k → ∃ r, Practical.Calls.Graph.find p.cat k = Option.some r ∧ r.key = k ∧ Practical.CheckedFn.Coverage.accept (p.unitAt r.code).source ∧ Production.Standard.General.Safety.Proper (Practical.CheckedFn.Project.impl p r.code).labels (Practical.CheckedFn.Project.impl p r.code).inputs ∧ Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Project.impl p r.code)",
+    "Practical.CheckedFn.Project.everyInput": "∀ {p : Practical.CheckedFn.Project.Project} {k : PartC.Callee}, Practical.CheckedFn.Project.Accepted p → Production.Standard.General.Functions.Reaches (Practical.CheckedFn.Project.model p) p.root k → ∀ {r : Practical.Calls.Graph.Node Nat}, Practical.Calls.Graph.find p.cat k = Option.some r → ∀ {i : (p.unitAt r.code).input}, (p.unitAt r.code).source.valid i → ∀ {q : Production.Standard.Flow.Config (p.unitAt r.code).machine}, Practical.CheckedFn.Kernel.Prefix (p.unitAt r.code).machine ((p.unitAt r.code).source.beginAt i) q → ∀ {e : Production.Standard.Flow.Move (p.unitAt r.code).machine}, Production.Standard.Flow.Tried (p.unitAt r.code).machine q e → (∀ (a : Production.Vetting.Access), e.access = Option.some a → Production.Vetting.legal q.fst a) ∧ (∀ (a : Production.Standard.General.Lifetime.AccessPath), a ∈ (p.unitAt r.code).source.rules.p.labels.paths q e → a.current q.fst) ∧ Production.Standard.General.Functions.preserves ((p.unitAt r.code).source.beginAt i).fst q.fst",
+    "Practical.CheckedFn.Project.staged": "∀ {p : Practical.CheckedFn.Project.Project} {k : PartC.Callee}, Practical.CheckedFn.Project.Accepted p → Production.Standard.General.Functions.Reaches (Practical.CheckedFn.Project.model p) p.root k → ∀ {mode : Production.Standard.General.Staging.Mode} {debug active : Bool} {need : Production.Standard.General.Staging.Need} {c : Production.Standard.General.Staging.Call} {demand : Production.Host.Demand}, Production.Standard.General.Staging.complete (Production.Standard.General.Functions.graph (Practical.CheckedFn.Project.model p)) k c → Production.Standard.General.Staging.schedule mode debug active need c = Production.Standard.General.Staging.Plan.execute demand → active = Bool.true ∧ (∀ (e : Production.Standard.General.Staging.Effect), Production.Standard.General.Staging.Has (Production.Standard.General.Functions.graph (Practical.CheckedFn.Project.model p)) k e → Production.Standard.General.Staging.allowed mode (need == Production.Standard.General.Staging.Need.explicitValue || need == Production.Standard.General.Staging.Need.statement || c.pureFn) e = Bool.true) ∧ ∃ r, Practical.Calls.Graph.find p.cat k = Option.some r ∧ Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Project.impl p r.code)",
+    "Practical.CheckedFn.Project.required": "∀ {mode : Production.Standard.General.Staging.Mode} {debug : Bool} {need : Production.Standard.General.Staging.Need} {call : Production.Standard.General.Staging.Call}, need ≠ Production.Standard.General.Staging.Need.optional → Production.Standard.General.Staging.schedule mode debug Bool.true need call = Production.Standard.General.Staging.Plan.reject ∨ ∃ demand, Production.Standard.General.Staging.schedule mode debug Bool.true need call = Production.Standard.General.Staging.Plan.execute demand",
+    "Practical.CheckedFn.Reader.earlier": "∀ {h : Production.Heap} {A : Type} {table : List (PartC.Ref × A)}, Practical.CheckedFn.Reader.prior h table → Practical.Cleanup.Publication.old h.next table = table ∧ Production.Standard.General.Functions.added h.next table = []",
+    "Practical.CheckedFn.Reader.restored": "∀ {h : Production.Heap}, Production.Fresh h → Practical.CheckedFn.Reader.prior h h.shared.owners → Practical.Cleanup.Review.stable h h = Bool.true ∧ Practical.Cleanup.Publication.accepts h h [] [] { links := [], caller := h, results := [] } = Bool.true",
+    "Practical.CheckedFn.Reader.repeated": "∀ {h : Production.Heap} {v : Practical.Cleanup.Program.Handle}, Practical.CheckedFn.Reader.admissible h v → ∀ (i : Nat), Practical.Cleanup.Review.test Practical.CheckedFn.Reader.planFor h (h, have this := (v, i); this) [] (Practical.CheckedFn.Reader.region h v) 0 = Bool.true",
+    "Practical.CheckedFn.Reader.universal": "∀ {h : Production.Heap} {v : Practical.Cleanup.Program.Handle}, Production.Fresh h → Practical.CheckedFn.Reader.prior h h.shared.owners → Practical.CheckedFn.Reader.admissible h v → Practical.CheckedFn.Coverage.accept (Practical.CheckedFn.Reader.reader h)",
+    "Practical.CheckedFn.Entries.sameTest": "∀ {m : Production.Standard.Flow.Machine} (p : Practical.Cleanup.Review.Plan m) (h : Production.Heap) (n : Nat), Practical.CheckedFn.Kernel.walk { p := p } h (fun x x_1 => Bool.false) n = Practical.Cleanup.Review.check p h n",
+    "Practical.CheckedFn.Entries.atHeap": "∀ {head : Production.Standard.General.Linking.Head Production.Standard.General.Ground} {h : Production.Heap} {args : List Practical.Cleanup.Program.Handle} {f : Practical.Calls.Activation.Code}, Practical.CheckedFn.Entries.All head f → Production.Fresh h → Practical.CheckedFn.Entries.eligible head h args → Practical.CheckedFn.Coverage.accept (Practical.CheckedFn.Entries.sourceAt head h f)",
+    "Practical.CheckedFn.Entries.universal": "∀ {head : Production.Standard.General.Linking.Head Production.Standard.General.Ground} {h : Production.Heap} {args : List Practical.Cleanup.Program.Handle} {f : Practical.Calls.Activation.Code}, Practical.CheckedFn.Entries.All head f → Production.Fresh h → Practical.CheckedFn.Entries.eligible head h args → Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Coverage.body (Practical.CheckedFn.Entries.sourceAt head h f)) ∧ ∀ (v : Practical.Cleanup.Program.Handle) (i : Nat), (v, i) ∈ args.zipIdx → (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local i) v).current h ∧ v.window.present h.shared",
+    "Practical.CheckedFn.Entries.outputs": "∀ {head : Production.Standard.General.Linking.Head Production.Standard.General.Ground} {h : Production.Heap} {args : List Practical.Cleanup.Program.Handle} {f : Practical.Calls.Activation.Code}, Practical.CheckedFn.Entries.All head f → Production.Fresh h → Practical.CheckedFn.Entries.eligible head h args → ∀ {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine (Practical.Calls.Activation.start { heap := h, args := args } f) q → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → Practical.Calls.Dispatch.outputs head vs = Bool.true",
+    "Practical.CheckedFn.Entries.stale": "∀ {f : Practical.Calls.Activation.Code} {x : Practical.Calls.Activation.Input} {ban : Bool}, Practical.Calls.Activation.accepts x ban f = Bool.true → ∀ {v : Practical.Cleanup.Program.Handle} {j : Nat}, (v, j) ∈ x.args.zipIdx → ¬((Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local j) v).current x.heap ∧ v.window.present x.heap.shared) → ∀ {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine (Practical.Calls.Activation.start x f) q → ∀ {e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine}, Production.Standard.Flow.Tried Practical.Cleanup.Program.machine q e → ∀ {w : Production.Window}, Production.Standard.General.History.accessed e.access = Option.some w → f.inspected = Bool.true ∧ ¬PartC.sameAllocation w.base v.window.base",
+    "Practical.CheckedFn.Policy.perFile": "∀ {active : List Production.Frontend.Unit} {c : Production.Argv.Command} {α : Type} {s : Production.Standard.General.Source.Rules α} {tree : Production.Standard.General.Source.Node α} {f : Production.Standard.General.Source.Wiring.Form} {x : Production.Standard.General.Source.Occurrence}, Production.Standard.General.Source.Wiring.Connects (Production.Standard.General.Source.FileRules.restrict active s) f tree → Production.Standard.General.Source.Uses x tree → ∀ {a : Production.Standard.General.Sequence}, a.Fits → ∀ (i : Int), Practical.CheckedFn.Profile.select (Practical.CheckedFn.Profile.fromFiles active c) x.atSource a i = Production.Standard.General.Dialect.select x.source (c.has \"--odin-compatible\") (!c.flags.contains \"-no-bounds-check\") x.atSource a Production.Standard.Calls.Subscript.item [i]",
+    "Practical.CheckedFn.Policy.fixedBounds": "∀ (fs : List Production.Frontend.Unit) (c : Production.Argv.Command) (p : PartC.Site) (tmp : Nat) (a : Production.Standard.General.Sequence) (i : Int), Practical.CheckedFn.Guards.indexed (Practical.CheckedFn.Profile.fromFiles fs { action := c.action, entry := c.entry, options := c.options, flags := \"-disable-assert\" :: c.flags, arguments := c.arguments }) p tmp a i = Practical.CheckedFn.Guards.indexed (Practical.CheckedFn.Profile.fromFiles fs c) p tmp a i",
+    "Practical.CheckedFn.Policy.checkedBody": "∀ {m : Practical.CheckedFn.Profile.Mode} {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {copy : Bool} {fuel : Nat} {body : Practical.Cleanup.Program.Cmd}, Practical.CheckedFn.Policy.test m h s copy fuel body = Bool.true → m.checked = Bool.true ∧ Practical.CheckedFn.Coverage.accept (Practical.CheckedFn.Policy.asSource h s copy body)",
+    "Practical.CheckedFn.Policy.noUnchecked": "∀ (fs : List Production.Frontend.Unit) {c : Production.Argv.Command}, \"-no-bounds-check\" ∈ c.flags → ∀ (h : Production.Heap) (s : Practical.Cleanup.Program.Store) (copy : Bool) (fuel : Nat) (cmd : Practical.Cleanup.Program.Cmd), Practical.CheckedFn.Policy.test (Practical.CheckedFn.Profile.fromFiles fs c) h s copy fuel cmd = Bool.false",
+    "Practical.CheckedFn.Policy.demand": "∀ (mode : Production.Standard.General.Staging.Mode) (debug active : Bool) (need : Production.Standard.General.Staging.Need) (call : Production.Standard.General.Staging.Call), Production.Standard.General.Staging.schedule mode debug active need call = Production.Standard.General.Staging.Plan.omit ↔ active = Bool.false",
+    "Practical.CheckedFn.Policy.skipped": "∀ (enabled : Bool) (command : Practical.Cleanup.Program.Cmd) (i : Nat) (m : Practical.CheckedFn.Profile.Mode), m.assertions = Bool.false → ∀ (mode : Production.Standard.General.Staging.Mode) (debug : Bool) (need : Production.Standard.General.Staging.Need) (call : Production.Standard.General.Staging.Call), Practical.CheckedFn.Guards.assertion m command i = Practical.Cleanup.Order.Code.skip ∧ Production.Standard.General.Staging.schedule mode debug (enabled && m.assertions) need call = Production.Standard.General.Staging.Plan.omit",
+    "Practical.CheckedFn.Emission.inherited": "∀ (m : Practical.CheckedFn.Profile.Mode) (types : Bool) (a : Practical.CheckedFn.Emission.AtSite), Practical.CheckedFn.Emission.effective m types a = { assertions := m.assertions, bounds := m.checked && a.stmt.bounds.getD (a.proc.bounds.getD (a.file.bounds.getD m.checked)), types := types && a.stmt.types.getD (a.proc.types.getD (a.file.types.getD types)) }",
+    "Practical.CheckedFn.Emission.projection": "∀ (m : Practical.CheckedFn.Profile.Mode) (types : Bool) (a : Practical.CheckedFn.Emission.AtSite) (c : Practical.Cleanup.Program.Cmd), Practical.CheckedFn.Emission.emit m types a ThorChecks.Site.typeOnly c = Practical.Cleanup.Order.Code.skip ∧ Practical.CheckedFn.Emission.emit m types a ThorChecks.Site.required c = c ∧ Practical.CheckedFn.Emission.emit m types a ThorChecks.Site.assertion c = if m.assertions = Bool.true then c else Practical.Cleanup.Order.Code.skip",
+    "Practical.CheckedFn.Emission.finite": "∀ {m : Practical.CheckedFn.Profile.Mode} {a : Practical.CheckedFn.Emission.AtSite} {possible : Practical.CheckedFn.Emission.Operand → Prop} {xs : List Practical.CheckedFn.Emission.Operand}, (∀ (i : Practical.CheckedFn.Emission.Operand), possible i → i ∈ xs) → Practical.CheckedFn.Emission.staticCheck m a xs = Bool.true → Practical.CheckedFn.Emission.covers m a possible",
+    "Practical.CheckedFn.Emission.protectedAccess": "∀ {m : Practical.CheckedFn.Profile.Mode} {a : Practical.CheckedFn.Emission.AtSite} {possible : Practical.CheckedFn.Emission.Operand → Prop} {x : Practical.CheckedFn.Emission.Operand} {d : Production.Standard.General.Dialect.Source}, Practical.CheckedFn.Emission.covers m a possible → possible x → m.dialect a.atSource = Option.some d → x.fst.Fits → (x.snd < if d.nativeBounds m.compatible = Bool.true then 0 else -↑x.fst.count) ∨ ↑x.fst.count ≤ x.snd → ∀ (tmp : Nat), (Practical.CheckedFn.Emission.effective m Bool.true a).bounds = Bool.true ∧ Practical.CheckedFn.Profile.select m a.atSource x.fst x.snd = Option.some (Production.Standard.General.Dialect.Selection.trapped a.atSource) ∧ Practical.CheckedFn.Guards.indexed m a.atSource tmp x.fst x.snd = Option.some Practical.Cleanup.Order.Code.trap",
+    "Practical.CheckedFn.Emission.certified": "∀ {m : Practical.CheckedFn.Profile.Mode} {a : Practical.CheckedFn.Emission.AtSite} {possible : Practical.CheckedFn.Emission.Operand → Prop} {x : Practical.CheckedFn.Emission.Operand} {d : Production.Standard.General.Dialect.Source}, Practical.CheckedFn.Emission.covers m a possible → possible x → (Practical.CheckedFn.Emission.effective m Bool.true a).bounds = Bool.false → m.dialect a.atSource = Option.some d → ∃ view, Practical.CheckedFn.Profile.select m a.atSource x.fst x.snd = Option.some (Production.Standard.General.Dialect.Selection.selected view) ∧ x.fst.backing.project ((Production.Standard.Calls.position x.fst.count x.snd).toNat * x.fst.stride) x.fst.stride x.fst.backing.mutable = Option.some view.backing",
+    "Practical.CheckedFn.Splice.inputs": "∀ {f : Practical.CheckedFn.Splice.Script} {x : Practical.Calls.Activation.Input}, Practical.CheckedFn.Splice.check f x = Bool.true → ∀ {v : Practical.Cleanup.Program.Handle} {i : Nat}, (v, i) ∈ x.args.zipIdx → (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local i) v).current x.heap ∧ v.window.present x.heap.shared",
+    "Practical.CheckedFn.Splice.before": "∀ {f : Practical.CheckedFn.Splice.Script} {x : Practical.Calls.Activation.Input} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Splice.check f x = Bool.true → Practical.CheckedFn.Splice.reaches f x xs q → Production.Standard.General.Functions.preserves x.heap q.fst ∧ ∀ (e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine), Production.Standard.Flow.Tried Practical.Cleanup.Program.machine q e → Practical.CheckedFn.Segment.permission (Practical.Cleanup.Program.plan x.heap Bool.false) x.heap q e",
+    "Practical.CheckedFn.Splice.linked": "∀ {f : Practical.CheckedFn.Splice.Script} {x : Practical.Calls.Activation.Input} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value}, Practical.CheckedFn.Splice.check f x = Bool.true → Practical.CheckedFn.Splice.reaches f x xs q → Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ a cont, Practical.CheckedFn.Splice.Bound f x xs q a cont",
+    "Practical.CheckedFn.Splice.exact": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Splice.Bound f x xs q arg k → arg.heap = q.fst ∧ k.entry = x.heap ∧ k.saved = (have this := q.snd; this).data ∧ List.mapM (Practical.Cleanup.Program.fetch k.saved) f.site.inputs = Option.some arg.args ∧ Production.Standard.General.History.SourcePlace.Calls.Replay.ledger x.heap [] xs = Option.some k.pending",
+    "Practical.CheckedFn.Splice.alternatives": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Splice.Bound f x xs q arg k → ∀ (v : Option PartC.Callee), Practical.CheckedFn.Splice.selected f v ↔ Practical.Calls.Targets.Eval f.use.env f.use.expr v",
+    "Practical.CheckedFn.Splice.nullable": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Splice.Bound f x xs q arg k → Practical.CheckedFn.Splice.selected f Option.none → f.use.guarded = Bool.true",
+    "Practical.CheckedFn.Splice.nilStops": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Splice.Bound f x xs q arg k → Practical.CheckedFn.Splice.selected f Option.none → Practical.CheckedFn.Splice.route f Option.none = Sum.inl (PartC.Stop.trapped Practical.Cleanup.Program.defaultSite \"nil callback\")",
+    "Practical.CheckedFn.Splice.target": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Splice.Bound f x xs q arg k → ∀ {key : PartC.Callee}, Practical.CheckedFn.Splice.selected f (Option.some key) → ∃ r, Practical.Calls.Graph.find f.cat key = Option.some r ∧ r.key = key ∧ r.family = f.use.family ∧ (Practical.Calls.Graph.head f.cat r).inputs.length = arg.args.length ∧ Practical.Calls.Dispatch.shape (Practical.Calls.Graph.head f.cat r) arg r.code = Bool.true ∧ Practical.Calls.Resume.verify arg r.code k = Bool.true ∧ Production.Standard.General.Functions.PureBody (Practical.Calls.Activation.body arg r.code) ∧ ∀ (v : Practical.Cleanup.Program.Handle) (j : Nat), (v, j) ∈ arg.args.zipIdx → Production.Standard.General.Functions.validArgument (Practical.Calls.Activation.body arg r.code) (Practical.Calls.Activation.start arg r.code) r.code.inspected v.window",
+    "Practical.CheckedFn.Returning.verified": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {key : PartC.Callee} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.CheckedFn.Returning.Invoked f x xs q arg k key r → Practical.Calls.Resume.verify arg r.code k = Bool.true",
+    "Practical.CheckedFn.Returning.child": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {key : PartC.Callee} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.CheckedFn.Returning.Invoked f x xs q arg k key r → Practical.CheckedFn.Segment.run (Practical.Calls.Activation.review arg r.code) arg.heap (Practical.CheckedFn.Segment.leaf (Practical.Calls.Activation.review arg r.code) arg.heap) r.code.fuel (Practical.Calls.Activation.start arg r.code) [] = Bool.true",
+    "Practical.CheckedFn.Returning.intermediate": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {key : PartC.Callee} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code} {ys : Production.Standard.General.Safety.Trace}, Practical.CheckedFn.Returning.Invoked f x xs q arg k key r → Practical.CheckedFn.Segment.Raw (Practical.Calls.Activation.review arg r.code) (Practical.Calls.Activation.start arg r.code) ys t → Production.Standard.General.Functions.preserves arg.heap t.fst ∧ (∀ (e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine), Production.Standard.Flow.Tried Practical.Cleanup.Program.machine t e → Practical.CheckedFn.Segment.permission (Practical.Calls.Activation.review arg r.code) arg.heap t e) ∧ ∀ (j : Nat) (a : PartC.Stop), Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd j) = Sum.inl a → (∃ vals, a = PartC.Stop.returned vals) ∨ ∃ p why, a = PartC.Stop.trapped p why",
+    "Practical.CheckedFn.Returning.handoff": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {xs : Production.Standard.General.Safety.Trace} {q t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value} {key : PartC.Callee} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code} {ys : Production.Standard.General.Safety.Trace}, Practical.CheckedFn.Returning.Invoked f x xs q arg k key r → Practical.CheckedFn.Segment.Raw (Practical.Calls.Activation.review arg r.code) (Practical.Calls.Activation.start arg r.code) ys t → Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd i) = Sum.inl (PartC.Stop.returned vs) → Practical.Calls.Dispatch.outputs (Practical.Calls.Graph.head f.cat r) vs = Bool.true ∧ ∃ sent, (Practical.Calls.Activation.review arg r.code).output t vs = Option.some sent ∧ Production.Standard.General.Functions.ReturnFrame arg.heap (Practical.Cleanup.Publication.deliver sent) ∧ Production.Standard.General.Safety.correct Practical.Cleanup.Program.labels (Practical.Calls.Activation.start arg r.code) t ys vs (Practical.Cleanup.Publication.deliver sent) ∧ Practical.Calls.Resume.settle k sent = Bool.true ∧ (∀ (d : Production.Standard.General.Pure.Debt), d ∈ k.pending → d ∈ Practical.Calls.Resume.charges k sent) ∧ ∀ (p : List Nat) (ref : PartC.Ref), Production.Standard.General.Safety.At sent.caller sent.results p ref → ∃ d, d ∈ Practical.Calls.Resume.charges k sent ∧ d.generation = Production.origin ref",
+    "Practical.CheckedFn.Returning.continuation": "∀ {k : Practical.Calls.Resume.Caller} {c : Practical.Cleanup.Publication.Proposal}, Practical.Calls.Resume.settle k c = Bool.true → Practical.CheckedFn.Segment.run (Practical.Calls.Resume.policy k) k.entry (Practical.CheckedFn.Segment.leaf (Practical.Calls.Resume.policy k) k.entry) k.fuel (Practical.Calls.Resume.resume k c) (Practical.Calls.Resume.charges k c) = Bool.true",
+    "Practical.CheckedFn.Returning.after": "∀ {k : Practical.Calls.Resume.Caller} {t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {ys : Production.Standard.General.Safety.Trace} {c : Practical.Cleanup.Publication.Proposal}, Practical.Calls.Resume.settle k c = Bool.true → Practical.CheckedFn.Segment.Raw (Practical.Calls.Resume.policy k) (Practical.Calls.Resume.resume k c) ys t → Production.Standard.General.Functions.preserves k.entry t.fst ∧ (∀ (e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine), Production.Standard.Flow.Tried Practical.Cleanup.Program.machine t e → Practical.CheckedFn.Segment.permission (Practical.Calls.Resume.policy k) k.entry t e) ∧ ∀ (j : Nat) (a : PartC.Stop), Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd j) = Sum.inl a → (∃ vals, a = PartC.Stop.returned vals) ∨ ∃ p why, a = PartC.Stop.trapped p why",
+    "Practical.CheckedFn.Returning.paid": "∀ {k : Practical.Calls.Resume.Caller} {t : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value} {ys : Production.Standard.General.Safety.Trace} {c : Practical.Cleanup.Publication.Proposal}, Practical.Calls.Resume.settle k c = Bool.true → Practical.CheckedFn.Segment.Raw (Practical.Calls.Resume.policy k) (Practical.Calls.Resume.resume k c) ys t → Production.Standard.Flow.perform Practical.Cleanup.Program.machine t.fst (Practical.Cleanup.Program.machine.next t.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ out, (Practical.Calls.Resume.policy k).output t vs = Option.some out ∧ Production.Standard.General.Functions.ReturnFrame k.entry (Practical.Cleanup.Publication.deliver out) ∧ ∀ (d : Production.Standard.General.Pure.Debt), d ∈ Practical.Calls.Resume.charges k c → Production.Standard.General.Spec.Custody.owed c.caller (List.map Prod.fst ys) (Practical.Cleanup.Custody.escaping out) d.generation",
+    "Practical.CheckedFn.Whole.dispatching": "∀ {f : Practical.CheckedFn.Splice.Script} {x arg : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code}, Practical.CheckedFn.Splice.check f x = Bool.true → Practical.CheckedFn.Whole.Into f x arg k r → k.entry = x.heap ∧ Production.Standard.General.Functions.preserves x.heap arg.heap ∧ ∃ xs t targetKey, Practical.CheckedFn.Returning.Invoked f x xs t arg k targetKey r",
+    "Practical.CheckedFn.Whole.resuming": "∀ {f : Practical.CheckedFn.Splice.Script} {x : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {c : Practical.Cleanup.Publication.Proposal}, Practical.CheckedFn.Splice.check f x = Bool.true → Practical.CheckedFn.Whole.Back f x k c → k.entry = x.heap ∧ Practical.Calls.Resume.settle k c = Bool.true",
+    "Practical.CheckedFn.Whole.frames": "∀ {a b d : Production.Heap}, Production.Standard.General.Functions.preserves a b → Production.Standard.General.Functions.preserves b d → Production.Standard.General.Functions.preserves a d",
+    "Practical.CheckedFn.Whole.checked": "∀ {f : Practical.CheckedFn.Splice.Script} {x : Practical.Calls.Activation.Input} {q : Practical.CheckedFn.Whole.Point}, Practical.CheckedFn.Splice.check f x = Bool.true → Practical.CheckedFn.Whole.Visit f x q → Practical.CheckedFn.Whole.safe x.heap q",
+    "Practical.CheckedFn.Whole.normal": "∀ {f : Practical.CheckedFn.Splice.Script} {x : Practical.Calls.Activation.Input} {k : Practical.Calls.Resume.Caller} {c : Practical.Cleanup.Publication.Proposal} {q : Practical.CheckedFn.Whole.Point}, Practical.CheckedFn.Splice.check f x = Bool.true → Practical.CheckedFn.Whole.Back f x k c → ∀ {xs : Production.Standard.General.Safety.Trace} {vs : List PartC.Value}, Practical.CheckedFn.Segment.Raw (Practical.Calls.Resume.policy k) (Practical.Calls.Resume.resume k c) xs q → Practical.CheckedFn.Whole.ends q vs → ∃ out, (Practical.Calls.Resume.policy k).output q vs = Option.some out ∧ Production.Standard.General.Functions.ReturnFrame x.heap (Practical.Cleanup.Publication.deliver out) ∧ ∀ (d : Production.Standard.General.Pure.Debt), d ∈ Practical.Calls.Resume.charges k c → Production.Standard.General.Spec.Custody.owed c.caller (List.map Prod.fst xs) (Practical.Cleanup.Custody.escaping out) d.generation",
+    "Practical.CheckedFn.Control.selected": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {root : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {pending : List Practical.Cleanup.Program.Action} {outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action} {rest : List Practical.Cleanup.Program.Cmd} {yes no : Practical.Cleanup.Program.Cmd}, Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s (Practical.Cleanup.Order.Code.choose yes no :: rest) pending outer) → ∀ (i : Nat), Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s ((if (i != 0) = Bool.true then yes else no) :: rest) pending outer)",
+    "Practical.CheckedFn.Control.registered": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {root : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {pending : List Practical.Cleanup.Program.Action} {outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action} {rest : List Practical.Cleanup.Program.Cmd} {a saved : Practical.Cleanup.Program.Action}, Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s (Practical.Cleanup.Order.Code.register a :: rest) pending outer) → Practical.Cleanup.Program.capture s a = Option.some saved → Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s rest (saved :: pending) outer)",
+    "Practical.CheckedFn.Control.elision": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {root : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {pending : List Practical.Cleanup.Program.Action} {outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action} {rest : List Practical.Cleanup.Program.Cmd} {m : Practical.CheckedFn.Profile.Mode} {body : Practical.Cleanup.Program.Cmd} {index : Nat}, m.assertions = Bool.false → Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s (Practical.CheckedFn.Guards.assertion m body index :: rest) pending outer) → Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s rest pending outer)",
+    "Practical.CheckedFn.Control.stopped": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {pending : List Practical.Cleanup.Program.Action} {outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action} {rest : List Practical.Cleanup.Program.Cmd} {e : Production.Standard.Flow.Move Practical.Cleanup.Program.machine}, ¬Production.Standard.Flow.Tried Practical.Cleanup.Program.machine (Practical.CheckedFn.Control.point h s (Practical.Cleanup.Order.Code.trap :: rest) pending outer) e",
+    "Practical.CheckedFn.Control.guarded": "∀ {h : Production.Heap} {s : Practical.Cleanup.Program.Store} {root : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {pending : List Practical.Cleanup.Program.Action} {outer : Practical.Cleanup.Order.Stack Practical.Cleanup.Program.Action} {rest : List Practical.Cleanup.Program.Cmd} {r : Practical.CheckedFn.Kernel.Rules Practical.Cleanup.Program.machine}, Practical.CheckedFn.Kernel.accepts r root → Practical.CheckedFn.Kernel.Prefix Practical.Cleanup.Program.machine root (Practical.CheckedFn.Control.point h s (Practical.Cleanup.Order.Code.trap :: rest) pending outer) → ∃ xs ds, Production.Standard.General.Safety.Recorded r.p.labels root xs (Practical.CheckedFn.Control.point h s (Practical.Cleanup.Order.Code.trap :: rest) pending outer) ∧ Production.Standard.General.History.SourcePlace.Calls.Replay.ledger root.fst [] xs = Option.some ds ∧ r.gate (Practical.CheckedFn.Control.point h s (Practical.Cleanup.Order.Code.trap :: rest) pending outer) ds = Bool.true",
+    "Practical.CheckedFn.Control.rebound": "∀ {s : Practical.Cleanup.Program.Store} {m : Practical.CheckedFn.Profile.Mode} {p : PartC.Site} {mode : Production.Standard.General.Dialect.Source} {v w : Practical.Cleanup.Program.Handle} {n tmp len width : Nat} {i : Int} {view : Production.Standard.General.Sequence}, m.dialect p = Option.some mode → m.checked = Bool.true → Practical.CheckedFn.Profile.select m p { backing := v.window, count := len, stride := width } i = Option.some (Production.Standard.General.Dialect.Selection.selected view) → Practical.Cleanup.Program.fetch s (Practical.Cleanup.Program.Place.local n) = Option.some v → Practical.Cleanup.Program.fetch s (Practical.Cleanup.Program.Place.temp tmp) = Option.none → ∀ (effect : Practical.Cleanup.Program.Cmd), have a := { backing := v.window, count := len, stride := width }; have saved := Practical.Cleanup.Program.put (Practical.Cleanup.Program.put s (Practical.Cleanup.Program.Place.temp tmp) v) (Practical.Cleanup.Program.Place.local n) w; have off := (Production.Standard.Calls.position len i).toNat * width; Practical.CheckedFn.Control.resolve m p s (Practical.Cleanup.Program.Place.local n) tmp len width effect i = Practical.CheckedFn.Guards.readAfter m p (Practical.Cleanup.Program.Place.local n) tmp effect a i ∧ v.window.project off width v.window.mutable = Option.some view.backing ∧ ((Practical.CheckedFn.Guards.indexed m p tmp a i).bind fun c => Practical.Cleanup.Program.execute { pc := Practical.Cleanup.Order.Cursor.run [c] [] [], data := saved } Bool.false) = Option.some (Production.Standard.Flow.Instruction.load (Practical.Cleanup.Program.source (Practical.Cleanup.Program.Place.temp tmp)) v.window off width \"bytes\" fun x => { pc := Practical.Cleanup.Order.Cursor.run [] [] [], data := saved })",
+    "Practical.CheckedFn.Consensus.worker": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {s out : Practical.Calls.Pool.State} {id : Nat} {pick : Practical.Cleanup.Program.machine.Control → Nat} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code} {job : Practical.Calls.Pool.Request}, Practical.CheckedFn.Consensus.check cat jobs s out (Practical.Calls.Pool.Event.finish id pick) = Bool.true → jobs id = Option.some job → Practical.Calls.Graph.find cat job.target = Option.some r → Practical.Calls.Activation.accepts (Practical.CheckedFn.Consensus.input s job) Bool.false r.code = Bool.true ∧ Practical.Calls.Scan.all (Practical.CheckedFn.Consensus.outputs (Practical.CheckedFn.Consensus.input s job) r.code s out id) r.code.fuel (Practical.Calls.Activation.start (Practical.CheckedFn.Consensus.input s job) r.code) = Bool.true",
+    "Practical.CheckedFn.Consensus.sameOutput": "∀ {cat : Practical.Calls.Graph.Catalog Practical.Calls.Activation.Code} {jobs : Practical.Calls.Pool.Registry} {s out : Practical.Calls.Pool.State} {id : Nat} {pick : Practical.Cleanup.Program.machine.Control → Nat} {r : Practical.Calls.Graph.Node Practical.Calls.Activation.Code} {job : Practical.Calls.Pool.Request}, Practical.CheckedFn.Consensus.check cat jobs s out (Practical.Calls.Pool.Event.finish id pick) = Bool.true → jobs id = Option.some job → Practical.Calls.Graph.find cat job.target = Option.some r → ∀ {log : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine}, Practical.CheckedFn.Segment.Raw (Practical.Calls.Activation.review (Practical.CheckedFn.Consensus.input s job) r.code) (Practical.Calls.Activation.start (Practical.CheckedFn.Consensus.input s job) r.code) log q → ∀ {i : Nat} {vs : List PartC.Value}, Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ c, (Practical.Calls.Activation.review (Practical.CheckedFn.Consensus.input s job) r.code).output q vs = Option.some c ∧ c.caller = out.heap ∧ (id, Practical.Calls.Batch.produced c) :: s.slots = out.slots",
+    "Practical.CheckedFn.Teams.send": "∀ {s : Practical.CheckedFn.Teams.State} {i : Nat}, i ∈ s.todo → Practical.Calls.Pool.Event.send i Production.Standard.Workers.Launch.remote ∈ Practical.CheckedFn.Teams.options s ∧ Practical.Calls.Pool.Event.send i Production.Standard.Workers.Launch.inlineHere ∈ Practical.CheckedFn.Teams.options s",
+    "Practical.CheckedFn.Teams.join": "∀ {s : Practical.CheckedFn.Teams.State} {a : Production.Standard.Workers.Task}, a ∈ s.pool.active → (Practical.Calls.Pool.Event.finish a.job fun x => 0) ∈ Practical.CheckedFn.Teams.options s",
+    "Practical.CheckedFn.Teams.covers": "∀ {t : Practical.CheckedFn.Teams.Team} {s : Practical.CheckedFn.Teams.State} {n : Nat} {e : Practical.Calls.Pool.Event}, Practical.CheckedFn.Teams.visit t n s = Bool.true → e ∈ Practical.CheckedFn.Teams.options s → ∃ next, Practical.CheckedFn.Teams.step t s e = Option.some next ∧ Practical.CheckedFn.Teams.visit t (n - 1) next = Bool.true",
+    "Practical.CheckedFn.Teams.agreement": "∀ {t : Practical.CheckedFn.Teams.Team} {s q : Practical.CheckedFn.Teams.State} {e : Practical.Calls.Pool.Event}, Practical.CheckedFn.Teams.step t s e = Option.some q → Practical.CheckedFn.Consensus.check t.cat t.jobs s.pool q.pool e = Bool.true",
+    "Practical.CheckedFn.Teams.reached": "∀ {t : Practical.CheckedFn.Teams.Team} {s : Practical.CheckedFn.Teams.State} {h : Production.Heap}, Practical.CheckedFn.Teams.check t h = Bool.true → Practical.CheckedFn.Teams.Prefix t h s → Practical.Calls.Pool.Good t.cat h s.pool ∧ ∃ fuel, Practical.CheckedFn.Teams.visit t fuel s = Bool.true",
+    "Practical.CheckedFn.Teams.prefixSafe": "∀ {t : Practical.CheckedFn.Teams.Team} {s : Practical.CheckedFn.Teams.State} {h : Production.Heap}, Production.Fresh h → Practical.CheckedFn.Teams.check t h = Bool.true → Practical.CheckedFn.Teams.Prefix t h s → Practical.Calls.Work.independent s.pool.active ∧ Practical.Calls.Batch.valid s.pool.heap s.pool.slots ∧ ∀ (a : Practical.Calls.Pool.Event), a ∈ Practical.CheckedFn.Teams.options s → ∃ after, Practical.CheckedFn.Teams.step t s a = Option.some after",
+    "Practical.CheckedFn.Teams.finished": "∀ {t : Practical.CheckedFn.Teams.Team} {s : Practical.CheckedFn.Teams.State} {h : Production.Heap}, Production.Fresh h → Practical.CheckedFn.Teams.check t h = Bool.true → Practical.CheckedFn.Teams.Prefix t h s → Practical.CheckedFn.Teams.options s = [] → s.todo = [] ∧ s.pool.active = [] ∧ (List.map Prod.fst s.pool.slots).Perm (List.range t.count) ∧ ∀ (ws : List Production.Window), ws.Perm (Practical.Calls.Batch.owned s.pool.slots) → (Practical.Cleanup.Rows.ids ws).Nodup ∧ ∀ (a : Production.Window), a ∈ ws → List.count (Production.origin a.base) (Practical.Cleanup.Rows.ids ws) = 1 ∧ ¬PartC.live (Practical.Cleanup.Rows.close s.pool.heap ws).shared a.base",
+    "Practical.CheckedFn.Launch.dispatch": "∀ {t : Practical.CheckedFn.Teams.Team} {s : Practical.CheckedFn.Teams.State} {h : Production.Heap} {j : Nat}, Practical.CheckedFn.Teams.check t h = Bool.true → Practical.CheckedFn.Teams.Prefix t h s → j ∈ s.todo → ∃ job, t.jobs j = Option.some job ∧ (Practical.Cleanup.Program.path (Practical.Cleanup.Program.Place.local 0) job.input).current s.pool.heap ∧ job.input.window.present s.pool.heap.shared ∧ Practical.Calls.Targets.Eval job.atSite.env job.atSite.expr (Option.some job.target) ∧ ∀ (key : PartC.Callee), Practical.Calls.Targets.Eval job.atSite.env job.atSite.expr (Option.some key) → ∃ r, Practical.Calls.Graph.find t.cat key = Option.some r ∧ Production.Standard.General.Functions.PureBody (Practical.Calls.Activation.body (Practical.CheckedFn.Consensus.input s.pool job) r.code) ∧ Practical.Calls.Dispatch.shape (Practical.Calls.Graph.head t.cat r) (Practical.CheckedFn.Consensus.input s.pool job) r.code = Bool.true",
+    "Practical.CheckedFn.Launch.assignment": "∀ {t : Practical.CheckedFn.Teams.Team} {b : Production.Standard.General.Source.Raw.ParallelMap.Batch} {io : Production.Standard.General.Source.Raw.ParallelMap.Resources} {n : Nat}, b.count = t.count → ThorHelperWorkers.dispatch (Production.Standard.General.Source.Raw.ParallelMap.dispatchInput b io) = Option.some n → ∀ {h : Production.Heap}, Practical.CheckedFn.Teams.check t h = Bool.true → ∀ {j : Nat}, j < t.count → (∃ i, ThorParallel.owns b.count n i j ∧ (∀ (k : Nat), ThorParallel.owns b.count n k j → k = i) ∧ ThorParallel.localRun (ThorHelperWorkers.pending (Production.Standard.General.Source.Raw.ParallelMap.dispatchInput b io) n) io.created i = !ThorParallel.remote (ThorHelperWorkers.pending (Production.Standard.General.Source.Raw.ParallelMap.dispatchInput b io) n) io.created i) ∧ ∃ job, t.jobs j = Option.some job ∧ job.input.window.present h.shared",
+    "Practical.CheckedFn.JoinChecks.accepts": "Practical.CheckedFn.Splice.check Practical.CheckedFn.JoinChecks.good Practical.Calls.Example.args = Bool.true",
+    "Practical.CheckedFn.JoinChecks.eitherChild": "∀ {xs : Production.Standard.General.Safety.Trace} {q : Production.Standard.Flow.Config Practical.Cleanup.Program.machine} {i : Nat} {vs : List PartC.Value}, Practical.CheckedFn.Splice.reaches Practical.CheckedFn.JoinChecks.good Practical.Calls.Example.args xs q → Production.Standard.Flow.perform Practical.Cleanup.Program.machine q.fst (Practical.Cleanup.Program.machine.next q.snd i) = Sum.inl (PartC.Stop.returned vs) → ∃ x k, Practical.CheckedFn.Splice.Bound Practical.CheckedFn.JoinChecks.good Practical.Calls.Example.args xs q x k ∧ ∀ (n : Nat), n = 1 ∨ n = 2 → ∃ r, Practical.CheckedFn.Returning.Invoked Practical.CheckedFn.JoinChecks.good Practical.Calls.Example.args xs q x k (Practical.Calls.Example.key n) r",
+    "Practical.CheckedFn.ProofChecks.accepted": "∀ {h : Production.Heap} {v : Practical.Cleanup.Program.Handle}, Production.Fresh h → Practical.CheckedFn.Reader.prior h h.shared.owners → Practical.CheckedFn.Reader.admissible h v → Practical.CheckedFn.Project.Accepted (Practical.CheckedFn.ProofChecks.project h)",
+    "Practical.CheckedFn.ProofChecks.wholeGraph": "∀ {h : Production.Heap} {v : Practical.Cleanup.Program.Handle}, Production.Fresh h → Practical.CheckedFn.Reader.prior h h.shared.owners → Practical.CheckedFn.Reader.admissible h v → Production.Standard.General.Functions.obligations (Practical.CheckedFn.Project.model (Practical.CheckedFn.ProofChecks.project h)) (Practical.Calls.Example.key 1)",
+    "Practical.CheckedFn.ProofChecks.real": "Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Coverage.body Practical.CheckedFn.ProofChecks.entry)",
+    "Practical.CheckedFn.ProofChecks.bothEntries": "Production.Standard.General.Functions.PureBody (Practical.CheckedFn.Coverage.body Practical.CheckedFn.ProofChecks.spec)",
+    "Practical.CheckedFn.ProofChecks.emptyDomain": "¬Practical.CheckedFn.Coverage.accept (have __src := Practical.CheckedFn.ProofChecks.spec; { rules := __src.rules, valid := fun x => False, beginAt := __src.beginAt })",
+    "Practical.CheckedFn.ProofChecks.insufficient": "¬∀ (x : Bool), Practical.CheckedFn.ProofChecks.spec.valid x ↔ Practical.CheckedFn.ProofChecks.onlyOne x",
+    "Practical.CheckedFn.LoopChecks.allVisits": "Practical.CheckedFn.Kernel.accepts (Practical.CheckedFn.LoopChecks.review Bool.false) (Practical.CheckedFn.LoopChecks.state Bool.false Bool.false)",
+    "Practical.CheckedFn.LoopChecks.cannotHide": "¬Practical.CheckedFn.Kernel.accepts (Practical.CheckedFn.LoopChecks.review Bool.true) (Practical.CheckedFn.LoopChecks.state Bool.true Bool.false)",
+    "Practical.CheckedFn.SiteChecks.exactReceipts": "Practical.CheckedFn.SiteChecks.receipts 1 1 = Option.some ([2], [3, 2]) ∧ Practical.CheckedFn.SiteChecks.receipts 2 1 = Option.some ([2], [4, 2]) ∧ Practical.CheckedFn.SiteChecks.receipts 1 0 = Option.none ∧ Practical.CheckedFn.SiteChecks.receipts 2 0 = Option.none",
+    "Practical.CheckedFn.SiteChecks.allPoints": "∀ {q : Practical.CheckedFn.Whole.Point}, Practical.CheckedFn.Whole.Visit Practical.CheckedFn.JoinChecks.good Practical.Calls.Example.args q → Practical.CheckedFn.Whole.safe Practical.Calls.Example.args.heap q",
+    "Practical.CheckedFn.TeamChecks.schedulable": "Practical.CheckedFn.Teams.check Practical.CheckedFn.TeamChecks.smaller Practical.Calls.Example.args.heap = Bool.true"
+  },
+  "grid": {
+    "index": 2592,
+    "nested": 512,
+    "exit": 256,
+    "size": 480
+  }
+}

@@ -644,6 +644,7 @@ fn joined(xs: Vec<Exit>) -> Vec<Exit> {
     }
     result
 }
+const STALE_ACCESS: &str = "use of storage after its lifetime ended";
 struct Finding {
     at: Ref,
     origin: Option<Id>,
@@ -1280,7 +1281,7 @@ impl Analysis<'_, '_> {
         if let Some(c) = state.cells.get(&p.id) {
             if c.life & DEAD != 0 {
                 let definite = c.life == DEAD && !c.uncertain;
-                self.report(at,Some(p.id),definite,"lifetime",if definite{"use of storage after its lifetime ended"}else{"storage may have been released on another path; this access cannot be verified"});
+                self.report(at,Some(p.id),definite,"lifetime",if definite{STALE_ACCESS}else{"storage may have been released on another path; this access cannot be verified"});
             }
         }
         state.read(p)
@@ -1297,7 +1298,7 @@ impl Analysis<'_, '_> {
                         definite,
                         "lifetime",
                         if definite {
-                            "use of storage after its lifetime ended"
+                            STALE_ACCESS
                         } else {
                             "storage may have been released; selected reference cannot be verified"
                         },
@@ -1556,6 +1557,16 @@ impl Analysis<'_, '_> {
     fn unknown_call(&mut self, state: &mut State, at: Ref, args: &[Value], why: &str) -> Value {
         self.unknown_effects(state, at, args, why, None)
     }
+    fn checked_scratch(&self, f: &Frame) -> Option<Id> {
+        self.fn_proofs?.instances.get(&f.procedure)
+            .filter(|instances| instances.contains(&f.bindings))
+            .and_then(|_| self.ids.get(&(f.id, f.procedure, FN_SCRATCH_TAG))).copied()
+    }
+    fn scratch_object(&self, id: Id, scratch: Id) -> bool {
+        let object = &self.objects[id];
+        object.resource.is_none() && matches!(&object.storage,
+            Storage::Heap(Allocator::Region(p)) if **p == Place::root(scratch))
+    }
     fn unknown_effects(&mut self, state: &mut State, at: Ref, args: &[Value], why: &str, checked_scratch: Option<Id>) -> Value {
         self.ambient_effect = true;
         let ids = state.reachable(args.iter().cloned());
@@ -1573,11 +1584,7 @@ impl Analysis<'_, '_> {
             for (place,bytes)in &mut state.buffers{if place.id==id{bytes.forget();}}
             // Only a loop widening can supply an exact fn proof. Follow each
             // edge separately: a scratch container can refer to caller storage.
-            let covered = checked_scratch.is_some_and(|scratch| {
-                let object = &self.objects[id];
-                object.resource.is_none() && matches!(&object.storage,
-                    Storage::Heap(Allocator::Region(p)) if **p == Place::root(scratch))
-            });
+            let covered = checked_scratch.is_some_and(|scratch| self.scratch_object(id, scratch));
             if !covered {
                 self.report(at, Some(id), false, "lifetime", format!(
                     "{why}; retention, release, and lifetime of this reference cannot be verified"
@@ -3458,6 +3465,7 @@ impl Analysis<'_, '_> {
             }
             if matches!(name, "reserve" | "resize") {
                 if let Some(v) = vs.first() {
+                    let scratch = self.checked_scratch(f);
                     let ids = state.reachable([v.clone()]);
                     for id in ids {
                         let standalone =
@@ -3476,7 +3484,10 @@ impl Analysis<'_, '_> {
                         if matches!(self.objects[id].storage, Storage::Heap(_))
                             && (alias
                                 || !standalone
-                                || !self.active.is_empty()
+                                // An enclosing call alone does not expose a private
+                                // buffer in this exact checked specialization.
+                                || !self.active.is_empty() && !scratch.is_some_and(|root|
+                                    self.scratch_object(id, root))
                                 || state.cells[&id].uncertain)
                         {
                             self.report(at,Some(id),false,"lifetime","capacity change may invalidate existing views; relocation cannot be verified");
@@ -4745,10 +4756,7 @@ impl Analysis<'_, '_> {
                     for c in back.cells.values() {
                         v.merge(&c.value);
                     }
-                    let checked_scratch = self.fn_proofs
-                        .and_then(|proofs| proofs.instances.get(&f.procedure))
-                        .filter(|instances| instances.contains(&f.bindings))
-                        .and_then(|_| self.ids.get(&(f.id, f.procedure, FN_SCRATCH_TAG))).copied();
+                    let checked_scratch = self.checked_scratch(&f);
                     self.unknown_effects(
                         &mut back,
                         at,
@@ -5993,6 +6001,15 @@ pub(crate) fn analyze(project: &Project, checks: &[String]) -> Vec<Json> {
                 related.push(json!({"pos":pos(a.r,*target),"message":"This declaration determines the ownership requirement. Thor checks explicit contracts against the body and callers."}));
             }
             findings.push(json!({"type":"warning","stage":"vet","code":format!("thor/{}",rule.replace('_',"-")),"certainty":if finding.definite{"definite"}else{"unverified"},"pos":pos(a.r,finding.at),"msgs":[message],"related":related}));
+            // Only this diagnostic can be superseded by a demonstrated
+            // earlier bounds stop. Preserve the bounds diagnostic itself.
+            if finding.definite && finding.rule == "lifetime"
+                && finding.message == STALE_ACCESS
+                && a.r.sources[finding.at.file].node(finding.at.node).kind == "Index" {
+                findings.last_mut().unwrap()["_proof_sites"] = json!({
+                    "stale_index": [finding.at.file, finding.at.node.0]
+                });
+            }
             if let Some((_, help)) = hint {
                 findings.last_mut().unwrap()["help"] = json!(help);
             }

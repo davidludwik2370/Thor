@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 if __package__:
+    from .translation_input import byte_literal
     from .translation_artifacts import PROFILES, command_flags, resource_inputs
     from .translation_lex import scan_source
     from .translation_interfaces import manifest, service_manifest
@@ -15,6 +16,7 @@ if __package__:
     from .translation_structure import Target
     from .translation_sites import match, require
 else:
+    from translation_input import byte_literal
     from translation_artifacts import PROFILES, command_flags, resource_inputs
     from translation_lex import scan_source
     from translation_interfaces import manifest, service_manifest
@@ -104,8 +106,9 @@ class Package:
     def definitions(self):
         # Every spelling, path and proposed nonce enters as decimal bytes.
         # Never interpolate a file name or source token as Lean syntax.
+        declarations = []
         def buf(s):
-            return str(list(s.encode('ascii') if isinstance(s, str) else s))
+            return byte_literal(s.encode('ascii') if isinstance(s, str) else s, declarations)
         def seq(rows):
             return '[' + ',\n'.join(rows) + ']'
         def flag(b):
@@ -126,11 +129,12 @@ class Package:
             for a in self.assets.get(path, ()):
                 obs.append(f'({buf(a["op"])}, {buf((path.parent/a["path"]).as_posix())})')
         target = self.target
+        config = (f'def config : Config := ⟨{buf(self.root.as_posix())}, {buf(self.root.name)}, '
+                  f'{buf(target.system)}, {buf(target.arch)}⟩\n')
         return (
             'import ThorPackage\nopen ThorPackage\n'
             'set_option maxRecDepth 16384\nset_option maxHeartbeats 8000000\n'
-            f'def config : Config := ⟨{buf(self.root.as_posix())}, {buf(self.root.name)}, '
-            f'{buf(target.system)}, {buf(target.arch)}⟩\n'
+            f'{"".join(declarations)}{config}'
             f'def files : List File := {seq(fs)}\n'
             f'def emitted : List Output := {seq(out)}\n'
             f'def proposals : List Hint := {seq(hints)}\n'

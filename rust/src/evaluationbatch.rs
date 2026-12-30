@@ -1,4 +1,4 @@
-//! Independent scalar evaluations share a bounded native build. Each value keeps
+//! Independent evaluations share a bounded native build. Each value keeps
 //! its own dependency key, and failures return to ordinary reference ordering.
 use super::*;
 
@@ -30,6 +30,25 @@ impl Scheduler<'_> {
         }
     }
 
+    // Passing a named, concrete top-level fn is a constant operation. Its
+    // body is still a dependency of each request, including the cache key.
+    // Do not extend this to expressions computing a callback or to captures.
+    fn batch_callback(&self, arg: Ref) -> bool {
+        if self.kind(arg) != "Ident" { return false; }
+        let Some(index) = self.resolver.symbol(arg) else { return false; };
+        let symbol = &self.resolver.symbols[index];
+        if !symbol.constant || symbol.parameter || symbol.immutable || symbol.result {
+            return false;
+        }
+        let Some(node) = symbol.value else { return false; };
+        let target = Ref { file: symbol.reference.file, node };
+        let source = self.source(target);
+        self.kind(target) == "Procedure" && source.node(node).data["pure"] == true
+            && self.role(target, "body").is_some()
+            && !source.ancestors(node).any(|id| source.node(id).kind == "Procedure")
+            && crate::specialization::parameters(target, &self.resolver).is_empty()
+    }
+
     fn batch_type(&mut self, node: Ref, explicit: bool) -> Option<Type> {
         let source = self.source(node);
         if self.kind(node) != "Call" || self.value(node).is_some() || self.unbound_generic(node)
@@ -51,8 +70,8 @@ impl Scheduler<'_> {
         }) { return None; }
         let plans = self.resolver.call_plans(node, &Substitutions::new());
         let [plan] = plans.as_slice() else { return None; };
-        if (self.source(plan.procedure).node(plan.procedure.node).data["pure"] != true
-            && (explicit || !self.project.options.comptime.aggressive()))
+        let pure = self.source(plan.procedure).node(plan.procedure.node).data["pure"] == true;
+        if (!pure && (explicit || !self.project.options.comptime.aggressive()))
             || self.source(plan.procedure).ancestors(plan.procedure.node)
                 .any(|owner| self.source(plan.procedure).node(owner).kind == "Procedure")
             || !crate::specialization::parameters(plan.procedure, &self.resolver).is_empty()
@@ -65,12 +84,22 @@ impl Scheduler<'_> {
         for arguments in &plan.arguments {
             if arguments.len() > 1 { return None; }
             for arg in arguments {
-                if !self.batch_argument_known(*arg, 64) { return None; }
+                if !self.batch_argument_known(*arg, 64) && !(pure && self.batch_callback(*arg)) {
+                    return None;
+                }
             }
         }
         let typ = self.resolver.type_of(node);
         let mut scalar = &typ;
         while let Type::Nominal(_, inner) = scalar { scalar = inner; }
+        // Only checked functions can promise independent owned storage.
+        // Keep nested, SOA and reference-bearing elements on the single path.
+        if pure {
+            if let Type::Slice(element) | Type::Dynamic(element) = scalar {
+                scalar = element;
+                while let Type::Nominal(_, inner) = scalar { scalar = inner; }
+            }
+        }
         match scalar {
             Type::Scalar { name, .. } if matches!(name.as_str(),
                 "bool" | "b8" | "b16" | "b32" | "b64" | "int" | "uint"
@@ -80,7 +109,7 @@ impl Scheduler<'_> {
         }
     }
 
-    /// Look ahead only across adjacent, unconditional file constants. A later
+    /// Look ahead only across adjacent declarations in one file or block. A later
     /// explicit request still goes through evaluate_inner and validates its own
     /// arguments, allocator contract and prepared key before consuming a value.
     fn adjacent_explicit_calls(&self, first: Ref) -> Option<Vec<Ref>> {
@@ -88,13 +117,16 @@ impl Scheduler<'_> {
         let run = source.node(first.node).parent?;
         if source.node(run).kind != "Run" { return None; }
         let decl = source.node(run).parent?;
-        let siblings = &source.node(NodeId(0)).children;
+        let scope = source.node(decl).parent?;
+        let local = source.node(scope).kind == "Block";
+        if !local && scope != NodeId(0) { return None; }
+        let siblings = &source.node(scope).children;
         let start = siblings.binary_search(&decl).ok()?;
         let mut calls = Vec::new();
         for &id in siblings[start..].iter().take(LIMIT) {
             let declaration = source.node(id);
             let [value] = source.group(id, "values") else { break; };
-            if declaration.kind != "Declaration" || declaration.mutable || declaration.immutable
+            if declaration.kind != "Declaration" || (!local && (declaration.mutable || declaration.immutable))
                 || !source.group(id, "attributes").is_empty() || source.node(*value).kind != "Run" {
                 break;
             }

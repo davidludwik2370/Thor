@@ -1,0 +1,6 @@
+#!/bin/sh
+# Forward version, root, parser builds, policy checks and #run helpers directly.
+case "$1:$2" in
+    build:"$THOR_PAIR_TARGET") exec "$THOR_PAIR_PYTHON" -S "$THOR_PAIR_SCRIPT" "$@" ;;
+    *) exec "$THOR_PAIR_ODIN" "$@" ;;
+esac

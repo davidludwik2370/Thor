@@ -213,6 +213,15 @@ values:=[1,2]
 a:=[bump(&x) for &x in values];defer delete(a)
 if values!=[2,3]||a[0]!=2||a[1]!=3 {panic("reference source")}
 ''','bump::proc(x:^int)->int{x^+=1;return x^}\n'))
+        source = self.program('''
+rows := [2][2]int{{3,4}, {5,6}}
+ys := [update(row[:], &row[1]) for &row in rows]
+defer delete(ys)
+if rows[0][1]!=7 || rows[1][1]!=11 || ys[0]!=7 || ys[1]!=11 {panic("reference visits")}
+''','update :: proc(xs:[]int, dst:^int)->int {dst^+=xs[0];return dst^}\n')
+        for flags in ([], ['-disable-assert'], ['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert']):
+            with self.subTest(flags=flags):
+                self.invoke(source, flags=flags)
 
     def test_strings_are_not_flattened_into_maps_or_sets(self):
         for expression,message in [('set[rune]{..s for s in ["ab"]}','Set comprehension unpacking'),

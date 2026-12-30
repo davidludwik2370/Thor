@@ -94,4 +94,177 @@ theorem sourceBody {p key run} (ok : (project p).table key = some run) :
   obtain ⟨mem,same,only⟩ := unique found
   exact ⟨u,mem,same,rfl,only⟩
 
+namespace Handoff
+
+-- A transfer updates exactly one ledger entry. The before/after heaps
+-- here are the heaps used by Flow.motion, including any earlier cleanup.
+private theorem elsewhere {k r : PartC.Ref} (ne : k ≠ r) (n : Nat)
+    (xs : List (PartC.Ref × Nat)) :
+    List.lookup k ((r,n)::xs.filter (·.1 != r)) = List.lookup k xs := by
+  simp only [List.lookup_cons,show (k == r) = false from beq_eq_false_iff_ne.mpr ne]
+  change List.lookup k (xs.filter (·.1 != r)) = _
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨a,b⟩ := x
+    by_cases eq : a = r
+    · simp [eq,beq_eq_false_iff_ne.mpr ne,ih,List.lookup_cons]
+    · simp [eq,List.lookup_cons,ih]
+
+private theorem issue {t} (x : Held t) :
+    ∃ y, Replay.successor x (Flow.successor (route x).allocation x.ticket) = some y := by
+  unfold Replay.successor
+  have width : (route x).allocation.size = t.width :=
+    x.place.capture.size
+  simp [guard,width,Flow.successor]
+
+private theorem moveOnce {t} (q : Project Datum) (x : Held t) (p : Site)
+    (h : Heap) (n : Nat) (cont : Window → Replay.Code) (vs : List Datum)
+    (owns : (route x).allocation.owner = some x.ticket)
+    (live : (route x).release h)
+    (resume : cont (Flow.successor (route x).allocation x.ticket) = values vs) :
+    Control.Runs q (move x p cont) h n [] (.normal vs)
+      (Flow.reissue h (route x).allocation.base x.ticket) n := by
+  intro fs
+  let next := State.mk (cont (Flow.successor (route x).allocation x.ticket)) fs n
+  let new := Flow.reissue h (route x).allocation.base x.ticket
+  have step : Flow.motion q.machine (config q h (move x p cont) fs n)
+      (.advance none (new,next)) := by
+    refine ⟨⟨some p,some (.transfer (route x).allocation),none,new,next⟩,⟨0,?_⟩,?_,rfl,rfl⟩
+    · change Sum.inr (Flow.Move.mk (m:=q.machine) (some p) (some (.transfer (route x).allocation)) none
+        ((Flow.reissue h (route x).allocation.base ((route x).allocation.owner.getD 0)),
+        (State.mk (cont (Flow.successor (route x).allocation ((route x).allocation.owner.getD 0))) fs n))) = _
+      rw [owns]
+      rfl
+    · intro a found _
+      cases found
+      exact live.2
+  refine .cons (out := none) step ?_
+  simp only [next,resume]
+  exact .nil _
+
+-- One product of two slices, after a normal return. No choice of
+-- allocation identity is supplied by the consumer of the theorem.
+theorem publishPair {t u : Representation Ground} {i j : Nat}
+    (v : Held (extent t i)) (x : Held (extent u j))
+    (d : Ports) (n : Nat) (args : Places) (p : Site) (a b : Leaf)
+    (layout : d.outputs = [a,b])
+    (types : valid (d.outputs.map (·.column)) [.slice t i v,.slice u j x])
+    (sliceA : a.column.slice) (sliceB : b.column.slice)
+    (mutableB : (b.column.type == .protectedSlice) = false)
+    (one two : Promise) (choices : List Component)
+    (left : d.summary.returns.filter (·.result == a.label) = [one])
+    (right : d.summary.returns.filter (·.result == b.label) = [two])
+    (borrowed : one.origin = .view choices) (owned : two.origin = .owned)
+    (source : AccessPath) (key : Component)
+    (member : (key,source) ∈ args) (allows : key ∈ choices)
+    (fromParent : Replay.fromInput source (route (Replay.asView v)))
+    (take : inherited d args (route x))
+    (owns : (route x).allocation.owner = some x.ticket)
+    (base : Production.origin (route x).allocation.base = (route x).allocation.base)
+    (q : Project Datum) (h : Heap) (clock : Nat)
+    (live : (route x).release h)
+    (current : (route v).current h)
+    (separate : Production.origin (route v).allocation.base ≠ (route x).allocation.base) :
+    let after := Flow.reissue h (route x).allocation.base x.ticket
+    let view := bindRef (Replay.asView v) (a.home d.callee n) (a.column.type == .protectedSlice)
+    ∃ owner : Held (extent u j),
+      Control.Runs q (deliver d n args p [.slice t i v,.slice u j x]) h clock []
+        (.ret p [.slice t i view,.slice u j owner]) after clock ∧
+      (route view).current after ∧ (route view).allocation.owner = none ∧
+      (route view).allocation.base = (route v).allocation.base ∧
+      (route view).allocation.size = (route v).allocation.size ∧
+      (route view).descends source.localSlot ∧
+      (route owner).current after ∧ (route owner).allocation.base = (route x).allocation.base ∧
+      (route owner).epoch = some (x.ticket+1) ∧
+      ∀ old : AccessPath, Production.origin old.allocation.base = (route x).allocation.base →
+        old.epoch = some x.ticket → ¬old.current after := by
+  obtain ⟨y,issued⟩ := issue x
+  let next := bindRef y (b.home d.callee n) false
+  let first := bindRef (Replay.asView v) (a.home d.callee n) (a.column.type == .protectedSlice)
+  have parent : args.any (fun z => choices.contains z.1 && Replay.fromInput z.2 (route (Replay.asView v))) :=
+    List.any_eq_true.mpr ⟨(key,source),member,by simp [allows,fromParent]⟩
+  have fst : give d n args p a (.slice t i v) = values [.slice t i first] := by
+    simp [give,sliceA,left,borrowed,first,rebind]
+    split
+    · rfl
+    · contradiction
+  have snd : Control.Runs q (give d n args p b (.slice u j x)) h clock []
+      (.normal [.slice u j next]) (Flow.reissue h (route x).allocation.base x.ticket) clock := by
+    simp [give,sliceB,right,owned,owns,mutableB,take,Id.run]
+    apply moveOnce q x p h clock _ _ owns live
+    simp [issued,next,rebind]
+  have same := Replay.transferred issued
+  refine ⟨next,?_,?_,rfl,rfl,rfl,earlier (Replay.subregion fromParent).1 _ _,
+    (Replay.currentOnly issued base h).1,same.2.1,same.2.2.1,fun _ root ticket => expired root ticket h⟩
+  · unfold deliver
+    simp only [types,↓reduceIte]
+    rw [layout]
+    simp only [List.zip_cons_cons,List.zip_nil_left,List.map_cons,List.map_nil,fst]
+    have both : Arguments q [values [.slice t i first], give d n args p b (.slice u j x)]
+        h clock [] [[.slice t i first],[.slice u j next]]
+        (Flow.reissue h (route x).allocation.base x.ticket) clock :=
+      .next (Control.finish _ _ _) (.next snd (.empty _ _))
+    exact Control.bind (b := fun xs => .finish (.ret p xs)) both.done (Control.finish _ _ _)
+  · change (Flow.reissue h (route x).allocation.base x.ticket).shared.owners.lookup
+        (Production.origin (route v).allocation.base) = (route v).epoch
+    exact (elsewhere separate _ h.shared.owners).trans current
+
+-- Apply the rule to a real activation. The execution premise ends at
+-- the callee return, after its registered cleanups, before publication.
+theorem fromFrame {t u : Representation Ground} {i j : Nat}
+    (v : Held (extent t i)) (x : Held (extent u j))
+    (d : Ports) (n : Nat) (args : Places) (p : Site) (a b : Leaf)
+    (layout : d.outputs = [a,b])
+    (types : valid (d.outputs.map (·.column)) [.slice t i v,.slice u j x])
+    (sliceA : a.column.slice) (sliceB : b.column.slice)
+    (mutableB : (b.column.type == .protectedSlice) = false)
+    (one two : Promise) (choices : List Component)
+    (left : d.summary.returns.filter (·.result == a.label) = [one])
+    (right : d.summary.returns.filter (·.result == b.label) = [two])
+    (borrowed : one.origin = .view choices) (owned : two.origin = .owned)
+    (source : AccessPath) (key : Component)
+    (member : (key,source) ∈ args) (allows : key ∈ choices)
+    (fromParent : Replay.fromInput source (route (Replay.asView v)))
+    (take : inherited d args (route x))
+    (owns : (route x).allocation.owner = some x.ticket)
+    (base : Production.origin (route x).allocation.base = (route x).allocation.base)
+    (q : Project Datum) (h : Heap) (clock : Nat)
+    (program : Program) (unit : UnitDef) (actual : List Datum)
+    {env slots initial} (same : unit.ports = d)
+    (entered : frameAt d n actual = some (args,env))
+    (results : outputsAt d n = some (slots,initial))
+    (start : Heap) (trace : List Effect)
+    (returned : Control.Runs q
+      (evaluate program d unit.decl.body
+        (slots ++ env.map fun (k,z) => (k,Operand.value z)) initial (publish d) endBlock)
+      start n trace (.ret p [.slice t i v,.slice u j x]) h clock)
+    (live : (route x).release h)
+    (current : (route v).current h)
+    (separate : Production.origin (route v).allocation.base ≠ (route x).allocation.base) :
+    let after := Flow.reissue h (route x).allocation.base x.ticket
+    let view := bindRef (Replay.asView v) (a.home d.callee n) (a.column.type == .protectedSlice)
+    ∃ owner : Held (extent u j),
+      Control.Runs q (body program unit p actual n) start n trace
+        (.ret p [.slice t i view,.slice u j owner]) after clock ∧
+      (route view).current after ∧ (route view).allocation.owner = none ∧
+      (route view).allocation.base = (route v).allocation.base ∧
+      (route view).allocation.size = (route v).allocation.size ∧
+      (route view).descends source.localSlot ∧
+      (route owner).current after ∧ (route owner).allocation.base = (route x).allocation.base ∧
+      (route owner).epoch = some (x.ticket+1) ∧
+      ∀ old : AccessPath, Production.origin old.allocation.base = (route x).allocation.base →
+        old.epoch = some x.ticket → ¬old.current after := by
+  obtain ⟨owner,run,rest⟩ := publishPair v x d n args p a b layout types sliceA sliceB
+    mutableB one two choices left right borrowed owned source key member allows fromParent
+    take owns base q h clock live current separate
+  refine ⟨owner,?_,rest⟩
+  simp only [body,same,entered,results]
+  simpa only [List.append_nil] using Control.handle
+    (b := fun
+      | .ret site vs => deliver d n args site vs
+      | other => .finish other) returned run
+
+end Handoff
+
 end Production.Standard.General.History.SourcePlace.Calls.Products

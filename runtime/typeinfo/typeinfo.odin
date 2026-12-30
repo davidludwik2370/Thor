@@ -33,3 +33,12 @@ Type_Info_String :: (^runtime.Type_Info_String) when POINTER_PAYLOADS else runti
 Type_Info_Struct :: (^runtime.Type_Info_Struct) when POINTER_PAYLOADS else runtime.Type_Info_Struct
 Type_Info_Type_Id :: (^runtime.Type_Info_Type_Id) when POINTER_PAYLOADS else runtime.Type_Info_Type_Id
 Type_Info_Union :: (^runtime.Type_Info_Union) when POINTER_PAYLOADS else runtime.Type_Info_Union
+
+// The length can be unaligned inside a packed record. The RTTI offset
+// includes any padding after the inline element array.
+fixed_length :: proc(item:Type_Info_Fixed_Capacity_Dynamic_Array, data:rawptr) -> int {
+    n:int
+    runtime.mem_copy_non_overlapping(&n,rawptr(uintptr(data)+item.len_offset),size_of(n))
+    if n<0 || n>item.capacity {panic("Invalid fixed-capacity array length")}
+    return n
+}

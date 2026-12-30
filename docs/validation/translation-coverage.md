@@ -14,7 +14,7 @@ A test link identifies which test to run. None of these counts measures a percen
 2675 are classified separately and earn no translation credit.
 Compiler-generated declarations are included in the kernel audit only.
 
-Review covers 1090 files, 84 syntax tags, 52 functions in
+Review covers 1091 files, 84 syntax tags, 53 functions in
 `lower.rs`, 39 lowering modules and 67 outer dispatch choices.
 These links locate code to review. They do not prove that the reader captures every branch.
 

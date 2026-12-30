@@ -1,0 +1,425 @@
+{
+  "cases": {
+    "captured-call": {
+      "build": [
+        "unexpected refusal",
+        "fn safety: cannot prove reference provenance was lost by an unsupported operation. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "fn safety: cannot prove reference provenance was lost by an unsupported operation. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+      ]
+    },
+    "captured-run": {
+      "build": [
+        "unexpected refusal",
+        "fn safety: cannot prove reference provenance was lost by an unsupported operation. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "fn safety: cannot prove reference provenance was lost by an unsupported operation. This incomplete check must be resolved for a checked fn; make ownership explicit or use proc."
+      ]
+    },
+    "contract-mixed-before": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-cross": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-growth": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-mixed-list": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-mixed-nested": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-owned": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-pair": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-projected": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-mixed-returned": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-mixed-table": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-bare": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-branch": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-explicit": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-fields": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-group": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-handoff": {
+      "build": [
+        "unexpected refusal",
+        "contract: Parameter 'data' is borrowed. Use .read(data) for a read-only borrow, or implement the promised transfer on every normal return."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Parameter 'data' is borrowed. Use .read(data) for a read-only borrow, or implement the promised transfer on every normal return."
+      ]
+    },
+    "contract-product-nested": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-order": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-partial": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-pass": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-paths": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-relay": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-replace": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. Release or transfer the current field before replacing it with a whole owner."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. Release or transfer the current field before replacing it with a whole owner."
+      ]
+    },
+    "contract-product-reset": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-returns": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "contract-product-shadow": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-swap": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'split'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "contract-product-twice": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "safe",
+        ""
+      ]
+    },
+    "fixed-capacity": {
+      "build": [
+        "unexpected refusal",
+        "Compile time panic: Unsupported compile-time value type"
+      ],
+      "vet": [
+        "unexpected refusal",
+        "Compile time panic: Unsupported compile-time value type"
+      ]
+    },
+    "inline-field-address": {
+      "build": [
+        "match",
+        ""
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "named-zip": {
+      "build": [
+        "wrong output",
+        "2 18 5 5 8\n"
+      ],
+      "vet": [
+        "undetermined",
+        ""
+      ]
+    },
+    "parallel-write": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'fill'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the body of 'fill'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "query-outer-spread": {
+      "build": [
+        "unexpected acceptance",
+        ""
+      ],
+      "vet": [
+        "unexpected acceptance",
+        ""
+      ]
+    },
+    "query-pack": {
+      "build": [
+        "unexpected refusal",
+        "result_type_of cannot resolve the callback's result signature from these argument types."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "result_type_of cannot resolve the callback's result signature from these argument types."
+      ]
+    },
+    "query-parameter": {
+      "build": [
+        "unexpected refusal",
+        "Undeclared polymorphic parameter 'U' in return type"
+      ],
+      "vet": [
+        "unexpected refusal",
+        "Undeclared polymorphic parameter 'U' in return type"
+      ]
+    },
+    "query-result": {
+      "build": [
+        "unexpected execution",
+        "#run execution failed (signal: 5 (SIGTRAP)). panic: type query executed"
+      ],
+      "vet": [
+        "unexpected execution",
+        "#run execution failed (signal: 5 (SIGTRAP)). panic: type query executed"
+      ]
+    },
+    "query-size": {
+      "build": [
+        "unexpected execution",
+        "#run execution failed (signal: 5 (SIGTRAP)). panic: unevaluated operand"
+      ],
+      "vet": [
+        "unexpected execution",
+        "#run execution failed (signal: 5 (SIGTRAP)). panic: unevaluated operand"
+      ]
+    },
+    "row-alias": {
+      "build": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ],
+      "vet": [
+        "unexpected refusal",
+        "contract: Cannot verify the caller's ownership in 'main'. This operation or signature is outside the checked ownership rules. Use a direct helper with explicit slice ownership."
+      ]
+    },
+    "row-spread": {
+      "build": [
+        "unexpected refusal",
+        "Cannot slice constant value '((type_of(Thor expression.first(rows))){})'"
+      ],
+      "vet": [
+        "unexpected refusal",
+        "Cannot slice constant value '((type_of(Thor expression.first(rows))){})'"
+      ]
+    },
+    "selected-alias": {
+      "build": [
+        "unexpected refusal",
+        "Cannot call a non-procedure: 'sqrt' of type 'untyped integer'"
+      ],
+      "vet": [
+        "unexpected refusal",
+        "Cannot call a non-procedure: 'sqrt' of type 'untyped integer'"
+      ]
+    }
+  },
+  "compiler": "b5a17283b406892e44801636980fc3d982c2e6f71d3bcf9a9185494924dc3e94"
+}

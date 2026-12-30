@@ -69,6 +69,9 @@ impl State {
         }
         let live = self.roots(&v).iter().all(|&id| {
             let obj = &self.objects[id];
+            if v.loan.is_some() && obj.rows == Some(Rows::Drained) {
+                return false;
+            }
             rules::available(
                 obj.effect.consume,
                 obj.released_when.is_some(),
@@ -199,7 +202,7 @@ pub(super) struct Selection {
 }
 
 impl Proof<'_, '_, '_> {
-    pub(super) fn selection(&self, body: Ref, params: &[(Ref, Kind, Effect)]) -> Option<Selection> {
+    pub(super) fn selection(&mut self, body: Ref, params: &[(Ref, Kind, Effect)]) -> Option<Selection> {
         let s = &self.r.sources[body.file];
         let at = |node| Ref { node, ..body };
         let slot = |id| {
@@ -211,6 +214,29 @@ impl Proof<'_, '_, '_> {
                 .iter()
                 .position(|(n, _, _)| self.r.symbol(*n) == Some(key))
         };
+        // Compose a proven selector through a direct, effect-free argument
+        // permutation. Reuse only a completed summary of the resolved callee.
+        // Named arguments, computed values and control flow need their own
+        // proof; retaining every possible source remains sound there.
+        if let [stmt] = s.node(body.node).children.as_ref() {
+            if s.node(*stmt).kind != "Return" { return None; }
+            let [call] = s.group(*stmt, "values") else { return None; };
+            if s.node(*call).kind != "Call" { return None; }
+            let decl = self.shapes.procedure(at(s.role(*call, "callee")?), 1)?;
+            let callee = self.procedures.get(&decl)?;
+            let summary = self.summaries.get(callee)?.as_ref()?;
+            let test = summary.selection?;
+            let args = s.group(*call, "args");
+            if !summary.paths.is_empty() || args.len() != summary.params.len()
+                || args.iter().any(|&id| s.node(id).kind != "Ident") {
+                return None;
+            }
+            let mapped = |i: usize| slot(*args.get(i)?);
+            return Some(Selection {
+                flag: mapped(test.flag)?,
+                on: [mapped(test.on[0])?, mapped(test.on[1])?],
+            });
+        }
         let returned = |stmt| {
             if s.node(stmt).kind != "Return" {
                 return None;
