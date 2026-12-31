@@ -1,0 +1,25 @@
+{
+  "alias-copy": {
+    "cycle": 0,
+    "size": "fast",
+    "name": "fixed/memory/2/1/vet",
+    "steps": [
+      "action0",
+      "action0",
+      "action0",
+      "action0"
+    ],
+    "oracle": "fb57d8a38cb84e6a00987bc1bd98217a22e6f118e88c063a9fb5851ed5078179"
+  },
+  "branch-return": {
+    "cycle": 0,
+    "size": "fast",
+    "name": "fixed/memory/2/2/vet",
+    "steps": [
+      "action0",
+      "action1",
+      "action1"
+    ],
+    "oracle": "3d96c31991b835df2e87529220302e19cc6ed351669bf536083c13bdbbfd7217"
+  }
+}

@@ -82,14 +82,18 @@ def aliases (ds : List Dep) (root runtime pkg : String) : Ledger :=
 def exports (path : String) : Words :=
   match path with
   | "thor:basic" => ["print","sorted","sum","deepclone","deepfree","_int","_i64","_uint","_u64","_i32","_f64","_bool"]
+  | "core:time" => ["now","since","duration_seconds"]
   | "core:strings" => ["has_prefix","has_suffix","contains","index","last_index"]
   | "core:fmt" => ["print","println","printf","eprint","eprintln","eprintf"]
   | "core:math" => ["sqrt","sin","cos","tan","round","hypot","to_radians"]
   | _ => []
 
 def owners (ds : List Dep) (x : String) :=
-  (selections ds).filter fun (d,_) => (exports d.path).contains x &&
-    (d.alias == "*" || (d.selected.map Prod.fst).contains x)
+  -- A local selection is explicit. The project reader additionally resolves
+  -- it to a public definition in the paired source and destination workspaces.
+  (selections ds).filter fun (d,_) =>
+    if d.localPkg then d.alias != "*" && (d.selected.map Prod.fst).contains x
+    else (exports d.path).contains x && (d.alias == "*" || (d.selected.map Prod.fst).contains x)
 
 -- An imported declaration has a unique source package and the generated
 -- qualifier selects exactly that package, including across blank imports.

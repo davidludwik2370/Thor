@@ -2059,6 +2059,10 @@
       "ThorJoinCompanions.edited"
     ],
     "model-helper": [
+      "ThorIdentity.sized_actual",
+      "ThorFlow.folded_index",
+      "ThorFlow.read_steps",
+      "ThorFlow.operand",
       "ThorEval.repeated_test",
       "ThorEval.int_path",
       "ThorExpr.product",
@@ -3523,7 +3527,7 @@
     },
     "docs/validation/translation-cases.json": {
       "group": "audit",
-      "sha256": "aecd23e3b7f0e4de04ba9c1bfa119f3065f5c04fd2b6cfad81ca662e1d6449f6"
+      "sha256": "116ea56b643e33cc35e886fa37607305e22f0a816b30d6416e013b6cb94e5bfa"
     },
     "docs/validation/translation-corpus.json": {
       "group": "audit",
@@ -3535,11 +3539,11 @@
     },
     "docs/validation/translation-floor.json": {
       "group": "audit",
-      "sha256": "2f5091ffda57940d29e437bb5bfd7768e99772eefd8b040789fd24085ec12925"
+      "sha256": "22532db20f6586c60dfad5fb898670949133b45ad0cd98e3f67f191f3a8cf15d"
     },
     "docs/validation/translation-signatures.json": {
       "group": "audit",
-      "sha256": "75db967b278c825252bf2a19535f23aa4eedd7773ef5b14b6c7f7e8e00c2e3d8"
+      "sha256": "ebf336203159187354f8bc3c261a088cfcb148e28578db84fcb531d72a445910"
     },
     "frontend/main.odin": {
       "group": "source discovery",
@@ -3635,7 +3639,7 @@
     },
     "proofs/ThorCertificate.lean": {
       "group": "proof",
-      "sha256": "7eb184d98622208d5b77682fbaa4de4ac7fa84633e708e2891609587c3358abd"
+      "sha256": "2d1f695837a9dd9fcfc24b8068ad1a2fc4877e0dfa91942f33bc4f5b29c8c907"
     },
     "proofs/ThorCheckedFn.lean": {
       "group": "proof",
@@ -3687,7 +3691,7 @@
     },
     "proofs/ThorDispatch.lean": {
       "group": "proof",
-      "sha256": "fb88383492d9e1d23280d2537585f393c55d4dac57ca0c03350bbdc3f4710352"
+      "sha256": "a11c3a8aeda952bcc3b960594dbaf7de925ac97d4e67b5f12335809e02a347a6"
     },
     "proofs/ThorDuties.lean": {
       "group": "proof",
@@ -3735,7 +3739,7 @@
     },
     "proofs/ThorEval.lean": {
       "group": "proof",
-      "sha256": "10206d8a4d03ceb53e16e0a6c4d4b587d2229a32880d4a52e988b5d0d867fcd5"
+      "sha256": "2b48f0fb1810a238d6f433d39642617cdcb72765a8a0a408a3996e7a67c21c3e"
     },
     "proofs/ThorEvaluation.lean": {
       "group": "proof",
@@ -3819,7 +3823,7 @@
     },
     "proofs/ThorFlow.lean": {
       "group": "proof",
-      "sha256": "ce97c9c2dc911a4f00286e150033548802069e2d6903ec90f314982874b44ad1"
+      "sha256": "1a4256a9b48fd576e9db9dd5252ec78574ff402b582ee0db2176f20bc7f7fd4e"
     },
     "proofs/ThorForeign.lean": {
       "group": "proof",
@@ -4091,7 +4095,7 @@
     },
     "proofs/ThorIdentity.lean": {
       "group": "proof",
-      "sha256": "9cb600a33fb81918b7c18f6d7a265113989ff8790c3730193b8f5761166b8ccd"
+      "sha256": "e02e8eb4c967b1f364389157c3f5b1a7adc5feb04f0cfe03c06dadb848f99cbd"
     },
     "proofs/ThorIndex.lean": {
       "group": "proof",
@@ -4271,7 +4275,7 @@
     },
     "proofs/ThorLibrary.lean": {
       "group": "proof",
-      "sha256": "243f7657d285d99637e86d291a6c93fe950c951f62dedb800f4f820cf8df719a"
+      "sha256": "c889a760e64a24859b9f5e790b5c956724eb7fe4a90d25d5e4866c3abb5e7200"
     },
     "proofs/ThorLifetime.lean": {
       "group": "proof",
@@ -4279,7 +4283,7 @@
     },
     "proofs/ThorLink.lean": {
       "group": "proof",
-      "sha256": "efb4557b41ba56687d84d6b268e1272d399c4fce5e8c6d910d477b49468aff46"
+      "sha256": "0d9dc70530487e40e197f0c4272e641e568268daada29b2a5c4a11d14fe2a916"
     },
     "proofs/ThorLive.lean": {
       "group": "proof",
@@ -5607,7 +5611,7 @@
     },
     "rust/src/lifetime.rs": {
       "group": "runtime verdict",
-      "sha256": "6bb3bf37d1091e36463e9696efdf4fb311435e79f39f294728852e044b0a7ea9"
+      "sha256": "1b8ac8250c433b32509aa675aae3be37dfcc81cb6a6cb4d2a308afa194f87ef1"
     },
     "rust/src/lifetime_allocators.rs": {
       "group": "runtime verdict",
@@ -5807,11 +5811,11 @@
     },
     "rust/src/memory_concurrent.rs": {
       "group": "runtime verdict",
-      "sha256": "d8fb549097920ad84e5da7f0b34d4f3667671da0d0b4da8a4f5b9a70ed2c4967"
+      "sha256": "529ae4b1ad8579c70694fbf26f963d8909bd475c8baab63a90369ccecb0173ca"
     },
     "rust/src/memory_contract_build.rs": {
       "group": "contract boundary",
-      "sha256": "5c47c17ceee4d78d23ad440cc437048994724220aaea6be68c241aff0cb30775"
+      "sha256": "231c10f18935147822cbfd2513dd6dfe65aa618baccd0b4c4517f99fb6c02f1c"
     },
     "rust/src/memory_contracts.rs": {
       "group": "contract boundary",
@@ -5831,7 +5835,7 @@
     },
     "rust/src/memory_execution.rs": {
       "group": "runtime verdict",
-      "sha256": "be71fab1de56836955e706c2c9c10461b86d09d4e1f258b2f0ad0b4528ce3e64"
+      "sha256": "8b51c7955b6cbf7b61293028d7459328149ed07623c623324445feb2b6ab793e"
     },
     "rust/src/memory_execution_arenas.rs": {
       "group": "runtime verdict",
@@ -5843,7 +5847,7 @@
     },
     "rust/src/memory_execution_callbacks.rs": {
       "group": "runtime verdict",
-      "sha256": "0b5483968bc690a3dbbcf5dc8be78ec3c0c5d062981817b2fc0e80494122dab2"
+      "sha256": "33e8ab236ce0f04485dc54dfee4410c2f3ca7d219514778d6979349e1380ecf5"
     },
     "rust/src/memory_execution_fold.rs": {
       "group": "runtime verdict",
@@ -5859,7 +5863,7 @@
     },
     "rust/src/memory_execution_nodes.rs": {
       "group": "runtime verdict",
-      "sha256": "9943bb4ff09be21a7f7d0da7bc8158f819310ebe150d760beca0f50921f1ea68"
+      "sha256": "62b2eb98407879f6dbcc6ef44a55e7c2c10861fe714595171d9239223491e768"
     },
     "rust/src/memory_execution_rows.rs": {
       "group": "runtime verdict",
@@ -5935,7 +5939,7 @@
     },
     "rust/src/memory_ownership.rs": {
       "group": "contract boundary",
-      "sha256": "18954d036256ff40f799bd825e9a6293a6aa05ba5ac0aff75cdaa7b5e3dba8cf"
+      "sha256": "9000ec4287aafd16b5bcdc836d8a9a477ff90600dd87d0ddc5f7a9b643cbf89e"
     },
     "rust/src/memory_ownership_flow.rs": {
       "group": "contract boundary",
@@ -5967,7 +5971,7 @@
     },
     "rust/src/memory_product.rs": {
       "group": "contract boundary",
-      "sha256": "a5503dec2761c439880da8e2f79e17a124d05a1ea87d7eb85fdaa4f72ced5614"
+      "sha256": "ac5c562729e3e85692d2c778e6bc171d535ea18acda8697c861ebf952e286456"
     },
     "rust/src/memory_ray_resources.rs": {
       "group": "runtime verdict",
@@ -5999,7 +6003,7 @@
     },
     "rust/src/memory_scalar.rs": {
       "group": "runtime verdict",
-      "sha256": "cec29853da84604674678ce8f8ab2fce10f659c3f4f985a2f6b837167211ff5f"
+      "sha256": "c3821f43f0e662a34fcacaff7d8c0cc0aea0879eb2a3280959239846ed8dbccb"
     },
     "rust/src/memory_selections.rs": {
       "group": "runtime verdict",
@@ -6031,7 +6035,7 @@
     },
     "rust/src/memory_verdict.rs": {
       "group": "runtime verdict",
-      "sha256": "2c7bfda1ef2f5d14838308191e0668e16d5273d74aaf1acdd2cfbfb40d829f63"
+      "sha256": "6f116e85e3ac9b0af5e8207793d3220b876937869f54644842f6e91a403a0017"
     },
     "rust/src/memory_worker_maps.rs": {
       "group": "runtime verdict",
@@ -6199,7 +6203,7 @@
     },
     "rust/src/project.rs": {
       "group": "output",
-      "sha256": "b052a11020e0019af22edbbbab30508548ccea548f2f3493fc3d0e8d7984d54e"
+      "sha256": "5479337e256b97d4b4be0d99426fcfb3e8a5d7e78e547cf0589c4bd958428cf0"
     },
     "rust/src/project_template.rs": {
       "group": "ancillary",
@@ -6403,7 +6407,7 @@
     },
     "rust/src/vet.rs": {
       "group": "advice",
-      "sha256": "13dccb81f5b99554eeffed9322248b5e9d17730198c6d6433476153ad547be42"
+      "sha256": "486337b13772913e13c56a8a022ce162f553cc1afb4ce12b9c935de95bc5b0d7"
     },
     "rust/src/vet_attributes.rs": {
       "group": "annotation erasure",
@@ -6587,7 +6591,7 @@
     },
     "tests/test_translation_parser.py": {
       "group": "audit",
-      "sha256": "3356fb1afb5b51fe8c24c87c40f408b54d939322c47f88e34315416d6352918e"
+      "sha256": "2c5e2c11e77e655796895d6168a07552da40951e15936a51df81b956e98e2173"
     },
     "tests/test_translation_passes.py": {
       "group": "audit",
@@ -6773,6 +6777,10 @@
       "group": "audit",
       "sha256": "1130f33a3ffb110efa72e08279060fcf003b52aac764218fb3663b8d478ee29f"
     },
+    "tests/translation_read_paths.lean": {
+      "group": "audit",
+      "sha256": "4c4a31ead852afdc6b3d2684055bbe49c7fe40ddb030a72cc1bf73441b967bc6"
+    },
     "tests/translation_regions.lean": {
       "group": "audit",
       "sha256": "a4eb28881450a72432ebcbbb15584c9c9a66062be97cfb134f22281b949ec0a9"
@@ -6835,7 +6843,7 @@
     },
     "tools/program_accounting.py": {
       "group": "proof reader",
-      "sha256": "76406303df8ab7709daa463eea9a8736dc78c739662b9b840e23a9e91108e883"
+      "sha256": "c6be50d1025706d07750ef74e468720e1e9e268b445043d09b7aa8469efe8881"
     },
     "tools/scope_ast/Cargo.lock": {
       "group": "audit",
@@ -6883,7 +6891,7 @@
     },
     "tools/translation_certificate.py": {
       "group": "evidence",
-      "sha256": "16e1ee394789df943ae2eae6778025c8a25a2bb72a81bcbe6c24b7d6cf624c13"
+      "sha256": "b751a6ebf27da7f6fb213af8f0c50e42d0faf86eaf8215eee2f3498061d1a900"
     },
     "tools/translation_compare.py": {
       "group": "proof reader",
@@ -6899,7 +6907,7 @@
     },
     "tools/translation_dispatch.py": {
       "group": "proof reader",
-      "sha256": "49ac523532cbb6b9dd27ef0644ef8a2a135038350d77711658b0b9f2a2ce01dc"
+      "sha256": "76ec45fafbc2160e855de84cbf850c803f4b842eb13ae0a055770fa2c2661d08"
     },
     "tools/translation_extensions.py": {
       "group": "audit",
@@ -6907,7 +6915,7 @@
     },
     "tools/translation_flow.py": {
       "group": "proof reader",
-      "sha256": "1de47196de9931ce126b2a26bf35ad4dfbb350b5aae0d90cd1775f89560ab583"
+      "sha256": "42571531a340cf8d5eec9164c1d5ec788f7869a0606aa6bb0a60a321d835f949"
     },
     "tools/translation_gate.py": {
       "group": "audit",
@@ -6915,7 +6923,7 @@
     },
     "tools/translation_identity.py": {
       "group": "proof reader",
-      "sha256": "95a354a83be9a25ad10d957fb454ecf93ced5e59f1651d3853603fd0fbebdf5b"
+      "sha256": "fbf54f5ccc80fcc40772831bed75d12917613fa16a244329a9fd5f02fb52ff61"
     },
     "tools/translation_index.py": {
       "group": "proof reader",
@@ -6927,7 +6935,7 @@
     },
     "tools/translation_interfaces.py": {
       "group": "proof reader",
-      "sha256": "d52babc706a110352f674537926ce24f2c503654224119964de1a267a22fffd0"
+      "sha256": "f062887b99fe5477b81a169286ca2d346f1dd2f0bd3060e7b50332c0bd6adba1"
     },
     "tools/translation_lex.py": {
       "group": "proof reader",
@@ -6947,7 +6955,7 @@
     },
     "tools/translation_pair.py": {
       "group": "proof reader",
-      "sha256": "4138ba9934f3f34f49ee93d0f5978d3b3bb07dbfd0e42e2f4b18a19a1c7724fa"
+      "sha256": "8da23551678deb367e35cea0cfcc193b9c6d32a1dad6b9dc478b1b642712bd4d"
     },
     "tools/translation_premises.lean": {
       "group": "audit",
@@ -6963,7 +6971,7 @@
     },
     "tools/translation_project.py": {
       "group": "proof reader",
-      "sha256": "8cb2a308c10b64969aec8743a5ea5de25ed6d3e0224462c113f0a748af25f5b9"
+      "sha256": "c6f741a5fe73574684e41612221cd48d91f63877af9bcaa942681add58b8d7d6"
     },
     "tools/translation_results.py": {
       "group": "proof reader",

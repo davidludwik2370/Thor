@@ -170,9 +170,199 @@ structure Context where
 
 def Context.slot (e : Context) := e.heap.slot
 
+-- Fixed integer arrays use the same logical member paths as named
+-- results. The checked backend widens first, accepts the endpoint for a
+-- slice bound, then excludes that endpoint for an element access.
+def elementIndex (n : Nat) (x : Int) (dst : Bool) : Option Nat :=
+  let j := ThorTranslation.widen n x
+  if dst then
+    if ThorTranslation.outside n j || j.toNat >= n then none else some j.toNat
+  else if 0 ≤ j ∧ j < n then some j.toNat else none
+
+theorem element_index (n : Nat) (x : Int) : elementIndex n x true = elementIndex n x false := by
+  simp only [elementIndex, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, decide_eq_true_eq,
+    ThorTranslation.element_guard, ite_not]
+
+-- Each step consumes the previous place. A type query describes that place
+-- without evaluating its bound again. Captures are deduplicated by binding,
+-- but two occurrences in the expression still perform two reads.
+inductive IndexTerm where
+  | ref (var : String) (byRef : Bool) (negated : Bool) (offset : Words)
+  | call (proc : String)
+  | literal (value : Int)
+
+def IndexTerm.tokens (get : String → Bool → Words) : IndexTerm → Words
+  | .ref x r neg off => (if neg then ["-"] else []) ++ get x r ++ off
+  | .call fn => [fn,"(",")"]
+  | .literal v => ThorProgram.number v
+
+structure ReadStep where
+  fields : Words
+  finish : Nat
+  index : IndexTerm
+  count : Option Nat
+  location : Words
+
+structure ReadPath where
+  start : Nat
+  root : String
+  byRef : Bool
+  steps : List ReadStep
+  fields : Words
+  bit : Bool
+  builtin : Bool
+
+def selectors (fs : Words) := fs.flatMap fun f => [".",f]
+def memberName (s : String) (fs : Words) := fs.foldl (fun a f => a ++ "." ++ f) s
+def ReadStep.operand (s : ReadStep) := s.index.tokens (fun x _ => [x])
+
+def ReadStep.direct (s : ReadStep) : Option (Nat × Int) :=
+  match s.count,s.index with
+  | some n,.literal i => some (n,i)
+  | _,_ => none
+
+def ReadStep.eval (e : Context) (s : ReadStep) : Action Int :=
+  match s.index with
+  | .literal i => done i
+  | _ => e.int s.operand
+
+def ReadPath.source (p : ReadPath) : Words :=
+  [p.root] ++ p.steps.flatMap (fun s => selectors s.fields ++ ["["] ++ s.operand ++ ["]"]) ++ selectors p.fields
+
+private structure Emission where
+  captures : List (String × Bool)
+  outer : Words
+  inner : Words
+  query : Words
+  parts : Ledger := []
+
+private def captureName (n : Nat) := "__capture_" ++ toString n
+
+-- The production helper takes a pointer to mutable fixed storage, a value
+-- for a fixed parameter, and a snapshot of the header for a dynamic view.
+private def ReadPath.extend (p : ReadPath) (a : Emission) (s : ReadStep)
+    (remaining : Nat) : Emission :=
+  let qual := if p.builtin then ["__builtin","."] else []
+  let k := toString p.start ++ "_" ++ toString s.finish
+  let fn := "__access_" ++ k
+  let addr := "__address_" ++ k
+  let stem := "__access_" ++ toString p.start
+  let base := stem ++ "_base"
+  let index := stem ++ "_bound_0"
+  let names := a.captures.map Prod.fst
+  let captures := match s.index with
+    | .ref x r .. => if names.contains x then a.captures else a.captures ++ [(x,r)]
+    | _ => a.captures
+  let positions := List.range captures.length
+  let formal := positions.flatMap fun n =>
+    [captureName n,":","$","__Capture_" ++ toString n,","]
+  let bound := s.index.tokens fun x r => ThorLibrary.fetch (captureName (names.idxOf x)) r
+  let fields := selectors s.fields
+  let helper := fun (label : String) (expr : Words) (address : Bool) =>
+    let fixed := s.count.isSome
+    let save := !fixed || p.byRef
+    let setup := if save then [base,":="] ++
+      (if fixed then ["&","("] ++ expr ++ [")"] else expr) ++ [";"] else []
+    let use := if !save then ["("] ++ expr ++ [")"] else
+               if fixed then [base,"^"] else [base]
+    (⟨.generated,"path-helper",[label,"::","proc","\"odin\"","("] ++ formal ++
+     ["$","__Result",":","typeid",")","->","__Result","{"] ++ setup ++ [index,":="] ++
+     bound ++ [";","return"] ++ (if address then ["&"] else []) ++ ["("] ++ use ++
+     [")","[","__sequence",".","normalize","("] ++ qual ++ ["len","("] ++ use ++
+     [")",",",index,",","{"] ++ s.location ++
+     [";","}",",","checked","=","true",")","]",";","}",";"]⟩ : Part)
+  let actual := captures.flatMap fun (v,r) => ThorLibrary.capture v r ++ [","]
+  let ty := fun arg => qual ++ ["type_of","(","__sequence",".","element","("] ++ arg ++ fields ++ [")",")"]
+  let outer := [if remaining == 0 then fn else fn ++ "_query","("] ++ actual ++ ty a.outer ++ [")"]
+  let place := fun label => ["(",label,"("] ++
+    positions.flatMap (fun n => [captureName n,","]) ++ ["^"] ++ ty a.query ++ [")",")","^"]
+  let runtime := a.inner ++ fields
+  let query := a.query ++ fields
+  let parts := [helper fn runtime false] ++
+    (if remaining > 0 then [helper (fn ++ "_query") query false,helper addr runtime true] else []) ++
+    (if remaining > 1 then [helper (addr ++ "_query") query true] else [])
+  ⟨captures,outer,place addr,place (addr ++ "_query"),a.parts ++ parts⟩
+
+private def ReadPath.emit (p : ReadPath) : Emission :=
+  let base := ThorLibrary.fetch "__capture_0" p.byRef
+  let count := (p.steps.filter (·.direct.isNone)).length
+  let start : Emission := ⟨[(p.root,p.byRef)],[p.root],base,base,[]⟩
+  let advance := fun ((a,left) : Emission × Nat) (s : ReadStep) =>
+    match s.direct with
+    | none => (p.extend a s (left-1),left-1)
+    | some (n,i) =>
+      let access := fun xs =>
+        let arg := xs ++ selectors s.fields
+        (if i < 0 then ["("] ++ arg ++ [")"] else arg) ++
+          ["[",toString (ThorTranslation.widen n i),"]"]
+      ({a with outer := access a.outer, inner := access a.inner, query := access a.query},left)
+  (p.steps.foldl advance (start,count)).1
+
+def ReadPath.tokens (dst : Bool) (p : ReadPath) :=
+  if dst then p.emit.outer ++ selectors p.fields else p.source
+def ReadPath.helpers (p : ReadPath) := p.emit.parts
+
+-- Fixed arrays and fields use the same projected places as named results.
+-- A view is terminal. Its header must be captured before the index action.
+def readSteps (e : Context) (dst bit : Bool) (fields : Words) (root : String) :
+    List ReadStep → Action Int
+  | [] => ThorSemantics.bind (load (e.slot (memberName root fields))
+      (if bit then .boolean else .integer)) fun v =>
+        match v with | .num n => done n | .bit b => done (if b then 1 else 0)
+  | s::rest =>
+    let base := memberName root s.fields
+    match s.count with
+    | none =>
+      if rest.isEmpty && fields.isEmpty && !bit then
+        ThorSemantics.bind (ThorHeap.view (e.slot base)) fun v =>
+        ThorSemantics.bind (s.eval e) (if dst then ThorLibrary.Subscript.atIndex v else readAt v)
+      else stop .rejected
+    | some n =>
+      ThorSemantics.bind (s.eval e) fun x =>
+        match elementIndex n x dst with
+        | none => stop .trap
+        | some j => readSteps e dst bit fields (base ++ "." ++ toString j) rest
+
+theorem folded_index (n : Nat) (i : Int) (within : -(n : Int) ≤ i ∧ i < n) :
+    elementIndex n i false = some (ThorTranslation.widen n i).toNat := by
+  simp only [elementIndex, Bool.false_eq_true, ↓reduceIte, ThorTranslation.widen]
+  split <;> simp_all <;> omega
+
+theorem read_steps (e : Context) (bit : Bool) (fields : Words) (root : String) (ss : List ReadStep) :
+    readSteps e true bit fields root ss = readSteps e false bit fields root ss := by
+  have loads : ThorLibrary.Subscript.atIndex = readAt := by
+    funext v n
+    exact ThorLibrary.numeric_access v n
+  induction ss generalizing root with
+  | nil => rfl
+  | cons s rest ih => simp only [readSteps, element_index, loads, ih, ite_self]
+
+inductive Operand where
+  | plain (xs : Words)
+  | path (p : ReadPath)
+
+def Operand.tokens (dst : Bool) : Operand → Words
+  | .plain xs => xs
+  | .path p => p.tokens dst
+
+def Operand.helpers : Operand → Ledger
+  | .plain _ => []
+  | .path p => p.helpers
+
+def Operand.run (e : Context) (dst : Bool) : Operand → Action Int
+  | .plain xs => e.int xs
+  | .path p => readSteps e dst p.bit p.fields p.root p.steps
+
+theorem operand (e : Context) : Operand.run e true = Operand.run e false := by
+  funext x
+  cases x <;> simp only [Operand.run,read_steps]
+
 inductive Guard where
+  | flag (value : Operand)
+  | compare (op : ThorTranslation.Rel) (left right : Operand)
   | atom (xs : Words)
   | imported (xs : List ThorLibrary.Piece)
+  | negate (g : Guard)
   | paren (g : Guard)
   | both (l r : Guard)
   | either (l r : Guard)
@@ -182,8 +372,11 @@ def name (lo hi : Nat) := "__range_contains_" ++ toString lo ++ "_" ++ toString 
 def invoke (n : String) := [n,"(",")"]
 
 def Guard.tokens (dst : Bool) : Guard → Words
+  | .flag a => a.tokens dst
+  | .compare op a b => a.tokens dst ++ [ThorProgram.symbol op] ++ b.tokens dst
   | .atom xs => xs
   | .imported xs => xs.flatMap (ThorLibrary.Piece.render dst)
+  | .negate g => ["!"] ++ g.tokens dst
   | .paren g => ["("] ++ g.tokens dst ++ [")"]
   | .both l r => l.tokens dst ++ ["&&"] ++ r.tokens dst
   | .either l r => l.tokens dst ++ ["||"] ++ r.tokens dst
@@ -203,14 +396,22 @@ def helper (a b : Nat) (closed : Bool) (x lo hi : String) : Words :=
      "return","__owned_range_result_4",";","}",";"]
 
 def Guard.support : Guard → Ledger
+  | .flag a => a.helpers
+  | .compare _ a b => a.helpers ++ b.helpers
   | .atom _ | .imported _ => []
-  | .paren g => g.support
+  | .negate g | .paren g => g.support
   | .both l r | .either l r => l.support ++ r.support
   | .interval a b c x l h => [⟨.generated,"range-helper",helper a b c x l h⟩]
 
 def Guard.run (e : Context) (dst : Bool) : Guard → Action Bool
+  | .flag a => ThorSemantics.bind (a.run e dst) fun x => done (x != 0)
+  | .compare op a b =>
+    ThorSemantics.bind (a.run e dst) fun x =>
+    ThorSemantics.bind (b.run e dst) fun y => done
+      (if dst then ThorTranslation.compareInt op x y else decide (ThorTranslation.holds op x y))
   | .atom xs => e.test xs
   | .imported xs => e.test (xs.flatMap ThorLibrary.Piece.key)
+  | .negate g => ThorSemantics.bind (g.run e dst) fun v => done (!v)
   | .paren g => g.run e dst
   | .both l r => ThorCore.both (l.run e dst) (r.run e dst)
   | .either l r => ThorCore.either (l.run e dst) (r.run e dst)
@@ -222,7 +423,11 @@ def Guard.run (e : Context) (dst : Bool) : Guard → Action Bool
             else ThorTranslation.inside c false v l h)
 
 theorem guard (e : Context) (g : Guard) : g.run e true = g.run e false := by
-  induction g <;> simp_all [Guard.run, ThorTranslation.endpoints]
+  have cmp (op : ThorTranslation.Rel) (x y : Int) :
+      ThorTranslation.compareInt op x y = decide (ThorTranslation.holds op x y) := by
+    apply Bool.eq_iff_iff.mpr
+    simp [ThorTranslation.comparison]
+  induction g <;> simp_all [Guard.run, ThorTranslation.endpoints, operand]
 
 def dispatch (e : Context) (dst : Bool) (op x : String) : Action Int :=
   match e.callback op with
@@ -536,11 +741,11 @@ def Alternatives.tokens (a : Alternatives α) (xs : Words) (arm : α → Words) 
     (ts.map (if xs.isEmpty then Pattern.source else Pattern.target xs)) ++ [":"] ++ arm v ++ [";"]) ++
   ["case",":"] ++ arm a.other ++ [";","}",";"]
 
-def Alternatives.switch (a : Alternatives α) (id : Nat) (name : String) (arm : α → Words) :=
+def Alternatives.switch (a : Alternatives α) (id : Nat) (subject : Words) (arm : α → Words) :=
   let saved := "__owned_switch_selector_" ++ toString id
   let ranges := a.arms.flatMap fun (ts,_) => ts.filter fun t => match t with
     | .halfOpen .. => true | _ => false
-  [saved,":=",name,";","if","false","{","switch",saved,"{"] ++
+  [saved,":="] ++ subject ++ [";","if","false","{","switch",saved,"{"] ++
   ranges.flatMap (fun t => ["case"] ++ t.source ++ [":"]) ++
   ["case",":","}",";","}",";","switch","{"] ++ a.tokens [saved] arm
 
@@ -576,7 +781,7 @@ def textReturn (dst : Bool) (offset id : Nat) (x : String) (a : Alternatives Tex
       "string",",",alloc,":","$",alloc++"_T",",",x,":","int",")","->","(",r,":","string",")","{"]⟩,
    ⟨.trusted,"promote-result",["defer","{",s,"^","=","__pure",".","promote","(",r,",",alloc,")",";","}",";"]⟩] ++
   (a.arms.map Prod.snd ++ [a.other]).map TextArm.helper ++
-  [⟨.rewrite,"text-switch",a.switch id x (fun t =>
+  [⟨.rewrite,"text-switch",a.switch id [x] (fun t =>
      ["{",r,"=",t.format.helper,"(","true",")",";","return","transmute","(",
        "type_of","(",r,")",")",r,";","}"]) ++ ["}",";"]⟩,
    ⟨.generated,"return-owner",[value,":","string",";",fn,"(","&",value,",","#","procedure",
@@ -587,19 +792,6 @@ def listHeader (dst : Bool) (x : String) (values : List Int) : Words :=
   [x,"in"] ++ if !dst then ["["] ++ items ++ ["]"] else
   ["(","[",toString values.length,"]","type_of","(","__default_value","("] ++
   ThorProgram.number (values.headD 0) ++ [")",")","{"] ++ items ++ [";","}",")"]
-
--- Fixed integer arrays use the same logical member paths as named
--- results. The checked backend widens first, accepts the endpoint for a
--- slice bound, then excludes that endpoint for an element access.
-def elementIndex (n : Nat) (x : Int) (dst : Bool) : Option Nat :=
-  let j := ThorTranslation.widen n x
-  if dst then
-    if ThorTranslation.outside n j || j.toNat >= n then none else some j.toNat
-  else if 0 ≤ j ∧ j < n then some j.toNat else none
-
-theorem element_index (n : Nat) (x : Int) : elementIndex n x true = elementIndex n x false := by
-  simp only [elementIndex, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, decide_eq_true_eq,
-    ThorTranslation.element_guard, ite_not]
 
 structure Element where
   start : Nat
@@ -700,13 +892,20 @@ def choiceWords (dst : Bool) (lhs g : Words) (a b : Arm) :=
     g ++ [")","?","("] ++ a.tokens true ++ [")",":","("] ++ b.tokens true ++ [")",")",";"]
   else lhs ++ g ++ ["?"] ++ a.tokens false ++ [":"] ++ b.tokens false ++ [";"]
 
+-- Keep the source permission separate from the runtime cleanup action.
+structure OwnerSite where
+  index : Nat
+  immutable : Bool
+
+instance (n : Nat) : OfNat OwnerSite n := ⟨⟨n, false⟩⟩
+
 inductive Body where
   | checkElement (h : Element) (pat : Pattern)
   | putElement (h : Element) (v : String)
   | selectValue (lhs g : Words) (a b : Arm)
   | constantSwitch (name : String) (offset : Nat) (value : Int) (a : Alternatives String)
   | stringSwitch (offset id : Nat) (x : String) (a : Alternatives TextArm)
-  | statementSwitch (id : Nat) (x : String) (a : Alternatives Words)
+  | statementSwitch (id : Nat) (x : Operand) (a : Alternatives Words)
   | listLoop (x : String) (values : List Int) (b : Body)
   | folded (pre post : Words) (args : List Fold)
   | fields (p : ThorFields.Site)
@@ -745,16 +944,18 @@ inductive Body where
   | choice (c : ThorEval.Choice)
   | phase (result : String) (constant : Bool) (m : Mode) (x : ThorEval.Expr)
   | rebuild (c : ThorEval.Reconstruction)
-  | owner (id : Nat) (x : String) (op : ThorHeap.Op) (rest : Body)
+  | owner (site : OwnerSite) (x : String) (op : ThorHeap.Op) (rest : Body)
   | cloneResult (x : String) (loc : Nat)
   | packedCall (p : PackedCall)
   | forward (a : ThorEval.Forward) (off site extra : Nat)
-  | scalarSquare (f : ThorEval.Square)
+  | genericScalar (f : ThorEval.GenericScalar)
   | callback (impl : Bool) (op x : String)
   | jump (brk : Bool) (label : String)
   | panic (message : String)
   | seq (l r : Body)
   | scoped (cleanup rest : Body)
+  | guardLoop (k : String) (init : Words) (test : Guard) (post : Words) (b : Body)
+  | readValue (result : String) (value : Operand)
   | doIf (g : Guard) (action : Body)
   | branch (g : Guard) (yes no : Body) (hasElse : Bool)
   | typed (r : ThorCompose.Range) (body : Body)
@@ -765,12 +966,18 @@ inductive Body where
 def Body.iterate (label : String) (it : Iteration) (b : Body) : Body :=
   .loop label it.header b
 
-def cellHelper (p : Part) := p.role == "cell-helper"
+def cellHelper (p : Part) := p.role == "cell-helper" || p.role == "path-helper"
+
+private def insertLocal (p : Part) : Ledger → Ledger
+  | [] => [p]
+  | h::t => if p.words.headD "" ≤ h.words.headD "" then p::h::t else h::insertLocal p t
+
+def localCells (xs : Ledger) := (xs.filter cellHelper).foldr insertLocal []
 
 def insideLoop (p : Part) := cellHelper p || p.role == "integer-operator" || p.role == "print-scope"
 
 def localHelpers (ps : Ledger) : Ledger :=
-  ps.filter cellHelper ++ ps.filter (·.role == "integer-operator") ++ ps.filter (·.role == "print-scope")
+  localCells ps ++ ps.filter (·.role == "integer-operator") ++ ps.filter (·.role == "print-scope")
 
 def Body.helpers : Body → Ledger
   | .checkElement h _ => [h.helper false]
@@ -795,6 +1002,8 @@ def Body.helpers : Body → Ledger
   | .owner _ _ _ rest => rest.helpers
   | .packedCall p => [dependentHelper p.id p.fn p.generic]
   | .seq a b | .scoped a b => a.helpers ++ b.helpers
+  | .statementSwitch _ a _ | .readValue _ a => a.helpers
+  | .guardLoop _ _ g _ b => g.support ++ b.helpers.filter (fun p => !insideLoop p)
   | .doIf g b => g.support ++ b.helpers
   | .branch g a b _ => g.support ++ (a.helpers ++ b.helpers).filter (fun p => !cellHelper p)
   | .typed r _ => [r.helper]
@@ -817,7 +1026,7 @@ def Body.run (e : Context) (fuel : Nat) (dst : Bool) : Body → Cmd
   -- Compile-time bindings contribute to resolution, never runtime events.
   | .localConst _ _ => done ()
   | .constantSwitch _ _ _ _ => done ()
-  | .statementSwitch _ x a => ThorSemantics.bind (e.int [x]) fun n =>
+  | .statementSwitch _ x a => ThorSemantics.bind (x.run e dst) fun n =>
       e.effect (if dst then a.lowered n else a.first n)
   | .stringSwitch _ _ x a => ThorSemantics.bind (e.int [x]) fun n =>
       let t := if dst then a.lowered n else a.first n
@@ -854,7 +1063,8 @@ def Body.run (e : Context) (fuel : Nat) (dst : Bool) : Body → Cmd
   | .imported xs => e.effect (xs.flatMap ThorLibrary.Piece.key)
   | .block b => b.run e fuel dst
   | .ret _ xs => ThorCore.ret (e.int xs)
-  | .scalarSquare f =>
+  | .genericScalar f =>
+    if !f.squares then ThorCore.ret (e.int [f.arg]) else
     let scalar := e.int [f.arg,"*",f.arg]
     ThorCore.ret (if dst then ThorEval.mulPath false false (e.int ["__struct_generic_mul"]) scalar else scalar)
   | .forward a _ _ _ => ThorCore.ret (dispatch e dst a.cb a.arg)
@@ -883,6 +1093,12 @@ def Body.run (e : Context) (fuel : Nat) (dst : Bool) : Body → Cmd
   | .seq l r => ThorSemantics.seq (l.run e fuel dst) (r.run e fuel dst)
   | .scoped c b => if dst then ThorStorage.deferred (b.run e fuel dst) (c.run e fuel dst)
       else scope (b.run e fuel dst) (c.run e fuel dst)
+  | .readValue x a => ThorSemantics.bind (a.run e dst) fun v =>
+      if x == "" then stop (.returned [.num v]) else e.store [x,":="] [v]
+  | .guardLoop k i g p b =>
+    ThorSemantics.seq (if i.isEmpty then done () else e.init i)
+      ((if dst then ThorCompose.loweredLoop else ThorSemantics.loop) (e.loopId k) (g.run e dst)
+        (b.run (e.enter k) fuel dst) (if p.isEmpty then done () else e.post p) fuel)
   | .doIf g b => choose (g.run e dst) (b.run e fuel dst) (done ())
   | .branch g a b other => choose (g.run e dst) (a.run e fuel dst)
       (if other then b.run e fuel dst else done ())
@@ -917,7 +1133,7 @@ theorem break_outer (e : Context) (k : String) (h : k ≠ "") (n : Nat)
   simp [ThorCompose.resumeAt,Body.run,stop,enter_named e "" k h,Context.loopId,h]
 
 theorem body (e : Context) (n : Nat) (b : Body) : b.run e n true = b.run e n false := by
-  induction b generalizing e <;> simp_all [Body.run,element_read,element_place,pattern_hit,selected_once,named_exit,first_match,ThorLibrary.snapshot_before_commit,ThorLibrary.print_order,folded_arguments,ThorCompose.compose,ThorCompose.loop_steps,ThorCompose.range_preserved,ThorFields.preserve,ThorNumeric.preserve,CallerSite.run,supplied_once,guard,ThorLibrary.format_order,ThorLibrary.acquire,ThorLibrary.fallback,ThorLibrary.high,unevaluated_witness,ThorLibrary.subscript,ThorLibrary.array_order,ThorLibrary.default_once,ThorLibrary.slice_finish,ThorLibrary.status_once,dispatch_once,ThorHeap.preserve,ThorStorage.lexical,
+  induction b generalizing e <;> simp_all [Body.run,operand,element_read,element_place,pattern_hit,selected_once,named_exit,first_match,ThorLibrary.snapshot_before_commit,ThorLibrary.print_order,folded_arguments,ThorCompose.compose,ThorCompose.loop_steps,ThorCompose.range_preserved,ThorFields.preserve,ThorNumeric.preserve,CallerSite.run,supplied_once,guard,ThorLibrary.format_order,ThorLibrary.acquire,ThorLibrary.fallback,ThorLibrary.high,unevaluated_witness,ThorLibrary.subscript,ThorLibrary.array_order,ThorLibrary.default_once,ThorLibrary.slice_finish,ThorLibrary.status_once,dispatch_once,ThorHeap.preserve,ThorStorage.lexical,
     ThorProgram.function_call,ThorPhase.choice,ThorEval.int_path,ThorText.preserved]
   case phase y c m x => by_cases h : x.valid m <;> simp [h,ThorEval.evaluate]
   case rebuild c => exact (ThorEval.fresh c _ {}).2.2.2
@@ -984,7 +1200,7 @@ def Body.render (dst : Bool) : Body → Ledger
   | .atom xs => same "statement" (xs ++ [";"])
   | .ret impl xs => if impl then rewrite "implicit-return" ((if dst then ["return"] else []) ++ xs ++ [";"])
       else same "return" (["return"] ++ xs ++ [";"])
-  | .scalarSquare f => rewrite "scalar-square" (if dst then f.emitted else f.body)
+  | .genericScalar f => rewrite (if f.squares then "scalar-square" else "scalar-identity") (if dst then f.emitted else f.body)
   | .forward a off _ _ => rewrite "forward" (if dst then a.emitted off else a.body)
   | .callback impl op x =>
     rewrite "callback" ((if dst || !impl then ["return"] else []) ++
@@ -994,7 +1210,7 @@ def Body.render (dst : Bool) : Body → Ledger
   | .stringSwitch k i x a => textReturn dst k i x a
   | .constantSwitch x k n a => rewrite "constant-switch" (compileText dst x k n a)
   | .statementSwitch i x a => rewrite "statement-switch"
-      (if dst then ["{"] ++ a.switch i x id ++ ["}",";"] else ["switch",x,"{"] ++ a.tokens [] id)
+      (if dst then ["{"] ++ a.switch i (x.tokens true) id ++ ["}",";"] else ["switch"] ++ x.tokens false ++ ["{"] ++ a.tokens [] id)
   | .listLoop x vs b => rewrite "iteration-array" (["for"] ++ listHeader dst x vs ++ ["{"]) ++
       (if dst then localHelpers b.helpers else []) ++ b.render dst ++ same "end-loop" ["}",";"]
   | .choice c => rewrite "compile-switch" (c.render dst)
@@ -1002,7 +1218,9 @@ def Body.render (dst : Bool) : Body → Ledger
     rewrite "phase" ([y,if const then "::" else ":="] ++ x.render dst m ++ [";"])
   | .rebuild c => rewrite "reconstruction" (c.tokens dst)
   | .memory m => rewrite "storage" (m.tokens dst)
-  | .owner i x op rest => ThorHeap.scopedTokens dst i x op ++ rest.render dst
+  | .owner i x op rest => (if !dst && i.immutable then
+      rewrite "owner" ([x,"~",":>"] ++ (op.tokens false).drop 2)
+    else ThorHeap.scopedTokens dst i.index x op) ++ rest.render dst
   | .cloneResult x k =>
     if !dst then rewrite "clone" ["return","pure",".","clone","(",x,")",";"] else
     let z := "__pure_" ++ toString k
@@ -1026,15 +1244,22 @@ def Body.render (dst : Bool) : Body → Ledger
   | .panic msg => same "panic" ["panic","(",msg,")",";"]
   | .seq a b => a.render dst ++ b.render dst
   | .scoped c b => same "register" ["defer"] ++ c.render dst ++ b.render dst
+  | .readValue x a => rewrite "value-read" ((if x == "" then ["return"] else [x,":="]) ++ a.tokens dst ++ [";"])
+  | .guardLoop k i g p b => rewrite "loop-test"
+      ((if k == "" then [] else [k,":"]) ++ ["for"] ++ i ++ g.tokens dst ++ p ++ ["{"]) ++
+      (if dst then localHelpers b.helpers else []) ++ b.render dst ++ same "end-loop" ["}",";"]
   | .doIf g b =>
     [⟨if g.tokens false == g.tokens true then .inherited else .rewrite,"condition",["if"] ++ g.tokens dst ++ ["do"]⟩] ++
       b.render dst
   | .branch g a b hasElse =>
     [⟨if g.tokens false == g.tokens true then .inherited else .rewrite,"condition",["if"] ++ g.tokens dst ++ ["{"]⟩] ++
-      (if dst then a.helpers.filter cellHelper else []) ++ a.render dst ++
-      (if hasElse then same "else" ["}","else","{"] ++
-        (if dst then b.helpers.filter cellHelper else []) ++ b.render dst else []) ++
-      same "end-if" ["}",";"]
+      (if dst then localCells a.helpers else []) ++ a.render dst ++
+      (if hasElse then
+         match b with
+         | .branch .. | .doIf .. => same "else-if" ["}","else"] ++ b.render dst
+         | _ => same "else" ["}","else","{"] ++
+           (if dst then localCells b.helpers else []) ++ b.render dst ++ same "end-if" ["}",";"]
+       else same "end-if" ["}",";"])
   | .unpack names arg => same "unpack" (names.intersperse "," ++ [":=","**",arg,";"])
   | .typed r b => rewrite "typed-loop" (r.tokens dst) ++
       (if dst then b.helpers else []) ++ b.render dst ++
@@ -1045,7 +1270,7 @@ def Body.render (dst : Bool) : Body → Ledger
 
 def Guard.importsValid (ds : List ThorLibrary.Dep) (k : Option Nat) : Guard → Bool
   | .imported xs => xs.all (ThorLibrary.Piece.valid ds k)
-  | .paren g => g.importsValid ds k
+  | .negate g | .paren g => g.importsValid ds k
   | .both l r | .either l r => l.importsValid ds k && r.importsValid ds k
   | _ => true
 
@@ -1053,7 +1278,7 @@ def Body.importsValid (ds : List ThorLibrary.Dep) (k : Option Nat) : Body → Bo
   | .printSite p => ThorLibrary.resolves ds p.ordinal "print" "thor:basic"
   | .imported xs => xs.all (ThorLibrary.Piece.valid ds k)
   | .results _ b => b.importsValid ds k
-  | .doIf g b => g.importsValid ds k && b.importsValid ds k
+  | .guardLoop _ _ g _ b | .doIf g b => g.importsValid ds k && b.importsValid ds k
   | .branch g l r _ => g.importsValid ds k && l.importsValid ds k && r.importsValid ds k
   | .seq l r | .scoped l r => l.importsValid ds k && r.importsValid ds k
   | .typed _ b | .comparator _ b | .acquired _ _ _ _ b | .block b | .listLoop _ _ b | .loop _ _ b | .owner _ _ _ b => b.importsValid ds k
@@ -1083,7 +1308,7 @@ def Body.linked (defs : List Words) (m : Mode) (ps : List Provider) (env : Alias
     | .fresh y .. | .clone _ _ y => x == y
     | _ => false
   | .results shape b => valueType shape && b.linked defs m ps env
-  | .doIf _ rest | .typed _ rest | .comparator _ rest | .acquired _ _ _ _ rest | .block rest | .listLoop _ _ rest | .loop _ _ rest => rest.linked defs m ps env
+  | .guardLoop _ _ _ _ rest | .doIf _ rest | .typed _ rest | .comparator _ rest | .acquired _ _ _ _ rest | .block rest | .listLoop _ _ rest | .loop _ _ rest => rest.linked defs m ps env
   | .textLine xs => (xs.flatMap ThorText.Piece.sites).all ThorText.Site.valid
   | .numbers u => u.valid
   | .printSite p => !p.fields.isEmpty && (p.fields.map (·.name)).eraseDups.length == p.fields.length

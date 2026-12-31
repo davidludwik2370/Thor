@@ -43,8 +43,11 @@ reducer recognizes the `pack-` labels in the new reports.
 requests and the extended check on main, version tags and manual runs. Both
 run the regression modules and the [Step 9 inventory controls](../../tests/test_practical_selected.py).
 The fresh Step 9 Lean build and additional compiler panel are separate
-[local checks](selected.md#reproduce). CI keeps only the JSON and JSONL evidence for
-14 days. Every job uses a bounded input schedule, a fresh source directory
+[local checks](selected.md#reproduce). The [fixed and rotating comparisons](continuous.md)
+run separately in CI and in the local release tier. Invoking the standalone
+`validate` commands above only runs the selected campaign. CI keeps the
+JSON and JSONL evidence, rotating summary and small generated failure
+sources with their recipes for 14 days. Every job uses a bounded input schedule, a fresh source directory
 and temporary compiler storage. No generated executable or per-case cache
 is an artifact. The runner retains only the first short error excerpt per
 failed observation. Use a new output directory for each local campaign.

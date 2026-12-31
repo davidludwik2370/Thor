@@ -23,6 +23,7 @@ inductive TypeTerm where
   | bits (domain storage : TypeTerm)
   | represented (mode : String) (alignment : Nat) (info members : TypeTerm)
   | tagged (members : TypeTerm)
+  | sized (binder : String) (element : TypeTerm)
   | fixed (count : Nat) (element : TypeTerm)
   | header (kind : String) (words : Nat) (args : TypeTerm)
   | structureOf (fields : TypeTerm)
@@ -56,6 +57,10 @@ def canonical (env : Env) : TypeTerm → TypeTerm
   | .bits d t => .bits (canonical env d) (canonical env t)
   | .represented k a i fs => .represented k a (canonical env i) (canonical env fs)
   | .tagged fs => .tagged (canonical env fs)
+  | .sized k t =>
+    match env k with
+    | some (.ordinal (.ofNat n)) => .fixed n (canonical env t)
+    | _ => .sized k (canonical env t)
   | .fixed n t => .fixed n (canonical env t)
   | .header k n a => .header k n (canonical env a)
   | .enumeration b ms => .enumeration (canonical env b) (canonical env ms)
@@ -116,7 +121,7 @@ def measureCanonical (word : Nat) : TypeTerm → Size → Option Size
   | .atom _ w a, cursor => if a = 0 then none else some (place cursor ⟨w,a⟩)
   | .promoted t, c | .enumeration t _, c | .alias _ t, c | .named _ _ t, c | .specialization _ t, c => measureCanonical word t c
   | .header _ n _, c => some (place c ⟨n*word,word⟩)
-  | .ordinal _, _ | .interval .., _ => none
+  | .ordinal _, _ | .interval .., _ | .sized .., _ => none
   | .indexed domain t, c => do
     let n ← extent domain
     let cell ← measureCanonical word t ⟨0,1⟩
@@ -180,6 +185,14 @@ end
 -- Remove aliases before classifying a singleton union, enum domain
 -- or bit set storage. An alias at any depth must be transparent.
 def measure (word : Nat) (t : TypeTerm) := measureCanonical word (canonical (fun _ => none) t)
+
+-- A length argument is a natural number. A type argument (even an
+-- array type) or a negative ordinal must never supply a fixed extent.
+theorem sized_actual (env : Env) (k : String) (elem t : TypeTerm) (n : Nat) :
+    canonical env (.sized k elem) = .fixed n t ↔
+      env k = some (.ordinal (.ofNat n)) ∧ canonical env elem = t := by
+  simp only [canonical]
+  split <;> simp_all <;> omega
 
 theorem canonical_once (t : TypeTerm) :
     canonical (fun _ => none) (canonical (fun _ => none) t) = canonical (fun _ => none) t := by

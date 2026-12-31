@@ -10,11 +10,11 @@ Replay links a reader test to that scope. Composition identifies a reviewed cont
 These columns overlap. Open items are separate known gaps without a matching model here.
 A test link identifies which test to run. None of these counts measures a percentage of correctness.
 
-1608 of 4283 handwritten theorems have direct rule links. The remaining
-2675 are classified separately and earn no translation credit.
+1608 of 4287 handwritten theorems have direct rule links. The remaining
+2679 are classified separately and earn no translation credit.
 Compiler-generated declarations are included in the kernel audit only.
 
-Review covers 1091 files, 84 syntax tags, 53 functions in
+Review covers 1092 files, 84 syntax tags, 53 functions in
 `lower.rs`, 39 lowering modules and 67 outer dispatch choices.
 These links locate code to review. They do not prove that the reader captures every branch.
 

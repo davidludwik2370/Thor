@@ -74,7 +74,7 @@ def Procedure.render (dst : Bool) (p : Procedure) : Ledger :=
    else if p.heading != erasePermissions p.heading then ThorFlow.rewrite "access-heading" else beginPart "procedure") (head ++ ["{"]) ++
   (match dst,p.code with
    | true,.forward a off site extra => [⟨.generated,"instance-guard",ThorEval.guardWords a.ty site off extra []⟩]
-   | true,.scalarSquare f => [⟨.generated,"instance-guard",f.guard⟩]
+   | true,.genericScalar f => [⟨.generated,"instance-guard",f.guard⟩]
    | true,.stringSwitch k _ _ _ | true,.cloneResult _ k => [⟨.generated,"caller-allocator",["__pure_"++toString k++"_allocator",
       ":=","context",".","allocator",";"]⟩]
    | _,_ => []) ++
@@ -159,7 +159,7 @@ def File.powerCasts (f : File) := f.procs.any fun p => (p.code.render false).any
 def File.locations (f : File) := f.procs.any fun p => (p.code.render true).any fun a =>
   a.role == "slice-clone" || a.role == "library-location" || a.role == "caller-location" ||
   (a.role == "library-call" && a.words.contains "__source_runtime")
-def File.subscript (f : File) := f.procs.any (fun p => (p.code.helpers ++ p.code.render true).any (fun x => x.role == "index-helper" || x.role == "cell-helper"))
+def File.subscript (f : File) := f.procs.any (fun p => (p.code.helpers ++ p.code.render true).any (fun x => x.role == "index-helper" || x.role == "cell-helper" || x.role == "path-helper"))
 def File.high (f : File) := f.procs.any (fun p => p.code.helpers.any (·.role == "high-helper"))
 def File.array (f : File) := f.procs.any (fun p => (p.code.render false).any (fun a => a.role == "infer-array" || a.role == "iteration-array"))
 
@@ -169,7 +169,7 @@ def File.textSupport (f : File) : Ledger := f.procs.flatMap fun p =>
     | _ => []
   else []
 
-def File.genericMul (f : File) := f.procs.any (fun p => match p.code with | .scalarSquare .. => true | _ => false)
+def File.genericMul (f : File) := f.procs.any (fun p => match p.code with | .genericScalar s => s.squares | _ => false)
 
 -- A using parameter enables the same native feature as a using
 -- statement. A promoted field inside a record alone does not.
@@ -186,9 +186,11 @@ def File.render (dst : Bool) (f : File) : Ledger :=
   (f.procs.flatMap fun p =>
     (if dst then [] else f.annotations.flatMap (Directive.render p.name)) ++ p.render dst) ++
   (if dst then ThorLibrary.validate f.deps else []) ++
-  (if dst && f.procs.any (fun p => match p.code with | .forward .. | .scalarSquare .. => true | _ => false)
-   then [⟨.trusted,"generic-library",["<generic-library>",";"]⟩] else []) ++
-  (if dst && f.pureFns then [⟨.trusted,"type-library",[if f.numberTypes then "<number-library>" else "<pure-library>",";"]⟩] else []) ++
+  (if dst && f.procs.any (fun p => p.checks.any (·.generic)) then
+    [⟨.trusted,"generic-library",[
+      if f.deps.any (·.path == "core:fmt") then "<generic-library>" else "<generic-core-library>",";"]⟩]
+   else []) ++
+  (if dst && f.procs.any (fun p => p.checks.any (fun c => !c.generic)) then [⟨.trusted,"type-library",[if f.numberTypes then "<number-library>" else "<pure-library>",";"]⟩] else []) ++
   (if dst && f.genericMul then [⟨.trusted,"aggregate-library",["<struct-mul-library>",";"]⟩] else []) ++
   (if dst then f.textSupport else []) ++
   (if dst && (f.genericMul || f.procs.any (fun p => p.code.helpers.any (·.role == "fields-helper")) || f.powerCasts || f.high || f.array || f.builder || f.procs.any (fun p => p.code.helpers.any (fun part => part.role == "range-helper" || part.role == "repetition-helper")))

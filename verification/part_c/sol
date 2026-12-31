@@ -2,7 +2,7 @@
 # Independent fingerprint for the proof-writing pass. No refresh operation.
 set -eu
 cd "$(dirname "$0")/../.."
-expected=04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d
+expected=274ba875fe63ddc2ff0c506eb297a537bcdc1a047be5e1234b7fe1b9d91f615b
 file=verification/part_c/check.py
 actual=$(shasum -a 256 "$file")
 if [ "${actual%% *}" != "2d8152a9993e231af1d06c2d655334af5446653c83ba9b93f8809e2d187b9f1e" ]; then

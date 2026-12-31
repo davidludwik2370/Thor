@@ -859,7 +859,7 @@ impl Project {
                     && self.options.vet.as_ref().is_some_and(|checks| checks.iter().any(|s| matches!(s.as_str(), "lifetime" | "leak")))
                     && !self.options.flags.iter().any(|f| f == "-no-bounds-check");
                 let checked = analysis.as_ref().ok().filter(|a| a.diagnostics.is_empty()).map(|a| &a.proofs);
-                crate::memory_verdict::claim::validate(&mut resolver, collect, checked)
+                crate::memory_verdict::claim::validate(&mut resolver, collect, checked, self.evaluation.as_ref())
                     .map_err(|mut contract| {
                         // The caller may fail because its callee has no
                         // completed proof. Keep the callee's source diagnostic

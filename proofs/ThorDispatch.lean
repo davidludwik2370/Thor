@@ -139,6 +139,7 @@ theorem ordered_tail (p : Formal) (as : List (Actual × Nat)) (h : p.variadic = 
 -- producer. Only supplied arguments can fix a polymorphic input.
 def variables : TypeTerm → List String
   | .variable k => [k]
+  | .sized k t => k :: variables t
   | .alias _ t | .promoted t | .named _ _ t | .fixed _ t | .header _ _ t
   | .structureOf t | .tagged t | .inlineBuffer _ t => variables t
   | .represented _ _ a b | .indexed a b | .bits a b | .specialization a b | .field _ a b | .enumeration a b => variables a ++ variables b

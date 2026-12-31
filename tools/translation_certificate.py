@@ -156,7 +156,7 @@ def controls(nodes, *, lift_defaults=False):
 
 
 HEADINGS = {'procedure', 'caller-heading', 'access-heading', 'type-filter', 'comparator-signature'}
-COMPOSED = {'scalar-square': 'square', 'forward': 'forward', 'slice-clone': 'clone',
+COMPOSED = {'scalar-identity': 'identity', 'scalar-square': 'square', 'forward': 'forward', 'slice-clone': 'clone',
             'optional-list': 'optional', 'constant-text': 'text',
             'selector': 'choice', 'switch-return': 'choice'}
 
@@ -210,7 +210,7 @@ class Stream:
             name = 'textSwitch'
         elif role in COMPOSED:
             name = COMPOSED[role]
-            if self.dst and name in ('square', 'forward'):
+            if self.dst and name in ('identity', 'square', 'forward'):
                 # In the promoted body identify the actual block after defer,
                 # rather than an unrelated return in a generated helper.
                 tokens = [w.text for w in self.words[first:last]]

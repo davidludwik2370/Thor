@@ -18,6 +18,15 @@ CLEANUPS = ('explicit', 'defer', 'scoped')
 
 # All generated calls refer to these monomorphic helpers, a specialization
 # of through, or a generated earlier function. The call graph is acyclic.
+CALL_HELPERS = """Reader :: fn([]int) -> int
+first :: fn(xs: []int) -> int { xs[0] }
+last :: fn(xs: []int) -> int { xs[-1] }
+through :: fn(xs: []$T, f: fn([]T) -> int) -> int { f(xs) }
+Combine :: fn(int, int) -> int
+plus :: fn(a, b: int) -> int { a+b }
+minus :: fn(a, b: int) -> int { a-b }
+pick :: fn(test: bool) -> Combine { if test { return plus }; return minus }
+"""
 HEADER = """package main
 import "core:fmt"
 import "core:mem"
@@ -30,15 +39,7 @@ note :: proc(log: ^Log, site: int) {
 }
 watch :: proc(log: ^Log, site, v: int) -> int { note(log, site); return v }
 optional :: proc(v: int, ok: bool) -> (int, bool) { return v, ok }
-Reader :: fn([]int) -> int
-first :: fn(xs: []int) -> int { xs[0] }
-last :: fn(xs: []int) -> int { xs[-1] }
-through :: fn(xs: []$T, f: fn([]T) -> int) -> int { f(xs) }
-Combine :: fn(int, int) -> int
-plus :: fn(a, b: int) -> int { a+b }
-minus :: fn(a, b: int) -> int { a-b }
-pick :: fn(test: bool) -> Combine { if test { return plus }; return minus }
-fresh :: fn(x: int) -> []int {
+""" + CALL_HELPERS + """fresh :: fn(x: int) -> []int {
     xs := make([]int, 3)
     xs[0] = x
     xs[1] = x+1
@@ -420,11 +421,11 @@ def outcomes(program):
     return rows
 
 
-def render_expr(e):
+def render_expr(e, *, direct=False):
     op, tag = e.op, e.tag
     if op in ('int','ref'):
         return str(tag)
-    args = [render_expr(x) for x in e.args]
+    args = [render_expr(x, direct=direct) for x in e.args]
     a = args[0]
     if op == 'watch':
         return f'watch(log, {tag}, {a})'
@@ -436,6 +437,8 @@ def render_expr(e):
         return f'{a}[{tag}]'
     if op in ('generic','callback'):
         target = 'last' if tag else 'first'
+        if direct:
+            return f'{target}({a})'
         return f'through({a}, {target})' if op=='generic' else f'Reader({target})({a})'
     if op in ('less','and','or'):
         symbol = {'less':'<','and':'&&','or':'||'}[op]
@@ -446,6 +449,8 @@ def render_expr(e):
     if op == 'switch':
         return f'(switch {a} {{ case < 10: {b}; case: {c} }})'
     if op == 'call':
+        if direct:
+            return f'combine({a}, {b}, {c})'
         return f'pick({a})({b}, {c})'
     if op == 'array':
         return f'([{a}, {b}])[{c}]'
@@ -454,13 +459,13 @@ def render_expr(e):
     raise Invalid('unknown expression')
 
 
-def emit_block(program, body, indent='    '):
+def emit_block(program, body, indent='    ', *, direct=False):
     for s in body:
         op, name = s.op, s.name
-        val = render_expr(s.expr) if s.expr else ''
+        val = render_expr(s.expr, direct=direct) if s.expr else ''
         if op in ('if','block'):
             yield indent + (f'if {val} ' if op=='if' else '') + '{'
-            yield from emit_block(program,s.body,indent+'    ')
+            yield from emit_block(program,s.body,indent+'    ',direct=direct)
             yield indent+'}'
         else:
             yield indent + {

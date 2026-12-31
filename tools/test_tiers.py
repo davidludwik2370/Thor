@@ -37,6 +37,7 @@ class Run:
         self.summary = dict(tier=args.tier, jobs=args.jobs, status='running', steps={}, results={})
         self.times = tests.history(args.timings)
         self.local = args.local_projects
+        self.isolate_audit = sys.platform == 'darwin'
         self.lock = threading.Lock()
 
     def save(self):
@@ -146,24 +147,106 @@ class Run:
                      '--premises',out/'premises.json')
         self.command('coverage/modes',PY,'-m','verification.practical.modes',out/'matrix.json')
         self.command('closure',PY,'-m','verification.practical.closure','recorded')
+        self.independent_checks()
         self.command('coverage/projects',PY,'-m','verification.tier_tests','projects',out,self.local)
         self.command('coverage/capture',PY,'-m','verification.practical.measure','capture',
                      '--raw',out,'--local-projects',self.local,'--output',out/'view')
         self.command('coverage/check',PY,'-m','verification.practical.measure','check',
                      '--output',out/'view')
 
+    def independent_checks(self):
+        from verification.practical import independent
+        path = self.output/'coverage'/'independent.json'
+        self.command('coverage/independent', PY, '-u', '-m', 'verification.practical.independent',
+                     'run', path)
+        result = independent.audit(gate.load(path), self.summary['compiler'])
+        with self.lock:
+            self.summary['independent'] = result
+        self.log(f'Independent translations {result}')
+
     def campaign(self, jobs):
         self.log(f'Running the full generated release campaign across {jobs} workers')
         self.command('campaign',PY,'-u','-m','verification.practical.validate','release',
                      self.output/'campaign','--jobs',str(jobs),env=dict(self.env))
+        # One serial lane after the original generator completes. Require
+        # each report independently so one pass cannot mask missing cases.
+        from verification.practical import composition_run
+        path = self.output/'compositions.json'
+        self.command('compositions', PY, '-u', '-m', 'verification.practical.composition_run',
+                     'run', path)
+        data = gate.load(path)
+        gate.require(data['inventory']['start'] == 0, 'expected the fixed composition seeds')
+        result = composition_run.audit(data, self.summary['compiler'])
+        with self.lock:
+            self.summary['compositions'] = result
+        self.log(f'Compositions {result}')
+        self.execution_checks()
+        self.continuous_checks()
+
+    def continuous_checks(self):
+        from verification.practical import continuous
+        folder = self.output/'continuous'
+        cycle = datetime.now(timezone.utc).date().toordinal()
+        self.command('continuous', PY, '-u', '-m', 'verification.practical.continuous',
+                     'run', folder, '--cycle', str(cycle), '--size', 'release')
+        result = continuous.check(folder, ROOT/gate.COMPILER)
+        gate.require(result['run']['compiler'] == self.summary['compiler'] and
+                     result['run']['size'] == 'release' and result['run']['cycle'] == cycle,
+                     'wrong compiler, sample or cycle in continuous comparison')
+        with self.lock:
+            self.summary['continuous'] = result
+        self.log(f"Continuous comparisons {result['trials']} probes, cycle {cycle}")
+
+    def execution_checks(self):
+        from verification.practical import execution_compare
+        path = self.output/'execution.json'
+        self.command('execution', PY, '-u', '-m', 'verification.practical.execution_compare',
+                     'run', path)
+        data = gate.load(path)
+        gate.require(data['start'] == 0, 'expected the fixed comparison seeds')
+        hashes = execution_compare.signatures(execution_compare.tools())
+        gate.require(hashes['compiler'] == self.summary['compiler'], 'compiler changed during release')
+        result = execution_compare.audit(data, hashes)
+        with self.lock:
+            self.summary['execution'] = result
+        self.log(f'Execution comparisons {result}')
+
+    def memory_checks(self, native):
+        from verification.practical import release_memory as memory
+        start = time.monotonic()
+        required = memory.regressions(native['outcomes'])
+        directory = self.output/'memory-checks'
+        directory.mkdir()
+        # Keep the native batches separate from the large Lean reductions.
+        # Each worker alternates parallel static checks with serial executions.
+        lanes = min(3, self.jobs)
+        jobs = min(4, self.jobs // lanes)
+        self.log(f'Checking memory safety and live compiler correspondence ({lanes} groups at a time)')
+
+        def group(name):
+            self.command('memory-checks/'+name, PY,'-u','-m',
+                         'verification.practical.release_memory',name,directory,str(jobs))
+
+        with ThreadPoolExecutor(lanes) as pool:
+            pending = [pool.submit(group,name) for name in memory.GROUPS]
+            pending.append(pool.submit(self.command,'memory-checks/correspondence',PY,'-u','-m',
+                                       'verification.practical.correspondence','candidate',
+                                       '--out',directory/'correspondence.json'))
+            for job in pending:
+                job.result()
+        report = memory.reconcile(directory,self.summary['compiler'])
+        report.update(regressions=required, wall_seconds=time.monotonic()-start)
+        gate.save(directory/'summary.json',report)
+        self.summary['memory_checks'] = report
+        self.log(f"Memory checks {report['totals']}, live {report['correspondence']}")
 
     def verification(self, roster, native, early):
-        self.log('Running the combined Lean audit and verification pilots')
+        self.log('Running the Lean audit and verification pilots')
         # The two-worker campaign becomes serial once every generated
         # suite has finished. This is a scheduling hint only. Always wait
         # for validation, including mutations and reduction, before capture.
         reserved = 0
-        if early is not None:
+        if early is not None and not self.isolate_audit:
             from verification.practical import validate
             serial = early.done() or all((self.output/'campaign'/(name+'.json')).is_file()
                                          for name in validate.SUITES)
@@ -172,21 +255,32 @@ class Run:
         # Keep four independent pilot lanes on the largest hosts. Extra
         # capacity goes to Lean to offset the staggered large reductions.
         proof_jobs = max(1, available//2, available-4)
+        pilot_jobs = available-proof_jobs or 1
+        if self.isolate_audit:
+            # A single kernel reduction can hold 8 GiB. Do not overlap the
+            # proof pool with pilots, project replays or a pending campaign.
+            if early is not None:
+                early.result()
+            proof_jobs = min(3, self.jobs)
+            pilot_jobs = min(4, self.jobs)
         def finish_release():
             early.result()
             self.release_checks(native)
         with ThreadPoolExecutor(2) as pool:
-            if early is not None:
+            if early is not None and not self.isolate_audit:
                 coverage = pool.submit(finish_release)
             proof = pool.submit(self.command,'phase3',PY,'-u','-m','verification.tier_tests',
                                 'proofs',str(proof_jobs))
-            if available == 1:
+            if self.isolate_audit or available == 1:
                 proof.result()
-            self.python_tests('verification',roster['verification'],available-proof_jobs or 1)
+            self.python_tests('verification',roster['verification'],pilot_jobs)
             proof.result()
             self.save()
             if early is not None:
-                coverage.result()
+                if self.isolate_audit:
+                    self.release_checks(native)
+                else:
+                    coverage.result()
             else:
                 campaign = pool.submit(self.campaign, min(6,max(1,self.jobs-1)))
                 if self.jobs == 1:
@@ -233,6 +327,7 @@ class Run:
             if release:
                 self.verification(roster,native,early)
                 lean_build.validate(lib,index)
+                self.memory_checks(native)
 
     def run(self, scratch):
         self.log(f'{self.tier} results in {self.output}')

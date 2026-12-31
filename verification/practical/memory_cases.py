@@ -454,12 +454,14 @@ def handoffs():
         )
 
 
-def positive_batch(group, *, staged=False, deferred_procs=False, procedure_families=("defer",)):
+def positive_batch(group, *, staged=False, deferred_procs=False, procedure_families=("defer",),
+                   checked_procs=False):
     """Check both fn inputs or the single selected caller of an allowed procedure."""
-    if deferred_procs and staged:
+    if (deferred_procs or checked_procs) and staged:
         raise ValueError("only checked functions are staged")
-    kind = "proc" if deferred_procs else "fn"
+    kind = "proc" if deferred_procs or checked_procs else "fn"
     decls = {}
+    prefix = None
     bodies = []
     calls = []
     for i, program in enumerate(group):
@@ -475,6 +477,13 @@ def positive_batch(group, *, staged=False, deferred_procs=False, procedure_famil
             raise ValueError("only valid entries for the selected family can be executed")
         preamble, tail = program.source.split(f"sample :: {kind}(", 1)
         fn, main = tail.split("main :: proc() {\n", 1)
+        # Multiline helper declarations can contain identical braces and
+        # statements. Preserve an identical preamble verbatim. Existing mixed
+        # batches share imports and single-line declarations only.
+        if i == 0:
+            prefix = preamble
+        elif prefix != preamble:
+            prefix = None
         for line in preamble.splitlines():
             decls[line] = None
         bodies.append(f"sample_{i} :: {kind}(" + fn.rstrip())
@@ -488,6 +497,8 @@ def positive_batch(group, *, staged=False, deferred_procs=False, procedure_famil
                 bodies.append(f"{key} :: #run {value}")
                 value = key
             calls.append(f'    if {value} != {path.value} {{ panic("{program.name}/{j}") }}')
+    if prefix is not None:
+        decls = prefix.splitlines()
     return "\n".join([*decls, *bodies, "main :: proc() {", *calls, "}", ""])
 
 

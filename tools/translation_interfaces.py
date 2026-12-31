@@ -264,6 +264,11 @@ API = {
         ('has_prefix has_suffix contains index last_index', 'Read borrowed strings and return a scalar.'),
         ('fields_iterator', 'Advance the supplied string on each test and return a borrowed field and presence flag.'),
     ],
+    'core:time': [
+        ('now', 'Sample the same external clock once at the call site and return a Time.'),
+        ('since', 'Sample that clock once and return the Duration since the supplied Time.'),
+        ('duration_seconds', 'Convert a Duration to f64 seconds with SDK rounding.'),
+    ],
     'core:math/rand': [('shuffle', 'Permute the borrowed slice in place, consuming the same generator state.')],
     'core:math': [('sqrt sin cos tan round hypot to_radians', 'Preserve typed SDK arithmetic including rounding.')],
     'core:sys/info': [('cpu_core_count', 'Preserve count and status from the environment.')],

@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent / 'storage'
 RECORD = HERE.parent / 'storage.json'
 DOC = phase.HERE / 'storage-proof.md'
 INVENTORY = phase.HERE / 'memory-inventory.md'
-PIN = '57c731a301b4a9b33bd50d3ef55bb911bced03d1ef266df7ccc7126589764cbc'
+PIN = 'abf7cecc9e2d22c579cffd93f99bc5718e1ff4038d352ccec5349b9e2b33525b'
 MODULES = tuple('Storage' + name for name in """
     Identity Branches Effects Resize Layout Writes Checkpoint History Sequence Rights
     Graph Clone Tickets Arena Builder Sets Loans Demands Views Typed Operations

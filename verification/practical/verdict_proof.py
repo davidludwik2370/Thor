@@ -14,7 +14,7 @@ from tools.translation_gate import digest, fingerprint, load, require, save
 HERE = Path(__file__).resolve().parent / 'verdicts'
 RECORD = HERE.parent / 'verdicts.json'
 DOC = phase.HERE / 'verdict-proof.md'
-PIN = '14aa3331f101b7dd061f6f74556105362867a4f960979191ad2a4792a68b4973'
+PIN = '79264044f281e685654e483f0a66f83022af00ef48f5ebf56980a2774725060a'
 MODULES = tuple('Vt' + name for name in """
     Reach Probe Queue Search Rights Region Table Composition Alternative Routes Selection
     Startup Decision Reasons Report Separation Advisory Guarantee Cases

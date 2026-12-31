@@ -56,7 +56,12 @@ class Measurement(unittest.TestCase):
         self.pass_rows[0][1]['warm']=dict(failure='row 1: wrong output')
         self.assertEqual(m.classify(change,self.jobs,self.pass_rows[:1]),'inconclusive')
         self.pass_rows[0][1]['cold']=dict(failure='row 1: wrong output')
+        self.assertEqual(m.classify(change,self.jobs,self.pass_rows[:1]),'inconclusive')
+        witness = "row 0: expected ('-10 7|2,3,4,1,5,7,8,9,',), got ['-14 7|2,3,4,1,5,7,8,9,']"
+        self.pass_rows[0][1]=dict.fromkeys(ch.HISTORIES, dict(failure=witness))
         self.assertEqual(m.classify(change,self.jobs,self.pass_rows[:1]),'detected')
+        self.pass_rows[0][1]['warm']=dict(failure=witness+' (different error)')
+        self.assertEqual(m.classify(change,self.jobs,self.pass_rows[:1]),'inconclusive')
         self.assertEqual(m.classify(m.DEVELOPMENT[-1],self.jobs,self.pass_rows[:1]),'inconclusive')
         with self.assertRaisesRegex(ValueError,'extra'):
             m.classify(change,self.jobs,self.pass_rows)
@@ -95,6 +100,8 @@ class Measurement(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_text(change.old)
             for reason,expected in [('error: invalid\n --> src/'+change.file+':12:3','unbuildable'),
+                                    ('error[E0308]: invalid\n --> src/'+change.file+':12:3','unbuildable'),
+                                    ('warning: unused\n --> src/'+change.file+':12:3\nerror: unrelated','inconclusive'),
                                     ('error: missing dependency','inconclusive')]:
                 err = subprocess.CalledProcessError(101,'cargo',stderr=reason)
                 with patch.object(isolated,'compile_variant',side_effect=err):

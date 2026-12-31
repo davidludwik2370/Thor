@@ -109,12 +109,32 @@ impl Execution<'_, '_> {
         Ok(Value::Fixed(new))
     }
 
+    // A record can have several initializers. Do not let a trapping bound
+    // in one projection conceal a different field's memory effects.
+    fn inert_record_view(&self, at: Ref, frame: &Frame) -> bool {
+        if !self.direct_view(at, frame) {
+            return false;
+        }
+        let Some(base) = self.role(at, "expr") else { return false };
+        let len = match frame.get(self.text(base)) {
+            Some(Value::Fixed(id)) => self.allocations[*id].len,
+            Some(Value::Slice { len, .. } | Value::Buffer { len, .. }) => *len,
+            _ => return false,
+        };
+        let bound = |role, default| match self.role(at, role) {
+            None => Some(default),
+            Some(i) => self.sequence_offset(at, self.stable_integer(i, frame)?, len).ok(),
+        };
+        matches!((bound("low", 0), bound("high", len)), (Some(lo), Some(hi)) if lo <= hi && hi <= len)
+    }
+
     fn record_literal(&mut self, at: Ref, ty: Ref, frame: &Frame, depth: usize) -> Result<Value> {
         self.step(at, depth)?;
         if self.kind(at) != "Compound"
             || self.list(at, "elems").iter().any(|e| {
                 let v = self.role(*e, "value").unwrap_or(*e);
-                !matches!(self.kind(v), "Ident" | "Literal") || !self.inert_argument(v, frame)
+                !(matches!(self.kind(v), "Ident" | "Literal") && self.inert_argument(v, frame)
+                    || self.inert_record_view(v, frame))
             })
         {
             return Err(self.gap(at, "Record elements require independent field values."));
@@ -431,6 +451,26 @@ impl Execution<'_, '_> {
         }
         self.nodes.objects[dst].fields = fields;
         Ok(Value::LocalRecord(dst))
+    }
+
+    // Assignment copies field values into the existing object. A pointer to
+    // the destination must continue to designate that same object. Inline
+    // arrays would require preserving each nested place as well.
+    pub(super) fn assign_record(&mut self, at: Ref, dst: usize, src: usize, depth: usize) -> Result<()> {
+        self.record_pointer(at, Value::LocalRecord(dst))?;
+        self.record_pointer(at, Value::LocalRecord(src))?;
+        let ty = self.nodes.objects[dst].ty;
+        if ty != self.nodes.objects[src].ty || self.nodes.layouts[&ty].values()
+            .any(|v| matches!(v, Value::RecordArrayType(_)))
+        {
+            return Err(self.gap(at, "Record assignment needs matching layouts without nested array storage."));
+        }
+        for _ in 0..self.nodes.objects[src].fields.len() {
+            self.step(at, depth + 1)?;
+        }
+        self.nodes.objects[dst].fields = self.nodes.objects[src].fields.clone();
+        self.coverage.checked(at);
+        Ok(())
     }
 
     pub(super) fn load_cell(&self, at: Ref, ptr: Value) -> Result<Value> {

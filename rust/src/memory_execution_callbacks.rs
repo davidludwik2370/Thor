@@ -598,6 +598,34 @@ impl Execution<'_, '_> {
 }
 
 impl Execution<'_, '_> {
+    // Both arms must be free of implicit cleanup and deferred result
+    // changes, even if only one arm is reached in this invocation.
+    fn owned_body(&mut self, body: Ref, depth: usize) -> Result<bool> {
+        self.step(body, depth)?;
+        if self.kind(body) != "Block" {
+            return Ok(false);
+        }
+        let s = &self.r.sources[body.file];
+        for &node in s.node(body.node).children.iter() {
+            let at = Ref { node, ..body };
+            self.step(at, depth + 1)?;
+            match self.kind(at) {
+                "Declaration" if crate::scoped::names(s, node).is_empty() => {}
+                "Assignment" | "Return" | "ExpressionStatement" => {}
+                "If" if self.role(at, "init").is_none() => {
+                    for arm in [Some(self.field(at, "body")?), self.role(at, "else")].into_iter().flatten() {
+                        if !self.owned_body(arm, depth + 2)? {
+                            return Ok(false);
+                        }
+                    }
+                }
+                _ if comment_group(s, node) => {}
+                _ => return Ok(false),
+            }
+        }
+        Ok(true)
+    }
+
     // Interpret the returning path, rather than inferring a length or
     // assuming successful allocation from purity. Retain exact identities
     // only for disjoint, fresh, entire buffers after scope cleanup.
@@ -686,11 +714,7 @@ impl Execution<'_, '_> {
         let statements = &s.node(body.node).children;
         // Exclude deferred rewrites and implicit cleanup until their effect
         // on the returned value can be established independently.
-        if !statements.iter().all(|&n| match s.node(n).kind.as_str() {
-            "Declaration" => crate::scoped::names(s, n).is_empty(),
-            "Assignment" | "Return" | "ExpressionStatement" => true,
-            _ => comment_group(s, n),
-        }) {
+        if !self.owned_body(body, depth)? {
             return Ok(None);
         }
         let mark = self.allocations.len();

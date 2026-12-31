@@ -995,9 +995,15 @@ fn remap_finding_positions(value: &mut Value, updated: &BTreeMap<PathBuf, Vec<u8
             if let Some(pos) = object.get_mut("pos").and_then(Value::as_object_mut) {
                 if let Some(path) = pos.get("file").and_then(Value::as_str).map(PathBuf::from) {
                     if let Some(raw) = updated.get(&path).and_then(|raw| std::str::from_utf8(raw).ok()) {
+                        // Read the old start before updating either end. A point
+                        // follows an insertion, but a nonempty span ends before
+                        // text inserted exactly at its exclusive right edge.
+                        let start = pos.get("offset").and_then(Value::as_u64).map(|n| n as usize);
                         for (key, line_key, column_key) in [("offset", "line", "column"), ("end_offset", "end_line", "end_column")] {
                             let Some(old) = pos.get(key).and_then(Value::as_u64).map(|n| n as usize) else { continue; };
-                            let delta = fixes.iter().filter(|fix| sources[fix.file].path == path && fix.span.end <= old)
+                            let closing = key == "end_offset" && start.is_some_and(|lo| lo < old);
+                            let delta = fixes.iter().filter(|fix| sources[fix.file].path == path
+                                && fix.span.end <= old && (!closing || fix.span.start < old))
                                 .map(|fix| fix.replacement.len() as isize - fix.span.len() as isize).sum();
                             let Some(offset) = old.checked_add_signed(delta).filter(|offset| raw.is_char_boundary(*offset)) else { continue; };
                             let Some(before) = raw.get(..offset) else { continue; };
@@ -1240,6 +1246,38 @@ mod tests {
             })
             .collect()
     }
+    #[test]
+    fn remap_respects_half_open_insertions_and_point_locations() {
+        let path = PathBuf::from("main.thor");
+        let raw = "package main\r\n/*😀*/ value:=12\r\n";
+        let begin = raw.find("value").unwrap();
+        let end = begin + "value".len();
+        let sources = vec![fixture(path.clone(), raw)];
+        let mut changes = fixes(&sources);
+        for (at, text) in [(begin, "@(unused) "), (end, " /*λ*/")] {
+            changes.push(Fix {
+                file: 0, span: Span::new(at, at), replacement: text.into(),
+                rule: "unused", names: "value".into(), highlight: Span::new(begin, end),
+                manual: None, borrows: Vec::new(),
+            });
+        }
+        let updated = revisions(&changes, &sources);
+        let after = std::str::from_utf8(&updated[&path]).unwrap();
+        let final_source = fixture(path, after);
+        let name = after.find("value").unwrap();
+        let colon = after.find(":>").unwrap();
+        let at = |lo, hi| position(&sources[0], Span::new(lo, hi));
+        let mut result = json!({
+            "pos": at(begin, end),
+            "related": [{"pos": at(end, end)}, {"pos": at(end, end + 2)}]
+        });
+        remap_finding_positions(&mut result, &updated, &changes, &sources);
+        let expected = |lo, hi| position(&final_source, Span::new(lo, hi));
+        assert_eq!(result["pos"], expected(name, name + "value".len()));
+        assert_eq!(result["related"][0]["pos"], expected(colon, colon));
+        assert_eq!(result["related"][1]["pos"], expected(colon, colon + 2));
+    }
+
     #[test]
     fn source_updates_preserve_bytes_modes_and_cleanup() {
         let directory = Scratch::new().unwrap();

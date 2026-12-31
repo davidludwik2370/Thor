@@ -53,7 +53,7 @@ from the smaller tiers. Running all three in sequence repeats work.
 | --- | --- | --- |
 | `python3 tools/test_tiers.py quick` | While editing | Rebuild the compiler and TLS, then test a fixed set of compiler, cache, safety, vet, TLS and test-runner modules. |
 | `python3 tools/test_tiers.py full` | Before merging compiler work | All maintained native Python tests, both Cargo suites, Odin runtime packages, checked TLS and editor unit tests. |
-| `python3 tools/test_tiers.py release` | Comprehensive local verification | Full with fresh proof imports, the other TLS profiles, demo, VSIX and live editor tests, verification pilots, proof and diagnostic audits, CLI modes, project replays and the generated release campaign. |
+| `python3 tools/test_tiers.py release` | Comprehensive local verification | Full with fresh proof imports, the other TLS profiles, demo, VSIX and live editor tests, verification pilots, proof and diagnostic audits, CLI modes, project replays, the generated release campaign and the [memory comparisons](verification/practical/memory-differential.md). |
 
 Use `--list` for the Python method roster. Use `--jobs N` (1–10) to control
 test workers. The default is the CPU count capped at eight. Individual
@@ -68,10 +68,27 @@ imports. By default, the generated campaign and project checks start after
 the verification pilots and Lean audit. With nine or ten workers, two run
 the generated campaign in isolated directories during import preparation
 and native tests. In that mode project replays and coverage checks follow
-a successful campaign and can overlap the pilots and audit.
-The audit schedules large
-Lean reductions one at a time, reserving the whole proof pool for the
-three largest. All schedules use the same proof graph and test roster.
+a successful campaign.
+
+On macOS the proof audit runs separately from the pilots, generated
+campaign and coverage checks. The audit uses up to three workers and
+one Lean thread per Phase 3 module. Up to four pilot workers follow.
+Other hosts can overlap these steps. The audit schedules large Lean
+reductions one at a time, reserving the whole proof pool for the three
+largest. All schedules use the same proof graph and test roster.
+
+Release finishes with fresh `fn` and vet comparisons, including the cases
+shared with Lean and a live comparison against reviewed compiler behavior.
+See `memory-checks/summary.json` for counts and input identities and the
+[memory comparisons](verification/practical/memory-differential.md) for targeted commands. Each
+group keeps its own log and results. A missing group, missing regression
+or disagreement fails the release. On macOS each direct Odin reference
+build or run in the verification pilots and the project verification
+preflight use one Odin thread by default. This limits intermittent failures
+inside Odin while keeping independent tests parallel. Failed commands
+still fail the checks. Give direct Odin runs a private working directory
+or a unique `-out` path. Even absolute paths to unrelated `main.odin`
+files can put an executable in the same working directory.
 
 On macOS a supervisor samples the test process tree and system every 250 ms.
 It starts only under normal memory pressure with working measurements.
@@ -136,6 +153,28 @@ isolated workspace, a cold run and a warm run. Thor's CLI starts afresh for
 each invocation. Automatic evaluation can now batch calls that pass a
 concrete, named top-level pure function. Computed callback arguments,
 local captures and explicit `#run` lookahead retain their existing rules.
+
+Release also runs the [cross-feature generator](verification/practical/compositions.md)
+on one lane after the existing campaign. It exercises all 160 combinations
+of six factors, both owner and transfer outcomes, three build profiles and
+92 invalid programs with 94 required errors. See `compositions.json` for the seeds, expected paths
+and checked observations. Run this check alone with
+`python3 -m verification.practical.composition_run run /tmp/thor-compositions.json`
+using a fresh report path.
+
+The same release lane then runs the [execution comparisons](verification/practical/execution.md).
+It checks independent and emitted Odin, cold and warm results, eight equivalent
+source forms and CLI diagnostics against live unsaved TLS edits. The report
+is `execution.json`. With the compiler, Odin and TLS available, run this
+check alone with `python3 -m verification.practical.execution_compare run /tmp/thor-execution.json`
+using a fresh report path.
+
+Before project replay, the [independent translation checks](verification/practical/independent.md)
+compare fresh and saved translations, require Lean to reject changed output
+bundles and record unsupported cases separately. The release report is
+`coverage/independent.json`. Run this panel alone with
+`python3 -m verification.practical.independent run /tmp/thor-independent.json`
+using a fresh report path.
 
 On POSIX hosts using the default Odin, selected positive verification fixtures
 can reuse one native executable within a single build/run or cold/warm pair.

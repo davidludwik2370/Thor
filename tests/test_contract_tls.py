@@ -314,6 +314,28 @@ example :: proc(xs, ys: []int, count: int) {}
                 self.assertEqual(error['range']['start'], self.position(changed, token, 0), error)
                 self.assertEqual(path.read_text(), text)
 
+    def test_deferred_contract_read_after_unsaved_cleanup_reordering(self):
+        from tests.test_memory_interactions import deferred
+        cleanup = 'defer delete(a)'
+        read = 'defer { /* 😀 */ n = saved[0] }'
+        good = deferred(cleanup + '\n        ' + read)
+        bad = deferred(read + '\n        ' + cleanup)
+        client, path = self.open(good, vet=False)
+        uri = path.as_uri()
+        client.diagnostic(uri, empty=True)
+        for version, text in enumerate((bad, good), 2):
+            client.notifications.clear()
+            client.send('textDocument/didChange', {'textDocument': {'uri': uri, 'version': version},
+                                                   'contentChanges': [{'text': text}]})
+            if text == good:
+                client.diagnostic(uri, empty=True)
+                continue
+            errors = client.diagnostic(uri, contains='requires a live owner')
+            error = next(e for e in errors if 'requires a live owner' in e['message'])
+            self.assertEqual(error['range']['start'], self.position(text, 'saved[0]', 0), error)
+            self.assertEqual(error['range']['end'], self.position(text, 'saved[0]', len('saved')), error)
+        self.assertEqual(path.read_text(), good)
+
     def test_worker_argument_points_to_earlier_release_not_a_pending_worker(self):
         good = '''package main
 import w "thor:workers"

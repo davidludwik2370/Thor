@@ -112,7 +112,8 @@ theorem repeated_test (v : Bool) (n : Nat) :
     (v :: List.replicate n v).any id = v := by
   induction n <;> cases v <;> simp_all [List.replicate_succ]
 
-structure Square where
+structure GenericScalar where
+  squares : Bool
   fn : String
   arg : String
   ty : String
@@ -127,11 +128,12 @@ def scalarTest (ty : Words) : Words :=
   ["("] ++ test "type_is_numeric" ++ ["||"] ++ test "type_is_boolean" ++
   ["||"] ++ test "type_is_enum" ++ ["||"] ++ test "type_is_bit_set" ++ [")"]
 
-def Square.guard (f : Square) : Words :=
-  guardWords f.ty f.site f.off f.extra (["("] ++ scalarTest [f.ty] ++ ["&&"] ++
+def GenericScalar.guard (f : GenericScalar) : Words :=
+  guardWords f.ty f.site f.off f.extra (if !f.squares then
+    ["("] ++ scalarTest [f.ty] ++ [")","||"] else ["("] ++ scalarTest [f.ty] ++ ["&&"] ++
     scalarTest ["type_of","(",f.arg,")"] ++ [")","||"])
 
-def Square.emitted (f : Square) : Words :=
+def GenericScalar.emitted (f : GenericScalar) : Words :=
   let stem := "__pure_" ++ toString f.off ++ "_"
   let body := stem ++ "body"
   let slot := stem ++ "slot_0"
@@ -142,15 +144,15 @@ def Square.emitted (f : Square) : Words :=
   [body,"::","proc","(",slot,":","^","$",slot++"_T",",",stem++"procedure",":",
     "string",",",alloc,":","$",alloc++"_T",",",f.arg,":","$",f.ty,")","->","(",result,":",f.ty,")",
     "{","defer","{",slot,"^","=","__pure",".","promote","(",result,",",alloc,")",";","}",";",
-    "{",result,"=","(","__struct_generic_mul","(",f.arg,",",f.arg,",",f.label,")","when",
+    "{",result,"="] ++ (if !f.squares then [f.arg] else ["(","__struct_generic_mul","(",f.arg,",",f.arg,",",f.label,")","when",
     "__meta",".","type_is_struct","("] ++ ty ++ [")","&&","!","(","__meta",".","type_is_map","(",
     "__meta",".","type_field_type","("] ++ ty ++ [",","\"table\"",")",")","when","__meta",".",
     "type_has_field","("] ++ ty ++ [",","\"table\"",")","else","false",")","else",f.arg,"*",f.arg,
-    ")",";","return","transmute","(","type_of","(",result,")",")",result,";","}",";","}",";",
+    ")"]) ++ [";","return","transmute","(","type_of","(",result,")",")",result,";","}",";","}",";",
     v,":",f.ty,";",body,"(","&",v,",","#","procedure",",",alloc,",",f.arg,")",";","return",v,";"]
 
-def Square.body (f : Square) :=
-  (if f.implicitRet then [] else ["return"]) ++ [f.arg,"*",f.arg,";"]
+def GenericScalar.body (f : GenericScalar) :=
+  (if f.implicitRet then [] else ["return"]) ++ (if f.squares then [f.arg,"*",f.arg,";"] else [f.arg,";"])
 
 -- This projection is permitted only for the scalar path. No step of
 -- the unevaluated aggregate branch contributes an effect or a result.

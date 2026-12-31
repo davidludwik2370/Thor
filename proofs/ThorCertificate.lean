@@ -11,7 +11,7 @@ open ThorLink ThorAccounting ThorWorkspace
 inductive Rule where
   | pureFn | ordinary | tail | explicit | bare | cleanup
   | liftedProc | inlineProc | textSwitch
-  | barrier | choice | square | forward | optional | text | clone
+  | barrier | choice | square | identity | forward | optional | text | clone
   deriving DecidableEq
 
 structure Site where
@@ -53,8 +53,8 @@ def site (dst : Bool) (i : Nat) (p : Part) : Option Site :=
   | "selector" => if dst then none else some ⟨.choice,i,1⟩
   | "switch-return" => some ⟨.choice,i,1⟩
   | "text-switch" => some ⟨.textSwitch, i + p.words.idxOf "switch", 1⟩
-  | "scalar-square" | "forward" =>
-    some ⟨if p.role == "forward" then .forward else .square,
+  | "scalar-square" | "scalar-identity" | "forward" =>
+    some ⟨if p.role == "forward" then .forward else if p.role == "scalar-identity" then .identity else .square,
       if dst then i + promoted p.words else i, 1⟩
   | "slice-clone" => some ⟨.clone,i,1⟩
   | "optional-list" | "constant-text" =>
@@ -152,6 +152,7 @@ def lower : Event → Event
   | ⟨.barrier,"return" :: "#" :: "runtime" :: xs⟩
   | ⟨.barrier,"#" :: "runtime" :: xs⟩ => ⟨.explicit,"return" :: xs⟩
   | ⟨.choice,["switch"]⟩ => ⟨.choice,["return"]⟩
+  | ⟨.identity,_⟩ => ⟨.identity,["{"]⟩
   | ⟨.square,_⟩ => ⟨.square,["{"]⟩
   | ⟨.forward,_⟩ => ⟨.forward,["{"]⟩
   | e => e

@@ -2,6 +2,7 @@
 //! numbers, never a caller's storage ids. Only a completed body earns a
 //! summary. An unsupported operation leaves the original verdict in charge.
 use super::*;
+use crate::semantics::{Substitutions, Type};
 use std::rc::Rc;
 #[path = "memory_aggregate.rs"]
 mod aggregate;
@@ -280,11 +281,15 @@ pub(super) fn verify<'a, 's>(
     coverage: &mut Coverage,
     reason: &mut Option<Event>,
     shared: bool,
+    proofs: Option<&crate::fnsafety::Proofs>,
 ) -> bool {
+    let contracted = claim::present(r.sources);
     let mut proof = Proof {
         r,
         procedures,
-        checked_fns: None,
+        // A checked fn can establish the result layout for a contracted
+        // caller. Still prove every proc body and every live argument here.
+        checked_fns: proofs.filter(|_| contracted),
         shapes,
         summaries: HashMap::new(),
         induction: HashMap::new(),
@@ -293,9 +298,7 @@ pub(super) fn verify<'a, 's>(
         gap: None,
         cause: None,
         mode: ContractMode::Vet,
-        // Use the same parameter-relative proof, still under vet's stricter
-        // expression rules and startup checks. Re-prove every called body.
-        transfers: shared || claim::present(r.sources),
+        transfers: shared || contracted,
         site: None,
     };
     let ok = proof
@@ -391,28 +394,63 @@ impl Proof<'_, '_, '_> {
         result
     }
 
-    // Consume the already checked direct instance, never a purity spelling
-    // or a callback type. This summary is for the ownership contract pass
-    // only. Every slice argument must still be live at the call site.
-    fn checked_fn_summary(&mut self, p: Ref, sig: NodeId, d: usize) -> Option<Rc<Summary>> {
-        if !self.checked_fns?.checked_monomorphic(p) {
+    // Only scalar and flat slice slots can cross this boundary. In particular
+    // an alias or a substitution must not hide an additional layer of owners.
+    fn fn_slot(&mut self, mut ty: Ref, bindings: &Substitutions, mut d: usize) -> Option<Kind> {
+        let mut slice = false;
+        loop {
+            let s = &self.r.sources[ty.file];
+            let n = s.node(ty.node);
+            if values::number(self.r, ty) {
+                break;
+            }
+            self.step(ty, d)?;
+            d += 1;
+            if !bindings.is_empty() && matches!(n.kind.as_str(), "PolyType" | "Ident") {
+                if let Some(t) = self.r.bound_type(ty, bindings) {
+                    let scalar = |t: &Type| {
+                        matches!(t, Type::Scalar { name, .. } if name == "bool" || t.numeric())
+                    };
+                    if scalar(t) {
+                        break;
+                    }
+                    return match t {
+                        Type::Slice(elem) if !slice && scalar(elem) => Some(Kind::Buffer),
+                        _ => None,
+                    };
+                }
+            }
+            ty = match n.kind.as_str() {
+                "ArrayType" if !slice && n.op.is_empty() && s.role(ty.node, "len").is_none() => {
+                    slice = true;
+                    Ref { node: s.role(ty.node, "elem")?, ..ty }
+                }
+                "Ident" | "Selector" => {
+                    let sym = &self.r.symbols[self.r.symbol(ty)?];
+                    if !sym.constant || sym.immutable || sym.parameter || sym.result {
+                        return None;
+                    }
+                    Ref { node: sym.value?, ..sym.reference }
+                }
+                _ => return None,
+            };
+        }
+        Some(if slice { Kind::Buffer } else { Kind::Plain })
+    }
+
+    // Require an actual checked instance. A signature or a proof for the
+    // same declaration with different substitutions is insufficient.
+    fn checked_fn_summary(
+        &mut self, p: Ref, sig: NodeId, bindings: &Substitutions, d: usize,
+    ) -> Option<Rc<Summary>> {
+        if !self.checked_fns?.instances.get(&p)?.contains(bindings) {
             return None;
         }
         let s = &self.r.sources[p.file];
         let at = |node| Ref { node, ..p };
-        let shape = |field| {
-            let ty = s.role(field, "type")?;
-            if values::number(self.r, at(ty)) {
-                return Some(Kind::Plain);
-            }
-            let t = s.node(ty);
-            if t.kind == "ArrayType" && t.op.is_empty() && s.role(ty, "len").is_none()
-                && values::number(self.r, at(s.role(ty, "elem")?))
-            {
-                return Some(Kind::Buffer);
-            }
-            None
-        };
+        if self.mode == ContractMode::Vet && s.text(p.node).contains('#') {
+            return None;
+        }
         let mut params = Vec::new();
         for &field in &s.node(s.role(sig, "params")?).children {
             let n = s.node(field);
@@ -422,7 +460,7 @@ impl Proof<'_, '_, '_> {
             {
                 return None;
             }
-            let kind = shape(field)?;
+            let kind = self.fn_slot(at(s.role(field, "type")?), bindings, d + 1)?;
             let names = s.group(field, "names");
             if names.is_empty() {
                 return None;
@@ -433,20 +471,46 @@ impl Proof<'_, '_, '_> {
                 params.push((at(name), kind, effect));
             }
         }
-        let [result] = s.node(s.role(sig, "results")?).children.as_slice() else {
-            return None;
-        };
-        if s.group(*result, "names").len() > 1 {
-            return None;
+        // fn promotion gives each returned occurrence independent storage,
+        // including repeated whole owners. This is specific to a checked fn.
+        // A subsequent shallow assignment in the caller still shares an id.
+        let mut first = None;
+        let mut product = Vec::new();
+        for &field in &s.node(s.role(sig, "results")?).children {
+            if s.node(field).kind != "Field"
+                || s.role(field, "default").is_some()
+                || !s.group(field, "attributes").is_empty()
+            {
+                return None;
+            }
+            let kind = self.fn_slot(at(s.role(field, "type")?), bindings, d + 1)?;
+            for _ in 0..s.group(field, "names").len().max(1) {
+                let next = match kind {
+                    Kind::Buffer => Output::Owned,
+                    Kind::Plain => Output::Plain,
+                    _ => return None,
+                };
+                if first.is_none() && product.is_empty() {
+                    first = Some(next);
+                } else {
+                    self.step(at(field), d + 1)?;
+                    product.extend(first.take());
+                    product.push(next);
+                }
+            }
         }
-        let output = match shape(*result)? {
-            Kind::Buffer => Output::Owned,
-            Kind::Plain => Output::Plain,
-            _ => return None,
+        let output = match first {
+            Some(slot) => slot,
+            None if !product.is_empty() => Output::Tuple(product),
+            None => return None,
         };
-        let summary = Rc::new(Summary { params, paths: vec![], output, selection: None });
-        self.summaries.insert(p, Some(summary.clone()));
-        Some(summary)
+        Some(Rc::new(Summary { params, paths: vec![], output, selection: None }))
+    }
+
+    fn fn_gap(&mut self, site: Ref) {
+        if self.mode != ContractMode::Vet && self.checked_fns.is_some() && self.shapes.exhausted.is_none() {
+            self.gap = Some((site, "Cannot reuse this fn proof at an ownership boundary. Use a directly checked specialization with scalar or flat numeric slice inputs and results, without default arguments."));
+        }
     }
 
     fn summarize(&mut self, p: Ref, d: usize) -> Option<Rc<Summary>> {
@@ -460,9 +524,11 @@ impl Proof<'_, '_, '_> {
         let sig = s.role(p.node, "type")?;
         let body = s.role(p.node, "body")?;
         if s.thor && s.node(p.node).data["pure"] == true {
-            let result = self.checked_fn_summary(p, sig, d);
-            if result.is_none() && self.checked_fns.is_some() && self.shapes.exhausted.is_none() {
-                self.gap = Some((p, "Cannot reuse this fn proof at an ownership boundary. Use a direct, non-generic fn with scalar or flat numeric slice parameters and one corresponding result."));
+            let result = self.checked_fn_summary(p, sig, &Substitutions::new(), d);
+            if let Some(summary) = &result {
+                self.summaries.insert(p, Some(summary.clone()));
+            } else {
+                self.fn_gap(p);
             }
             return result;
         }
@@ -822,10 +888,25 @@ impl Proof<'_, '_, '_> {
         Some(output)
     }
 
-    fn call_summary(&mut self, p: Ref, d: usize) -> Option<Rc<Summary>> {
+    fn call_summary(&mut self, p: Ref, call: Ref, d: usize) -> Option<Rc<Summary>> {
         if let Some(bound) = self.induction.get(&p).cloned() {
             self.step(p, d)?;
             return Some(bound);
+        }
+        // A generic summary is call-specific. Never publish it under the
+        // declaration-only key used for monomorphic procedures.
+        if self.checked_fns.is_some_and(|proofs| {
+            proofs.instances.contains_key(&p) && !proofs.checked_monomorphic(p)
+        })
+        {
+            self.step(p, d)?;
+            let sig = self.r.sources[p.file].role(p.node, "type")?;
+            let result = self.shapes.specialization(p, call)
+                .and_then(|bindings| self.checked_fn_summary(p, sig, &bindings, d));
+            if result.is_none() {
+                self.fn_gap(call);
+            }
+            return result;
         }
         self.summary(p, d)
     }
@@ -833,12 +914,11 @@ impl Proof<'_, '_, '_> {
     fn apply(
         &mut self,
         at: Ref,
-        p: Ref,
+        summary: &Summary,
         actuals: &[Value],
         st: &mut State,
         d: usize,
     ) -> Option<Value> {
-        let summary = self.call_summary(p, d)?;
         let mut expanded;
         let actuals = if !summary.paths.is_empty() {
             expanded = actuals.to_vec();
@@ -964,7 +1044,7 @@ impl Proof<'_, '_, '_> {
                 _ => return None,
             }
         }
-        self.materialize(at, st, &summary, actuals, conditional, &summary.output)
+        self.materialize(at, st, summary, actuals, conditional, &summary.output)
     }
     fn materialize(
         &mut self,
@@ -1456,7 +1536,7 @@ impl Proof<'_, '_, '_> {
                             .procedures
                             .get(&self.shapes.procedure(callee, d + 1)?)?
                     };
-                    let summary = self.call_summary(p, d + 1)?;
+                    let summary = self.call_summary(p, x, d + 1)?;
                     let arity = summary.params.len() - summary.paths.len();
                     let actuals = if args.iter().any(|i| s.node(*i).kind == "FieldValue")
                         || summary
@@ -1508,7 +1588,16 @@ impl Proof<'_, '_, '_> {
                             .map(|&arg| self.expr(at(arg), st, d + 1))
                             .collect::<Option<Vec<_>>>()?
                     };
-                    let v = self.apply(x, p, &actuals, st, d + 1)?;
+                    let v = self.apply(x, &summary, &actuals, st, d + 1)?;
+                    // A flat fn product has one call site but separate objects.
+                    // This evidence only survives if the full proof from main
+                    // discharges every one of those obligations on every exit.
+                    if self.mode == ContractMode::Vet
+                        && self.r.sources[p.file].node(p.node).data["pure"] == true
+                        && matches!(&summary.output, Output::Tuple(items) if items.contains(&Output::Owned))
+                    {
+                        self.cover_allocation(x);
+                    }
                     if self.r.sources[p.file].node(p.node).kind == "ProcedureType" {
                         // Callback effects are conditional on every target being checked.
                         // These marks are only used after the whole proof closes.
@@ -1598,19 +1687,10 @@ impl Proof<'_, '_, '_> {
                     {
                         return None;
                     }
-                    let Value::Pack(idx) = self.expr(at(*call), st, d + 1)? else {
-                        return None;
-                    };
-                    let group = st.packs[idx].clone();
-                    if group.ty.is_some() || group.items.len() != s.group(i, "names").len() {
-                        return None;
-                    }
-                    for (&name, &(_, v)) in s.group(i, "names").iter().zip(&group.items) {
+                    let names = s.group(i, "names");
+                    let items = self.unpack_call(at(*call), names, st, d + 1)?;
+                    for (&name, v) in names.iter().zip(items) {
                         if s.text(name) == "_" {
-                            if matches!(v,Value::Buffer(v) if v.whole) {
-                                self.gap=Some((at(name),"An owned result cannot be discarded. Bind and release or transfer it."));
-                                return None;
-                            }
                             continue;
                         }
                         let key = self.r.symbol(at(name))?;
@@ -1759,6 +1839,27 @@ impl Proof<'_, '_, '_> {
                 }
                 "Defer" => {
                     let stmt = s.role(i, "stmt")?;
+                    if self.transfers && s.node(stmt).kind == "Block" {
+                        // Only ordinary scalar observations. Validate the shape
+                        // now, but resolve the view and its owner at each exit,
+                        // in reverse order with releases and scoped bindings.
+                        for &item in s.node(stmt).children.iter() {
+                            if comment_group(s, item) { continue; }
+                            self.step(at(item), d + 1)?;
+                            let ([lhs], [rhs]) = (s.group(item, "lhs"), s.group(item, "rhs")) else {
+                                return None;
+                            };
+                            if s.node(item).kind != "Assignment" || s.node(item).op != "="
+                                || s.node(*lhs).kind != "Ident" || s.node(*rhs).kind != "Index"
+                                || s.text(*lhs) != "_" && !st.names.get(&self.r.symbol(at(*lhs))?).copied()?.scalar()
+                            {
+                                return None;
+                            }
+                        }
+                        deferred.push((exits.len(), at(stmt), at(stmt), None));
+                        self.coverage.checked(at(i));
+                        continue;
+                    }
                     let call = s.role(stmt, "expr")?;
                     let callee = at(s.role(call, "callee")?);
                     let [arg] = s.group(call, "args") else {
@@ -1819,7 +1920,7 @@ impl Proof<'_, '_, '_> {
                         let p = *self
                             .procedures
                             .get(&self.shapes.procedure(callee, d + 1)?)?;
-                        let summary = self.call_summary(p, d + 1)?;
+                        let summary = self.call_summary(p, at(call), d + 1)?;
                         let [(_, kind, effect)] = summary.params.as_slice() else {
                             return None;
                         };
@@ -1959,7 +2060,12 @@ impl Proof<'_, '_, '_> {
             let active = deferred.partition_point(|(start, ..)| *start <= first_exit + offset);
             for &(_, site, key, effect) in deferred[..active].iter().rev() {
                 let Some(effect) = effect else {
-                    if self.expr(site,path,d+1)? != Value::Unit {return None}
+                    if s.node(site.node).kind == "Block" {
+                        let mut inner = Vec::new();
+                        if !self.flow(site, path, d + 1, &mut inner)? || !inner.is_empty() {
+                            return None;
+                        }
+                    } else if self.expr(site,path,d+1)? != Value::Unit {return None}
                     self.coverage.checked(site);
                     continue;
                 };

@@ -1,0 +1,19 @@
+# Thor compiler hardening roadmap
+
+[Progress and measurements](../../docs/validation/translation-progress.md) · [Memory safety work](memory-four.md) · [Conditional production claim](conditional-step-b.md)
+
+The goal is to catch consequential compiler errors, especially in combinations of language features. Keep the existing caller contract, search limits and distinction between a checked model, evidence about a particular compiler run, and a universal theorem. Preserve the independent checks and keep release-only work out of ordinary builds. Initial estimates are active engineering hours. Time spent waiting for release runs is additional.
+
+| Stage | Work and exit evidence | Hours |
+| --- | --- | ---: |
+| 1. Permanent release checks | Require the complete memory comparison, shared Lean inputs and live production correspondence in the release tier. Audit regressions for known failures, investigate Odin crashes, and time an uninterrupted local release with memory monitoring. Retain failures and distinguish platform skips. | 2–5 |
+| 2. [Compositional generation](../practical/compositions.md) | Generate typed and scoped multi-feature programs, with independent ownership and execution expectations. Include generic callbacks, direct and forwarded multi-result transfers, caller aliases, conditional cleanup, named returns, switches and compile-time evaluation. Report covered combinations and reproducible exclusions. | 6–15 |
+| 3. [Differential execution](../practical/execution.md) | Compare independently specified behavior with emitted Odin, runtime with staged evaluation, checked with optimized profiles where behavior is defined, cold with warm, generic with specialized, callback with direct, equivalent rewrites, and compiler with TLS. Record values, effects, errors and locations. | 5–12 |
+| 4. [Independent translation checks](../practical/independent.md) | Extend the reader and replay model for aggregates, collections, generics, control flow, cleanup, imports and interfaces. Track coverage by rule and combinations. Use project replay as an additional check and keep unsupported inputs visible. | 12–35 |
+| 4.5. [Indexed guards and symbolic lengths](../practical/independent.md#indexed-guards-and-symbolic-lengths) | Promote both Stage 4 boundaries. Check short-circuit placement, ordered and nested reads, fields, and generic array extents on linked and saved translations. Require altered outputs to fail, with explicit stops for more complex expressions. | 0.5–1 |
+| 5. [Function and vet safety](../practical/memory-differential.md#ownership-interactions) | Generate combinations of nested aliases, recursive transfer, callback reassignment, allocation, arena resets, relocation, borrowed results, traps and contracts. Require sound witnesses and preserve conservative unknowns. Never execute invalid lifetime cases natively. | 5–15 |
+| 6. [Mutation testing](../practical/mutations.md#hardening-stage-6) | Broaden independent compiler changes across lowering, omissions, type selection and cleanup. Reserve unseen changes. Classify every survivor, distinguish equivalent or unbuildable variants, and regress meaningful misses. | 4–10 |
+| 7. [Targeted proofs](../practical/hardening.md) | Prioritize joins, storage identity, summaries, callback selection, staging, cache histories and edits using the failures found above. Record exact premises, checked dependencies, negative controls and gaps to actual compiler behavior. | 10–30 |
+| 8. [Continuous generation](../practical/continuous.md) | Keep fixed reproduction seeds, add rotating inputs and automatic minimization, preserve small regression cases, and publish separate counts for proved, exercised, unsupported and untested behavior. | 2–5 |
+
+Reassess after each stage. A test result cannot close a production proof obligation. Keep the [production inventory](production-inventory.json) open until the required independent interpretation and proofs exist.

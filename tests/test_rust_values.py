@@ -105,7 +105,7 @@ class RustValueProtocolTests(unittest.TestCase):
             if specialized:
                 source.write_text(source.read_text().replace('eval.emit(value)','eval.emit_specialized(value,[]string{"T"})'))
             flags=['-file','-collection:thor='+str(ROOT/'runtime')]
-            run=subprocess.run(['odin','run',str(source),*flags],text=True,capture_output=True,timeout=60)
+            run=subprocess.run(['odin','run',str(source),*flags],cwd=p,text=True,capture_output=True,timeout=60)
             if run.returncode:raise RuntimeError(run.stdout+run.stderr)
             packet=json.loads(run.stdout)
             response=subprocess.run([BINARY],input=json.dumps(dict(packet=packet))+'\n',text=True,capture_output=True,check=True)
@@ -140,7 +140,7 @@ class RustValueProtocolTests(unittest.TestCase):
         }
         ''')
             for mode in ([],['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert']):
-                result=subprocess.run(['odin','run',str(target),*flags,*mode],text=True,capture_output=True,timeout=60)
+                result=subprocess.run(['odin','run',str(target),*flags,*mode],cwd=p,text=True,capture_output=True,timeout=60)
                 if result.returncode:raise RuntimeError(result.stdout+result.stderr+'\n'+target.read_text())
     def test_checked_and_unchecked_native_roundtrip_has_no_leaks(self):
         for specialized in (False,True):

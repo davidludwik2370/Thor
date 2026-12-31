@@ -12,7 +12,7 @@ import time
 
 from tests.native_paths import rust_binary
 from tools.translation_gate import digest, fingerprint, require
-from . import memory_cases as model
+from . import memory_cases as model, memory_interactions as interactions
 
 
 def inspect_case(p, root, binary, flags=(), through_vet=False):
@@ -94,12 +94,19 @@ def evaluate(p, status, data, src=None, *, through_vet=False):
     else:
         result = "failed"
     sites = errors or (info["trace"][-1:] if info else [])
+    extra = {}
+    if p.family in interactions.FAMILIES and result == "unsafe":
+        sites = info["trace"]
+        extra["witness"] = [e.get("message", "") for e in sites]
     if src and any(not s.get("pos") or Path(s["pos"]["file"]).resolve() != src for s in sites):
         result = "failed"
     return dict(
+        **extra,
         command=command,
         name=p.name,
-        expected="invalid" if p.fault else "valid",
+        expected=interactions.expectation(p) if p.family in interactions.FAMILIES else (
+            "invalid" if p.fault else "valid"
+        ),
         result=result,
         trace=trace,
         errors=[[e.get("code"), (e.get("pos") or {}).get("line"), e["msgs"][0]] for e in errors],
@@ -116,7 +123,7 @@ def disagreement(p, row):
             return "" if decision == "accepted" else "valid fn rejected"
         if decision == "safe":
             return "false safe"
-        if decision != "refused":
+        if decision != "refused" or not row["errors"]:
             return "missing fn rejection"
         for code, line, message in row["errors"]:
             if (
@@ -132,7 +139,7 @@ def disagreement(p, row):
         return "false safe"
     if decision == "unsafe" and not p.fault:
         return "false unsafe"
-    if decision == "unsafe" and row["trace"][-1] != fault_line(p):
+    if decision == "unsafe" and (not row["trace"] or row["trace"][-1] != fault_line(p)):
         return "wrong witness"
     return "" if decision in ("safe", "unsafe") else "command or response failed"
 
@@ -174,6 +181,7 @@ def native_checks(
     profiles=None,
     deferred_procs=False,
     procedure_families=("defer",),
+    checked_procs=False,
 ):
     """Run positive controls in batches only after independent static checks."""
     binary = binary or rust_binary()
@@ -183,7 +191,7 @@ def native_checks(
             "no-assert": ("-disable-assert",),
             "unchecked": ("-o:speed", "-disable-assert", "-no-bounds-check", "-no-type-assert"),
         }
-        if not deferred_procs:
+        if not deferred_procs and not checked_procs:
             profiles["staged"] = ()
     require(
         all(not p.fault and p.checked != deferred_procs for p in programs),
@@ -200,6 +208,7 @@ def native_checks(
                     staged=profile == "staged",
                     deferred_procs=deferred_procs,
                     procedure_families=procedure_families,
+                    checked_procs=checked_procs,
                 )
                 src.write_bytes(source.encode())
                 argv = [
@@ -230,6 +239,10 @@ def main():
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--jobs", type=int, choices=range(1, 5), default=2)
     args = cli.parse_args()
+    check(args.out, args.jobs, args.native)
+
+
+def check(output, jobs, native):
     plan = list(model.cases())
     expected = fingerprint(list(map(signature, plan)))
     require(len(plan) == len({p.name for p in plan}), "duplicate example")
@@ -243,10 +256,10 @@ def main():
 
     def requests():
         for through_vet, group in [(False, plan), (True, [p for p in plan if p.checked])]:
-            results = run(group, args.jobs, binary, through_vet=through_vet)
+            results = run(group, jobs, binary, through_vet=through_vet)
             yield from zip(group, results, strict=True)
 
-    with args.out.open("x", encoding="utf8") as out:
+    with output.open("x", encoding="utf8") as out:
         for i, (p, row) in enumerate(requests(), 1):
             result = row["result"]
             row["mismatch"] = disagreement(p, row)
@@ -272,8 +285,8 @@ def main():
     )
     if failures or losses:
         raise SystemExit(1)
-    if args.native:
-        totals = Counter()
+    totals = Counter()
+    if native:
         deferred = [p for p in plan if not p.checked and p.family == "defer" and not p.fault]
         for profile, n in native_checks(deferred, binary=binary, deferred_procs=True):
             totals["defer-" + profile] += n
@@ -282,6 +295,7 @@ def main():
             totals[profile] += n
         print("matched paths", dict(totals), "total seconds", round(time.monotonic() - start, 2))
     require(identity == digest(binary.read_bytes()), "compiler changed during comparison")
+    return dict(totals)
 
 
 if __name__ == "__main__":

@@ -1082,7 +1082,10 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         {
             let mut all_arms = fresh_coverage();
             let mut shapes = values::Shapes::new(&r, &folded);
-            if ownership::verify(&r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None, startup.shared)
+            if ownership::verify(
+                &r, main[0], &procedures, &mut shapes, &mut all_arms, &mut None,
+                startup.shared, project.fn_safety_proofs.as_ref(),
+            )
                 && all_arms.pending.is_subset(&coverage.pending)
                 && all_arms.pending_callbacks.is_subset(&coverage.pending_callbacks)
                 && all_arms.reclaimed.preserves(&coverage.reclaimed)

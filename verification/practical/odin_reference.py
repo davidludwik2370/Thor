@@ -5,7 +5,7 @@ Each expression becomes eager, sequenced statements or an explicit branch.
 """
 from itertools import count
 
-PRELUDE = '''package main
+COMMON = '''package main
 import "core:fmt"
 import "core:mem"
 
@@ -20,7 +20,9 @@ make_three :: proc(first: int) -> []int {
     for i in 0..<3 { result[i] = first+i }
     return result
 }
-observe :: proc(produce: proc(bool) -> []int, consume: proc(^Trace, bool) -> int, flag: bool) {
+'''
+
+PRELUDE = COMMON + '''observe :: proc(produce: proc(bool) -> []int, consume: proc(^Trace, bool) -> int, flag: bool) {
     tracker: mem.Tracking_Allocator
     mem.tracking_allocator_init(&tracker, context.allocator)
     defer mem.tracking_allocator_destroy(&tracker)

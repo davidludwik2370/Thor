@@ -13,7 +13,7 @@ from tools.translation_gate import digest, fingerprint, load, require, save
 HERE = Path(__file__).resolve().parent / 'functions'
 RECORD = HERE.parent / 'functions.json'
 DOC = phase.HERE / 'function-proof.md'
-PIN = 'd55ebede0e0ab4939afd309e9bf8c2d332e1ae2cf584936ddb72764d0043ff8f'
+PIN = '8e2204f2c64e69cc63e665c7b5f98c131cf2caab7377056600bcb6bca961fbf5'
 MODULES = tuple('Fn' + name for name in """
     Choices Profile Kernel Coverage Cycles Segment Guards Project Reader
     Entries Policy Emission Splice Return Whole Control Consensus Teams Launch

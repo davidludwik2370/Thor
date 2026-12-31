@@ -142,7 +142,8 @@ main::proc(){
             source=Path(directory)/'main.odin';source.write_text(code)
             for flags in [[],['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert']]:
                 with self.subTest(flags=flags):
-                    result=subprocess.run(['odin','run',str(source),'-file','-collection:thor='+str(ROOT/'runtime'),*flags],capture_output=True,text=True,timeout=60)
+                    result=subprocess.run(['odin','run',str(source),'-file','-collection:thor='+str(ROOT/'runtime'),*flags],
+                                          cwd=source.parent,capture_output=True,text=True,timeout=60)
                     self.assertEqual(result.returncode,0,result.stdout+result.stderr)
                     self.assertEqual(result.stderr,'')
                     self.assertEqual(json.loads(result.stdout),dict(thor_value=1,value=packet))

@@ -446,6 +446,36 @@ class LifetimeVetTests(unittest.TestCase):
         self.assertNotIn(b'import',text)
 
 
+    def test_apply_multibyte_columns_match_rechecking_the_edited_source(self):
+        folder = self.app/'helpers'
+        folder.mkdir()
+        (folder/'helpers.thor').write_text('package helpers\nVALUE::1\n')
+        for flags in ((), ('-disable-assert',), ('-disable-assert','-no-bounds-check','-no-type-assert')):
+            with self.subTest(flags=flags):
+                original = 'main::proc(){/*😀*/ v:=make([]int,2);delete(v);_=v[0]}\r'
+                reports = self.vet(original, prefix='import "helpers"\r', checks='unused,lifetime,leak',
+                                   flags=flags, apply=True)
+                edited = self.source.read_bytes()
+                self.assertNotIn(b'import', edited)
+                direct = self.invoke('rust','vet',flags=['--vet=lifetime,leak','-json-errors',*flags])
+                packet = json.loads(direct.stderr)
+                checked = '-no-bounds-check' not in flags
+                self.assertEqual(direct.returncode, 3 if checked else 0, direct.stderr)
+                self.assertEqual(packet['memory_safety']['verdict'], 'unsafe' if checked else 'undetermined')
+
+                def locations(items):
+                    fault = next(x for x in items if x.get('code') == 'thor/lifetime')
+                    return fault['pos'], fault['related'][0]['pos']
+                mapped = locations(reports)
+                self.assertEqual(mapped, locations(packet['errors']))
+                for pos,token in zip(mapped, (b'v[0]', b'v')):
+                    self.assertEqual(edited[pos['offset']:pos['end_offset']], token)
+                    for end in ('','end_'):
+                        lines = edited[:pos[end+'offset']].decode().split('\n')
+                        self.assertEqual(pos[end+'line'], len(lines))
+                        self.assertEqual(pos[end+'column'], 1 + len(lines[-1].encode('utf-16-le'))//2)
+
+
     def test_soa_index_rows_preserve_reference_fields(self):
         codes=self.codes('main::proc(){a:=make([]int,1);columns:=[][]int{a};people:=soa_zip(values=columns);delete(a);_=people[0].values[0]}')
         self.assertIn('thor/lifetime',codes)

@@ -49,8 +49,18 @@ jobs:
         run: |
           python3 -m unittest tests.test_generated_programs tests.test_practical_comparisons \
             tests.test_practical_rewrites tests.test_practical_bounds tests.test_practical_mutations \
-            tests.test_practical_replay tests.test_practical_selected.ProofInventory \
-            tests.test_assertion_hygiene
+            tests.test_mutation_campaign tests.test_practical_replay tests.test_practical_selected.ProofInventory \
+            tests.test_continuous_generation tests.test_assertion_hygiene
+      - name: Check fixed regressions and rotate generated programs
+        run: |
+          python3 -u -m verification.practical.continuous run "$RUNNER_TEMP/continuous" \
+            --size "$PLAN" --cycle "$GITHUB_RUN_NUMBER"
+      - name: Publish separate proof and test counts
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/continuous/summary.md"; then
+            cat "$RUNNER_TEMP/continuous/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Run the selected campaign
         run: python3 -u -m verification.practical.validate "$PLAN" "$RUNNER_TEMP/practical" --jobs 3
       - name: Retain only the current reports
@@ -61,5 +71,6 @@ jobs:
           path: |
             ${{ runner.temp }}/practical/*.json
             ${{ runner.temp }}/practical/*.jsonl
+            ${{ runner.temp }}/continuous/
           retention-days: 14
           if-no-files-found: warn

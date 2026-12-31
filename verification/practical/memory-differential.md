@@ -1,5 +1,80 @@
 # Comparing concrete lifetimes with fn and vet
 
+## Release requirement
+
+`python3 tools/test_tiers.py release` runs the [complete comparison](release_memory.py)
+after the Lean audit. The commands below run individual groups for development.
+
+| Group | Programs | Static commands |
+| --- | ---: | ---: |
+| Baseline | 2,496 | 3,000 |
+| Growth, nested storage and loops | 7,488 | 9,984 |
+| Composition, exits and specialization | 6,336 | 8,448 |
+| Maps, keys, arenas and analysis limits | 2,640 | 2,976 |
+| Mixed operations | 10,002 | 13,336 |
+| Second mixed seed | 3,072 | 4,096 |
+| [Ownership interactions](#ownership-interactions) | 1,212 | 1,512 |
+| Total | 33,246 | 43,352 |
+
+The runner checks each source plan, command order, outcome and diagnostic
+against the independent model. The five groups from growth through the second mixed seed
+share inputs and expected observations with [Lean](memory_cross.py).
+Only modeled valid inputs run in the 5,268 native and staged observations.
+The release also requires 100 cache observations in order, including edits
+and restoration of the original program.
+
+The [regression inventory](release-regressions.json) pins the source plans
+and 122 required test methods. A separate [live comparison](correspondence.py)
+runs 211 commands across 79 requests, including all 42 programs in the
+[disagreement register](disagreements.md), plus 10 cache histories and
+12 tracked runs. Each request has its own
+expectation. Some explicitly allow an undetermined verdict. A passing release
+establishes agreement on these inputs, without extending a proof to arbitrary
+compiler executions.
+
+## Ownership interactions
+
+Run the Stage 5 group on its own after building the compiler. Use a new output path.
+
+```sh
+python3 -m verification.practical.memory_campaign --round five --jobs 3 --native --out /tmp/thor-interactions.jsonl
+```
+
+The [generator](memory_interactions.py) computes storage identities, values
+and first faults before invoking Thor. The [regressions](../../tests/test_memory_interactions.py)
+check every input with separate formulas. This group adds executable checks.
+It does not extend the Lean theorem.
+
+| Cases | Programs | What changes |
+| --- | ---: | --- |
+| Nested record aliases | 144 | Inline copies, windows, saved field views and deferred reads |
+| Recursive factories | 144 | Direct and callback calls, clone independence, independent live results |
+| Callback rebinding | 144 | Values, tables and sliced tables, saved targets and late dispatch |
+| Arena generations | 192 | Reset, destruction, reinitialization, sibling views and owned copies |
+| Relocation | 288 | Reserve, append and resize within or beyond capacity, stale and refreshed records |
+| Evaluation order | 144 | Negative indices, short circuits, competing arithmetic stops and defer |
+| Checked function entry | 48 | Direct, generic and reassigned callbacks with a bounds check |
+| Borrowed returns | 24 | Direct views and projections through generic records and arrays versus clones |
+| Contract results | 48 | Recursive consumption, returned views and independent owners |
+| Conditional transfers | 36 | Source aliases, destination ownership and both exits |
+
+The 216 checked functions and 84 callers of explicit contracts each exercise
+both Boolean inputs. Both `transpile` and `vet` must agree, with the expected
+diagnostic at the offending site for an invalid body. The other 912 programs
+use one concrete caller each. An unsafe verdict needs a trace linking the
+expected owner to the invalidation and final read in execution order.
+Abstentions require a reason. Each family has separate minimum decision counts.
+
+A checked bounds trap before a read ends that path safely. The tests keep
+competing stops in unordered arithmetic and stale arguments with no proven
+callee read undetermined. They never run those inputs, definite traps or
+invalid lifetimes natively. Only positive controls run under checked,
+assertion-disabled and unchecked optimized builds, with an additional
+`#run` comparison for checked functions. Each native batch preserves the
+complete common helper declarations, including multiline contracts.
+
+## Run the baseline separately
+
 Run these commands from the repository root with the native toolchain installed.
 Choose a new output path for each run.
 

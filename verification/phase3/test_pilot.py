@@ -25,6 +25,13 @@ def diagnostic_span(text, error):
 
 class Pilot(unittest.TestCase):
     def run_command(self, *args, overlay=None):
+        # The reference compiler on macOS has intermittently crashed in
+        # parallel LLVM type generation. Keep separate pilots concurrent.
+        # Never retry an observation or change Thor's own invocation.
+        if args[:2] in (('odin', 'run'), ('odin', 'build')) and platform.system() == 'Darwin':
+            end = args.index('--') if '--' in args else len(args)
+            if not any(str(arg).startswith('-thread-count:') for arg in args[:end]):
+                args = (*args[:end], '-thread-count:1', *args[end:])
         return subprocess.run(args, cwd=self.directory, text=True, capture_output=True,
                               env=dict(os.environ, **overlay) if overlay else None, timeout=90)
 

@@ -25,7 +25,7 @@ PARTS = {
 }
 PLANS = {2: cases9.order, 3: cases9.cleanup, 4: cases9.staging, 5: cases9.callbacks,
          6: cases9.selection, 7: cases9.cache, 8: cases9.transformations, 9: cases9.delivery}
-PIN = '3316e7c7b6c809405368ae38b350d4411f9d613b0e190dc533f5a35250886225'
+PIN = '78feec8f9ef59ca4a56b8efd71d2b9b62e9ab8170bddf57625370c1b76327388'
 
 
 def read_sources():

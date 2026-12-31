@@ -5193,6 +5193,14 @@ impl Analysis<'_, '_> {
         };
         let owning = self.owning_results(proc, &f.bindings);
         let buffer_site = scratch.and_then(|s| self.buffer_result_site(&f, s, &exits));
+        // A checked fn independently promotes each result occurrence. The
+        // memo table is local to one tree, even for "return a, a". Retain
+        // the exact caller for cleanup evidence, never just the callee name.
+        let product_call = self.active.last().copied()
+            .filter(|(target, _)| pure && *target == proc
+                && exits.iter().any(|e| e.values.len() > 1)
+                && self.checked_scratch(&f).is_some())
+            .map(|(_, call)| call);
         for e in &mut exits {
             if let Some(scratch) = scratch {
                 if e.control != Control::Stop {
@@ -5218,13 +5226,28 @@ impl Analysis<'_, '_> {
                             promoted.push(result);
                             continue;
                         }
-                        promoted.push(self.promote(
+                        if product_call.is_some() {
+                            seen.clear();
+                        }
+                        let fresh = self.objects.len();
+                        let result = self.promote(
                             &mut e.state,
                             value,
                             &outer_allocator,
-                            e.at,
+                            product_call.unwrap_or(e.at),
                             &mut seen,
-                        ));
+                        );
+                        if self.leak && product_call.is_some() && !result.unknown
+                            && result.fields.is_empty() && result.refs.len() == 1
+                        {
+                            // Only a fresh root, never a reused alias or a child
+                            // of a promoted aggregate, can earn call-site credit.
+                            if let Some(root) = result.refs.first().filter(|p| p.id >= fresh) {
+                                self.allocation_calls.entry(root.id).or_insert_with(||
+                                    self.active.iter().map(|(_, call)| *call).collect());
+                            }
+                        }
+                        promoted.push(result);
                     }
                     e.values = promoted;
                     for (id, cell) in &mut e.state.cells {

@@ -1,0 +1,2143 @@
+{
+  "host": "darwin_arm64",
+  "source": "9d6708bd3798d8993a918c7c52c1a0433355d1e64cec43b2f8bfb884d3ee67fe",
+  "plan": {
+    "edits": "889acc286b62076538a1b0487f212f50b42730197877914c24946f61a2025501",
+    "initial": "0badf9ad43674b598cee9276435d730804c0f521977198fbcca7850c03e993ba",
+    "expanded": "c653eccfc04bd0107d21ed6290bcbd62e463e2e949759941e30bca9da210080a",
+    "order": [
+      "values/run/checked/required",
+      "text/run/checked/required",
+      "lifetime/run/checked/required",
+      "endpoints/run/checked/required",
+      "caller/run/checked/required",
+      "owners/run/checked/required",
+      "plain-exit/vet/checked/required",
+      "plain-exit-reversed/vet/checked/required",
+      "contract-exit/vet/checked/required",
+      "contract-exit-reversed/vet/checked/required"
+    ],
+    "histories": [
+      "cold",
+      "warm"
+    ],
+    "witnesses": "34851e82d708a908103ea814a2a0d2bbceccc71acbc5f9df322aae0f4c23a12f"
+  },
+  "groups": {
+    "initial": {
+      "outcomes": {
+        "exclude-first": {
+          "kind": "built",
+          "compiler": "f80376d61d8c9aae882d004306021f6aee378b7c3036bde65bc1d63c1ee29b3a",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "surviving"
+        },
+        "reverse-parts": {
+          "kind": "built",
+          "compiler": "a93aa1dc79773cf4f717df44e3f990542c1dd33221208c3ae6fe1ab9f37b77e9",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[7, 4, 1, 2]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[7, 4, 1, 2]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "wrong-extremum": {
+          "kind": "built",
+          "compiler": "123d612beff51dade0d89428b4966347e3e69b553e60188d3a15668e49db0c67",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "2",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "2",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "lose-plus": {
+          "kind": "built",
+          "compiler": "40631d40e06bca7a4cd8a29a63fbb7a038a0b0d66fbc9de3f5b2d610f63e989b",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=17!"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "lose-filter": {
+          "kind": "built",
+          "compiler": "de021e1b82d1a06277053432dc249cdd71648a94c59aad27e8cc6ba71fe9859f",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 1, 4, 9]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 1, 4, 9]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "lose-argument-text": {
+          "kind": "built",
+          "compiler": "cf24ee7641ff1619f6f0bb2ab42d79b8c6b4a73a496bc778a1fd0ccfe30ac1df",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "surviving"
+        },
+        "first-output-type": {
+          "kind": "built",
+          "compiler": "a7af35803e7157c4889f6972ec018d82891b72f46cc6e0219900868f59f8746e",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 1",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 1",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "index-width": {
+          "kind": "built",
+          "compiler": "46db5af45ec289fb25eea00d285928dc896b7bee2eb76cd62fb1f1ffa5a655ba",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "30",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "30",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "range-width": {
+          "kind": "built",
+          "compiler": "2b73533cfcd6adee11647312c2ae0fd3591f7902cf509e57f41f5945cd727470",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "surviving"
+        },
+        "first-owner-only": {
+          "kind": "built",
+          "compiler": "db0ff6e7ab09a2830eab806617d4f04de0deda15073e8b11a4b618b6c6662461",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "surviving"
+        },
+        "omit-temporary-cleanup": {
+          "kind": "built",
+          "compiler": "82e48dfdd3ceaf6ddf9149b51623bef6414e96d1d4f9c6f1770d7b98cd98f105",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "surviving"
+        },
+        "forward-exit": {
+          "kind": "built",
+          "compiler": "2b5fa80f87cea0ed95f1927d1c869da1f3d5a80cc2ed25bb6e07dc7f44c0e459",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "surviving"
+        }
+      },
+      "totals": {
+        "detected": 6,
+        "surviving": 6,
+        "unbuildable": 0,
+        "equivalent": 0,
+        "inconclusive": 0
+      }
+    },
+    "controls": {
+      "outcomes": {
+        "comment-only": {
+          "kind": "built",
+          "compiler": "936200e0e1baa2b809698435996cec9ec34536c234745fb44721356be0f3a7b8",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                }
+              }
+            ],
+            [
+              "owners/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0",
+                    "7 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0",
+                    "7 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "plain-exit/vet/checked/required",
+              {
+                "cold": {
+                  "verdict": "safe"
+                },
+                "warm": {
+                  "verdict": "safe"
+                }
+              }
+            ],
+            [
+              "plain-exit-reversed/vet/checked/required",
+              {
+                "cold": {
+                  "verdict": "unsafe",
+                  "line": 8,
+                  "message": "Use of allocation 1 after its release."
+                },
+                "warm": {
+                  "verdict": "unsafe",
+                  "line": 8,
+                  "message": "Use of allocation 1 after its release."
+                }
+              }
+            ],
+            [
+              "contract-exit/vet/checked/required",
+              {
+                "cold": {
+                  "verdict": "safe"
+                },
+                "warm": {
+                  "verdict": "safe"
+                }
+              }
+            ],
+            [
+              "contract-exit-reversed/vet/checked/required",
+              {
+                "cold": {
+                  "error": "contract: Cannot verify the caller's ownership in 'main'. This use requires a live owner. A previous release or transfer invalidated all aliases of this storage.",
+                  "line": 10,
+                  "code": null
+                },
+                "warm": {
+                  "error": "contract: Cannot verify the caller's ownership in 'main'. This use requires a live owner. A previous release or transfer invalidated all aliases of this storage.",
+                  "line": 10,
+                  "code": null
+                }
+              }
+            ]
+          ],
+          "result": "equivalent"
+        },
+        "bad-rust-type": {
+          "kind": "unbuildable",
+          "code": "E0308",
+          "line": 144,
+          "message": "mismatched types",
+          "result": "unbuildable"
+        }
+      },
+      "totals": {
+        "detected": 0,
+        "surviving": 0,
+        "unbuildable": 1,
+        "equivalent": 1,
+        "inconclusive": 0
+      }
+    },
+    "retest": {
+      "outcomes": {
+        "exclude-first": {
+          "kind": "built",
+          "compiler": "f80376d61d8c9aae882d004306021f6aee378b7c3036bde65bc1d63c1ee29b3a",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 0 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 0 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "lose-argument-text": {
+          "kind": "built",
+          "compiler": "cf24ee7641ff1619f6f0bb2ab42d79b8c6b4a73a496bc778a1fd0ccfe30ac1df",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 ",
+                    "[7   ][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 ",
+                    "[7   ][0007]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "range-width": {
+          "kind": "built",
+          "compiler": "2b73533cfcd6adee11647312c2ae0fd3591f7902cf509e57f41f5945cd727470",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "12 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "12 [1, 1, 1]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "first-owner-only": {
+          "kind": "built",
+          "compiler": "db0ff6e7ab09a2830eab806617d4f04de0deda15073e8b11a4b618b6c6662461",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                }
+              }
+            ],
+            [
+              "owners/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 1 0",
+                    "7 1 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 1 0",
+                    "7 1 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "omit-temporary-cleanup": {
+          "kind": "built",
+          "compiler": "82e48dfdd3ceaf6ddf9149b51623bef6414e96d1d4f9c6f1770d7b98cd98f105",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                }
+              }
+            ],
+            [
+              "owners/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0",
+                    "7 1 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0",
+                    "7 1 0"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "forward-exit": {
+          "kind": "built",
+          "compiler": "2b5fa80f87cea0ed95f1927d1c869da1f3d5a80cc2ed25bb6e07dc7f44c0e459",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                }
+              }
+            ],
+            [
+              "owners/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0",
+                    "7 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0",
+                    "7 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "plain-exit/vet/checked/required",
+              {
+                "cold": {
+                  "verdict": "unsafe",
+                  "line": 9,
+                  "message": "Use of allocation 1 after its release."
+                },
+                "warm": {
+                  "verdict": "unsafe",
+                  "line": 9,
+                  "message": "Use of allocation 1 after its release."
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        }
+      },
+      "totals": {
+        "detected": 6,
+        "surviving": 0,
+        "unbuildable": 0,
+        "equivalent": 0,
+        "inconclusive": 0
+      }
+    },
+    "reserved": {
+      "outcomes": {
+        "exclude-last": {
+          "kind": "built",
+          "compiler": "1055dca63e428ce2bf4e496ea18197a0d864a7a09fd951f0fc365ea1db5b48d3",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 0 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 0 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "discard-literal": {
+          "kind": "built",
+          "compiler": "bb69c65603358161f74cc23bbe8e87c156984ab252bd76661d76b84a318b040d",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "+17"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "+17"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "collected-width": {
+          "kind": "built",
+          "compiler": "459d213444f33f663c892bdc6980bf0e582d81f9bfee742a6b93e3fb44542d57",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [4, 4, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [4, 4, 4]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "forward-contract-exit": {
+          "kind": "built",
+          "compiler": "7cec03d1cdd3cddece2c9a3c3baac4b23b31022500e1981a920848508d20268e",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][0007]"
+                  ]
+                }
+              }
+            ],
+            [
+              "owners/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0",
+                    "7 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0",
+                    "7 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "plain-exit/vet/checked/required",
+              {
+                "cold": {
+                  "verdict": "safe"
+                },
+                "warm": {
+                  "verdict": "safe"
+                }
+              }
+            ],
+            [
+              "plain-exit-reversed/vet/checked/required",
+              {
+                "cold": {
+                  "verdict": "unsafe",
+                  "line": 8,
+                  "message": "Use of allocation 1 after its release."
+                },
+                "warm": {
+                  "verdict": "unsafe",
+                  "line": 8,
+                  "message": "Use of allocation 1 after its release."
+                }
+              }
+            ],
+            [
+              "contract-exit/vet/checked/required",
+              {
+                "cold": {
+                  "error": "contract: Cannot verify the caller's ownership in 'main'. This use requires a live owner. A previous release or transfer invalidated all aliases of this storage.",
+                  "line": 11,
+                  "code": null
+                },
+                "warm": {
+                  "error": "contract: Cannot verify the caller's ownership in 'main'. This use requires a live owner. A previous release or transfer invalidated all aliases of this storage.",
+                  "line": 11,
+                  "code": null
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "wrong-alignment": {
+          "kind": "built",
+          "compiler": "7f6a32426994c7beda936d6453d793861ae332a5b8db35dd896e28f74b0ba740",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[   7][0007]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[   7][0007]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        },
+        "omit-zero-padding": {
+          "kind": "built",
+          "compiler": "8c00e0aafcc049db48e7f642155554cb2b7ea65895ab3896b2163f9f21980407",
+          "rows": [
+            [
+              "values/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "[1, 2, 7, 4]",
+                    "-1 9 0",
+                    "1 8",
+                    "9",
+                    "21",
+                    "[0, 4]"
+                  ]
+                }
+              }
+            ],
+            [
+              "text/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "price=+17!"
+                  ]
+                }
+              }
+            ],
+            [
+              "lifetime/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "3 0 0"
+                  ]
+                }
+              }
+            ],
+            [
+              "endpoints/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "0 9 9 9 0",
+                    "6 [1, 1, 1]"
+                  ]
+                }
+              }
+            ],
+            [
+              "caller/run/checked/required",
+              {
+                "cold": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][   7]"
+                  ]
+                },
+                "warm": {
+                  "output": [
+                    "7 3 + 4",
+                    "[7   ][   7]"
+                  ]
+                }
+              }
+            ]
+          ],
+          "result": "detected"
+        }
+      },
+      "totals": {
+        "detected": 6,
+        "surviving": 0,
+        "unbuildable": 0,
+        "equivalent": 0,
+        "inconclusive": 0
+      }
+    }
+  },
+  "clean": "e26869c69e806cdcd05764921dbaf81dab27e681f8c98c79bef1ecd0f509c6f9",
+  "baseline": [
+    [
+      "values/run/checked/required",
+      {
+        "cold": {
+          "output": [
+            "[1, 2, 7, 4]",
+            "-1 9 0",
+            "1 8",
+            "9",
+            "21",
+            "[0, 4]"
+          ]
+        },
+        "warm": {
+          "output": [
+            "[1, 2, 7, 4]",
+            "-1 9 0",
+            "1 8",
+            "9",
+            "21",
+            "[0, 4]"
+          ]
+        }
+      }
+    ],
+    [
+      "text/run/checked/required",
+      {
+        "cold": {
+          "output": [
+            "price=+17!"
+          ]
+        },
+        "warm": {
+          "output": [
+            "price=+17!"
+          ]
+        }
+      }
+    ],
+    [
+      "lifetime/run/checked/required",
+      {
+        "cold": {
+          "output": [
+            "3 0 0"
+          ]
+        },
+        "warm": {
+          "output": [
+            "3 0 0"
+          ]
+        }
+      }
+    ],
+    [
+      "endpoints/run/checked/required",
+      {
+        "cold": {
+          "output": [
+            "0 9 9 9 0",
+            "6 [1, 1, 1]"
+          ]
+        },
+        "warm": {
+          "output": [
+            "0 9 9 9 0",
+            "6 [1, 1, 1]"
+          ]
+        }
+      }
+    ],
+    [
+      "caller/run/checked/required",
+      {
+        "cold": {
+          "output": [
+            "7 3 + 4",
+            "[7   ][0007]"
+          ]
+        },
+        "warm": {
+          "output": [
+            "7 3 + 4",
+            "[7   ][0007]"
+          ]
+        }
+      }
+    ],
+    [
+      "owners/run/checked/required",
+      {
+        "cold": {
+          "output": [
+            "3 0 0",
+            "7 0 0"
+          ]
+        },
+        "warm": {
+          "output": [
+            "3 0 0",
+            "7 0 0"
+          ]
+        }
+      }
+    ],
+    [
+      "plain-exit/vet/checked/required",
+      {
+        "cold": {
+          "verdict": "safe"
+        },
+        "warm": {
+          "verdict": "safe"
+        }
+      }
+    ],
+    [
+      "plain-exit-reversed/vet/checked/required",
+      {
+        "cold": {
+          "verdict": "unsafe",
+          "line": 8,
+          "message": "Use of allocation 1 after its release."
+        },
+        "warm": {
+          "verdict": "unsafe",
+          "line": 8,
+          "message": "Use of allocation 1 after its release."
+        }
+      }
+    ],
+    [
+      "contract-exit/vet/checked/required",
+      {
+        "cold": {
+          "verdict": "safe"
+        },
+        "warm": {
+          "verdict": "safe"
+        }
+      }
+    ],
+    [
+      "contract-exit-reversed/vet/checked/required",
+      {
+        "cold": {
+          "error": "contract: Cannot verify the caller's ownership in 'main'. This use requires a live owner. A previous release or transfer invalidated all aliases of this storage.",
+          "line": 10,
+          "code": null
+        },
+        "warm": {
+          "error": "contract: Cannot verify the caller's ownership in 'main'. This use requires a live owner. A previous release or transfer invalidated all aliases of this storage.",
+          "line": 10,
+          "code": null
+        }
+      }
+    ]
+  ]
+}

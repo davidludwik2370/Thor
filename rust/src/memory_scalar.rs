@@ -204,7 +204,10 @@ pub(super) fn main(
     // budget. Never carry partial coverage from the previous attempt.
     if !safe && check.shapes.exhausted.is_none() {
         let mut independent = fresh_coverage();
-        if ownership::verify(r, proc, procedures, &mut check.shapes, &mut independent, &mut check.gap, startup.shared) {
+        if ownership::verify(
+            r, proc, procedures, &mut check.shapes, &mut independent, &mut check.gap,
+            startup.shared, proofs,
+        ) {
             startup.runtime(proc);
             *check.coverage = independent;
             return true;

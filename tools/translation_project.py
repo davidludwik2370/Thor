@@ -380,7 +380,11 @@ def collect(compiler, path, unit_type, *, mode='normal', candidate=None, cache=N
             snapshot.files[destination / 'thor-certificate.json'] = certificate.digest
             out = destination / root
         else:
-            run('check')
+            # Odin 8169255b9 has trapped in escape_group_worker during
+            # parallel macOS project preflight. Serialize this check only.
+            # Keep the real SDK path and the original emission flags.
+            scheduling = ('-thread-count:1',) if platform.system() == 'Darwin' else ()
+            run('check', *scheduling)
             if support_sources:
                 if __package__:
                     from .translation_certificate import Certificate

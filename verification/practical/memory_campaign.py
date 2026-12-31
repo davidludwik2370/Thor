@@ -13,6 +13,7 @@ from tools.translation_gate import digest, fingerprint, require
 from . import memory_compare as compare
 from . import memory_products as products
 from . import memory_mixed as mixed
+from . import memory_interactions as interactions
 
 
 # Minimum correct decisions on the fixed inputs. These counts only measure
@@ -27,6 +28,11 @@ MIN_DECISIONS = {
         "budget": (336, 336),
     },
     "four": {"mixed": (3830, 2838)},
+    "five": {
+        "cells": (48, 48), "factory": (72, 24), "rebinding": (48, 48),
+        "region": (144, 48), "relocation": (168, 24),
+        "ordering": (60, 48), "entry": (12, 12),
+    },
 }
 
 
@@ -39,11 +45,24 @@ def precision_losses(counts, round_name):
             actual = counts[family, "proc", "vet", expected, decision]
             if actual < minimum:
                 losses[family, decision] = minimum - actual
+    if round_name == "five":
+        for family, minimum in (("ordering", 20), ("entry", 12)):
+            actual = counts[family, "proc", "vet", "trap", "safe"]
+            if actual < minimum:
+                losses[family, "trap"] = minimum - actual
     return losses
+
+
+def subject(p):
+    if p.family in interactions.CONTRACTS:
+        return "contract-proc"
+    return "fn" if p.checked else "proc"
 
 
 def issue(p, row):
     """An open proof is neither a pass for precision nor a counterexample."""
+    if p.family in interactions.FAMILIES:
+        return interactions.issue(p, row)
     result = row["result"]
     if p.fault and result == "safe":
         return "false safe"
@@ -188,7 +207,7 @@ def run(plan, output, jobs=3, binary=None, *, scenarios=()):
                             row["reduction_error"] = str(exc)
             counts[
                 p.family,
-                "fn" if p.checked else "proc",
+                subject(p),
                 row["command"],
                 row["expected"],
                 row["result"],
@@ -265,33 +284,45 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=3)
     parser.add_argument(
-        "--round", choices=["one", "two", "three", "four"], required=True
+        "--round", choices=["one", "two", "three", "four", "five"], required=True
     )
     parser.add_argument("--native", action="store_true")
     parser.add_argument("--seed", type=int, default=mixed.DEFAULT_SEED)
     parser.add_argument("--count", type=int, default=mixed.DEFAULT_COUNT)
     args = parser.parse_args()
+    check(args.round, args.out, args.jobs, args.native, args.count, args.seed)
+
+
+def check(round_name, output, jobs, native, count=mixed.DEFAULT_COUNT, seed=mixed.DEFAULT_SEED):
     scenarios = []
-    if args.round == "four":
-        scenarios = list(mixed.scenarios(args.count, args.seed))
+    if round_name == "five":
+        plan = list(interactions.programs())
+    elif round_name == "four":
+        scenarios = list(mixed.scenarios(count, seed))
         plan = [p for s in scenarios for p in s.entries()]
     else:
-        plan = list(getattr(products, "round_" + args.round)())
-    counts, failures = run(plan, args.out, args.jobs, scenarios=scenarios)
-    fixed = args.round != "four" or (args.count, args.seed) == (
+        plan = list(getattr(products, "round_" + round_name)())
+    counts, failures = run(plan, output, jobs, scenarios=scenarios)
+    fixed = round_name != "four" or (count, seed) == (
         mixed.DEFAULT_COUNT,
         mixed.DEFAULT_SEED,
     )
-    losses = precision_losses(counts, args.round) if fixed else {}
+    losses = precision_losses(counts, round_name) if fixed else {}
     if losses:
         print("lost decisions", losses)
     if failures or losses:
         raise SystemExit(1)
-    if args.round == "three":
-        print("cache replays", sum(1 for _ in replay_cache()), flush=True)
-    if args.native:
-        for obs in native_sample(plan):
+    cache = []
+    if round_name == "three":
+        cache = list(replay_cache())
+        print("cache replays", len(cache), flush=True)
+    samples = []
+    if native:
+        generate = interactions.samples if round_name == "five" else native_sample
+        for obs in generate(plan):
+            samples.append(obs)
             print("native", *obs, flush=True)
+    return samples, cache
 
 
 if __name__ == "__main__":

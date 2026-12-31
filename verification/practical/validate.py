@@ -9,6 +9,26 @@ HERE = Path(__file__).resolve().parent
 SUITES = dict(differential=differential,rewrites=rewrites,bounded=bounded)
 
 
+# Stage 3 added direct-call rendering to programs.py. The archived run
+# predates that mode. Only this exact archive can use the reviewed transition,
+# and only while every seed, emitted byte, expectation and runner still agrees.
+ARCHIVE = '326d723671b8f6036338daebf8482e2033af04212988e2f087389a0c42253509'
+ORIGINAL = 'b7e29c72c7a01d26d04b90e7dbe4e1ba5c825b68db6cbd6655ef64bec17b90f1'
+DIRECT = '08b7124cdb51a1aff0a03d275f91be2b09189586a1cafc61ac6b672eec348d38'
+
+
+def archived_generation(packet, digest):
+    spec = campaign.manifest()
+    if packet['plan'] == spec:
+        return campaign.summarize(packet)
+    ch.require(digest == ARCHIVE and spec['generator'] == DIRECT
+               and packet['plan'] == dict(spec, generator=ORIGINAL),
+               'unreviewed archived generation plan')
+    # Compare against regenerated expectations. Never rewrite the archive,
+    # its recorded plan, or the hash in the release manifest.
+    return campaign.summarize(dict(packet, plan=spec))
+
+
 def supplementary():
     for job in (*mutations.panel(),*mutations.additions()):
         yield job
@@ -49,7 +69,11 @@ def reconcile(root,fast=False,*,raw=True,current=True):
         ch.verify(supplementary(),root/'controls.json',root/'controls.jsonl')
     else:
         packet = read('generation')
-        ch.require(not campaign.summarize(packet)['failures'],'seed campaign failed')
+        if not raw and not current and root.resolve() == HERE:
+            summary = archived_generation(packet, files['generation'])
+        else:
+            summary = campaign.summarize(packet)
+        ch.require(not summary['failures'],'seed campaign failed')
         if raw:
             rows=[json.loads(row) for row in (root/'generation.jsonl').read_text().splitlines()]
             ch.require(len(rows)==len(packet['cells']) and dict(rows)==packet['cells'],'mixed seed evidence')

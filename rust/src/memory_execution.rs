@@ -383,22 +383,30 @@ impl<'a, 's> Execution<'a, 's> {
     }
     fn procedure(&mut self, proc: Ref, site: Ref, args: &[Value], depth: usize) -> Result<Value> {
         self.step(site, depth)?;
-        if self.calls.contains(&proc) && !args.iter().any(|a| matches!(a, Value::Pointer(_))) {
-            return Err(self.gap(
-                site,
-                "Recursive calls need a summary covering every invocation's inputs, releases and results. For slice helpers, declare permissions on the proc with @(contract={...}). A borrowed result needs .return_view(source).",
-            ));
-        }
+        let recursive = self.calls.contains(&proc)
+            && !args.iter().any(|a| matches!(a, Value::Pointer(_)));
         self.calls.push(proc);
         self.coverage.checked(proc);
         let signature = self.field(proc, "type")?;
         let s = &self.r.sources[proc.file];
         if s.node(proc.node).data["pure"] == true && !self.read_only && self.arenas.ambient.is_none()
             && self.sequenced_calls && !has_directive(self.text(proc), &[]) {
-            if let Some(result) = self.owned_call(proc, signature, site, args, depth+1)? {
-                self.calls.pop();
-                return Ok(result);
+            if !recursive || args.iter().all(|v| matches!(v, Value::Int(_))) {
+                if let Some(result) = self.owned_call(proc, signature, site, args, depth + 1)? {
+                    self.calls.pop();
+                    return Ok(result);
+                }
             }
+        }
+        // A recursive checked factory above must independently establish
+        // a fresh, live result at each return. Never fall back to the general
+        // procedure interpreter for unsupported recursive value calls.
+        if recursive {
+            self.calls.pop();
+            return Err(self.gap(
+                site,
+                "Recursive calls need a summary covering every invocation's inputs, releases and results. For slice helpers, declare permissions on the proc with @(contract={...}). A borrowed result needs .return_view(source).",
+            ));
         }
         let params = self.field(signature, "params")?;
         let mut frame = Frame::new();
@@ -1210,6 +1218,14 @@ impl<'a, 's> Execution<'a, 's> {
                             self.replace_fixed(id,rhs[0],frame,depth+1)?;
                             self.coverage.checked(a);
                             continue;
+                        }
+                        if self.kind(rhs[0]) == "Ident" {
+                            if let (Some(&Value::LocalRecord(dst)), Some(&Value::LocalRecord(src))) =
+                                (frame.get(self.text(lhs[0])), frame.get(self.text(rhs[0])))
+                            {
+                                self.assign_record(a, dst, src, depth + 1)?;
+                                continue;
+                            }
                         }
                         let value = self.expr(rhs[0], frame, depth + 1)?;
                         let name = self.text(lhs[0]);

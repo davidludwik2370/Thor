@@ -108,6 +108,7 @@ LIBRARIES = {
 }
 EXPOSED = {
     'thor:basic': ('print', 'sorted', 'sum', 'deepclone', 'deepfree', '_int', '_i64', '_uint', '_u64', '_i32', '_f64', '_bool'),
+    'core:time': ('now', 'since', 'duration_seconds'),
     'core:strings': ('has_prefix', 'has_suffix', 'contains', 'index', 'last_index'),
     'core:fmt': ('print', 'println', 'printf', 'eprint', 'eprintln', 'eprintf'),
     'core:math': ('sqrt', 'sin', 'cos', 'tan', 'round', 'hypot', 'to_radians'),
@@ -287,14 +288,30 @@ def literal_table(xs):
     i = 0
     while xs[i:i+1] == ['[']:
         i += 1
-        if i < len(xs) and (name(xs[i]) or xs[i].isdecimal()):
+        if i < len(xs) and (name(xs[i]) or xs[i].isdecimal() or (i == 1 and xs[i] == '?')):
             i += 1
         if xs[i:i+1] != [']']:
             return False
         i += 1
-    if i >= len(xs) or not name(xs[i]) or xs[i+1:i+2] != ['{']:
+    if i >= len(xs) or not name(xs[i]):
         return False
-    i += 2
+    i += 1
+    if xs[i:i+1] == ['(']:
+        # Type application only. The paired reader requires a type constructor.
+        i += 1
+        while i < len(xs) and name(xs[i]):
+            i += 1
+            if xs[i:i+1] == [')']:
+                i += 1
+                break
+            if xs[i:i+1] != [',']:
+                return False
+            i += 1
+        else:
+            return False
+    if xs[i:i+1] != ['{']:
+        return False
+    i += 1
     frames = [None]
     while i < len(xs) and frames:
         if xs[i] == '}':
@@ -350,6 +367,8 @@ class Reader(Cursor):
         super().__init__(canon(raw))
         self.raw, self.nodes, self.mode = raw.encode('utf8'), nodes, mode
         self.path = ''
+        self.initializers = None
+        self.expression_sites = None
         self.families = set()
         self.source_unit = symbols.source_unit
         self.providers = symbols.providers
@@ -391,13 +410,13 @@ class Reader(Cursor):
     def peek(self, n=1):
         return self.words[self.i + n].text if self.i + n < len(self.words) else None
 
-    def until(self, stop, *, allow_do=False):
+    def until(self, stop, *, allow_do=False, for_header=False):
         start = self.i
         pending = []
         close = {'(': ')', '[': ']', '{': '}'}
         while pending or (self.next != stop and not (allow_do and self.next == 'do')):
             x = self.next
-            if x is None or x == ';' and not pending:
+            if x is None or x == ';' and not pending and not for_header:
                 self.fail(pending[-1] if pending else stop)
             if x in close:
                 pending.append(close[x])
@@ -407,13 +426,160 @@ class Reader(Cursor):
             self.i += 1
         return [w.text for w in self.words[start : self.i]]
 
+    def node_at(self, u, start, length, kinds):
+        if self.expression_sites is None:
+            self.expression_sites = {}
+            for j, node in enumerate(u.ns):
+                if node['kind'] in ('Ident', 'Index', 'Selector', 'Call'):
+                    self.expression_sites.setdefault((node['start'], node['end']), []).append(j)
+        lo, hi = self.words[start].start, self.words[start+length-1].end
+        hits = [n for n in self.expression_sites.get((lo, hi), ()) if u.kinds[n] in kinds]
+        require(len(hits) == 1, f'source byte {lo}, expected a unique typed expression')
+        return hits[0]
+
+    @staticmethod
+    def capture_ref(side, u, node):
+        source, owner, _ = side.calls.value(u.use(node).resolve())
+        require(source is u and u.kinds[owner] in ('Field', 'Declaration', 'Range'), 'index capture mode')
+        if u.kinds[owner] == 'Range':
+            return False
+        if u.kinds[owner] == 'Declaration':
+            return u.ns[owner]['mutable']
+        group = u.ns[owner]['parent']
+        return u.role(u.ns[group]['parent'], 'results') == group
+
+    def path_operand(self, xs, start):
+        """Derive helpers only from the source tree, never from target names."""
+        lo = self.words[start].start
+        why = f'source byte {lo}, expected a typed signed read path'
+        require(xs and name(xs[0]) and self.source_unit, why)
+        side, u = self.source_unit(self.path)
+        root = self.node_at(u, start, 1, ('Ident',))
+        j, steps = 1, []
+        while True:
+            fields = []
+            while j+1 < len(xs) and xs[j] == '.' and name(xs[j+1]):
+                fields.append(xs[j+1])
+                j += 2
+            if fields:
+                self.families.add('read-field')
+            if j == len(xs):
+                break
+            require(xs[j] == '[' and ']' in xs[j+1:], why)
+            end = xs.index(']', j+1)
+            inner = xs[j+1:end]
+            require(inner and '[' not in inner, why)
+            site = self.node_at(u, start, end+1, ('Index',))
+            base, bound = u.role(site, 'expr'), u.role(site, 'index')
+            collection = side.calls.infer(u, base).body()
+            element = side.calls.infer(u, site).body()
+            if collection.kind == 'indexed':
+                require(j == 1 and end == len(xs)-1, why)
+                self.enum_reads.add(lo)
+                return None
+            if collection.kind == 'fixed':
+                count = f'(some {collection.args[0]})'
+            else:
+                require(collection.kind == 'header' and collection.args[0] in ('slice', 'DynamicArrayType')
+                        and element.kind == 'atom' and element.args[0] == 'int' and end == len(xs)-1, why)
+                count = 'none'
+            if re.fullmatch(r'-?[0-9]+', ''.join(inner)):
+                literal = int(''.join(inner))
+                require(str(literal) == ''.join(inner), why)
+                if collection.kind == 'fixed':
+                    size = collection.args[0]
+                    require(-size <= literal < size, 'constant subscript outside fixed array')
+                term = f'(.literal ({literal}))'
+            elif len(inner) == 3 and name(inner[0]) and inner[1:] == ['(', ')']:
+                require(u.kinds[bound] == 'Call', why)
+                ident = u.role(bound, 'callee')
+                source, owner, value = side.calls.value(u.use(ident).resolve())
+                require(value is not None and source.kinds[value] == 'Procedure' and not source.scope[owner],
+                        'expected a direct index procedure')
+                require(integer(side.calls.infer(u, bound).body()), why)
+                term = f'(.call {quote(inner[0])})'
+                self.families.add('index-call')
+            else:
+                neg = inner[0] == '-'
+                parts = inner[int(neg):]
+                require(parts and name(parts[0]) and (len(parts) == 1 or
+                        len(parts) == 3 and parts[1] in ('+', '-') and parts[2].isdigit()), why)
+                ident = self.node_at(u, start+j+1+int(neg), 1, ('Ident',))
+                require(integer(side.calls.infer(u, ident).body()), why)
+                by_ref = self.capture_ref(side, u, ident)
+                term = f'(.ref {quote(parts[0])} {boolean(by_ref)} {boolean(neg)} {words(parts[1:])})'
+            finish = self.words[start+end].end
+            location = self.location(self.words[start+j+1].start)
+            steps.append(f'(.mk {words(fields)} {finish} {term} {count} {location})')
+            j = end + 1
+        require(steps, why)
+        final = self.node_at(u, start, len(xs), ('Index', 'Selector'))
+        ty = side.calls.infer(u, final).body()
+        require(ty.kind == 'atom' and ty.args[0] in ('int', 'bool'), why)
+        if len(steps) > 1:
+            self.families.add('nested-read')
+        self.families.add('read-path')
+        ref = self.capture_ref(side, u, root)
+        bit = ty.args[0] == 'bool'
+        return (f'(.path (.mk {lo} {quote(xs[0])} {boolean(ref)} {ls(steps)} {words(fields)} '
+                f'{boolean(bit)} {boolean(self.has_builtin)}))', bit, collection.kind == 'header')
+
+    @staticmethod
+    def computed(xs):
+        # Keep simple literal loads in shared expressions, including call
+        # arguments. A shifted literal such as 1+i must still be checked.
+        return any(xs[j] == '[' and not (j+2 < len(xs) and xs[j+2] == ']' and
+                   (xs[j+1].isdecimal() or xs[j+1].startswith('"'))) for j in range(len(xs)))
+
+    def indexed_guard(self, xs, start):
+        if not self.computed(xs) or ':' in xs:
+            return None
+        if self.odin is None:
+            return '.atom []'  # Discovery only. A resolved pass must construct every read.
+        comparisons = [(split(xs, rel), rel) for rel in REL if rel in xs]
+        comparisons = [(i, rel) for i, rel in comparisons if i >= 0]
+        why = f'source byte {self.words[start].start}, expected a scalar indexed condition'
+        if not comparisons:
+            value = self.path_operand(xs, start)
+            if value is None:
+                return None
+            require(value[1], why)
+            test = f'(.flag {value[0]})'
+        else:
+            require(len(comparisons) == 1, why)
+            i, rel = comparisons[0]
+            args = []
+            for part, at in ((xs[:i], start), (xs[i+1:], start+i+1)):
+                require(part, why)
+                if '[' in part:
+                    value = self.path_operand(part, at)
+                    if value is None:
+                        return None
+                    require(not value[1], why)
+                    args.append(value[0])
+                else:
+                    if not re.fullmatch(r'-?[0-9]+', ''.join(part)):
+                        require(name(part[0]) and len(part) % 2 == 1
+                                and all(v == '.' for v in part[1::2]) and all(map(name, part[::2])), why)
+                        side, u = self.source_unit(self.path)
+                        j = self.node_at(u, at, len(part), ('Ident', 'Selector'))
+                        ty = side.calls.infer(u, j).body()
+                        require(ty.kind == 'atom' and ty.args[0] == 'int', why)
+                    args.append(f'(.plain {words(part)})')
+            test = f'(.compare .{REL[rel]} {args[0]} {args[1]})'
+        self.families.add('indexed-guard')
+        return test
+
     def guard(self, xs, start):
         if not xs:
             self.fail('guard')
         for op, ctor in [('||', 'either'), ('&&', 'both')]:
             j = split(xs, op)
             if j >= 0:
+                self.families.add('short-circuit')
                 return f'(.{ctor} {self.guard(xs[:j], start)} {self.guard(xs[j + 1 :], start + j + 1)})'
+        if xs[0] == '!' and self.computed(xs) and not any(split(xs, rel) >= 0 for rel in REL):
+            return f'(.negate {self.guard(xs[1:], start+1)})'
         if xs[0] == '(' and xs[-1] == ')' and split(xs[1:-1], ')') == -1:
             depth = 0
             for k, x in enumerate(xs):
@@ -434,7 +600,7 @@ class Reader(Cursor):
                 f'(.interval {loc} {self.words[start + 10].end} {boolean(xs[7] == "..=")} '
                 f'{quote(xs[0])} {quote(xs[4])} {quote(xs[8])})'
             )
-        return self.shared(xs, start, guard=True)
+        return self.indexed_guard(xs, start) or self.shared(xs, start, guard=True)
 
     def shared(self, xs, start, *, guard=False):
         loc = self.words[start].start
@@ -491,6 +657,9 @@ class Reader(Cursor):
                 require(int_slice(xs[j:end]), f'source byte {loc}, unsupported slice literal')
                 shared.append('literal')
                 j = end
+            elif j > 0 and xs[j - 1] == ']' and xs[j] == '[' and j+2 < len(xs) and xs[j+1].isdecimal() and xs[j+2] == ']':
+                # Continue a chain of inherited fixed literal reads.
+                j += 3
             elif j > 0 and name(xs[j - 1]) and xs[j] == '[' and ']' in xs[j:]:
                 end = xs.index(']', j)
                 inner = xs[j + 1 : end]
@@ -652,50 +821,31 @@ class Reader(Cursor):
         if not (cut == 1 or len(xs) > 1 and name(xs[0]) and xs[1] == ':='):
             return None
         rhs = xs[cut:]
-        if (
-            len(rhs) < 4
-            or not name(rhs[0])
-            or rhs[1] != '['
-            or rhs[-1] != ']'
-            or ':' in rhs
-            or rhs[2].isdigit()
-        ):
+        if not (len(rhs) >= 4 and name(rhs[0]) and rhs[1] in ('[', '.') and '[' in rhs
+                and ':' not in rhs and (rhs[-1] == ']' or rhs[-2] == '.')):
             return None
-        if not self.source_unit or self.odin is None:
+        if not self.computed(rhs):
+            return None  # Unchanged nonnegative literal reads also work for symbolic sizes.
+        if self.odin is None:
+            return '.empty'  # Only discovery. Resolve again using both syntax trees.
+        value = self.path_operand(rhs, start+cut)
+        if value is None:
             return None
-        side, u = self.source_unit(self.path)
-        lo = self.words[start + cut].start
-        hi = self.words[start + len(xs) - 1].end
-        sites = [i for i, n in enumerate(u.ns) if n['kind'] == 'Index' and (n['start'], n['end']) == (lo, hi)]
-        require(len(sites) == 1, f'source byte {lo}, expected a single index')
-        site = sites[0]
-        base, bound = u.role(site, 'expr'), u.role(site, 'index')
-        ty = side.calls.infer(u, base).body()
-        element = side.calls.infer(u, site).subst({})
-        if ty.kind == 'indexed':
-            self.enum_reads.add(lo)
-            return None
-        require(
-            ty.kind == 'header'
-            and ty.args[0] in ('slice', 'DynamicArrayType')
-            and element.kind == 'atom'
-            and element.args[0] == 'int'
-            and len(rhs) == 4
-            and name(rhs[2])
-            and rhs[0] != rhs[2],
-            f'source byte {lo}, expected integer slice access',
-        )
-
-        def by_ref(j):
-            source, owner, _ = side.calls.value(u.use(j).resolve())
-            require(source is u and source.kinds[owner] in ('Declaration', 'Field'), 'index capture mode')
-            return boolean(source.kinds[owner] == 'Declaration' and source.ns[owner]['mutable'])
-
-        self.families.add('subscript')
+        path, bit, view = value
+        require(not bit, 'expected an integer result for an indexed read')
         result = '' if cut == 1 else xs[0]
+        if not (view and len(rhs) == 4 and name(rhs[2])):
+            return f'(.readValue {quote(result)} {path})'
+        # Retain the original simple slice witness and its existing proof.
+        side, u = self.source_unit(self.path)
+        base = self.node_at(u, start+cut, 1, ('Ident',))
+        bound = self.node_at(u, start+cut+2, 1, ('Ident',))
+        lo, hi = self.words[start+cut].start, self.words[start+len(xs)-1].end
+        self.families.add('subscript')
         return (
-            f'(.subscript (.mk {lo} {hi} {quote(rhs[0])} {quote(rhs[2])} {by_ref(base)} {by_ref(bound)} '
-            f'{quote(result)} {self.location(self.words[start + cut + 2].start)}))'
+            f'(.subscript (.mk {lo} {hi} {quote(rhs[0])} {quote(rhs[2])} '
+            f'{boolean(self.capture_ref(side, u, base))} {boolean(self.capture_ref(side, u, bound))} '
+            f'{quote(result)} {self.location(self.words[start+cut+2].start)}))'
         )
 
     def array_or_view(self, xs, start):
@@ -1476,6 +1626,16 @@ class Reader(Cursor):
         view = self.view_binding(xs, start)
         if view:
             return view
+        if (len(xs) > 2 and name(xs[0]) and xs[1] in ('=', ':=', ':>')
+                and not int_slice(xs[2:]) and literal_table(xs[2:])):
+            self.check_initializer(self.words[start+2].start, self.words[start+len(xs)-1].end)
+            self.families.add('aggregate-literal')
+            if xs[1] != '=':
+                self.shadow.add(xs[0])
+            if xs[1] == ':>':
+                self.families.add('permissions')
+                return f'(.readBinding {words(xs[:1])} {words(xs[2:])} false)'
+            return f'(.atom {words(xs)})'
         if ':' in xs and '>' in xs:
             # The token also occurs in comparisons such as flag: bool = x > 0.
             # Only a declaration separator identified by the frontend qualifies.
@@ -1754,16 +1914,23 @@ class Reader(Cursor):
 
     def statement_switch(self):
         self.take('switch')
-        at = self.pos
-        x = self.name()
+        start, at = self.i, self.pos
+        xs = self.until('{')
+        operand = f'(.plain {words(xs)})'
+        why = f'source byte {at}, comparison selector needs an integer'
         if self.odin is not None:
-            side, u = self.source_unit(self.path)
-            sites = [i for i, n in enumerate(u.ns) if n['kind'] == 'Ident' and n['start'] == at]
-            require(len(sites) == 1 and integer(side.calls.infer(u, sites[0]).body()),
-                    f'source byte {at}, comparison selector needs an integer')
+            if '[' in xs:
+                value = self.path_operand(xs, start)
+                require(value and not value[1], why)
+                operand = value[0]
+            else:
+                require(len(xs) == 1 and name(xs[0]), why)
+                side, u = self.source_unit(self.path)
+                ident = self.node_at(u, start, 1, ('Ident',))
+                require(integer(side.calls.infer(u, ident).body()), why)
         self.switch_count += 1
         arms = self.alternatives('statement')
-        return f'(.statementSwitch {self.switch_count} {quote(x)} {arms})'
+        return f'(.statementSwitch {self.switch_count} {operand} {arms})'
 
     def choice(self, ident):
         loc = self.pos
@@ -1959,9 +2126,10 @@ class Reader(Cursor):
                 self.owners.add(xs[0])
                 self.families.update(('ownership', 'scoped'))
                 return (f'acquired {k} {quote(xs[0])} {boolean(xs[2] == ":>")}', action)
-        scoped = xs[1:3] == ['~', ':=']
+        frozen = xs[1:3] == ['~', ':>']
+        scoped = frozen or xs[1:3] == ['~', ':=']
         if scoped:
-            xs = xs[:1] + xs[2:]
+            xs = xs[:1] + [':='] + xs[3:]
         if len(xs) > 2 and xs[1] == ':=' and name(xs[0]):
             a = quote(xs[0])
             rhs = xs[2:]
@@ -1987,7 +2155,9 @@ class Reader(Cursor):
                     None,
                 )
                 require(k is not None, f'source byte {loc}, missing scoped declaration')
-                return (f'owner {k} {a}', f'({init})')
+                if frozen:
+                    self.families.add('permissions')
+                return (f'owner (.mk {k} {boolean(frozen)}) {a}', f'({init})')
             require(not scoped, f'source byte {loc}, expected owned allocation or clone')
             if rhs[0] in self.owners or rhs[0] in self.views:
                 if rhs[1:] == ['[', ':', ']']:
@@ -2136,6 +2306,43 @@ class Reader(Cursor):
         self.families.add('iteration')
         return f'(.iterate {quote(label)} {it} {self.block(locals_=names[::2])})'
 
+    def conditional(self):
+        # Read chains iteratively. Only an unbraced continuation shares
+        # the final closing delimiter with the next branch.
+        parents = []
+        while True:
+            start = self.i
+            self.take('if')
+            g = self.guard(self.until('{', allow_do=True), start + 1)
+            if self.next == 'do':
+                self.take('do')
+                at = self.i
+                xs = self.until(';')
+                assign = len(xs) == 3 and name(xs[0]) and xs[1] in ('=', '+=', '-=') and xs[2].isdecimal()
+                require(assign or xs and xs[0] in ('break', 'continue', 'return', 'panic'),
+                        f'source byte {self.words[at].start}, unsupported single-statement branch')
+                action = self.simple(xs, at)
+                result = f'(.doIf {g} {action})'
+                break
+            first = self.block()
+            other = self.next == 'else'
+            second = '.empty'
+            if other:
+                self.take('else')
+                if self.next == 'if':
+                    self.families.add('else-if')
+                    parents.append((g, first))
+                    continue
+                second = self.block()
+                if second.startswith(('(.branch ', '(.doIf ')):
+                    # Keep an explicit nested scope distinct from an else-if.
+                    second = f'(.seq {second} .empty)'
+            result = f'(.branch {g} {first} {second} {boolean(other)})'
+            break
+        for guard, arm in reversed(parents):
+            result = f'(.branch {guard} {arm} {result} true)'
+        return result
+
     def block(self, top=False, locals_=()):
         self.take('{')
         outer, owners, views = self.shadow, self.owners, self.views
@@ -2153,33 +2360,36 @@ class Reader(Cursor):
             elif self.next == 'switch':
                 op = self.statement_switch()
             elif self.next == 'if':
-                self.take('if')
-                g = self.guard(self.until('{', allow_do=True), start + 1)
-                if self.next == 'do':
-                    self.take('do')
-                    at = self.i
-                    xs = self.until(';')
-                    assign = len(xs) == 3 and name(xs[0]) and xs[1] in ('=', '+=', '-=') and xs[2].isdecimal()
-                    require(assign or xs and xs[0] in ('break', 'continue', 'return', 'panic'),
-                            f'source byte {self.words[at].start}, unsupported single-statement branch')
-                    action = self.simple(xs, at)
-                    self.take(';')
-                    chunks.append(('seq', f'(.doIf {g} {action})'))
-                    continue
-                first = self.block()
-                other = self.next == 'else'
-                second = '.empty'
-                if other:
-                    self.take('else')
-                    second = self.block()
-                op = f'(.branch {g} {first} {second} {boolean(other)})'
+                op = self.conditional()
             elif self.next == 'for' or (self.peek() == ':' and self.peek(2) == 'for'):
                 label = ''
                 if self.next != 'for':
                     label = self.name()
                     self.take(':')
                 self.take('for')
-                header = self.until('{')
+                at = self.i
+                header = self.until('{', for_header=True)
+                if ';' in header:
+                    require(header.count(';') == 2, 'expected init, test and step')
+                    left, right = header.index(';'), len(header) - 1 - header[::-1].index(';')
+                    init, test, step = header[:left], header[left+1:right], header[right+1:]
+                    require(len(init) == 3 and name(init[0]) and init[0] != '_'
+                            and init[1] in (':=', '=') and init[2].isdecimal()
+                            and test and len(step) == 3 and step[0] == init[0]
+                            and step[1] in ('+=', '-=') and step[2].isdecimal(),
+                            'expected a counted loop with a single counter')
+                    self.families.add('counted-loop')
+                    locals_ = init[:1] if init[1] == ':=' else []
+                    if '[' in test:
+                        g = self.guard(test, at+left+1)
+                        op = (f'(.guardLoop {quote(label)} {words(header[:left+1])} {g} '
+                              f'{words(header[right:])} {self.block(locals_=locals_)})')
+                    else:
+                        inherited(test, self.words[start].start)
+                        op = f'(.loop {quote(label)} {words(header)} {self.block(locals_=locals_)})'
+                    self.take(';')
+                    chunks.append(('seq', op))
+                    continue
                 if header[1:2] == [':'] and 'in' in header:
                     op = self.typed_loop(start, label, header)
                     self.take(';')
@@ -2187,6 +2397,8 @@ class Reader(Cursor):
                     continue
                 if 'in' in header:
                     op = self.iteration(header, label, start)
+                elif '[' in header:
+                    op = f'(.guardLoop {quote(label)} [] {self.guard(header, at)} [] {self.block()})'
                 else:
                     inherited(header, self.words[start].start)
                     op = f'(.loop {quote(label)} {words(header)} {self.block()})'
@@ -2196,6 +2408,11 @@ class Reader(Cursor):
                 registration = self.next == 'defer'
                 if registration:
                     self.take('defer')
+                    if self.next == '{':
+                        self.families.add('deferred-block')
+                        chunks.append(('scoped', f'(.block {self.block()})'))
+                        self.take(';')
+                        continue
                     start += 1
                 xs = self.until(';')
                 # A nested declaration hides an outer capture until the
@@ -2357,7 +2574,7 @@ class Reader(Cursor):
         require(count > 0, 'expected a checked integer specialization')
         return count - 1
 
-    def generic_square(self, ident, heading):
+    def generic_scalar(self, ident, heading):
         m = re.fullmatch(r'fn\((\w+):\$(\w+)\)->\2', ''.join(heading))
         if not m:
             return None
@@ -2370,12 +2587,18 @@ class Reader(Cursor):
         if not implicit:
             self.take('return')
         start = self.pos
-        self.take(x, '*', x, ';', '}')
-        term = f'(.mk {quote(ident)} {quote(x)} (.genericSquare {quote(ty)}) true false {boolean(implicit)})'
-        self.formulas[ident] = term
+        require(self.next == x and self.peek() in (';', '*'),
+                f'source byte {start}, generic scalar needs identity or self-multiplication')
+        self.take(x)
+        squares = self.next == '*'
+        if squares:
+            self.take('*', x)
+            term = f'(.mk {quote(ident)} {quote(x)} (.genericSquare {quote(ty)}) true false {boolean(implicit)})'
+            self.formulas[ident] = term
+        self.take(';', '}')
         site = next(i for i, n in enumerate(self.nodes) if n['kind'] == 'Procedure' and n['start'] == off)
         marker = ''
-        if self.odin is not None:
+        if squares and self.odin is not None:
             found = re.findall(
                 r'"__thor_[0-9a-f]{12}_expression_error_' + str(start) + r'_[0-9]+_end"', self.odin
             )
@@ -2384,8 +2607,22 @@ class Reader(Cursor):
         check = self.header_checks(off, end, first)
         self.families.update(('generic-scalar', 'promotion'))
         extra = self.guards(site, ty)
-        body = f'(.scalarSquare (.mk {quote(ident)} {quote(x)} {quote(ty)} {boolean(implicit)} {quote(marker)} {off} {site} {extra}))'
+        body = f'(.genericScalar (.mk {boolean(squares)} {quote(ident)} {quote(x)} {quote(ty)} {boolean(implicit)} {quote(marker)} {off} {site} {extra}))'
         return f'(.mk {quote(ident)} {words(heading)} {body} {check} (some {off}) false false)'
+
+    def check_initializer(self, loc, end):
+        if self.odin is None:
+            return
+        require(self.source_unit, 'typed initializer needs a type witness')
+        side, u = self.source_unit(self.path)
+        if self.initializers is None:
+            self.initializers = {}
+            for i, n in enumerate(u.ns):
+                if n['kind'] == 'Compound':
+                    self.initializers.setdefault((n['start'], n['end']), []).append(i)
+        nodes = self.initializers.get((loc, end), ())
+        require(len(nodes) == 1, f'source byte {loc}, expected a single typed initializer')
+        side.calls.infer(u, nodes[0])
 
     def native_declaration(self, ident, loc):
         """Read the entire declaration up to a top-level delimiter.
@@ -2459,14 +2696,7 @@ class Reader(Cursor):
         elif literal_table(xs):
             # A single complete compound literal, with its explicit storage
             # type checked by the same source reader used for paired uses.
-            if self.odin is not None:
-                require(self.source_unit, 'typed initializer needs a type witness')
-                side, u = self.source_unit(self.path)
-                end = self.words[self.i-1].end
-                nodes = [i for i, n in enumerate(u.ns) if n['kind'] == 'Compound'
-                         and (n['start'], n['end']) == (loc, end)]
-                require(len(nodes) == 1, f'source byte {loc}, expected a single typed initializer')
-                side.calls.infer(u, nodes[0])
+            self.check_initializer(loc, self.words[self.i-1].end)
         elif xs[:3] == ['#', 'sparse', '['] and all(
             name(x) or x.isdecimal() or x in ('[', ']', '^', '.') for x in xs[3:]
         ):
@@ -2596,7 +2826,7 @@ class Reader(Cursor):
             self.families.add('promotion')
             body = f'(.stringSwitch {loc} {self.switch_count} {quote(sig[1])} {arms})'
             return f'(.mk {quote(ident)} {words(heading)} {body} {checks} (some {loc}) false false)'
-        scalar = self.generic_square(ident, heading)
+        scalar = self.generic_scalar(ident, heading)
         if scalar:
             return scalar
         forward = self.forward(ident, heading, self.i)
@@ -2675,7 +2905,12 @@ class Reader(Cursor):
             heading_text = re.sub(r'(?<=: )\.\. (?=\w+)', '', heading_text)
             if self.named:
                 heading_text = ' '.join(clean[:arrow+1])
-            shape = heading_text.replace('[ ] int', 'int').split()
+            # Validate only the spelling of an explicit slice/fixed-array
+            # parameter here. Specialization checks its full shape separately.
+            heading_text = heading_text.replace('[ ] int', 'int')
+            if '[ $ ' in heading_text:
+                self.families.add('symbolic-length')
+            shape = re.sub(r'(: |-> )(?:\[ (?:(?:\$ )?\w+ )?\] )+(?=\$? ?\w+)', r'\1', heading_text).split()
             inherited([x for x in shape if x not in ('->', '$', '^')], loc)
             if '$' in heading or '=' in heading:
                 self.families.add('resolution')
@@ -2754,7 +2989,7 @@ class Reader(Cursor):
             heading = heading[: heading.index('{')]
             self.i += len(heading)
             self.forward(ident, heading, self.i)
-            if self.generic_square(ident, heading):
+            if self.generic_scalar(ident, heading):
                 continue
             text = ''.join(heading)
             if re.fullmatch(r'proc\(\w+:int\)->\[\]int', text):
@@ -2812,7 +3047,8 @@ class Reader(Cursor):
                 # even when the declaration uses a different ABI name.
                 qualifier = alias or path.rsplit('/', 1)[-1]
                 require(
-                    pieces and all(name(x) for x in pieces) and target != 'main' and name(qualifier) and qualifier != '_',
+                    pieces and all(name(x) for x in pieces) and target != 'main'
+                    and name(qualifier) and (qualifier != '_' or self.next == '/'),
                     f'source byte {start}, expected relative package',
                 )
                 self.imports.append((qualifier, target))
@@ -2853,9 +3089,11 @@ class Reader(Cursor):
                 exports = EXPOSED.get(path, ())
                 names = exports if alias == '*' else [x for x, _ in positions]
                 require(
-                    names and all(x in exports for x in names),
+                    names and (all(x in exports for x in names) or (':' not in path and alias != '*')),
                     f'source byte {start}, unsupported library selection from {path}',
                 )
+                if ':' not in path:
+                    self.families.add('local-selection')
                 for x in names:
                     require(x not in self.selected, f'source byte {start}, ambiguous import {x}')
                     self.selected[x] = (ordinal, path)

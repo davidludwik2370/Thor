@@ -40,6 +40,13 @@ class Shape:
     def subst(self, mapping):
         if self.kind == 'variable':
             return mapping.get(self.args[0], self)
+        if self.kind == 'sized':
+            key, elem = self.args
+            bound = mapping.get(key)
+            if bound is None:
+                return shape('sized', key, elem.subst(mapping))
+            require(bound.kind == 'ordinal' and bound.args[0] >= 0, 'expected a natural array length')
+            return shape('fixed', bound.args[0], elem.subst(mapping))
         if self.kind == 'alias':
             return self.args[1].subst(mapping)
         return Shape(self.kind, tuple(x.subst(mapping) if isinstance(x, Shape) else x for x in self.args))
@@ -549,8 +556,20 @@ class Types:
                 if length is None:
                     return shape('header', 'slice', 2, element)
                 count = u.t.spelling(span(u.ns[length]))
+                if u.kinds[length] == 'PolyType':
+                    binder = self.read(u, length)
+                    require(not sparse and binder.kind == 'variable' and u.role(length, 'specialization') is None,
+                            'expected an unconstrained array length')
+                    return shape('sized', binder.args[0], element)
                 if u.kinds[length] == 'Ident':
-                    index = None if u.use(length).resolve() in self.constants else self.domain(u, length)
+                    key = u.use(length).resolve()
+                    decl = self.workspace.definitions.get(key)
+                    if decl and u is self.workspace.units[decl.unit] and u.kinds[decl.owner] == 'PolyType':
+                        parent = u.ns[decl.owner]['parent']
+                        require(not sparse and u.kinds[parent] == 'ArrayType' and u.role(parent, 'len') == decl.owner,
+                                'array length needs an extent binder')
+                        return shape('sized', key, element)
+                    index = None if key in self.constants else self.domain(u, length)
                     if index:
                         require(
                             sparse or index.extent() == len(list(index.body().args[1].fields())),

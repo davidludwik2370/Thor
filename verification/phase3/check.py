@@ -16,7 +16,7 @@ from verification.part_c import check as base
 from verification.phase3 import bridges, completion_audit, definition_audit, library, tasks as proof_tasks
 from verification.phase3.revision import revision, source_module
 
-PIN = '04012765d49506bfe499e113ec18c42319625b3868671b18ba9f7b930b34982d'
+PIN = '274ba875fe63ddc2ff0c506eb297a537bcdc1a047be5e1234b7fe1b9d91f615b'
 MODULES = [
     'P3Revision', 'P3History', 'P3Storage', 'P3Authority', 'P3Control', 'P3Order', 'P3Meaning', 'P3Host', 'P3HostAlignment', 'P3HostPauses', 'P3HostTests', 'P3Pilot',
     'P3Rank', 'P3Cut', 'P3Argv', 'P3Commands', 'P3Physical', 'P3FrontendDeclarations', 'P3Frontend', 'P3Journal', 'P3Replay',
@@ -469,7 +469,10 @@ def foundation():
 
 def lean(root, search, name, code):
     (root / (name + '.lean')).write_text(code)
-    base.run(['lean', '-DwarningAsError=true', '-o', name+'.olean', str(root / (name+'.lean'))],
+    # The proof pool already runs independent modules in parallel. Avoid
+    # simultaneously elaborating several costly reductions inside each one.
+    threads = ['-j1'] if sys.platform == 'darwin' else []
+    base.run(['lean', *threads, '-DwarningAsError=true', '-o', name+'.olean', str(root / (name+'.lean'))],
              root, search)
 
 
@@ -641,7 +644,8 @@ def check(fresh=False, packets=False, *, jobs=4, with_selected=False, shared=Non
         inspect(root, search, ['PhaseTwo','P3Source','ThorJoinPlan',*MODULES,'P3Index',*TAIL])
         if with_selected:
             from verification.practical import (
-                call_proof, cleanup_proof, function_proof, safety_proof, selected, storage_proof, verdict_proof,
+                call_proof, cleanup_proof, function_proof, hardening_proof, safety_proof,
+                selected, storage_proof, verdict_proof,
             )
             selected.check_current(root, search, grid=shared/'grid' if shared else None)
             storage_proof.check_current(root, search, jobs=jobs)
@@ -650,6 +654,7 @@ def check(fresh=False, packets=False, *, jobs=4, with_selected=False, shared=Non
             function_proof.check_current(root, search, jobs=jobs)
             verdict_proof.check_current(root, search, jobs=jobs)
             safety_proof.check_current(root, search, jobs=jobs)
+            hardening_proof.check_current(root, search, jobs=jobs)
         compare_sources(search)
         if packets:
             print(compare_packets(search), end='')

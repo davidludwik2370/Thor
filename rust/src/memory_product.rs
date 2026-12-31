@@ -131,12 +131,63 @@ impl Proof<'_, '_, '_> {
         }
     }
 
+    // Evaluate the producer once, before binding any slot. A discarded
+    // scalar has no cleanup, but an owned result must have a destination.
+    pub(super) fn unpack_call(
+        &mut self,
+        call: Ref,
+        names: &[NodeId],
+        st: &mut State,
+        d: usize,
+    ) -> Option<Vec<Value>> {
+        let s = &self.r.sources[call.file];
+        let Value::Pack(idx) = self.expr(call, st, d)? else { return None };
+        let group = &st.packs[idx];
+        if group.ty.is_some() || group.items.len() != names.len() {
+            return None;
+        }
+        let mut items = Vec::with_capacity(names.len());
+        for (&node, &(_, value)) in names.iter().zip(&group.items) {
+            if s.node(node).kind != "Ident" {
+                return None;
+            }
+            if s.text(node) == "_" && matches!(value, Value::Buffer(v) if v.whole) {
+                self.gap = Some((Ref { node, ..call },
+                    "An owned result cannot be discarded. Bind and release or transfer it."));
+                return None;
+            }
+            items.push(value);
+        }
+        Some(items)
+    }
+
     pub(super) fn parallel_write(&mut self, x: Ref, st: &mut State, d: usize) -> Option<()> {
         let s = &self.r.sources[x.file];
         let at = |node| Ref { node, ..x };
         let lhs = s.group(x.node, "lhs");
         let rhs = s.group(x.node, "rhs");
-        if lhs.len() < 2 || lhs.len() != rhs.len() || s.node(x.node).op != "=" {
+        if lhs.len() < 2 || s.node(x.node).op != "=" {
+            return None;
+        }
+        if let [call] = rhs {
+            // Limit this form to direct names and flat results. In particular
+            // no address computation can depend on an earlier write.
+            if s.node(*call).kind != "Call" {
+                return None;
+            }
+            let items = self.unpack_call(at(*call), lhs, st, d + 1)?;
+            for (&i, v) in lhs.iter().zip(items) {
+                if !v.scalar() && !matches!(v, Value::Buffer(_)) {
+                    return None;
+                }
+                if s.text(i) != "_" {
+                    self.rebind(at(i), "=", v, st)?;
+                    self.coverage.checked(at(i));
+                }
+            }
+            return Some(());
+        }
+        if lhs.len() != rhs.len() {
             return None;
         }
         let mut inputs = vec![];

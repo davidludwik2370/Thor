@@ -48,8 +48,12 @@ SDK_VALIDATORS = {
 # its record or array branches. The padding probe must compare against
 # __builtin.rawptr even when this branch is dormant. Pin that qualification
 # along with both multiplication sites and the recursive field calls.
+MUL_CORE = 'f215cc0c07cc0b640b240e4513844d4d880c981cca1d982695077a2c64dc9c0c'
 MUL_SUPPORT = 'd538f7100a2755fe5de6afae3e3e164cf5674ae1cf2d8c1407517886174d3468'
 
+# Importing core:fmt also emits validation arms for its record fields.
+# Keep the smaller, core-only library distinct in the replay ledger.
+GENERIC_CORE = 'd4c7bf158df4fee6c74a63604d6a3361b398695ba98d846d5f1dd526e5c16b4a'
 GENERIC_LIBRARY = 'edfd9922eb5dad3d408dbf05a3a87a99a079d6f5d84d1793d910628749eb56e1'
 
 
@@ -90,6 +94,9 @@ def library_end(raw, start, prefix, expanded=False, *, generic=False, numbers=Fa
             plain = plain.replace(field, ',')
     match('__' not in plain, 'foreign private name inside type validator')
     digest = checked_validator_digest(body.replace(prefix, '__'), generic=generic)
+    if generic:
+        match(digest in (GENERIC_CORE, GENERIC_LIBRARY), 'unreviewed type validator')
+        return end, '<generic-core-library>' if digest == GENERIC_CORE else '<generic-library>'
     match(digest == expected, 'unreviewed type validator')
     return end
 
@@ -117,6 +124,7 @@ def project_words(raw, target, less, expanded):
     prefix = next(iter(prefixes), '')
     first = ('@(private="file")\n' + prefix + VALIDATE[2:] + '_mode::').encode()
     result = []
+    multiplication = MUL_SUPPORT
     generic = ('@(private="file")\n' + prefix + 'pure_validate_mode::').encode()
     skip = 0
     interpolation = 0
@@ -131,13 +139,18 @@ def project_words(raw, target, less, expanded):
             body=data[start:end+2].decode()
             require('__' not in body.replace(prefix,''),'unreviewed private identifiers in multiplication')
             digest=hashlib.sha256(body.replace(prefix,'__').encode()).hexdigest()
-            require(digest==MUL_SUPPORT,'unreviewed multiplication support')
+            require(digest == multiplication, 'unreviewed multiplication support')
             skip=end+2
             result.append(Word('<struct-mul-library>',start,skip))
             continue
         if target and prefix and word == '@' and data.startswith(generic, start):
-            skip = start + library_end(data[start:].decode(), 0, prefix, generic=True)
-            result.append(Word('<generic-library>', start, skip))
+            body = data[start:].decode()
+            size, token = library_end(body, 0, prefix, generic=True)
+            # The multiplication and validator helpers must have exactly
+            # the same set of SDK field probes. Reject mixing variants.
+            multiplication = MUL_CORE if token == '<generic-core-library>' else MUL_SUPPORT
+            skip = start + len(body[:size].encode())
+            result.append(Word(token, start, skip))
             continue
         if target and prefix and word == '@' and data.startswith(first, start):
             # Pin the exact body. library_end uses character offsets.

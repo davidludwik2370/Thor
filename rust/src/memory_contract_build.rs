@@ -29,12 +29,14 @@ pub(crate) fn validate(
     r: &mut Resolver<'_>,
     collect: bool,
     checked_fns: Option<&crate::fnsafety::Proofs>,
+    plan: Option<&crate::evaluation::Plan>,
 ) -> Result<Option<Box<ContractSites>>> {
     let _phase = crate::profile::span("analysis.contracts");
     let mut specs = vec![];
     for (file, s) in r.sources.iter().enumerate().filter(|(_, s)| candidates(s)) {
         for (i, n) in s.nodes.iter().enumerate() {
             if n.kind != "Attribute"
+                || plan.is_some_and(|p| !p.emits(s, n.parent.unwrap_or(NodeId(i))))
                 || !r.active_definition(Ref {
                     file,
                     node: NodeId(i),
@@ -68,7 +70,7 @@ pub(crate) fn validate(
         return Ok(None);
     }
     let prev = r.begin_symbol_queries();
-    let result = check(r, specs, collect, checked_fns);
+    let result = check(r, specs, collect, checked_fns, plan);
     r.end_symbol_queries(prev);
     result
 }
@@ -144,6 +146,7 @@ fn check(
     specs: Vec<(Ref, Contract)>,
     collect: bool,
     checked_fns: Option<&crate::fnsafety::Proofs>,
+    plan: Option<&crate::evaluation::Plan>,
 ) -> Result<Option<Box<ContractSites>>> {
     let mut procedures = HashMap::new();
     let mut names = HashSet::new();
@@ -170,6 +173,9 @@ fn check(
         }
         names.insert(symbol.name.clone());
     }
+    // An evaluation helper retains the original syntax trees but only has fn
+    // proofs for its emitted slice. Follow the same slice when walking uses
+    // backwards, including aliases. The outer build still checks every caller.
     let mut uses: HashMap<Ref, Vec<Use>> = HashMap::new();
     for (file, s) in r.sources.iter().enumerate() {
         if s.excluded || s.shared_native {
@@ -182,6 +188,7 @@ fn check(
             if !matches!(node.kind.as_str(), "Ident" | "Selector")
                 || bindings.contains(&id)
                 || !names.contains(s.text(s.role(id, "field").unwrap_or(id)))
+                || plan.is_some_and(|p| !p.emits(s, id))
                 || node.kind == "Ident" && source_uses::field_label(r, at)
                 || !r.active_definition(at)
             {
@@ -240,7 +247,7 @@ fn check(
     }
     // The worker API has implicit contracts. Prove every direct caller,
     // even when this package contains no user-authored attributes.
-    for (decl, site) in concurrent::callers(r)? {
+    for (decl, site) in concurrent::callers(r, plan)? {
         if !checked.insert(decl) {
             continue;
         }

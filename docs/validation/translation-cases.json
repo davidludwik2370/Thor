@@ -1866,8 +1866,8 @@
       "ac3633de1c00f38cda1a9c2aab5d676ee5eb9c12414600f962b25d135ca239da"
     ],
     "rust/src/lifetime.rs": [
-      4587,
-      "6d3cc7390261aa8ec0473bb989acfd1722718b2fd8ddcdd743fc91f169f27430"
+      4609,
+      "6a5f900597e1f375e1798a95a13705788bd247ab406c191f27683e8a4d17a787"
     ],
     "rust/src/lifetime_allocators.rs": [
       47,
@@ -2066,12 +2066,12 @@
       "7129964c6588f42d448e3166516040c665f3abda6d1abbe65f183768a82b5851"
     ],
     "rust/src/memory_concurrent.rs": [
-      394,
-      "357212e3f6798f58bf598e8f8bff5054cbe5bca385c3aaa6f8e579de041dde40"
+      396,
+      "ac808ab168770545fc4bb40144d81ba7e02e90cbab8c16303d37cf1e3dee5490"
     ],
     "rust/src/memory_contract_build.rs": [
-      245,
-      "d894c7fbeaa58cd641ca745d0391361ad1a4dc770e03f3b2e8b2dd89136fb8fd"
+      249,
+      "bd7bc911340e45558ed38a43990cf428f202a3dcedddfee0ba41110376975a8f"
     ],
     "rust/src/memory_contracts.rs": [
       22,
@@ -2090,8 +2090,8 @@
       "24c79f632b5e430977dc04fcccfe8b969d5aaf5d19993fc2467cf04ef0f55854"
     ],
     "rust/src/memory_execution.rs": [
-      2713,
-      "dfc9ff211499a356500a9c1c0773d1bd03e9e088761a2233ab7976f2d54b767a"
+      2728,
+      "612493a51969ed99a91a9772bfeec01d17dd56d3156faa41332ea143f923fefd"
     ],
     "rust/src/memory_execution_arenas.rs": [
       132,
@@ -2102,8 +2102,8 @@
       "94850e590fa818cab6afa0a1d2ee2b29255e7d46fb8805c4e790a79529e2090b"
     ],
     "rust/src/memory_execution_callbacks.rs": [
-      677,
-      "30882ec9a353534054ca865e0413a5dbccbd2c5974495259dc4348d0415dd57b"
+      698,
+      "5abd71a85d2d4e67ed089b4d14383acf305e9b8f7fa9cbd4c0adda264cdd2fd0"
     ],
     "rust/src/memory_execution_fold.rs": [
       155,
@@ -2118,8 +2118,8 @@
       "b45e01638fa29f585291378fd6bed43941671f82f80260e291cd3f489b889dcb"
     ],
     "rust/src/memory_execution_nodes.rs": [
-      512,
-      "46a684fca41f859d88d01f651cbca6ac601829724f8ac5bdb0f2761e5d81f1cb"
+      545,
+      "1051dafb6af3ca89264e19eefb4ce317df2746ce2d3dc445d9393393c2e1636c"
     ],
     "rust/src/memory_execution_rows.rs": [
       166,
@@ -2194,8 +2194,8 @@
       "bc8f4ad8130c4c9ea6bbbc82b726d47a222b30f4a1dfe94e39c9ee1727d15a4f"
     ],
     "rust/src/memory_ownership.rs": [
-      1675,
-      "61444ce6f3bce05bf9808a9f8063ea9b5873ac43b2e60a2eb5a1355075858c70"
+      1775,
+      "475a36185f8dfe4463ad60bccfe6f77a38cedf19b55a37c70b238d4c5753a199"
     ],
     "rust/src/memory_ownership_flow.rs": [
       611,
@@ -2226,8 +2226,8 @@
       "0db20025de6bcb8c85d1651d2fc1d5203ddd2087b1b6dbf8727c2eac1bb492da"
     ],
     "rust/src/memory_product.rs": [
-      130,
-      "33e14752bdd1dab1ead2fa76caf0968acab0efd135b81e678a83fe5c05020ac1"
+      175,
+      "dd66662945fe9bcaa1dd4083a2fcfa4e4999121f9f35e788cf1ec531a7bfcd13"
     ],
     "rust/src/memory_ray_resources.rs": [
       320,
@@ -2259,7 +2259,7 @@
     ],
     "rust/src/memory_scalar.rs": [
       3009,
-      "7840c5b2cd550331332887900ae767c2bbca10e8261f87e83b15da7c32901282"
+      "bb631dc9444ae337989417bef1d4dc318ad867e1cd443d52449accc8c83f4901"
     ],
     "rust/src/memory_selections.rs": [
       121,
@@ -2291,7 +2291,7 @@
     ],
     "rust/src/memory_verdict.rs": [
       890,
-      "282ab1a440fee9904435c91ee1c32dd5c8c6f9edbb0c4327b1744e903ce8d077"
+      "0df2dc1d7493cb1b4728bad255ce336c3cea248ce7161a98fe3841ce56d80dc3"
     ],
     "rust/src/memory_worker_maps.rs": [
       72,
@@ -2459,7 +2459,7 @@
     ],
     "rust/src/project.rs": [
       1841,
-      "cbdb7311b4db37d931fa8b9c73641bc4441d0dec565773cfa8d4ce4d7ad5046a"
+      "0d6645e4e418d896e01df1a95c79c9c541d55e147c429f4efdd47dc7d4a7c035"
     ],
     "rust/src/project_template.rs": [
       230,
@@ -2670,8 +2670,8 @@
       "1d7aaf16eaa7401537f4ad0bbf35fe28c585606f8ce3d02f16f91594cebc7ae8"
     ],
     "rust/src/vet.rs": [
-      875,
-      "ffcd787b0c6d12a5b8366940188753e9cb0bfa66476e5fe308b63919785a32ef"
+      880,
+      "dc7ed3b6b56396653a62c84cbee5252f266639a2273fc2011490de34ccc22339"
     ],
     "rust/src/vet_attributes.rs": [
       100,
@@ -10509,7 +10509,7 @@
       "invoke:kinds": 1,
       "invoke:known": 1,
       "invoke:macro_rules": 6,
-      "invoke:matches": 2052,
+      "invoke:matches": 2059,
       "invoke:panic": 15,
       "invoke:print": 7,
       "invoke:println": 25,

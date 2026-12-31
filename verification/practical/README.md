@@ -2,7 +2,8 @@
 
 [Published baseline](baseline.md) · [Evidence](baseline.json) · [Generated programs](generation.md) · [Roadmap](../phase3/practical-roadmap.md)
 
-For current compiler checks, start with [fast and release runs](replay.md).
+For current compiler checks, start with [fast and release runs](replay.md)
+and [fixed and rotating comparisons](continuous.md).
 See [generated lifetime comparisons](memory-differential.md) for the separate fn and vet checks.
 Read the [independent comparison and rewrite rules](comparisons.md),
 [ownership bounds](bounds.md) and [mutation results](mutations.md) for

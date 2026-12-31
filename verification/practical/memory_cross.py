@@ -44,8 +44,10 @@ def identity(cases):
                         for s in cases])
 
 
-def check_production(plan, rows):
+def check_production(plan, rows, *, judge=None):
     from . import memory_campaign as campaign
+    if judge is None:
+        judge = campaign.issue
     results = {}
     for p, row in zip(chain(plan, (p for p in plan if p.checked)), rows, strict=True):
         command = 'vet' if not p.checked or p.name in results else 'transpile'
@@ -55,7 +57,7 @@ def check_production(plan, rows):
             'accepted' if command == 'transpile' else 'safe')
         require((row['name'], row['command']) == (p.name, command), 'reordered or missing result')
         require(row['expected'] == ('invalid' if p.fault else 'valid'), p.name + ': bad label')
-        require(not row.get('mismatch') and not campaign.issue(p, row), p.name + ': disagreement')
+        require(not row.get('mismatch') and not judge(p, row), p.name + ': disagreement')
         require(row['result'] == expected, p.name + ': ' + row['result'])
         require(bool(row['trace']) == (expected == 'unsafe') and
                 bool(row['errors']) == (expected == 'refused') and not row['reason'],
@@ -64,14 +66,14 @@ def check_production(plan, rows):
     require(len(results) == len(plan) and set(results.values()) == {'vet'}, 'missing vet result')
 
 
-def check_records(log: Path, plan):
+def check_records(log: Path, plan, *, judge=None):
     from .memory_compare import signature
     plan = list(plan)
     first = log.with_suffix('.log').read_text().splitlines()[0].split()
     require(len(first) == 5 and first[:4] == ['programs', str(len(plan)),
             fingerprint(list(map(signature, plan))), 'compiler'], 'campaign source mismatch')
     with log.open() as f:
-        check_production(plan, map(json.loads, f))
+        check_production(plan, map(json.loads, f), judge=judge)
     return first[-1]
 
 

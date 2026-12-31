@@ -13,7 +13,7 @@ from tools.translation_gate import digest, fingerprint, load, require, save
 HERE = Path(__file__).resolve().parent / 'calls'
 RECORD = HERE.parent / 'calls.json'
 DOC = phase.HERE / 'call-proof.md'
-PIN = '2ea159370265901b76645d8cec789182faad73155281f44fe94b00c6c6fba0ed'
+PIN = '0386fa5c4cd9793b60ee72ce3fe08e3a1e801c414e1d1dc6e70ddaa574dfa1fb'
 MODULES = tuple('Call' + name for name in """
     Targets Stack Table Scan Graph Binding Source Body Resume Dispatch
     Contracts Cycle Workers Batch Pool Policy Join Ledger

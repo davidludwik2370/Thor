@@ -18,7 +18,7 @@ from . import correspondence_cases as cases, correspondence_sites as sites
 from . import checks, storage_proof, verdict_proof
 
 RECORD = Path(__file__).with_name('correspondence.json')
-PIN = '89bc96725c336c7824c43b23d258540b5377417398210a837fe8287a3b601590'
+PIN = '6dc563adc1b3bb6eaac969c36538aadc324b2368fb856674b66859a7484c68a5'
 FOCUS = {'inline-field-address', 'named-zip', 'row-spread', 'captured-call', 'captured-run',
          'query-parameter', 'query-outer-spread'}
 EXTRA = ('choose', 'choose-right', 'expired-a', 'replaced', 'unreleased', 'order', 'guard', 'nested')

@@ -188,7 +188,7 @@ class Native(unittest.TestCase):
         path = self.root/'decisions.odin'
         path.write_text(NATIVE)
         output = subprocess.check_output([os.environ.get('THOR_ODIN','odin'),'run',path,'-file','-disable-assert',
-            '-custom-attribute:synchronizes','-collection:front='+str(scope.ROOT/'frontend')], timeout=90)
+            '-custom-attribute:synchronizes','-collection:front='+str(scope.ROOT/'frontend')], cwd=self.root, timeout=90)
         observed = set()
         for line in output.decode().splitlines():
             kind, level, mask, prec, go, other, semi = line.split()

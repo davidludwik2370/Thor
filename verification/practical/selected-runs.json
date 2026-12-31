@@ -2,7 +2,7 @@
   "host": "darwin_arm64",
   "compiler": "b229ecc3572459967fce9b0b67c47b602c55559e7acbb32ff5d19c89c5bf569b",
   "release": "ad05b208d55061aebba6c41a2999638adf37707ac7e8b977ac9dbfb5f0a6ea20",
-  "proofs": "3316e7c7b6c809405368ae38b350d4411f9d613b0e190dc533f5a35250886225",
+  "proofs": "78feec8f9ef59ca4a56b8efd71d2b9b62e9ab8170bddf57625370c1b76327388",
   "comparisons": {
     "2": {
       "pairs": 36,

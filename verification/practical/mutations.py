@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+import re
 import subprocess
 
 from . import bounded, checks as ch, differential, isolated, rewrites
@@ -50,14 +51,14 @@ LABELS = ('detected','surviving','unbuildable','equivalent','inconclusive')
 # A timeout, an unrelated refusal or a failure on just one cache history
 # should prompt investigation, never count as evidence of detection.
 WITNESSES = {
-    'first-index':'row ',
-    'omit-release':'unbalanced allocation',
-    'drop-loop-path':'expected a single source error, exit 0',
-    'wrong-owner-code':'wrong source diagnostic',
-    'halve-repetition':'row ',
-    'omit-tail-return':'valid program rejected',
-    'widen-too-soon':'valid program rejected',
-    'extra-copy':'row ',
+    'first-index': ('rewrite-identity', "row 0:", "got ['-14 7|2,3,4,1,5,7,8,9,']"),
+    'omit-release': ('rewrite-identity', 'panic: unbalanced allocation'),
+    'drop-loop-path': ('loop', 'expected a single source error, exit 0'),
+    'wrong-owner-code': ('missing-cleanup-0', 'wrong source diagnostic', '"code":"thor/fn-safety"'),
+    'halve-repetition': ('copies', 'row 0:', "got ['abab Z 0']"),
+    'omit-tail-return': ('rewrite-identity', 'valid program rejected', 'Missing return statement'),
+    'widen-too-soon': ('both', 'valid program rejected', 'branch-dependent owner selection'),
+    'extra-copy': ('copies', 'row 0:', "got ['abababab ZZZZZ 2']"),
 }
 
 
@@ -140,14 +141,16 @@ def classify(change, jobs, rows):
         for value in pair.values():
             if isinstance(value,dict):
                 ch.require(bool(value.get('failure')),'missing reason')
-                match = WITNESSES.get(change.name)
-                observed = match and match in value['failure'] and not value.get('inconclusive')
+                target, *parts = WITNESSES.get(change.name, (None,))
+                observed = (job.case.name == target and not value.get('inconclusive')
+                            and all(part in value['failure'] for part in parts))
                 mismatches.append('detected' if observed else 'inconclusive')
             else:
                 ch.require(value==job.status,'unexplained outcome')
         if mismatches:
             ch.require(number==len(rows)-1,'extra rows after stop')
             return ('detected' if not change.equivalent and mismatches==['detected']*len(ch.HISTORIES)
+                    and pair['cold'] == pair['warm']
                     else 'inconclusive')
     ch.require(len(rows)==len(jobs),'incomplete panel')
     return 'equivalent' if change.equivalent else 'surviving'
@@ -167,7 +170,8 @@ def run_one(root, change, jobs):
         # Cargo JSON would also include dependency and tool errors. Count
         # only a rustc diagnostic in the modified file as unbuildable.
         reason = str(err.stderr)
-        result = ('unbuildable' if 'error' in reason and '--> src/'+change.file+':' in reason
+        location = r'(?m)^error(?:\[E[0-9]+\])?:[^\n]*\n[ \t]*--> src/' + re.escape(change.file) + r':\d+:\d+'
+        result = ('unbuildable' if re.search(location, reason.replace('\\', '/'))
                   else 'inconclusive')
         return dict(result=result,compile_error=ch.digest(reason.encode()))
     except (OSError,subprocess.TimeoutExpired) as e:

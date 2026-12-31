@@ -91,7 +91,11 @@ def inputs(floor, catalog, roster, report):
                 inventory=gate.fingerprint(report),
                 runner=gate.fingerprint({f:gate.digest((HERE/f).read_bytes()) for f in [
                     'suite.py','roster.py','batch.py','modes.py','measure.py','interactions.py',
-                    '../phase3/definition_audit.py','../phase3/definition_map.py','../../tools/test_compiler.py',
+                    'release_memory.py','release-regressions.json','memory_compare.py','memory_cases.py',
+                    'memory_campaign.py','memory_cross.py','memory_mixed.py','memory_products.py',
+                    'correspondence.py','correspondence_cases.py','correspondence_sites.py',
+                    '../phase3/check.py','../phase3/definition_audit.py','../phase3/definition_map.py',
+                    '../../tools/test_compiler.py',
                     '../lean_build.py','../tier_tests.py','../tier_memory.py','../replay_worker.py','../ReplayWorker.lean','../phase3/library.py','../../tools/test_tiers.py',
                     '../../tools/check_vet_source.py']}))
 

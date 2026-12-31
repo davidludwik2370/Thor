@@ -38,7 +38,10 @@ pub(super) fn member(r: &Resolver<'_>, at: Ref) -> Option<String> {
 
 // No indirect API aliases or taking the address of an operation. Local
 // aliases of a job are fine and share the same tracked ticket.
-pub(super) fn callers(r: &Resolver<'_>) -> Result<Vec<(Ref, Ref)>> {
+pub(super) fn callers(
+    r: &Resolver<'_>,
+    plan: Option<&crate::evaluation::Plan>,
+) -> Result<Vec<(Ref, Ref)>> {
     let mut out = Vec::new();
     for (file, s) in r.sources.iter().enumerate().filter(|(_, s)| imports(s)) {
         for selection in &s.selections {
@@ -54,7 +57,7 @@ pub(super) fn callers(r: &Resolver<'_>) -> Result<Vec<(Ref, Ref)>> {
             }
         }
         for (i, n) in s.nodes.iter().enumerate() {
-            if n.kind != "Selector" {
+            if n.kind != "Selector" || plan.is_some_and(|p| !p.emits(s, NodeId(i))) {
                 continue;
             }
             let at = Ref {

@@ -48,7 +48,14 @@ class Parameter:
 
 
 def unify(pattern, actual, env):
-    if pattern.kind == 'variable':
+    if pattern.kind == 'sized':
+        require(actual.kind == 'fixed', 'symbolic length needs a fixed array argument')
+        key, elem = pattern.args
+        bound = shape('ordinal', actual.args[0])
+        require(key not in env or env[key] == bound, 'inconsistent generic array length')
+        env[key] = bound
+        unify(elem, actual.args[1], env)
+    elif pattern.kind == 'variable':
         key = pattern.args[0]
         require(key not in env or env[key] == actual, 'inconsistent generic substitution')
         env[key] = actual
@@ -116,7 +123,7 @@ def positional(actual):
 
 
 def closed(ty):
-    return ty.kind != 'variable' and all(closed(t) for t in ty.args if hasattr(t, 'kind'))
+    return ty.kind not in ('variable', 'sized') and all(closed(t) for t in ty.args if hasattr(t, 'kind'))
 
 
 @dataclass(frozen=True)
@@ -388,6 +395,15 @@ class Calls:
         if key in {'thor:basic::_' + name for name in ('int', 'uint', 'i32', 'i64', 'u64', 'bool', 'f64')}:
             require(len(args) == 1 and self.infer(u, args[0]) == scalar('string'), 'expected one string')
             return [scalar(key.split('::_')[1]), scalar('bool')]
+        if key == 'core:time::now' and not args:
+            return [shape('external', 'core:time::Time')]
+        if key == 'core:time::since' and len(args) == 1:
+            require(self.infer(u, args[0]) == shape('external', 'core:time::Time'), 'since expects Time')
+            return [shape('external', 'core:time::Duration')]
+        if key == 'core:time::duration_seconds' and len(args) == 1:
+            require(self.infer(u, args[0]) == shape('external', 'core:time::Duration'),
+                    'duration_seconds expects Duration')
+            return [scalar('f64')]
         if key == 'core:sys/info::cpu_core_count' and not args:
             return [scalar('int'), scalar('int'), scalar('bool')]
         if key == 'core:os::read' and len(args) == 2:
@@ -574,6 +590,12 @@ class Calls:
                         'field iterator needs a pointer to string')
                 return string
         seq = self.infer(u, expr).body()
+        if seq.kind == 'header' and seq.args[0] == 'map':
+            # Map iteration binds key then value, never a synthetic int index.
+            require(ordinal in (0, 1), 'unexpected map iteration output')
+            fields = list(seq.args[2].fields())
+            require([k for k, _ in fields] == ['key', 'value'], 'incomplete map layout')
+            return fields[ordinal][1]
         if seq.kind == 'indexed':
             return seq.args[1] if not ordinal else seq.args[0]
         if seq.kind in ('fixed', 'inlineBuffer'):
@@ -746,6 +768,16 @@ class Calls:
             items = [self.infer(u, u.child(i, x)) for x in elems]
             require(all(x == items[0] for x in items), 'mixed array needs conversion')
             return shape('fixed', len(items), items[0])
+        if k == 'Compound':
+            ty = u.role(i, 'type')
+            if u.kinds[ty] == 'ArrayType' and (length := u.role(ty, 'len')) is not None:
+                if u.t.spelling(span(u.ns[length])) == '?':
+                    # A keyed initializer can have gaps. Its written element
+                    # count would not establish its index domain.
+                    elems = [u.child(i, e) for e in n['lists']['elems']]
+                    require(elems and all(e is not None and u.kinds[e] != 'FieldValue' for e in elems),
+                            'inferred array needs positional elements')
+                    return shape('fixed', len(elems), self.types.element(u, ty))
         if k in ('Compound', 'Cast', 'Procedure'):
             return self.types.read(u, u.role(i, 'type'))
         if k in ('Paren', 'Runtime', 'Run'):
@@ -768,13 +800,13 @@ class Calls:
                 return t.args[1]
             idx = idx.body()
             require(idx == primitive('int', self.types.word), 'index needs a checked integer')
-            if t.kind in ('fixed', 'inlineBuffer'):
+            if t.kind in ('fixed', 'inlineBuffer', 'sized'):
                 return t.args[1]
             require(t.kind == 'header' and t.args[0] in ('DynamicArrayType', 'slice'), 'index receiver type')
             return t.args[2]
         if k == 'Slice':
             t = self.collection_type(u, u.role(i, 'expr'))
-            if t.kind in ('fixed', 'inlineBuffer', 'indexed'):
+            if t.kind in ('fixed', 'inlineBuffer', 'indexed', 'sized'):
                 return shape('header', 'slice', 2, t.args[1])
             require(t.kind == 'header' and t.args[0] in ('DynamicArrayType', 'slice'), 'slice receiver type')
             return shape('header', 'slice', 2, t.args[2])

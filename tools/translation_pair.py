@@ -206,6 +206,88 @@ def optional_result(xs, helpers):
     return xs[: j + 1] + ['('] + items + [')', ';']
 
 
+def path_operands(xs, helpers):
+    """Follow actual captures and type-query chains in the emitted expression.
+
+    Lean checks each generated body and its precise placement separately.
+    Consume every helper once, without counting type queries as source reads.
+    """
+    reason = 'inconsistent indexed operand'
+
+    def take(label):
+        require(label in helpers and helpers[label][0] == 'path-helper', reason)
+        return helpers.pop(label)[1]
+
+    def capture(arg):
+        if len(arg) == 4 and arg[:2] == ['&', '('] and arg[-1] == ')':
+            return arg[2]
+        require(len(arg) == 1, reason)
+        return arg[0]
+
+    def expand(words, depth):
+        key = words[0]
+        require(key.startswith('__access_') and key.endswith('_query') == (depth > 0), reason)
+        body = take(key)
+        if depth:
+            # A nested value has a query and an address path. Only the
+            # address helper executes in the outer helper at runtime.
+            stem = key.removesuffix('_query')
+            take(stem)
+            pointer = stem.replace('__access_', '__address_', 1)
+            body = take(pointer)
+            if depth > 1:
+                take(pointer+'_query')
+        require(words[1:2] == ['('], reason)
+        end = 2
+        nest = 1
+        while end < len(words) and nest:
+            nest += (words[end] == '(') - (words[end] == ')')
+            end += 1
+        require(not nest, reason)
+        args = components(words[2:end-1])
+        require(len(args) >= 2, reason)
+        names = [capture(arg) for arg in args[:-1]]
+        witness = args[-1]
+        if witness[:2] == ['__builtin', '.']:
+            witness = witness[2:]
+        require(witness[:6] == ['type_of', '(', '__sequence', '.', 'element', '(']
+                and witness[-2:] == [')', ')'] and len(witness) > 8, reason)
+        base = witness[6:-2]
+        if base[0].startswith('__access_'):
+            first, consumed = expand(base, depth+1)
+            base = first + base[consumed:]
+        else:
+            require(base[0] == names[0] or base[:2] == ['(', names[0]], reason)
+        stores = [i for i, x in enumerate(body) if x.endswith('_bound_0') and body[i+1:i+2] == [':=']]
+        require(len(stores) == 1, reason)
+        i = stores[0]+2
+        value = body[i:body.index(';', i)]
+        if any(x.startswith('__capture_') for x in value):
+            left = int(value[0] == '-')
+            require(len(value) >= left+3 and value[left] == '(', reason)
+            number = re.fullmatch(r'__capture_([0-9]+)', value[left+1])
+            require(number and int(number[1]) < len(names), reason)
+            right = left+2+int(value[left+2] == '^')
+            require(right < len(value) and value[right] == ')', reason)
+            index = value[:left] + [names[int(number[1])]] + value[right+1:]
+        else:
+            require(len(value) == 3 and value[1:] == ['(', ')'] or re.fullmatch('-?[0-9]+', ''.join(value)), reason)
+            index = value
+        return base + ['['] + index + [']'], end
+
+    result = []
+    j = 0
+    while j < len(xs):
+        if xs[j] in helpers and helpers[xs[j]][0] == 'path-helper':
+            path, count = expand(xs[j:], 0)
+            result.extend(path)
+            j += count
+        else:
+            result.append(xs[j])
+            j += 1
+    return result
+
+
 def range_guard(xs, helpers):
     """Only the three stores execute their producers. Ignore type witnesses."""
     reason = 'range helper needs three ordered calls'
@@ -445,10 +527,11 @@ def switch_view(xs, helpers, owned):
     if not owned:
         require(xs[0] == '{', reason)
         xs = xs[1:]
-    saved, selector = xs[0], xs[2]
-    require(saved.startswith('__owned_switch_selector_') and xs[1] == ':=' and xs[3] == ';', reason)
+    saved = xs[0]
+    require(saved.startswith('__owned_switch_selector_') and xs[1] == ':=' and ';' in xs[2:], reason)
+    selector = path_operands(xs[2:xs.index(';', 2)], helpers)
     i = xs.index('switch', xs.index('switch') + 1) + 2
-    result = (['return'] if owned else []) + ['switch', selector, '{']
+    result = (['return'] if owned else []) + ['switch', *selector, '{']
     while xs[i] == 'case':
         j = xs.index(':', i)
         result.append('case')
@@ -760,6 +843,7 @@ def projection(project, key):
                 'fields-helper',
                 'high-helper',
                 'index-helper',
+                'path-helper',
                 'cell-helper',
                 'optional-helper',
                 'range-builder',
@@ -859,6 +943,11 @@ def projection(project, key):
                 continue
             xs = comparison_switch(classifier)
             classifier = []
+        elif role == 'scalar-identity':
+            # Extract the promoted value itself, after the deferred copy.
+            i = xs.index('{', xs.index('}') + 1)
+            require(xs[i+2] == '=' and xs[i+4:i+6] == [';', 'return'], 'generic identity operand')
+            xs = ['return', xs[i+3], ';']
         elif role == 'scalar-square':
             i = xs.index('__struct_generic_mul')
             x = xs[i + 2]
@@ -921,8 +1010,8 @@ def projection(project, key):
                 'temporary print capture',
             )
             xs = ['fmt', '.', 'println', '(', 'f"{' + xs[4] + '}"', ')', ';']
-        elif role == 'condition':
-            xs = range_guard(xs, helpers)
+        elif role in ('condition', 'loop-test', 'value-read'):
+            xs = path_operands(range_guard(xs, helpers), helpers)
         elif role == 'optional-list':
             xs = optional_result(xs, helpers)
         elif role in ('cell-check','cell-store','select-value'):
@@ -1508,6 +1597,18 @@ class Side:
                 if result is not None:
                     yield result
 
+    def initializers(self, u):
+        for i, kind in enumerate(u.kinds):
+            if kind == 'Compound' and i not in u.t.synthetic and u.role(i, 'type') is not None:
+                yield self.calls.infer(u, i)
+
+    def indices(self, u):
+        # The target tree comes from the emitted reads. Type queries and
+        # synthesized helper definitions do not add runtime occurrences.
+        for i, kind in enumerate(u.kinds):
+            if kind == 'Index' and i not in u.t.synthetic:
+                yield tuple(self.calls.infer(u, j) for j in (u.role(i, 'expr'), u.role(i, 'index'), i))
+
     def iterations(self, u):
         """Include discarded and unused binders. A reference binds an
         element place, not a pointer-typed value. Its mode must agree too.
@@ -1614,6 +1715,11 @@ class Side:
                 callee = u.role(callee, 'field')
             require(callee in u.references, 'callee needs a separate receiver proof')
             key = u.references[callee].resolve()
+            if key in ('core:time::now', 'core:time::since', 'core:time::duration_seconds'):
+                # Include the result type even for a discarded clock sample.
+                # The call itself, including its order, remains in the ledger.
+                yield from self.calls.results(u, i)
+                continue
             if key.startswith('builtin/') or library(key):
                 continue
             if self.types.constructor(key):
@@ -1664,9 +1770,28 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
                     for _, ty in layout.fields():
                         side.measure(ty)
                 proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
+        layouts = {}
+        if 'aggregate-literal' in features:
+            src, dst = list(source.initializers(u)), list(target.initializers(v))
+            match(src and len(src) == len(dst), 'typed initializer count differs')
+            layouts['initializers'] = len(src)
+            for a, b in zip(src, dst):
+                match(a.subst({}) == b.subst({}), 'typed initializer layout differs')
+                source.measure(a)
+                target.measure(b)
+                proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
+        if 'read-path' in features:
+            src, dst = list(source.indices(u)), list(target.indices(v))
+            match(src and len(src) == len(dst), 'indexed expression count differs')
+            layouts['indices'] = len(src)
+            for lhs, rhs in zip(src, dst):
+                for a, b in zip(lhs, rhs):
+                    match(a.subst({}) == b.subst({}), 'index receiver, bound or element type differs')
+                    proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
         if 'iteration' in features:
             src, dst = list(source.iterations(u)), list(target.iterations(v))
-            match(len(src) == len(dst), 'iteration binder count differs')
+            match(src and len(src) == len(dst), 'iteration binder count differs')
+            layouts['iteration_binders'] = len(src)
             for (lhs, a), (rhs, b) in zip(src, dst):
                 match(lhs == rhs, 'iteration binder, order or reference mode differs')
                 match(a.subst({}) == b.subst({}), 'iteration element or index type differs')
@@ -1741,7 +1866,7 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
             match(a.subst({}) == b.subst({}), f'type identity differs for {ident}')
             proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + term + ' ' + b.lean())
             typed += 1
-        checked[key] = dict(references=len(left), typed_bindings=typed, calls=len(calls))
+        checked[key] = dict(references=len(left), typed_bindings=typed, calls=len(calls), **layouts)
     proofs.extend(Permissions(source).evidence())
     proofs.extend(sorted(source.evidence | target.evidence))
     return checked, sorted(external), proofs
@@ -1779,7 +1904,7 @@ def replay(compiler, project, lean, script):
             for part in project.evidence[key]['accounting']['target']:
                 if part['role'] == 'procedure':
                     procedure = left.units[key].pkg + '::' + plan.target[part['tokens'][0]].text
-                elif part['role'] in ('scalar-square', 'forward'):
+                elif part['role'] in ('scalar-square', 'scalar-identity', 'forward'):
                     require(
                         procedure in erased and procedure in left.definitions, 'generic declaration identity'
                     )

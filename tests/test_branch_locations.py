@@ -178,7 +178,7 @@ main::proc(){
             source.write_text(thor)
             for flags in [[], native.UNCHECKED, ['-debug']]:
                 reference = subprocess.run(['odin','run',str(baseline),'-file','-thread-count:1',*flags],
-                    capture_output=True,text=True,timeout=45)
+                    cwd=root,capture_output=True,text=True,timeout=45)
                 self.assertEqual(reference.returncode,0,reference.stderr)
                 for engine,compiler in compiler_variants():
                     with self.subTest(engine=engine,flags=flags):
@@ -221,7 +221,7 @@ main::proc(){
             source=root/'main.thor';source.write_text(thor)
             for flags in [[],native.UNCHECKED,['-source-code-locations:obfuscated']]:
                 reference=subprocess.run(['odin','run',str(baseline),'-file','-thread-count:1',*flags],
-                    capture_output=True,text=True,timeout=45)
+                    cwd=root,capture_output=True,text=True,timeout=45)
                 self.assertEqual(reference.returncode,0,reference.stderr)
                 for engine,compiler in compiler_variants():
                     with self.subTest(engine=engine,flags=flags):

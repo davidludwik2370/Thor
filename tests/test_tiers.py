@@ -1,5 +1,6 @@
 """Integrity checks for tier scheduling, Lean sharing and coverage accounting."""
 from contextlib import ExitStack
+import ast
 import graphlib
 import hashlib
 import json
@@ -18,7 +19,49 @@ from verification import lean_build, tier_memory as memory, tier_tests as tiers
 from verification.phase3 import library
 
 
+def shared_odin_outputs(source):
+    """Find direct Odin invocations that can race in the test runner's cwd."""
+    for call in ast.walk(ast.parse(source)):
+        if not isinstance(call, ast.Call) or not call.args:
+            continue
+        if ast.unparse(call.func) not in ('subprocess.run', 'subprocess.check_output',
+                                         'subprocess.check_call', 'subprocess.Popen'):
+            continue
+        command = call.args[0]
+        if not isinstance(command, (ast.List, ast.Tuple)) or len(command.elts) < 3:
+            continue
+        executable, action, *args = command.elts
+        tool = ast.unparse(executable)
+        if tool != "'odin'" and "'THOR_ODIN'" not in tool:
+            continue
+        if ast.unparse(action) not in ("'run'", "'build'", "'test'"):
+            continue
+        if any(ast.unparse(arg) == "'-help'" or '-out:' in ast.unparse(arg) for arg in args):
+            continue
+        if any(k.arg == 'cwd' and ast.unparse(k.value) not in ('None', "'.'", 'ROOT')
+               for k in call.keywords):
+            continue
+        yield call.lineno
+
+
 class TierTests(unittest.TestCase):
+    def test_direct_odin_output_isolation(self):
+        # Absolute source paths still write main.bin and debug files in cwd.
+        cases = """subprocess.run(['odin', 'run', src, '-file'])
+subprocess.check_output([os.environ.get('THOR_ODIN', 'odin'), 'run', path], cwd=ROOT)
+subprocess.run(['odin', 'build', src, '-out:'+str(binary)])
+subprocess.run(['odin', 'run', src], cwd=src.parent)
+subprocess.run(['odin', 'check', src])
+subprocess.run(['odin', 'build', '-help'])
+"""
+        self.assertEqual(list(shared_odin_outputs(cases)), [1, 2])
+        issues = []
+        for path in Path(__file__).parent.rglob('test_*.py'):
+            source = path.read_text(encoding='utf-8')
+            if 'odin' in source and 'subprocess.' in source:
+                issues.extend((path.name, line) for line in shared_odin_outputs(source))
+        self.assertEqual(issues, [], 'Set cwd to a private directory or specify a unique -out path')
+
     def test_partition(self):
         group = ['tests.test_tools.A.test1', 'tests.test_tools.B.test2']
         pilots = [tiers.PILOT+'Pilot.test'+str(i) for i in range(10)]
@@ -247,6 +290,7 @@ class Scheduling(unittest.TestCase):
         for jobs in (1, 8, 9, 10):
             with self.subTest(jobs=jobs), tempfile.TemporaryDirectory() as temp, ExitStack() as stack:
                 task = runner.Run(runner.arguments(['release','--jobs',str(jobs)]), Path(temp))
+                task.isolate_audit = False
                 stack.enter_context(patch.object(runner.lean_build, 'resolve_lean'))
                 populate = stack.enter_context(patch.object(runner.lean_build, 'populate', return_value=({}, {})))
                 stack.enter_context(patch.object(runner.lean_build, 'validate'))
@@ -273,17 +317,65 @@ class Scheduling(unittest.TestCase):
                 task.command = lambda *cmd: events.append((cmd[0], int(cmd[-1])))
                 task.python_tests = tests
                 task.release_checks = lambda native: events.append(('coverage', native))
+                task.memory_checks = lambda native: events.append(('memory', native))
                 task.full(Path(temp), dict(native='n',verification='v'))
                 lanes = jobs-2 if jobs >= 9 else jobs
                 audit = min(4, max(1,lanes//2))
                 self.assertEqual(populate.call_args.args[1], max(1,lanes-1))
                 self.assertCountEqual(events,[('campaign', 2 if jobs >= 9 else min(6,max(1,jobs-1))),
                     'setup', 'profiles', 'generated', ('native',lanes), ('phase3',audit),
-                    ('verification',max(1,lanes-audit)), ('coverage','n')])
+                    ('verification',max(1,lanes-audit)), ('coverage','n'), ('memory','n')])
+                self.assertEqual(events[-1], ('memory','n'))
                 self.assertLess(events.index('setup'), events.index('profiles'))
                 self.assertLess(events.index('profiles'), events.index(('native',lanes)))
                 if jobs >= 9 or jobs == 1:
                     self.assertLess(events.index('generated'), events.index(('coverage','n')))
+
+    def test_isolated_audit_drains_other_work_and_preserves_all_checks(self):
+        from unittest.mock import Mock
+        for jobs in (1, 2, 8, 9, 10):
+            with self.subTest(jobs=jobs), tempfile.TemporaryDirectory() as temp:
+                task = runner.Run(runner.arguments(['release','--jobs',str(jobs)]), Path(temp))
+                self.assertEqual(task.isolate_audit, sys.platform == 'darwin')
+                task.isolate_audit = True
+                order = []
+                task.command = lambda *cmd: order.append((cmd[0],int(cmd[-1])))
+                task.python_tests = lambda kind, roster, count: order.append((kind,roster,count))
+                task.campaign = lambda count: order.append(('campaign',count))
+                task.release_checks = lambda native: order.append(('coverage',native))
+                early = Mock() if jobs >= 9 else None
+                if early:
+                    early.result.side_effect = lambda: order.append('drained')
+                with patch.object(task,'log'):
+                    task.verification({'verification':'v'},'n',early)
+                expected = [('phase3',min(jobs,3)), ('verification','v',min(jobs,4))]
+                self.assertEqual(order[:3] if early else order[:2],
+                                 ['drained', *expected] if early else expected)
+                self.assertCountEqual(order, [*expected, ('coverage','n'),
+                    'drained' if early else ('campaign',min(6,max(1,jobs-1)))])
+
+    def test_isolated_audit_stops_before_pilots_on_failure(self):
+        task = runner.Run(runner.arguments(['release']),Path('.'))
+        task.isolate_audit = True
+        with patch.object(task,'command',side_effect=ValueError('proof failed')), \
+                patch.object(task,'python_tests') as pilots, patch.object(task,'log'), \
+                patch.object(task,'release_checks') as coverage:
+            with self.assertRaisesRegex(ValueError,'proof failed'):
+                task.verification({'verification':'v'},'n',None)
+            pilots.assert_not_called()
+            coverage.assert_not_called()
+
+    def test_lean_thread_limit_preserves_checked_source_and_warnings(self):
+        from verification.phase3 import check
+        code = 'example : True := by trivial\n'
+        for host, flags in [('darwin',['-j1']),('linux',[])]:
+            with self.subTest(host=host), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(check.sys,'platform',host), patch.object(check.base,'run') as run:
+                root = Path(tmp)
+                check.lean(root,'imports','Sample',code)
+                self.assertEqual((root/'Sample.lean').read_text(),code)
+                run.assert_called_once_with(['lean',*flags,'-DwarningAsError=true','-o','Sample.olean',
+                                             str(root/'Sample.lean')], root, 'imports')
 
     def test_serial_campaign_releases_one_lane_but_still_requires_validation(self):
         from concurrent.futures import Future
@@ -294,6 +386,7 @@ class Scheduling(unittest.TestCase):
             for name in validate.SUITES:
                 (path/(name+'.json')).touch()
             task = runner.Run(runner.arguments(['release','--jobs','10']), Path(tmp))
+            task.isolate_audit = False
             running = Future()
             calls = []
             def tests(kind, names, count):

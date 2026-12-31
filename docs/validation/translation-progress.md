@@ -9,6 +9,171 @@ validation scope is this Mac and its local Ubuntu ARM64 VM. Leave the Windows PC
 
 ## Current checkpoint
 
+<!-- stage-eight-continuous -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 8
+
+2026-12-30 18:03 UTC · **100% of Stage 8** · Complete · 0 minutes remaining
+
+[Coverage, results and reproduction](../../verification/practical/continuous.md) · [Regression cases](../../verification/practical/regressions/continuous/)
+
+* The local release tier and practical CI workflow now include 18 pinned probes, two reviewed regressions and rotating typed programs. Reports recheck predictions, distinguish gaps from failures and combine equal inputs once. The workflow publishes separate model and sample counts. The hosted workflow has not been run.
+* The 426-probe release panel passed in 86.6 s. Fast cycles 0 and 26843543 passed in 9.6 s and 13.5 s. Across all three, 526 distinct probes covered 1,400 runtime paths, 15 diagnostic rejections and 498 static memory decisions. No mismatches or unresolved verdicts. Invalid lifetime cases were only analyzed.
+* Deliberately changed observations tested minimization and replay. A false safe reply shrank from 657 to 453 source bytes and a wrong warm result from 16,177 to 3,427. Both reduced cases passed twice with the unmodified compiler.
+* 125 targeted tests passed, including 17 new regression tests. Assertion hygiene, translation floor, semantic checks and workflow shell syntax passed. No changes to compiler behavior, search limits or proof status. The panel exercised 15 rule keys. Model obligations remain 437 proved and 189 open, with 28 open production obligations. The full release suite was outside this targeted run.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening8/`. No Windows access.
+<!-- /stage-eight-continuous -->
+
+<!-- stage-seven-proofs -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 7
+
+2026-12-30 17:43 UTC · **100% of Stage 7** · Complete · 0 minutes remaining
+
+[Proof scope and reproduction](../../verification/practical/hardening.md) · [Statements, dependencies and controls](../../verification/practical/hardening.json)
+
+* Standalone and shared release-path Lean replays passed. 54 general theorems and 43 controls cover joins, storage identity, multi-result ownership, callback selection, staging, cache histories and edits. All 6,672 generated rows agreed with the independent calculations. The model rejects incomplete whole-program graphs and repeated moves through retired aliases. The release proof job now requires these checks.
+* Fixed vet extending a nonempty underline over an insertion exactly at its exclusive end. The regression failed before the change. The ordinary `~/Thor/thor` command now uses the tested release binary. The shell check verified primary and related byte spans, UTF-16 columns, a fresh vet verdict and valid staged execution in checked, assertions-disabled and unchecked optimized configurations. Invalid lifetime fixtures were only analyzed.
+* 218 distinct targeted tests passed (157 in the initial selection, 60 in the final follow-up and the separate release signature test). The stale-evidence check correctly failed during an edit and passed on the refreshed record. All three Rust vet unit tests passed. The 79 live requests matched all 211 reviewed command outcomes. Translation and assertion checks passed. Reviewed the stale audit fingerprint against the four Stage 5 Rust changes and this remapper fix.
+* These are model proofs and targeted production checks. The compiler-wide inventory stays at 437/626 model obligations, with 189 open. No search limits changed. The full release suite was outside this targeted run. Next is Stage 8, continuous generation.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening7/`. No Windows access.
+<!-- /stage-seven-proofs -->
+
+<!-- stage-six-mutations -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 6
+
+2026-12-30 17:01 UTC · **100% of Stage 6** · Complete · 0 minutes remaining
+
+[Stage 6 results and reproduction](../../verification/practical/mutations.md#hardening-stage-6) · [Frozen report](../../verification/practical/mutation-campaign.json)
+
+The initial three probes caught 6 of 12 deliberate behavior changes. The expanded ten-probe panel caught all six misses on retest and all six reserved edits on their first measurement. Cold and warm agreed for all 18 distinct changes across lowering (5), omissions (5), type selection (4) and cleanup (4). The comment-only control passed and the deliberately unbuildable control failed with E0308. Neither counts as a detection. No unexplained survivor or inconclusive result remains in this sample.
+
+Fixed overly broad scoring in the older measurement and added targeted tests for unrelated errors, conflicting histories, control classifications and altered reports. All 34 targeted tests passed with zero skips, including checked, assertion-disabled and unchecked optimized runs. Invalid lifetime cases used vet only. All ten cases also matched through the normal shell command. Historical evidence replay, semantics inventory, translation floor and whitespace checks passed. No production compiler change or new formal proof. The next planned stage is 7, targeted proofs.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening6/`. No Windows access.
+<!-- /stage-six-mutations -->
+
+<!-- stage-five-memory -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 5
+
+2026-12-30 16:43 UTC · **100% of Stage 5** · Complete. ETA 0 remaining for Stage 5.
+
+* [Ownership interactions](../../verification/practical/memory-differential.md#ownership-interactions) now run on release. Ten families produced 1,212 unique programs and 1,512 static commands. No false safe verdicts or other mismatches appeared. The independent model and a second set of input formulas agree on every path. The model now handles a true left operand of `||` before a skipped invalid index.
+* All 216 checked functions and 84 contract callers agreed across transpile and vet. The compiler accepted 156 valid bodies and rejected 144 invalid ones at the expected locations. This restores 12 valid cases with deferred reads. The checker resolves the live owner when cleanup runs, including through early exits, reassignment and reverse cleanup order.
+* Vet resolved 836/912 ordinary procedure calls (91.7%, previously 584/912 or 64.0%). In-bounds record initialization, shallow assignment preserving destination identity, and bounded recursive factory calls yielded 156 new safe and 96 new unsafe decisions. All 252 unsafe traces connect the original owner, its invalidation and the final read. Of 584 safe outcomes, 32 stop at a checked bound. No search limit changed.
+* 76 calls remain undetermined with reasons. Sliced callback tables account for 24 valid and 24 invalid paths. Another 12 pass stale storage into a function that can trap before reading, 8 have competing stops, and 8 have arithmetic bounds traps. They remain distinct from proved safety. No modeled invalid or trapping inputs ran natively.
+* Checked 780 positive observations across checked, assertion-disabled, unchecked optimized and eligible `#run` batches. Targeted tests passed across 448 distinct methods, including unsaved TLS edits, runner and assertion checks. All 211 live comparison commands agreed with the reviewed results. The 94-rule translation floor, semantic inventory, recorded closure and 70 C/D proof bodies passed. The existing 189 open model obligations and production theorem remain open. No full release run.
+* Evidence includes `final/five.{json,jsonl,log}`, `live.json`, `target.log`, `tls.log`, `guards.log`, `sol.log`, `shell-old.log` and `ordinary-final.log`. Updated only the tested compiler binary under `~/Thor`. Verified build, run, rejection and both vet verdicts in a temporary project through the normal login-shell command. Existing PATH and source edits preserved.
+
+Next is Stage 6, mutation testing. The roadmap estimates 4–10 active hours.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening5/`. No Windows access.
+<!-- /stage-five-memory -->
+
+<!-- indexed-composition -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 4.5
+
+2026-12-30 16:12 UTC · **100% of Stage 4.5** · Complete. ETA 0 remaining for Stage 4.5.
+
+[Scope and commands](../../verification/practical/independent.md#indexed-guards-and-symbolic-lengths) · [Cases](../../verification/practical/independent_cases.py) · [Tests](../../tests/test_independent_translation.py) · [Lean reductions](../../tests/translation_read_paths.lean)
+
+* Promoted both original Stage 4 boundary fixtures. The verifier checks generic array lengths by binder, repeated uses and result types. It tracks signed reads, fields, nested indices, side effects, short-circuit guards, loop tests and comparison switches. Fixed the initial reader regression on literal arguments, enum keys and slice examples. Direct reductions exercise skipped and trapping reads. An additional composed example verified a computed read on the array returned by a generic call.
+* The fixed panel passed in 213.0 seconds with shared Lean imports. Both paths verified 26 programs (13 of 94 rule IDs, 29 rule pairs and all 21 area pairs). Lean rejected all 30 altered outputs. Both paths explicitly stopped on computed extent arithmetic `[N+1]T` and two-variable subscripts `a[i+j]`. Computed loads inside still-polymorphic bodies can also require an unmodeled dispatch helper. See `checked/coverage/independent.json`, `checked/summary.json` and `combined-*.log`.
+* All 89 targeted tests passed, including the existing composition, resolution, certificate, gate and assertion checks. All 28 sources passed `~/Thor/thor check`. The ordinary shell run and checked, assertion-disabled and unchecked optimized tests yielded `12 6 2 3`. Both project replays retained 17 verified (15 bundled, two local) and 35 unsupported. See `passed.txt`, `normal-final.log`, `shellrun.log` and `projects/{linked,saved}.jsonl`. These are translation results, separate from vet.
+* The floor still covers 94 rules and 1,123 tests. Four new model helpers were reviewed without counting them as new whole-rule proofs. The 65 C and five D proof bodies passed, and 79 live requests matched. The model total remains 437 of 626 obligations proved, 189 open. No change to search limits or to any of the 381 reviewed production files. Final review fingerprint `6e6dd62090d4727d90d3b13f6243eff0675a536115c8cc82cd279f4ddf0fc0f9`. See `summary.log`, `floor/sol.log` and `floor/live.log`. No full release run.
+
+Next is Stage 5, generated fn and vet memory safety checks. The roadmap estimate is 5–15 active hours.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening45/`. No Windows access.
+<!-- /indexed-composition -->
+
+<!-- independent-translation -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 4 of 8
+
+2026-12-30 08:33 UTC · **100% of independent translation checks** · Complete. ETA 0 remaining for Stage 4.
+
+[Coverage and commands](../../verification/practical/independent.md) · [Replay](../../verification/practical/independent.py) · [Cases](../../verification/practical/independent_cases.py) · [Tests](../../tests/test_independent_translation.py)
+
+* Expanded the paired reader and Lean replay for typed aggregates, positional inferred extents, map iteration, generic identity and multiplication, fixed and slice arguments, chained branches, counted loops, deferred blocks, scoped immutable owners, selected local imports and clock interfaces. Corrected key/value order and checked even discarded binders. Kept the smaller generic helper and the formatter-aware variant distinct. Mixed helper pairs fail.
+* All 19 fixtures passed the ordinary `~/Thor/thor check` command. Both replay paths verified 17, covering 12 of 94 rule IDs, 24 rule pairs and all 21 pairs of the seven areas. Lean rejected 16 deliberately altered emitted bundles. Symbolic generic array lengths and computed subscripts in branch guards still require new witnesses. Both must report their expected reason on both paths. The fixed release entry point took 124.97 seconds with shared Lean imports. See `checked/coverage/independent.json` and `checked/summary.json`.
+* On both paths the project baseline held at 17 verified (15 bundled, two local) and 35 unsupported across 52 projects. See `final/{linked,saved}.jsonl`. These are translation checks, separate from vet verdicts. The larger projects remain outside the reader wherever any part of their translation lacks evidence.
+* Passed 130 distinct targeted tests, including 14 new checks, assertion hygiene, and direct multi-result ownership. All 79 live correspondence requests matched. The ordinary shell compiler ran the direct alias example, reported safe for the valid caller and rejected the stale view at its read. See `passed.txt`, `live.log`, `normal.log` and `shell-transfer.log`. No production compiler, TLS or search-limit changes were needed. The full release suite was deferred.
+* Preserved the original generation archive across the Stage 3 generator refactor. Only the reviewed archive and exact generator transition can use that reconciliation with the same regenerated cases. Fresh runs still require the current manifest. The translation floor matched 94 rules and 1,123 tests. Reviewed 11 changed proof and reader files, with 381 production sources unchanged. The Part C check passed 65 C and five D proof bodies. Phase 2 review fingerprint `79427e0bf0f971b8a1154b32b16f31c6749459cf3646e4c3b43e40560588d011`. This adds bounded replay evidence. The model inventory remains 437 of 626 obligations proved, 189 open.
+
+Stage 4.5 above supersedes this checkpoint for the two original unsupported fixtures.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening4/`. No Windows access.
+<!-- /independent-translation -->
+
+<!-- execution-comparison -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 3 of 8
+
+2026-12-30 07:48 UTC · **100% of differential execution** · Complete. ETA 0 remaining for Stage 3.
+
+[Comparison schedule and replay](../../verification/practical/execution.md) · [Native runner](../../verification/practical/execution_compare.py) · [Editor checks](../../verification/practical/execution_editor.py) · [Regressions](../../tests/test_execution_compare.py)
+
+* The fixed window (0–159) and second window (20261230–20261389) passed. Each exercised 160 configurations and 640 distinct routes. All 12,800 observations matched across both windows. Each window contains 1,280 independent Odin observations, 2,560 from cold/warm standalone emitted Odin and 2,560 from eight Thor forms on ten corner seeds. The forms check forced runtime against staged values, generic against explicit integer signatures, callback against direct calls and equivalent control-flow rewrites. Cold and warm emissions matched byte for byte at each fixed path.
+* The CLI and live TLS matched on 184 invalid programs, 188 errors and 112 related locations across the two windows. All 20 final valid edits cleared the errors and produced the expected warning. Checks include non-BMP text and both LF and CRLF. Invalid controls were never executed.
+* Release now requires a fresh fixed report after the Stage 2 check. The release entry point for this check took 431.87 s. The second window took 437.05 s. The runs overlapped, so these are local measurements, not estimates of added release wall time. Both saved reports passed replay. No full release run was requested.
+* All 107 targeted tests passed, including three deliberately different but valid programs detected at their first mismatched row. The Stage 2 report revalidated, the translation floor matched (94 rules, 1,123 tests), and the ordinary shell command at `~/Thor/thor` matched all four routes for the specialized direct rewrite of seed 128. No production compiler or TLS changes were needed. These comparisons cover generated inputs and do not close a proof obligation.
+
+Stage 4 is tracked above. Reports are `release/execution.json` and `rotated.json` in the evidence directory below.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening3/`. No Windows access.
+<!-- /execution-comparison -->
+
+<!-- multi-transfer -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 2 follow-up
+
+2026-12-30 07:26 UTC · **100% of the multi-result work** · Complete. ETA 0 remaining for this follow-up.
+
+[Generator and replay](../../verification/practical/compositions.md) · [Contract and vet regressions](../../tests/test_multi_result_contracts.py) · [Generator tests](../../tests/test_compositional_generation.py)
+
+* Direct checked fn calls now expose independently owned flat slice results and scalar results to contract checking. Both declarations and assignment to simple names evaluate the call once. Named, grouped and unnamed outputs, type aliases, procedure aliases and exact generic specializations are covered. Duplicate returns produce independent storage. Shallow aliases and views in the caller share the original lifetime. Nested owning results and defaulted parameters remain outside this summary.
+* Vet can reuse a completed fn proof in its independent ownership check for contracted projects. Lifetime analysis now promotes each result tree separately. Cleanup evidence requires every result to be accounted for by the complete caller proof. Negative controls include an unrelated leak, stale aliases, pending deferred cleanup, a declined transfer and an unsupported generic result shape. No changes to search limits or runtime lowering.
+* All 160 configurations and 640 paths matched across checked, assertion-disabled and optimized unchecked builds (1,920 executions). All 92 invalid programs produced the expected 94 diagnostic matches, including both results of a released repeated owner. Invalid controls were only checked. All 48 previous campaign job records matched. The expanded replay took 5m11s alongside other tests. See `first.json`, `timer.log` and `retained.log`.
+* Passed 242 distinct targeted tests (98 existing compiler tests, 11 new compiler regressions, 13 generator tests, 6 assertion checks and 114 integration tests). All 79 live comparison requests preserved their outcomes. Updated the reviewed compiler inputs for five source files and checked the proof dependencies. The translation floor matches 94 rules and 1,123 tests. This is bounded evidence. The universal theorem and its open obligations are unchanged. The full release suite was not run.
+* The old shell compiler reproduced the rejection. Installed the tested compiler `d299f2d6e49e` in `~/Thor` without changing PATH or local sources. In a temporary project the ordinary command accepted build and run, reported safe without a leak, rejected the stale alias at the read, and matched the four-seed replay. See `old.log`, `install.log` and `shell-new.txt`.
+
+Stage 3 is tracked above.
+
+Targeted macOS ARM64 validation in `dist/validation/multireturn/`. No Windows access.
+<!-- /multi-transfer -->
+
+<!-- typed-generation -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 2 of 8
+
+2026-12-30 06:55 UTC · **100% of Stage 2** · Complete. Stage 2 ETA 0 remaining.
+
+[Generator, coverage and replay](../../verification/practical/compositions.md) · [Model and release checks](../../tests/test_compositional_generation.py) · [Compiler regressions](../../tests/test_staged_contracts.py)
+
+* The fixed window (seeds 0–63) and second window (20261230–20261293) each exercised all 64 combinations of result layout, owner selection, return form, initial callback, transfer guard and branch order. Each program ran all four Boolean paths. Both runs matched the independent expectations for values and ordered effects, with balanced tracked storage in checked, assertion-disabled and unchecked optimized builds. That is 1,536 path executions and 48 exact source rejections across the two windows. Each seed also had eight reproducible model exclusions. A separate required-only pilot matched all 256 fixed paths.
+* Fixed a false rejection of a runtime owner producer when constant evaluation emitted only part of a project. The contract checker now follows the same evaluation plan as fn safety for explicit contracts, their uses and worker calls. The main compilation still checks every caller. The ordinary shell command reproduced the original error before installation. With the tested compiler it passed build, run, vet and a generated replay, and rejected an invalid read at the transferred row. PATH and local source edits were preserved.
+* Passed 234 targeted tests (100 existing compiler tests, 4 new staging tests, 16 model and assertion checks, 114 translation, correspondence and tier checks). All 79 live comparison requests agreed with the previous outcomes. The translation floor matched 94 rules and 1,123 tests. Reviewed the three changed production sources, six additional implementation sites and derived review records. No change to search limits or theorem status.
+* Release now requires the fixed window in one serial lane. It took 120.37 s locally. The extra window took 116.39 s. These are standalone measurements. The full release suite was deferred. Reports are in `gate/compositions.json`, `gate/alternate.json` and `live.json`. The checks cover the documented bounded grammar. That version forwarded one owned slice across the procedure boundary. The follow-up above covers direct multi-result calls.
+
+Next is Stage 3, differential execution. The initial roadmap estimate is 5–12 active hours before validation, subject to reuse of the existing comparisons.
+
+Targeted macOS ARM64 validation in `dist/validation/hardening2/`. No Windows access.
+<!-- /typed-generation -->
+
+<!-- release-hardening -->
+### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 1 of 8
+
+2026-12-30 06:27 UTC · **100% of Stage 1** · Complete. ETA 0 remaining for Stage 1.
+
+The uninterrupted macOS ARM64 release in `guarded/` passed in **2 h 36 min 36 s** with eight jobs, fresh Lean imports, the existing guard and no reused test results. All 78 runner commands exited successfully. The 7,783 native passes and 1,077 verification passes include all 112 required regressions. Compared with the prior method inventory, 12 were added and none removed. The 18 skips were 17 Windows or Windows SDK cases and one Linux XDG case. Both fish tests passed. Peak test footprint was 8,119 MiB. The guard recorded 36,739 samples, no growth above the swap low-water mark and no stop. No compiler or vet search limit changed.
+
+* The [release comparison](../../verification/practical/memory-differential.md) added 13 min 23 s. All six journals matched the earlier independent run byte for byte. Across 32,034 programs and 41,840 static commands there were zero model disagreements. Vet reported 17,181 safe, 9,098 unsafe and 5,755 refused. Transpile accepted 4,051 checked functions and refused those same 5,755. All 4,488 native or staged observations and 100 ordered cache observations matched. The separate live comparison passed 79 requests and 211 commands, 10 histories and 12 allocation checks. Its 63 vet observations included 17 expected or allowed undetermined results.
+* Lean checked 40,062 declarations and their dependencies. All 94 rules have a linked passing test. The separate project translation check reproduced 17 verified and 35 unsupported projects. The generated campaign, mutations, fresh replay, CLI matrix, demo, debugger and three TLS profiles passed. These finite checks leave the production theorem open.
+* Failure evidence is retained in `release/` (overlapping Odin outputs) and `final/` (sustained memory warning during concurrent Lean and pilots). Fixed shared outputs and isolated the proof pool. All 15 concurrent reproductions passed with private directories. All 15 repetitions of the three earlier Mac failures passed with one Odin thread per affected check. Tightened rejection and witness checks to reject empty evidence.
+* Residual toolchain issue — three crash reports during the passing run were in Odin type generation with Thor or scheduling helper parents. No direct reference test failed. This is consistent with the existing serial fallback for silent backend failures, whose use was not instrumented for this run. No new retries were added. One passing run cannot guarantee future stability.
+
+Stage 2 was estimated at 6–15 active hours before validation. The newer checkpoint above supersedes that estimate.
+
+Local macOS ARM64 evidence in `dist/validation/release-stage1/`. No Windows PC access.
+<!-- /release-hardening -->
+
 <!-- vet-copies -->
 ### Six stages for allocator, shallow copy and ordering support
 
