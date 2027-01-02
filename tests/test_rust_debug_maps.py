@@ -32,7 +32,7 @@ const candidates=maps.candidates(process.argv[4],Number(process.argv[5]));
 const regions=[];for(const unit of maps.files.values())for(const row of [...unit.map.regions,
  ...unit.map.segments.filter(row=>row[5]==='source-location-support').map(row=>[row[0],row[1],row[5]])]){
  const text=unit.bytes.subarray(row[0],row[1]).toString();
- const offset=row[0]+Buffer.byteLength(text.slice(0,text.search(/\S/)));
+ const offset=row[0]+Buffer.byteLength(text.slice(0,text.search(/\\S/)));
  const before=unit.bytes.subarray(0,offset).toString();
  const line=before.split('\\n').length,column=[...before.split('\\n').at(-1)].length+1;
  const location=maps.location(unit.file,line,column);

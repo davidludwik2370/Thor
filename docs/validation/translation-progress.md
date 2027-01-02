@@ -4,15 +4,15 @@ Start with the [memory safety roadmap](../../verification/phase3/memory-roadmap.
 The [nine-step roadmap](../../verification/phase3/practical-roadmap.md) records the wider verification work.
 See the [earlier roadmap](translation-core.md), the [model review](translation-model.md) for assumptions and the [rule inventory](../semantics.json)
 for executable evidence. This file is a restart checkpoint. Keep existing work
-in the checkout, including untracked proof modules and tests. The current
-validation scope is this Mac and its local Ubuntu ARM64 VM. Leave the Windows PC offline.
+in the checkout, including untracked proof modules and tests. The release suite ran
+on macOS ARM64, with targeted follow-ups on Ubuntu ARM64 and Windows 11 x64.
 
 ## Current checkpoint
 
 <!-- post-odin -->
-### Post-upgrade regression review · 100% · 2027-01-02 07:31 UTC
+### Post-upgrade regression review · 100% · 2027-01-02 08:30 UTC
 
-Estimated remaining time — none. Local Mac only. Leave the Windows PC offline.
+**All 18 tests skipped by the Mac release run passed in separate runs.** No platform checks remain outstanding for this review.
 
 | Step | Work | Status |
 | --- | --- | --- |
@@ -30,9 +30,21 @@ Local evidence and restart notes are in `dist/validation/post-odin`. Percentages
 * 3. Fixed a reproducible optimized Odin loop failure affecting both poker projects. The rebuilt private backend passed all 130 pre-optimization vs current Thor pairs with identical generated files and executable bytes in the same environment, zero retries, and identical output from 104 run pairs. Compared unmodified builds for all projects. Nine graphics runs used three hidden frames, four simulations used 4,096 seeded trials. Old vs new SDK output differences were working paths and generated identifiers. Evidence in panel2 and sdkdiff logs.
 * 4. 48 cache, overload and assertion hygiene tests passed. The six-revision fixture also passed with assertions disabled and in unchecked release mode. A first local driver passed the build-only -o:speed option to vet. Corrected the driver and retained all applicable flags.
 * 5. Passed 71 live extension checks, seven standalone Run checks and 16 debugger checks. Fixed an actual missed breakpoint by preserving the generated path spelling recorded in DWARF while keeping canonical lookup for frames. Added a directory-alias regression and early-exit reporting. All 16 adapter unit tests passed.
-* 6. The full Mac release tier passed in 3h18m58s with 8,131 native passes, 18 skips and all 1,085 verification tests passing. The fish PATH test passed separately with fish 4.9.3. The 16 Windows cases and one Linux layout case remain unverified in this pass. The isolated Lean audit checked 40,066 theorem declarations and 375 statement modules. All 94 rules have linked passing tests. All 43,352 generated memory commands matched and 79 live requests passed. Peak test footprint was 8,133 MiB with zero swap and no Odin failures or retries. See release3 for reports.
+* 6. The full Mac release tier passed in 3h18m58s with 8,131 native passes, 18 skips and all 1,085 verification tests passing. The isolated Lean audit checked 40,066 theorem declarations and 375 statement modules. All 94 rules have linked passing tests. All 43,352 generated memory commands matched and 79 live requests passed. Peak test footprint was 8,133 MiB with zero swap and no Odin failures or retries. See release3 for reports.
 
-All six steps complete on this Mac. The ordinary `~/Thor/thor` uses the tested compiler and private range1 backend. Both poker projects passed optimized unchecked builds and plain vet. All 52 projects returned safe with identical vet JSON to the prior December baseline in 82.68s from an empty cache. After the Odin update we corrected the Lean models and expectations for array argument snapshots, Unicode, source locations and diagnostics. The independent checker covered 129 fixtures and explicitly excluded four. Saved and fresh linked project results agree on 17 certified and 35 unsupported projects. This still leaves 189 of 626 model obligations, 28 production proofs and the external binding open.
+The ordinary `~/Thor/thor` uses the tested compiler and private range1 backend. Both poker projects passed optimized unchecked builds and plain vet. All 52 projects returned safe with identical vet JSON to the prior December baseline in 82.68s from an empty cache. After the Odin update we corrected the Lean models and expectations for array argument snapshots, Unicode, source locations and diagnostics. The independent checker covered 129 fixtures and explicitly excluded four. Saved and fresh linked project results agree on 17 certified and 35 unsupported projects. This still leaves 189 of 626 model obligations, 28 production proofs and the external binding open.
+
+#### Platform follow-up for `7c2322c5`
+
+| Environment | Unique tests passed | Result |
+| --- | ---: | --- |
+| macOS ARM64 with fish 4.9.3 | 1 | Login and interactive shells found Thor on PATH. Uninstall removed the setup. |
+| Ubuntu 24.04.5 LTS ARM64 | 1 | The native release installer handled empty and relative XDG paths. `--doctor` and `--uninstall` both worked from a different directory. |
+| Windows 11 x64 | 16 | The background SSH run passed 15 in 57 seconds. The account already had a PowerShell policy. All five launcher checks passed in an isolated profile, covering the one skipped case without changing the user's settings. |
+
+The Windows run used Odin `dev-2026-12:0cb00f889` and recorded zero compiler failures or retries. Both temporary workspaces were removed. Local evidence under `dist/validation/post-odin/` includes `fish-relocated.log`, `xdg-ubuntu.log`, `win11/results.json` and `win11/profile-tests.log`.
+
+During test discovery, Python 3.15 warned about an invalid escape in the debugger test's embedded JavaScript. Escaping the backslash preserved the Python syntax tree and JavaScript on Windows. All eight debug-map tests passed on macOS with syntax warnings treated as errors.
 
 <!-- vet-dec -->
 ### December vet performance · 100% · 2027-01-01 21:36 UTC
