@@ -435,6 +435,9 @@ struct Coverage {
     audit_cleanup: bool,
     cleanup_complete: bool,
     pending: HashSet<Ref>,
+    // Only direct successors of an executed control statement in main.
+    // No observations, or any normally continuing edge, gives no credit.
+    bypassed: HashMap<Ref, Option<bool>>,
     pending_callbacks: HashSet<Ref>,
     closed_partitions: HashSet<Ref>,
     // None until a normal execution has actually allocated at this site.
@@ -490,11 +493,13 @@ struct Obligation {
     sites: Vec<Ref>,
 }
 impl Obligation {
-    fn project_proved(&self, coverage: &Coverage) -> bool {
+    fn project_proved(&self, coverage: &Coverage, exhaustive: bool) -> bool {
         use decision::Kind;
         let origin = self.sites[0];
         let extra = match self.kind {
-            Kind::Lifetime => coverage.closed_partitions.contains(&origin),
+            Kind::Lifetime => coverage.closed_partitions.contains(&origin)
+                || (exhaustive && self.sites.len() == 1 && coverage.pending.contains(&origin)
+                    && coverage.bypassed.get(&origin) == Some(&Some(true))),
             Kind::Owner => coverage.reclaimed.released(origin),
             Kind::Callback => !coverage.pending_callbacks.contains(&origin),
             Kind::Budget => coverage.cleanup_complete,
@@ -621,13 +626,23 @@ pub(crate) fn numeric_facts(r: &Resolver<'_>) -> std::collections::BTreeMap<Ref,
 // backend collect lvalues, evaluate RHS expressions in order, then store.
 // Do not extrapolate this to another backend or a different SDK revision.
 fn ordered_slots(version: &[u8]) -> bool {
+    const DECEMBER: &str = "0cb00f88951f916d16aa08739f4550b7a975e555";
     const REVIEWED: &str = "8169255b97b85d6a08691d99764f51fb01f92b5a";
+    // The private build changes only entity name publication and task
+    // accounting. Neither patch edits assignment lowering or SDK sources.
+    const BACKPORT: &str = "dev-2026-10:8169255b9+3c6fe188d+c4ce84ed9";
     // Odin prints argv[0], including an absolute path when probed by
     // the frontend. Only the build identifier following it is stable.
     std::str::from_utf8(version).ok()
         .and_then(|v| v.trim().rsplit_once(" version "))
-        .and_then(|(_, build)| build.split_once(':'))
-        .is_some_and(|(_, rev)| rev.len() >= 9 && REVIEWED.starts_with(rev))
+        .is_some_and(|(_, build)| {
+            build == BACKPORT || build.split_once(':')
+                .is_some_and(|(version, rev)| rev.len() >= 9 && match version {
+                    "dev-2026-12" => DECEMBER.starts_with(rev),
+                    "dev-2026-10" => REVIEWED.starts_with(rev),
+                    _ => false,
+                })
+        })
 }
 
 // A stop is evidence about reachability only on this concrete path.
@@ -947,6 +962,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         local: None,
         audit_cleanup: obligations.iter().any(|o| o.kind == decision::Kind::Budget),
         cleanup_complete:false,
+        bypassed: HashMap::new(),
         closed_partitions: HashSet::new(),
         pending_callbacks: obligations.iter().filter(|o| o.kind == decision::Kind::Callback)
             .map(|o| o.sites[0]).collect(),
@@ -1105,7 +1121,7 @@ pub(crate) fn analyze(project: &Project, findings: &mut Vec<Json>) -> Report {
         ).map(Box::new);
     }
     if report.verdict == "safe" && !obligations.is_empty() {
-        let mut covered = obligations.iter().filter(|o| o.project_proved(&coverage))
+        let mut covered = obligations.iter().filter(|o| o.project_proved(&coverage, complete))
             .map(|o| o.index).peekable();
         let mut index = 0;
         findings.retain(|_| {
@@ -1205,9 +1221,18 @@ mod decision_tests {
     #[test]
     fn unknown_backends_do_not_inherit_operand_order() {
         for (version, expected) in [
+            ("odin version dev-2026-12:0cb00f889\n", true),
+            ("odin version dev-2026-12:0cb00f88951f916d16aa08739f4550b7a975e555", true),
+            ("odin version dev-2026-12:0cb00f889-local", false),
+            ("odin version dev-2026-12:0cb00f88", false),
+            ("odin version dev-2026-10:0cb00f889", false),
+            ("odin version dev-2026-12:8169255b9", false),
             ("odin version dev-2026-10:8169255b9\n", true),
             ("/Applications/Odin SDK/odin version dev-2026-10:8169255b9\n", true),
             ("odin version dev-2026-10:8169255b97b85d6a08691d99764f51fb01f92b5a", true),
+            ("odin version dev-2026-10:8169255b9+3c6fe188d+c4ce84ed9", true),
+            ("odin version dev-2026-10:8169255b9+3c6fe188d", false),
+            ("odin version dev-2026-10:8169255b9+3c6fe188d+c4ce84ed9-local", false),
             ("odin version dev-2026-10:8169255b90", false),
             ("another tool:8169255b9", false),
             ("odin version dev-2026-10:8169255b9-modified", false),

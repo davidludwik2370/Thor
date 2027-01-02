@@ -4,9 +4,12 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from install.source_tools import tls_wasm_alignment_flag
 
 
 def main():
@@ -26,6 +29,8 @@ def main():
         command.extend(['-o:speed', f'-out:{output}'])
     if options.mode == 'test':
         command.extend(['-define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true', '-ignore-warnings'])
+    report = subprocess.check_output([options.odin, 'report'], cwd=ROOT / 'tls', text=True, timeout=30)
+    command.append(tls_wasm_alignment_flag(report))
     command.extend(flags)
     env = {**os.environ, 'OLS_BUILTIN_FOLDER': str(ROOT / 'tls' / ('tests/builtin' if options.mode == 'test' else 'builtin'))}
     if options.mode != 'build':

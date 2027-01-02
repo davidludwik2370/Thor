@@ -126,7 +126,7 @@ def buildOnly :=
   ["out", "o", "export-dependencies", "export-dependencies-file", "keep-temp-files",
   "build-mode", "keep-executable", "lifetime-markers", "no-crt", "no-rpath", "linker",
   "use-separate-modules", "use-single-module", "extra-linker-flags", "extra-assembler-flags",
-  "microarch", "target-features", "strict-target-features", "minimum-os-version", "reloc-mode",
+  "microarch", "target-features", "strict-target-features", "reloc-mode",
   "stack-protector", "disable-red-zone", "disable-unwind", "obfuscate-source-code-locations",
   "source-code-locations", "all-packages", "min-link-libs", "print-linker-flags",
   "build-diagnostics", "sanitize", "lto", "ignore-vs-search", "resource", "pdb-name",

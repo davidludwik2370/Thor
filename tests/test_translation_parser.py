@@ -183,7 +183,7 @@ class Native(unittest.TestCase):
         manifest = json.loads(scope.BASE.read_text(encoding='utf8'))
         tokens = manifest['sdk']['tokens']
         terminal = set('Ident Context Typeid Break Continue Fallthrough Return Integer Float Imag Rune '
-                       'String Undef Question Pointer Close_Paren Close_Bracket Close_Brace Decrement '
+                       'String Undef Question Pointer Close_Paren Close_Bracket Close_Brace Decrement Not '
                        'Or_Return Or_Break Or_Continue'.split())
         path = self.root/'decisions.odin'
         path.write_text(NATIVE)
@@ -395,7 +395,7 @@ open ThorFrontAlphabet ThorFrontLex
                    corrupt=True)
 
     def test_quoted_packets(self):
-        for value in [r'"test\t\"hi\"π"', r'"\\///*\x41\u03B1\U0001F332\377"',
+        for value in [r'"\uD800"', r"'\uDFFF'", r'"\U0000D800"', r'"test\t\"hi\"π"', r'"\\///*\x41\u03B1\U0001F332\377"',
                       '"🙂"', "'户'", "'🙂'", r"'\u0061'", r"'\''", r"'\\'",
                       '`raw\\n\n// Δ`', '```a`b\n```',
                       '"""a\n"b\\"""c\n"""']:
@@ -404,7 +404,7 @@ open ThorFrontAlphabet ThorFrontLex
                            mutations=[lambda d: d['nodes'][3].update(op='integer')])
 
     def test_invalid_literal_packets(self):
-        literals = [r'"\q"', r'"\x1"', r'"\uD800"', r'"\U00110000"', r'"\400"',
+        literals = [r'"\q"', r'"\x1"', r'"\U00110000"', r'"\400"',
                     "''", "'ab'", "'Δμ'", '"unclosed', '"""unclosed', '`unclosed',
                     '"unfinished\\', '"line\nbreak"']
         data = [t.encode() for t in literals] + [b'"\x80"', b'"\xf0\x9f"', b'\xc0\x80',

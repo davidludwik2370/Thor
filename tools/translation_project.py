@@ -12,12 +12,14 @@ import subprocess
 import tempfile
 
 if __package__:
+    from .program_accounting import TokenMismatch, ledger
     from .translation_structure import Target
     from .translation_lex import line_column
     from .translation_interfaces import project_manifest, support_imports, check_ledger
     from .translation_flow import HEADER, Plan, Reader, Symbols, canon, quote, ls, words, boolean
     from .translation_sites import Outside, Mismatch, require, match
 else:
+    from program_accounting import TokenMismatch, ledger
     from translation_structure import Target
     from translation_lex import line_column
     from translation_interfaces import project_manifest, support_imports, check_ledger
@@ -28,7 +30,7 @@ else:
 # These sources form the trusted library side of the interface. Never
 # automatically extend it to another file discovered by the compiler.
 LIBRARY = {
-    'basic/basic.thor': 'fd12c5900f106a3db60eeee79970ffa9deefec5128bcef05d0a76cd4cd5962c6',
+    'basic/basic.thor': '0fc3920323d24c3549ed54ac3beab4ddda6cb04454857110a7b3f6599809f24e',
     'parallel/pmap.thor': '73eeb64d3fd10aa302e016db6bfc02dc0d79b2d745be0e68fbac24c544cdf362',
     'intrinsics/intrinsics.thor': '7c55abebc6d203337e003ac225dcd4448ab6c333d2278ecc98bf4364b3b0aa3c',
 }
@@ -53,13 +55,79 @@ def source_files(path):
 
 def located(path, raw, exc):
     reason = str(exc)
-    pos = re.search(r'byte (\d+)', reason)
+    pos = re.match(r'source byte (\d+), ', reason)
     if pos:
         offset = int(pos[1])
-        line, col = line_column(raw.encode('utf8'), offset)
-        reason = re.sub(r'source byte \d+, ', '', reason)
-        return f'{path}({line}:{col}) {reason}'
+        data = raw.encode()
+        if offset <= len(data) and (offset == len(data) or data[offset] & 0xc0 != 0x80):
+            line, col = line_column(data, offset)
+            return f'{path}({line}:{col}) {reason[pos.end():]}'
     return f'{path} {reason}'
+
+
+def mismatch_site(plan, section, pair, error):
+    """Refine a failed comparison only. Never use candidate tokens or a
+    producer's offset claims to identify a Thor expression.
+    """
+    if not isinstance(error, TokenMismatch) or error.side != 'target':
+        return None
+    _, _, frontend, _ = pair
+    nodes = frontend['nodes']
+    group, index = error.expected, error.index
+    # The grammar names access helpers by the source expression's byte
+    # interval. For a capture argument use the innermost enclosing call.
+    if error.role in ('path-helper', 'index-helper', 'cell-helper'):
+        label = group[0]
+    else:
+        stack = []
+        for i, token in enumerate(group[:index]):
+            if token == '(':
+                stack.append(group[i-1] if i else '')
+            elif token == ')' and stack:
+                stack.pop()
+        labels = [group[index], *reversed(stack)]
+        label = next((s for s in labels if s.startswith(('__access_', '__address_'))), '')
+    helper = re.fullmatch(r'__(?:access|address)_(\d+)_(\d+)', label)
+    if helper:
+        start, end = map(int, helper.groups())
+        for n in nodes:
+            if (n['start'], n['end']) == (start, end):
+                if n['kind'] == 'Index':
+                    return 'subscript', n['roles']['index']
+                if n['kind'] == 'Slice':
+                    return 'slice', [start, end]
+
+    # A copied declaration may contain several identical extents. Match
+    # the entire expected group and then use the token ordinal within it.
+    # If two source groups fit, retain the ordinary enclosing diagnostic.
+    if error.role in ('procedure', 'statement', 'phase'):
+        matches = []
+        for part in ledger(section, 'source', plan.source):
+            first, last = part['tokens']
+            words = plan.source[first:last]
+            if part['role'] != error.role:
+                continue
+            # A staged initializer is rewritten, but preserves the binding
+            # and separator. Do not choose between same-named declarations.
+            if error.role == 'phase':
+                if [w.text for w in words[:2]] == group[:2]:
+                    matches.append(part['span'])
+            elif [w.text for w in words] == group:
+                matches.append(words[index].start)
+        if len(matches) == 1:
+            if error.role == 'phase':
+                a, b = matches[0]
+                sites = [n for n in nodes if n['kind'] in ('Run', 'Runtime')
+                         and a <= n['start'] < n['end'] <= b]
+                if len(sites) == 1:
+                    return 'initializer', [sites[0]['start'], sites[0]['end']]
+                return None
+            for kind, role, name in [('ArrayType', 'len', 'array length'), ('Declaration', 'type', 'type')]:
+                spans = [n['roles'][role] for n in nodes if n['kind'] == kind and n['roles'].get(role)]
+                inside = [s for s in spans if s[0] <= matches[0] < s[1]]
+                if inside:
+                    return name, min(inside, key=lambda s: s[1]-s[0])
+    return None
 
 
 @dataclass
@@ -174,9 +242,14 @@ class Project:
             try:
                 self.evidence[path]['accounting'] = self.plans[path].account(section)
             except Mismatch as exc:
-                if certificate is not None:
-                    raise Mismatch(certificate.diagnostic(path, str(exc))) from exc
-                raise Mismatch(f'{path} {exc}') from exc
+                detail = certificate.diagnostic(path, str(exc)) if certificate is not None else f'{path} {exc}'
+                if path in self.pairs:
+                    site = mismatch_site(self.plans[path], section, self.pairs[path], exc)
+                    if site:
+                        role, span = site
+                        line, col = line_column(self.pairs[path][1].encode(), span[0])
+                        detail = f'{path}({line}:{col}) {role} {span} — {detail}'
+                raise Mismatch(detail) from exc
 
     def replay(self, lean, script, certificate=None):
         script.write_text(HEADER + self.code(describe=True), encoding='utf-8')
@@ -511,7 +584,14 @@ def collect(compiler, path, unit_type, *, mode='normal', candidate=None, cache=N
             if certificate:
                 key = p.relative_to(directory).as_posix()
                 certificate.records[key] = certificate.bind(output, unit.raw.encode(), original.encode())
-            plan = Plan.read(replace(unit, odin=original), root, runtime_dir, symbols[p], basic_id, less)
+            try:
+                plan = Plan.read(replace(unit, odin=original), root, runtime_dir, symbols[p], basic_id, less)
+            except Outside as exc:
+                # The second pass has type and binding information. It can
+                # stop later than the syntax pass, at a different operand.
+                if str(exc).startswith('source byte '):
+                    raise Outside(located(p, unit.raw, exc)) from exc
+                raise
             if candidate is not None:
                 alt = candidate / output.relative_to(out) if candidate.is_dir() else candidate
                 original = snapshot.read(alt).decode()

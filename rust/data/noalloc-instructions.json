@@ -1104,6 +1104,33 @@
         "core/simd/arm/neon.odin"
       ]
     },
+    "llvm.aarch64.neon.uaddlp.v4i32.v8i16": {
+      "record": "int_aarch64_neon_uaddlp",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/hash/adler32_arm64.odin"
+      ]
+    },
+    "llvm.aarch64.neon.uaddlp.v8i16.v16i8": {
+      "record": "int_aarch64_neon_uaddlp",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/hash/adler32_arm64.odin"
+      ]
+    },
+    "llvm.aarch64.neon.udot.v4i32.v16i8": {
+      "record": "int_aarch64_neon_udot",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/hash/adler32_arm64.odin"
+      ]
+    },
     "llvm.aarch64.neon.uqrshl.i32": {
       "record": "int_aarch64_neon_uqrshl",
       "properties": [
@@ -4582,8 +4609,44 @@
         "core/simd/x86/aes.odin"
       ]
     },
+    "llvm.x86.aesni.aesdec.256": {
+      "record": "int_x86_aesni_aesdec_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
+    "llvm.x86.aesni.aesdec.512": {
+      "record": "int_x86_aesni_aesdec_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
     "llvm.x86.aesni.aesdeclast": {
       "record": "int_x86_aesni_aesdeclast",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
+    "llvm.x86.aesni.aesdeclast.256": {
+      "record": "int_x86_aesni_aesdeclast_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
+    "llvm.x86.aesni.aesdeclast.512": {
+      "record": "int_x86_aesni_aesdeclast_512",
       "properties": [
         "IntrNoMem"
       ],
@@ -4600,8 +4663,44 @@
         "core/simd/x86/aes.odin"
       ]
     },
+    "llvm.x86.aesni.aesenc.256": {
+      "record": "int_x86_aesni_aesenc_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
+    "llvm.x86.aesni.aesenc.512": {
+      "record": "int_x86_aesni_aesenc_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
     "llvm.x86.aesni.aesenclast": {
       "record": "int_x86_aesni_aesenclast",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
+    "llvm.x86.aesni.aesenclast.256": {
+      "record": "int_x86_aesni_aesenclast_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/aes.odin"
+      ]
+    },
+    "llvm.x86.aesni.aesenclast.512": {
+      "record": "int_x86_aesni_aesenclast_512",
       "properties": [
         "IntrNoMem"
       ],
@@ -4895,6 +4994,176 @@
         "core/simd/x86/avx.odin"
       ]
     },
+    "llvm.x86.avx2.gather.d.d": {
+      "record": "int_x86_avx2_gather_d_d",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.d.256": {
+      "record": "int_x86_avx2_gather_d_d_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.pd": {
+      "record": "int_x86_avx2_gather_d_pd",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.pd.256": {
+      "record": "int_x86_avx2_gather_d_pd_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.ps": {
+      "record": "int_x86_avx2_gather_d_ps",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.ps.256": {
+      "record": "int_x86_avx2_gather_d_ps_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.q": {
+      "record": "int_x86_avx2_gather_d_q",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.d.q.256": {
+      "record": "int_x86_avx2_gather_d_q_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.d": {
+      "record": "int_x86_avx2_gather_q_d",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.d.256": {
+      "record": "int_x86_avx2_gather_q_d_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.pd": {
+      "record": "int_x86_avx2_gather_q_pd",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.pd.256": {
+      "record": "int_x86_avx2_gather_q_pd_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.ps": {
+      "record": "int_x86_avx2_gather_q_ps",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.ps.256": {
+      "record": "int_x86_avx2_gather_q_ps_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.q": {
+      "record": "int_x86_avx2_gather_q_q",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.gather.q.q.256": {
+      "record": "int_x86_avx2_gather_q_q_256",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.mpsadbw": {
+      "record": "int_x86_avx2_mpsadbw",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
     "llvm.x86.avx2.packssdw": {
       "record": "int_x86_avx2_packssdw",
       "properties": [
@@ -4925,6 +5194,45 @@
     "llvm.x86.avx2.packuswb": {
       "record": "int_x86_avx2_packuswb",
       "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.permd": {
+      "record": "int_x86_avx2_permd",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin",
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx2.permps": {
+      "record": "int_x86_avx2_permps",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin",
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx2.pmadd.ub.sw": {
+      "record": "int_x86_avx2_pmadd_ub_sw",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.pmadd.wd": {
+      "record": "int_x86_avx2_pmadd_wd",
+      "properties": [
+        "Commutative",
         "IntrNoMem"
       ],
       "sources": [
@@ -5014,6 +5322,42 @@
         "core/simd/x86/avx2.odin"
       ]
     },
+    "llvm.x86.avx2.psllv.d": {
+      "record": "int_x86_avx2_psllv_d",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psllv.d.256": {
+      "record": "int_x86_avx2_psllv_d_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psllv.q": {
+      "record": "int_x86_avx2_psllv_q",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psllv.q.256": {
+      "record": "int_x86_avx2_psllv_q_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
     "llvm.x86.avx2.psra.d": {
       "record": "int_x86_avx2_psra_d",
       "properties": [
@@ -5025,6 +5369,24 @@
     },
     "llvm.x86.avx2.psra.w": {
       "record": "int_x86_avx2_psra_w",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psrav.d": {
+      "record": "int_x86_avx2_psrav_d",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psrav.d.256": {
+      "record": "int_x86_avx2_psrav_d_256",
       "properties": [
         "IntrNoMem"
       ],
@@ -5057,6 +5419,2999 @@
       ],
       "sources": [
         "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psrlv.d": {
+      "record": "int_x86_avx2_psrlv_d",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psrlv.d.256": {
+      "record": "int_x86_avx2_psrlv_d_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psrlv.q": {
+      "record": "int_x86_avx2_psrlv_q",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx2.psrlv.q.256": {
+      "record": "int_x86_avx2_psrlv_q_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx2.odin"
+      ]
+    },
+    "llvm.x86.avx512.add.pd.512": {
+      "record": "int_x86_avx512_add_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.add.ps.512": {
+      "record": "int_x86_avx512_add_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvtsi2sd64": {
+      "record": "int_x86_avx512_cvtsi2sd64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvtsi2ss32": {
+      "record": "int_x86_avx512_cvtsi2ss32",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvtsi2ss64": {
+      "record": "int_x86_avx512_cvtsi2ss64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttsd2si": {
+      "record": "int_x86_avx512_cvttsd2si",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttsd2si64": {
+      "record": "int_x86_avx512_cvttsd2si64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttsd2usi": {
+      "record": "int_x86_avx512_cvttsd2usi",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttsd2usi64": {
+      "record": "int_x86_avx512_cvttsd2usi64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttss2si": {
+      "record": "int_x86_avx512_cvttss2si",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttss2si64": {
+      "record": "int_x86_avx512_cvttss2si64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttss2usi": {
+      "record": "int_x86_avx512_cvttss2usi",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvttss2usi64": {
+      "record": "int_x86_avx512_cvttss2usi64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvtusi2ss": {
+      "record": "int_x86_avx512_cvtusi2ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvtusi642sd": {
+      "record": "int_x86_avx512_cvtusi642sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.cvtusi642ss": {
+      "record": "int_x86_avx512_cvtusi642ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.div.pd.512": {
+      "record": "int_x86_avx512_div_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.div.ps.512": {
+      "record": "int_x86_avx512_div_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.dpd.512": {
+      "record": "int_x86_avx512_gather_dpd_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.dpi.512": {
+      "record": "int_x86_avx512_gather_dpi_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.dpq.512": {
+      "record": "int_x86_avx512_gather_dpq_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.dps.512": {
+      "record": "int_x86_avx512_gather_dps_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.qpd.512": {
+      "record": "int_x86_avx512_gather_qpd_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.qpi.512": {
+      "record": "int_x86_avx512_gather_qpi_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.qpq.512": {
+      "record": "int_x86_avx512_gather_qpq_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather.qps.512": {
+      "record": "int_x86_avx512_gather_qps_512",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div2.df": {
+      "record": "int_x86_avx512_gather3div2_df",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div2.di": {
+      "record": "int_x86_avx512_gather3div2_di",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div4.df": {
+      "record": "int_x86_avx512_gather3div4_df",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div4.di": {
+      "record": "int_x86_avx512_gather3div4_di",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div4.sf": {
+      "record": "int_x86_avx512_gather3div4_sf",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div4.si": {
+      "record": "int_x86_avx512_gather3div4_si",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div8.sf": {
+      "record": "int_x86_avx512_gather3div8_sf",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3div8.si": {
+      "record": "int_x86_avx512_gather3div8_si",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv2.df": {
+      "record": "int_x86_avx512_gather3siv2_df",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv2.di": {
+      "record": "int_x86_avx512_gather3siv2_di",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv4.df": {
+      "record": "int_x86_avx512_gather3siv4_df",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv4.di": {
+      "record": "int_x86_avx512_gather3siv4_di",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv4.sf": {
+      "record": "int_x86_avx512_gather3siv4_sf",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv4.si": {
+      "record": "int_x86_avx512_gather3siv4_si",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv8.sf": {
+      "record": "int_x86_avx512_gather3siv8_sf",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.gather3siv8.si": {
+      "record": "int_x86_avx512_gather3siv8_si",
+      "properties": [
+        "IntrReadMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.add.sd.round": {
+      "record": "int_x86_avx512_mask_add_sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.add.ss.round": {
+      "record": "int_x86_avx512_mask_add_ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.pd.128": {
+      "record": "int_x86_avx512_mask_cmp_pd_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.pd.256": {
+      "record": "int_x86_avx512_mask_cmp_pd_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.pd.512": {
+      "record": "int_x86_avx512_mask_cmp_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.ps.128": {
+      "record": "int_x86_avx512_mask_cmp_ps_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.ps.256": {
+      "record": "int_x86_avx512_mask_cmp_ps_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.ps.512": {
+      "record": "int_x86_avx512_mask_cmp_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.sd": {
+      "record": "int_x86_avx512_mask_cmp_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cmp.ss": {
+      "record": "int_x86_avx512_mask_cmp_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2dq.128": {
+      "record": "int_x86_avx512_mask_cvtpd2dq_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2dq.512": {
+      "record": "int_x86_avx512_mask_cvtpd2dq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2ps": {
+      "record": "int_x86_avx512_mask_cvtpd2ps",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2ps.512": {
+      "record": "int_x86_avx512_mask_cvtpd2ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2udq.128": {
+      "record": "int_x86_avx512_mask_cvtpd2udq_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2udq.256": {
+      "record": "int_x86_avx512_mask_cvtpd2udq_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtpd2udq.512": {
+      "record": "int_x86_avx512_mask_cvtpd2udq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtps2dq.512": {
+      "record": "int_x86_avx512_mask_cvtps2dq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtps2pd.512": {
+      "record": "int_x86_avx512_mask_cvtps2pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtps2udq.128": {
+      "record": "int_x86_avx512_mask_cvtps2udq_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtps2udq.256": {
+      "record": "int_x86_avx512_mask_cvtps2udq_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtps2udq.512": {
+      "record": "int_x86_avx512_mask_cvtps2udq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtsd2ss.round": {
+      "record": "int_x86_avx512_mask_cvtsd2ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvtss2sd.round": {
+      "record": "int_x86_avx512_mask_cvtss2sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttpd2dq.128": {
+      "record": "int_x86_avx512_mask_cvttpd2dq_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttpd2dq.512": {
+      "record": "int_x86_avx512_mask_cvttpd2dq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttpd2udq.128": {
+      "record": "int_x86_avx512_mask_cvttpd2udq_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttpd2udq.256": {
+      "record": "int_x86_avx512_mask_cvttpd2udq_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttpd2udq.512": {
+      "record": "int_x86_avx512_mask_cvttpd2udq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttps2dq.512": {
+      "record": "int_x86_avx512_mask_cvttps2dq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttps2udq.128": {
+      "record": "int_x86_avx512_mask_cvttps2udq_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttps2udq.256": {
+      "record": "int_x86_avx512_mask_cvttps2udq_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.cvttps2udq.512": {
+      "record": "int_x86_avx512_mask_cvttps2udq_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.div.sd.round": {
+      "record": "int_x86_avx512_mask_div_sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.div.ss.round": {
+      "record": "int_x86_avx512_mask_div_ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.pd.128": {
+      "record": "int_x86_avx512_mask_fixupimm_pd_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.pd.256": {
+      "record": "int_x86_avx512_mask_fixupimm_pd_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.pd.512": {
+      "record": "int_x86_avx512_mask_fixupimm_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.ps.128": {
+      "record": "int_x86_avx512_mask_fixupimm_ps_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.ps.256": {
+      "record": "int_x86_avx512_mask_fixupimm_ps_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.ps.512": {
+      "record": "int_x86_avx512_mask_fixupimm_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.sd": {
+      "record": "int_x86_avx512_mask_fixupimm_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.fixupimm.ss": {
+      "record": "int_x86_avx512_mask_fixupimm_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.pd.128": {
+      "record": "int_x86_avx512_mask_getexp_pd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.pd.256": {
+      "record": "int_x86_avx512_mask_getexp_pd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.pd.512": {
+      "record": "int_x86_avx512_mask_getexp_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.ps.128": {
+      "record": "int_x86_avx512_mask_getexp_ps_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.ps.256": {
+      "record": "int_x86_avx512_mask_getexp_ps_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.ps.512": {
+      "record": "int_x86_avx512_mask_getexp_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.sd": {
+      "record": "int_x86_avx512_mask_getexp_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getexp.ss": {
+      "record": "int_x86_avx512_mask_getexp_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.pd.128": {
+      "record": "int_x86_avx512_mask_getmant_pd_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.pd.256": {
+      "record": "int_x86_avx512_mask_getmant_pd_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.pd.512": {
+      "record": "int_x86_avx512_mask_getmant_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.ps.128": {
+      "record": "int_x86_avx512_mask_getmant_ps_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.ps.256": {
+      "record": "int_x86_avx512_mask_getmant_ps_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.ps.512": {
+      "record": "int_x86_avx512_mask_getmant_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.sd": {
+      "record": "int_x86_avx512_mask_getmant_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.getmant.ss": {
+      "record": "int_x86_avx512_mask_getmant_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.max.sd.round": {
+      "record": "int_x86_avx512_mask_max_sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.max.ss.round": {
+      "record": "int_x86_avx512_mask_max_ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.min.sd.round": {
+      "record": "int_x86_avx512_mask_min_sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.min.ss.round": {
+      "record": "int_x86_avx512_mask_min_ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.mul.sd.round": {
+      "record": "int_x86_avx512_mask_mul_sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.mul.ss.round": {
+      "record": "int_x86_avx512_mask_mul_ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.db.128": {
+      "record": "int_x86_avx512_mask_pmov_db_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.db.256": {
+      "record": "int_x86_avx512_mask_pmov_db_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.db.mem.128": {
+      "record": "int_x86_avx512_mask_pmov_db_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.db.mem.256": {
+      "record": "int_x86_avx512_mask_pmov_db_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.db.mem.512": {
+      "record": "int_x86_avx512_mask_pmov_db_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.dw.128": {
+      "record": "int_x86_avx512_mask_pmov_dw_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.dw.mem.128": {
+      "record": "int_x86_avx512_mask_pmov_dw_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.dw.mem.256": {
+      "record": "int_x86_avx512_mask_pmov_dw_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.dw.mem.512": {
+      "record": "int_x86_avx512_mask_pmov_dw_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qb.128": {
+      "record": "int_x86_avx512_mask_pmov_qb_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qb.256": {
+      "record": "int_x86_avx512_mask_pmov_qb_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qb.512": {
+      "record": "int_x86_avx512_mask_pmov_qb_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qb.mem.128": {
+      "record": "int_x86_avx512_mask_pmov_qb_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qb.mem.256": {
+      "record": "int_x86_avx512_mask_pmov_qb_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qb.mem.512": {
+      "record": "int_x86_avx512_mask_pmov_qb_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qd.128": {
+      "record": "int_x86_avx512_mask_pmov_qd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qd.mem.128": {
+      "record": "int_x86_avx512_mask_pmov_qd_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qd.mem.256": {
+      "record": "int_x86_avx512_mask_pmov_qd_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qd.mem.512": {
+      "record": "int_x86_avx512_mask_pmov_qd_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qw.128": {
+      "record": "int_x86_avx512_mask_pmov_qw_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qw.256": {
+      "record": "int_x86_avx512_mask_pmov_qw_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qw.mem.128": {
+      "record": "int_x86_avx512_mask_pmov_qw_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qw.mem.256": {
+      "record": "int_x86_avx512_mask_pmov_qw_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmov.qw.mem.512": {
+      "record": "int_x86_avx512_mask_pmov_qw_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.db.128": {
+      "record": "int_x86_avx512_mask_pmovs_db_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.db.256": {
+      "record": "int_x86_avx512_mask_pmovs_db_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.db.512": {
+      "record": "int_x86_avx512_mask_pmovs_db_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.db.mem.128": {
+      "record": "int_x86_avx512_mask_pmovs_db_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.db.mem.256": {
+      "record": "int_x86_avx512_mask_pmovs_db_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.db.mem.512": {
+      "record": "int_x86_avx512_mask_pmovs_db_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.dw.128": {
+      "record": "int_x86_avx512_mask_pmovs_dw_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.dw.256": {
+      "record": "int_x86_avx512_mask_pmovs_dw_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.dw.512": {
+      "record": "int_x86_avx512_mask_pmovs_dw_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.dw.mem.128": {
+      "record": "int_x86_avx512_mask_pmovs_dw_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.dw.mem.256": {
+      "record": "int_x86_avx512_mask_pmovs_dw_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.dw.mem.512": {
+      "record": "int_x86_avx512_mask_pmovs_dw_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qb.128": {
+      "record": "int_x86_avx512_mask_pmovs_qb_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qb.256": {
+      "record": "int_x86_avx512_mask_pmovs_qb_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qb.512": {
+      "record": "int_x86_avx512_mask_pmovs_qb_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qb.mem.128": {
+      "record": "int_x86_avx512_mask_pmovs_qb_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qb.mem.256": {
+      "record": "int_x86_avx512_mask_pmovs_qb_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qb.mem.512": {
+      "record": "int_x86_avx512_mask_pmovs_qb_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qd.128": {
+      "record": "int_x86_avx512_mask_pmovs_qd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qd.256": {
+      "record": "int_x86_avx512_mask_pmovs_qd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qd.512": {
+      "record": "int_x86_avx512_mask_pmovs_qd_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qd.mem.128": {
+      "record": "int_x86_avx512_mask_pmovs_qd_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qd.mem.256": {
+      "record": "int_x86_avx512_mask_pmovs_qd_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qd.mem.512": {
+      "record": "int_x86_avx512_mask_pmovs_qd_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qw.128": {
+      "record": "int_x86_avx512_mask_pmovs_qw_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qw.256": {
+      "record": "int_x86_avx512_mask_pmovs_qw_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qw.512": {
+      "record": "int_x86_avx512_mask_pmovs_qw_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qw.mem.128": {
+      "record": "int_x86_avx512_mask_pmovs_qw_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qw.mem.256": {
+      "record": "int_x86_avx512_mask_pmovs_qw_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovs.qw.mem.512": {
+      "record": "int_x86_avx512_mask_pmovs_qw_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.db.128": {
+      "record": "int_x86_avx512_mask_pmovus_db_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.db.256": {
+      "record": "int_x86_avx512_mask_pmovus_db_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.db.512": {
+      "record": "int_x86_avx512_mask_pmovus_db_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.db.mem.128": {
+      "record": "int_x86_avx512_mask_pmovus_db_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.db.mem.256": {
+      "record": "int_x86_avx512_mask_pmovus_db_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.db.mem.512": {
+      "record": "int_x86_avx512_mask_pmovus_db_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.dw.128": {
+      "record": "int_x86_avx512_mask_pmovus_dw_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.dw.256": {
+      "record": "int_x86_avx512_mask_pmovus_dw_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.dw.512": {
+      "record": "int_x86_avx512_mask_pmovus_dw_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.dw.mem.128": {
+      "record": "int_x86_avx512_mask_pmovus_dw_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.dw.mem.256": {
+      "record": "int_x86_avx512_mask_pmovus_dw_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.dw.mem.512": {
+      "record": "int_x86_avx512_mask_pmovus_dw_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qb.128": {
+      "record": "int_x86_avx512_mask_pmovus_qb_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qb.256": {
+      "record": "int_x86_avx512_mask_pmovus_qb_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qb.512": {
+      "record": "int_x86_avx512_mask_pmovus_qb_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qb.mem.128": {
+      "record": "int_x86_avx512_mask_pmovus_qb_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qb.mem.256": {
+      "record": "int_x86_avx512_mask_pmovus_qb_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qb.mem.512": {
+      "record": "int_x86_avx512_mask_pmovus_qb_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qd.128": {
+      "record": "int_x86_avx512_mask_pmovus_qd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qd.256": {
+      "record": "int_x86_avx512_mask_pmovus_qd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qd.512": {
+      "record": "int_x86_avx512_mask_pmovus_qd_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qd.mem.128": {
+      "record": "int_x86_avx512_mask_pmovus_qd_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qd.mem.256": {
+      "record": "int_x86_avx512_mask_pmovus_qd_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qd.mem.512": {
+      "record": "int_x86_avx512_mask_pmovus_qd_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qw.128": {
+      "record": "int_x86_avx512_mask_pmovus_qw_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qw.256": {
+      "record": "int_x86_avx512_mask_pmovus_qw_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qw.512": {
+      "record": "int_x86_avx512_mask_pmovus_qw_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qw.mem.128": {
+      "record": "int_x86_avx512_mask_pmovus_qw_mem_128",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qw.mem.256": {
+      "record": "int_x86_avx512_mask_pmovus_qw_mem_256",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.pmovus.qw.mem.512": {
+      "record": "int_x86_avx512_mask_pmovus_qw_mem_512",
+      "properties": [
+        "IntrArgMemOnly"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.pd.128": {
+      "record": "int_x86_avx512_mask_rndscale_pd_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.pd.256": {
+      "record": "int_x86_avx512_mask_rndscale_pd_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.pd.512": {
+      "record": "int_x86_avx512_mask_rndscale_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.ps.128": {
+      "record": "int_x86_avx512_mask_rndscale_ps_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.ps.256": {
+      "record": "int_x86_avx512_mask_rndscale_ps_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.ps.512": {
+      "record": "int_x86_avx512_mask_rndscale_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.sd": {
+      "record": "int_x86_avx512_mask_rndscale_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_447"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.rndscale.ss": {
+      "record": "int_x86_avx512_mask_rndscale_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251",
+        "anonymous_447"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.pd.128": {
+      "record": "int_x86_avx512_mask_scalef_pd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.pd.256": {
+      "record": "int_x86_avx512_mask_scalef_pd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.pd.512": {
+      "record": "int_x86_avx512_mask_scalef_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.ps.128": {
+      "record": "int_x86_avx512_mask_scalef_ps_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.ps.256": {
+      "record": "int_x86_avx512_mask_scalef_ps_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.ps.512": {
+      "record": "int_x86_avx512_mask_scalef_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.sd": {
+      "record": "int_x86_avx512_mask_scalef_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.scalef.ss": {
+      "record": "int_x86_avx512_mask_scalef_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.sqrt.sd": {
+      "record": "int_x86_avx512_mask_sqrt_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.sqrt.ss": {
+      "record": "int_x86_avx512_mask_sqrt_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.sub.sd.round": {
+      "record": "int_x86_avx512_mask_sub_sd_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.sub.ss.round": {
+      "record": "int_x86_avx512_mask_sub_ss_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_251"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.vcvtph2ps.512": {
+      "record": "int_x86_avx512_mask_vcvtph2ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.vcvtps2ph.128": {
+      "record": "int_x86_avx512_mask_vcvtps2ph_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.vcvtps2ph.256": {
+      "record": "int_x86_avx512_mask_vcvtps2ph_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mask.vcvtps2ph.512": {
+      "record": "int_x86_avx512_mask_vcvtps2ph_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.pd.128": {
+      "record": "int_x86_avx512_maskz_fixupimm_pd_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.pd.256": {
+      "record": "int_x86_avx512_maskz_fixupimm_pd_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.pd.512": {
+      "record": "int_x86_avx512_maskz_fixupimm_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.ps.128": {
+      "record": "int_x86_avx512_maskz_fixupimm_ps_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.ps.256": {
+      "record": "int_x86_avx512_maskz_fixupimm_ps_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.ps.512": {
+      "record": "int_x86_avx512_maskz_fixupimm_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.sd": {
+      "record": "int_x86_avx512_maskz_fixupimm_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.maskz.fixupimm.ss": {
+      "record": "int_x86_avx512_maskz_fixupimm_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_447",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.max.pd.512": {
+      "record": "int_x86_avx512_max_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.max.ps.512": {
+      "record": "int_x86_avx512_max_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.min.pd.512": {
+      "record": "int_x86_avx512_min_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.min.ps.512": {
+      "record": "int_x86_avx512_min_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mul.pd.512": {
+      "record": "int_x86_avx512_mul_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.mul.ps.512": {
+      "record": "int_x86_avx512_mul_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.permvar.df.256": {
+      "record": "int_x86_avx512_permvar_df_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.permvar.df.512": {
+      "record": "int_x86_avx512_permvar_df_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.permvar.di.256": {
+      "record": "int_x86_avx512_permvar_di_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.permvar.di.512": {
+      "record": "int_x86_avx512_permvar_di_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.permvar.sf.512": {
+      "record": "int_x86_avx512_permvar_sf_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.permvar.si.512": {
+      "record": "int_x86_avx512_permvar_si_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psll.d.512": {
+      "record": "int_x86_avx512_psll_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psll.q.512": {
+      "record": "int_x86_avx512_psll_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psllv.d.512": {
+      "record": "int_x86_avx512_psllv_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psllv.q.512": {
+      "record": "int_x86_avx512_psllv_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psra.d.512": {
+      "record": "int_x86_avx512_psra_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psra.q.128": {
+      "record": "int_x86_avx512_psra_q_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psra.q.256": {
+      "record": "int_x86_avx512_psra_q_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psra.q.512": {
+      "record": "int_x86_avx512_psra_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrav.d.512": {
+      "record": "int_x86_avx512_psrav_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrav.q.128": {
+      "record": "int_x86_avx512_psrav_q_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrav.q.256": {
+      "record": "int_x86_avx512_psrav_q_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrav.q.512": {
+      "record": "int_x86_avx512_psrav_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrl.d.512": {
+      "record": "int_x86_avx512_psrl_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrl.q.512": {
+      "record": "int_x86_avx512_psrl_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrlv.d.512": {
+      "record": "int_x86_avx512_psrlv_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.psrlv.q.512": {
+      "record": "int_x86_avx512_psrlv_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.pternlog.d.128": {
+      "record": "int_x86_avx512_pternlog_d_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.pternlog.d.256": {
+      "record": "int_x86_avx512_pternlog_d_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.pternlog.d.512": {
+      "record": "int_x86_avx512_pternlog_d_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.pternlog.q.128": {
+      "record": "int_x86_avx512_pternlog_q_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.pternlog.q.256": {
+      "record": "int_x86_avx512_pternlog_q_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.pternlog.q.512": {
+      "record": "int_x86_avx512_pternlog_q_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.pd.128": {
+      "record": "int_x86_avx512_rcp14_pd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.pd.256": {
+      "record": "int_x86_avx512_rcp14_pd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.pd.512": {
+      "record": "int_x86_avx512_rcp14_pd_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.ps.128": {
+      "record": "int_x86_avx512_rcp14_ps_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.ps.256": {
+      "record": "int_x86_avx512_rcp14_ps_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.ps.512": {
+      "record": "int_x86_avx512_rcp14_ps_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.sd": {
+      "record": "int_x86_avx512_rcp14_sd",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rcp14.ss": {
+      "record": "int_x86_avx512_rcp14_ss",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.pd.128": {
+      "record": "int_x86_avx512_rsqrt14_pd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.pd.256": {
+      "record": "int_x86_avx512_rsqrt14_pd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.pd.512": {
+      "record": "int_x86_avx512_rsqrt14_pd_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.ps.128": {
+      "record": "int_x86_avx512_rsqrt14_ps_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.ps.256": {
+      "record": "int_x86_avx512_rsqrt14_ps_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.ps.512": {
+      "record": "int_x86_avx512_rsqrt14_ps_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.sd": {
+      "record": "int_x86_avx512_rsqrt14_sd",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.rsqrt14.ss": {
+      "record": "int_x86_avx512_rsqrt14_ss",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.sitofp.round.v16f32.v16i32": {
+      "record": "int_x86_avx512_sitofp_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.sqrt.pd.512": {
+      "record": "int_x86_avx512_sqrt_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.sqrt.ps.512": {
+      "record": "int_x86_avx512_sqrt_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.sub.pd.512": {
+      "record": "int_x86_avx512_sub_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.sub.ps.512": {
+      "record": "int_x86_avx512_sub_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.uitofp.round.v16f32.v16i32": {
+      "record": "int_x86_avx512_uitofp_round",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcomi.sd": {
+      "record": "int_x86_avx512_vcomi_sd",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcomi.ss": {
+      "record": "int_x86_avx512_vcomi_ss",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtsd2si32": {
+      "record": "int_x86_avx512_vcvtsd2si32",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtsd2si64": {
+      "record": "int_x86_avx512_vcvtsd2si64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtsd2usi32": {
+      "record": "int_x86_avx512_vcvtsd2usi32",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtsd2usi64": {
+      "record": "int_x86_avx512_vcvtsd2usi64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtss2si32": {
+      "record": "int_x86_avx512_vcvtss2si32",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtss2si64": {
+      "record": "int_x86_avx512_vcvtss2si64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtss2usi32": {
+      "record": "int_x86_avx512_vcvtss2usi32",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vcvtss2usi64": {
+      "record": "int_x86_avx512_vcvtss2usi64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vfmadd.f32": {
+      "record": "int_x86_avx512_vfmadd_f32",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vfmadd.f64": {
+      "record": "int_x86_avx512_vfmadd_f64",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vfmadd.pd.512": {
+      "record": "int_x86_avx512_vfmadd_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vfmadd.ps.512": {
+      "record": "int_x86_avx512_vfmadd_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vfmaddsub.pd.512": {
+      "record": "int_x86_avx512_vfmaddsub_pd_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vfmaddsub.ps.512": {
+      "record": "int_x86_avx512_vfmaddsub_ps_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.d.128": {
+      "record": "int_x86_avx512_vpermi2var_d_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.d.256": {
+      "record": "int_x86_avx512_vpermi2var_d_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.d.512": {
+      "record": "int_x86_avx512_vpermi2var_d_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.pd.128": {
+      "record": "int_x86_avx512_vpermi2var_pd_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.pd.256": {
+      "record": "int_x86_avx512_vpermi2var_pd_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.pd.512": {
+      "record": "int_x86_avx512_vpermi2var_pd_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.ps.128": {
+      "record": "int_x86_avx512_vpermi2var_ps_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.ps.256": {
+      "record": "int_x86_avx512_vpermi2var_ps_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.ps.512": {
+      "record": "int_x86_avx512_vpermi2var_ps_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.q.128": {
+      "record": "int_x86_avx512_vpermi2var_q_128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.q.256": {
+      "record": "int_x86_avx512_vpermi2var_q_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermi2var.q.512": {
+      "record": "int_x86_avx512_vpermi2var_q_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermilvar.pd.512": {
+      "record": "int_x86_avx512_vpermilvar_pd_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
+      ]
+    },
+    "llvm.x86.avx512.vpermilvar.ps.512": {
+      "record": "int_x86_avx512_vpermilvar_ps_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/avx512f.odin"
       ]
     },
     "llvm.x86.bmi.bextr.32": {
@@ -5133,6 +8488,26 @@
     },
     "llvm.x86.pclmulqdq": {
       "record": "int_x86_pclmulqdq",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/pclmulqdq.odin"
+      ]
+    },
+    "llvm.x86.pclmulqdq.256": {
+      "record": "int_x86_pclmulqdq_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/pclmulqdq.odin"
+      ]
+    },
+    "llvm.x86.pclmulqdq.512": {
+      "record": "int_x86_pclmulqdq_512",
       "properties": [
         "IntrNoMem",
         "anonymous_52"
@@ -5296,6 +8671,7 @@
         "IntrNoMem"
       ],
       "sources": [
+        "core/simd/x86/avx512f.odin",
         "core/simd/x86/sse.odin"
       ]
     },
@@ -5346,15 +8722,6 @@
     },
     "llvm.x86.sse.min.ss": {
       "record": "int_x86_sse_min_ss",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse.odin"
-      ]
-    },
-    "llvm.x86.sse.movmsk.ps": {
-      "record": "int_x86_sse_movmsk_ps",
       "properties": [
         "IntrNoMem"
       ],
@@ -5537,15 +8904,6 @@
         "core/simd/x86/sse2.odin"
       ]
     },
-    "llvm.x86.sse2.cvtpd2ps": {
-      "record": "int_x86_sse2_cvtpd2ps",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
     "llvm.x86.sse2.cvtps2dq": {
       "record": "int_x86_sse2_cvtps2dq",
       "properties": [
@@ -5570,6 +8928,7 @@
         "IntrNoMem"
       ],
       "sources": [
+        "core/simd/x86/avx512f.odin",
         "core/simd/x86/sse2.odin"
       ]
     },
@@ -5654,15 +9013,6 @@
         "core/simd/x86/sse2.odin"
       ]
     },
-    "llvm.x86.sse2.movmsk.pd": {
-      "record": "int_x86_sse2_movmsk_pd",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
     "llvm.x86.sse2.packssdw.128": {
       "record": "int_x86_sse2_packssdw_128",
       "properties": [
@@ -5690,57 +9040,8 @@
         "core/simd/x86/sse2.odin"
       ]
     },
-    "llvm.x86.sse2.pavg.b": {
-      "record": "int_x86_sse2_pavg_b",
-      "properties": [
-        "Commutative",
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.pavg.w": {
-      "record": "int_x86_sse2_pavg_w",
-      "properties": [
-        "Commutative",
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
     "llvm.x86.sse2.pmadd.wd": {
       "record": "int_x86_sse2_pmadd_wd",
-      "properties": [
-        "Commutative",
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.pmovmskb.128": {
-      "record": "int_x86_sse2_pmovmskb_128",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.pmulh.w": {
-      "record": "int_x86_sse2_pmulh_w",
-      "properties": [
-        "Commutative",
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.pmulhu.w": {
-      "record": "int_x86_sse2_pmulhu_w",
       "properties": [
         "Commutative",
         "IntrNoMem"
@@ -5786,33 +9087,6 @@
         "core/simd/x86/sse2.odin"
       ]
     },
-    "llvm.x86.sse2.pslli.d": {
-      "record": "int_x86_sse2_pslli_d",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.pslli.q": {
-      "record": "int_x86_sse2_pslli_q",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.pslli.w": {
-      "record": "int_x86_sse2_pslli_w",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
     "llvm.x86.sse2.psra.d": {
       "record": "int_x86_sse2_psra_d",
       "properties": [
@@ -5824,24 +9098,6 @@
     },
     "llvm.x86.sse2.psra.w": {
       "record": "int_x86_sse2_psra_w",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.psrai.d": {
-      "record": "int_x86_sse2_psrai_d",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.psrai.w": {
-      "record": "int_x86_sse2_psrai_w",
       "properties": [
         "IntrNoMem"
       ],
@@ -5869,33 +9125,6 @@
     },
     "llvm.x86.sse2.psrl.w": {
       "record": "int_x86_sse2_psrl_w",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.psrli.d": {
-      "record": "int_x86_sse2_psrli_d",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.psrli.q": {
-      "record": "int_x86_sse2_psrli_q",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse2.odin"
-      ]
-    },
-    "llvm.x86.sse2.psrli.w": {
-      "record": "int_x86_sse2_psrli_w",
       "properties": [
         "IntrNoMem"
       ],
@@ -5957,60 +9186,6 @@
         "core/simd/x86/sse2.odin"
       ]
     },
-    "llvm.x86.sse3.addsub.pd": {
-      "record": "int_x86_sse3_addsub_pd",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse3.odin"
-      ]
-    },
-    "llvm.x86.sse3.addsub.ps": {
-      "record": "int_x86_sse3_addsub_ps",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse3.odin"
-      ]
-    },
-    "llvm.x86.sse3.hadd.pd": {
-      "record": "int_x86_sse3_hadd_pd",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse3.odin"
-      ]
-    },
-    "llvm.x86.sse3.hadd.ps": {
-      "record": "int_x86_sse3_hadd_ps",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse3.odin"
-      ]
-    },
-    "llvm.x86.sse3.hsub.pd": {
-      "record": "int_x86_sse3_hsub_pd",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse3.odin"
-      ]
-    },
-    "llvm.x86.sse3.hsub.ps": {
-      "record": "int_x86_sse3_hsub_ps",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse3.odin"
-      ]
-    },
     "llvm.x86.sse3.ldu.dq": {
       "record": "int_x86_sse3_ldu_dq",
       "properties": [
@@ -6018,24 +9193,6 @@
       ],
       "sources": [
         "core/simd/x86/sse3.odin"
-      ]
-    },
-    "llvm.x86.sse41.blendvpd": {
-      "record": "int_x86_sse41_blendvpd",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse41.odin"
-      ]
-    },
-    "llvm.x86.sse41.blendvps": {
-      "record": "int_x86_sse41_blendvps",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse41.odin"
       ]
     },
     "llvm.x86.sse41.dppd": {
@@ -6089,15 +9246,6 @@
         "core/simd/x86/sse41.odin"
       ]
     },
-    "llvm.x86.sse41.pblendvb": {
-      "record": "int_x86_sse41_pblendvb",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse41.odin"
-      ]
-    },
     "llvm.x86.sse41.phminposuw": {
       "record": "int_x86_sse41_phminposuw",
       "properties": [
@@ -6107,26 +9255,8 @@
         "core/simd/x86/sse41.odin"
       ]
     },
-    "llvm.x86.sse41.ptestc": {
-      "record": "int_x86_sse41_ptestc",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse41.odin"
-      ]
-    },
     "llvm.x86.sse41.ptestnzc": {
       "record": "int_x86_sse41_ptestnzc",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/sse41.odin"
-      ]
-    },
-    "llvm.x86.sse41.ptestz": {
-      "record": "int_x86_sse41_ptestz",
       "properties": [
         "IntrNoMem"
       ],
@@ -6350,58 +9480,44 @@
         "core/simd/x86/sse42.odin"
       ]
     },
-    "llvm.x86.ssse3.phadd.d.128": {
-      "record": "int_x86_ssse3_phadd_d_128",
+    "llvm.x86.sse4a.extrq": {
+      "record": "int_x86_sse4a_extrq",
       "properties": [
         "IntrNoMem"
       ],
       "sources": [
-        "core/simd/x86/ssse3.odin"
+        "core/simd/x86/sse4a.odin"
       ]
     },
-    "llvm.x86.ssse3.phadd.sw.128": {
-      "record": "int_x86_ssse3_phadd_sw_128",
+    "llvm.x86.sse4a.extrqi": {
+      "record": "int_x86_sse4a_extrqi",
       "properties": [
-        "IntrNoMem"
+        "IntrNoMem",
+        "anonymous_52",
+        "anonymous_59"
       ],
       "sources": [
-        "core/simd/x86/ssse3.odin"
+        "core/simd/x86/sse4a.odin"
       ]
     },
-    "llvm.x86.ssse3.phadd.w.128": {
-      "record": "int_x86_ssse3_phadd_w_128",
+    "llvm.x86.sse4a.insertq": {
+      "record": "int_x86_sse4a_insertq",
       "properties": [
         "IntrNoMem"
       ],
       "sources": [
-        "core/simd/x86/ssse3.odin"
+        "core/simd/x86/sse4a.odin"
       ]
     },
-    "llvm.x86.ssse3.phsub.d.128": {
-      "record": "int_x86_ssse3_phsub_d_128",
+    "llvm.x86.sse4a.insertqi": {
+      "record": "int_x86_sse4a_insertqi",
       "properties": [
-        "IntrNoMem"
+        "IntrNoMem",
+        "anonymous_52",
+        "anonymous_61"
       ],
       "sources": [
-        "core/simd/x86/ssse3.odin"
-      ]
-    },
-    "llvm.x86.ssse3.phsub.sw.128": {
-      "record": "int_x86_ssse3_phsub_sw_128",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/ssse3.odin"
-      ]
-    },
-    "llvm.x86.ssse3.phsub.w.128": {
-      "record": "int_x86_ssse3_phsub_w_128",
-      "properties": [
-        "IntrNoMem"
-      ],
-      "sources": [
-        "core/simd/x86/ssse3.odin"
+        "core/simd/x86/sse4a.odin"
       ]
     },
     "llvm.x86.ssse3.pmadd.ub.sw.128": {
@@ -6477,13 +9593,202 @@
         "core/simd/x86/adx.odin"
       ]
     },
-    "llvm.x86.pclmulqdq.256": {
-      "record": "int_x86_pclmulqdq_256",
+    "llvm.x86.vcvtps2ph.128": {
+      "record": "int_x86_vcvtps2ph_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/f16c.odin"
+      ]
+    },
+    "llvm.x86.vcvtps2ph.256": {
+      "record": "int_x86_vcvtps2ph_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_59"
+      ],
+      "sources": [
+        "core/simd/x86/f16c.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8affineinvqb.128": {
+      "record": "int_x86_vgf2p8affineinvqb_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8affineinvqb.256": {
+      "record": "int_x86_vgf2p8affineinvqb_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8affineinvqb.512": {
+      "record": "int_x86_vgf2p8affineinvqb_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8affineqb.128": {
+      "record": "int_x86_vgf2p8affineqb_128",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8affineqb.256": {
+      "record": "int_x86_vgf2p8affineqb_256",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8affineqb.512": {
+      "record": "int_x86_vgf2p8affineqb_512",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_52"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8mulb.128": {
+      "record": "int_x86_vgf2p8mulb_128",
       "properties": [
         "IntrNoMem"
       ],
       "sources": [
-        "core/simd/x86/pclmulqdq.odin"
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8mulb.256": {
+      "record": "int_x86_vgf2p8mulb_256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vgf2p8mulb.512": {
+      "record": "int_x86_vgf2p8mulb_512",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/gfni.odin"
+      ]
+    },
+    "llvm.x86.vsha512msg1": {
+      "record": "int_x86_vsha512msg1",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsha512msg2": {
+      "record": "int_x86_vsha512msg2",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsha512rnds2": {
+      "record": "int_x86_vsha512rnds2",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm3msg1": {
+      "record": "int_x86_vsm3msg1",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm3msg2": {
+      "record": "int_x86_vsm3msg2",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm3rnds2": {
+      "record": "int_x86_vsm3rnds2",
+      "properties": [
+        "IntrNoMem",
+        "anonymous_61"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm4key4128": {
+      "record": "int_x86_vsm4key4128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm4key4256": {
+      "record": "int_x86_vsm4key4256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm4rnds4128": {
+      "record": "int_x86_vsm4rnds4128",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
+      ]
+    },
+    "llvm.x86.vsm4rnds4256": {
+      "record": "int_x86_vsm4rnds4256",
+      "properties": [
+        "IntrNoMem"
+      ],
+      "sources": [
+        "core/simd/x86/sha.odin"
       ]
     }
   }

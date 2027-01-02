@@ -597,8 +597,7 @@ position_in_node_or_label :: proc(node: $T/^ast.Node, position: common.AbsoluteP
 		return position_in_node(n.label, position)
 	case ^ast.Range_Stmt:
 		return position_in_node(n.label, position)
-	case ^ast.Unroll_Range_Stmt:
-		return position_in_node(n.label, position)
+
 	case ^ast.Switch_Stmt:
 		return position_in_node(n.label, position)
 	case ^ast.Type_Switch_Stmt:
@@ -819,18 +818,15 @@ get_document_position_node :: proc(node: ^ast.Node, position_context: ^DocumentP
 		get_document_position(n.stmt, position_context)
 	case ^ast.For_Stmt:
 		get_document_position_label(n.label, position_context)
+		for arg in n.unroll_args { get_document_position(arg, position_context) }
 		get_document_position(n.init, position_context)
 		get_document_position(n.cond, position_context)
 		get_document_position(n.post, position_context)
 		get_document_position(n.body, position_context)
-	case ^ast.Unroll_Range_Stmt:
-		get_document_position_label(n.label, position_context)
-		get_document_position(n.val0, position_context)
-		get_document_position(n.val1, position_context)
-		get_document_position(n.expr, position_context)
-		get_document_position(n.body, position_context)
+
 	case ^ast.Range_Stmt:
 		get_document_position_label(n.label, position_context)
+		for arg in n.unroll_args { get_document_position(arg, position_context) }
 		get_document_position(n.init, position_context)
 		for binding in n.vals {
 			if typed,ok:=binding.derived.(^ast.Field_Value);ok {

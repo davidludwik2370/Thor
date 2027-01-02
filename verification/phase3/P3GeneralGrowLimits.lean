@@ -71,6 +71,15 @@ theorem growEmptyOrShort :
       some (.trapped ("/p/main.thor",98,105) "pop of empty dynamic array") := by
   decide +kernel
 
+-- A typed argument captures its header before append. Check both
+-- spellings against the old late-load result and require successful replay.
+theorem typedHeaders :
+    let before := some (printed ["[0] 1 [0, 2]"])
+    confirm api requested host (input gr_named .build) 4800 = before ∧
+    confirm api requested host (input gr_snaps .build) 4800 = before ∧
+    before ≠ some (printed ["[0, 2] 1 [0, 2]"]) := by
+  decide +kernel
+
 -- Distinguish passed locations from evaluated expressions, length from
 -- capacity, a snapshot view from the header, and scalar from spread growth.
 theorem growMutations :

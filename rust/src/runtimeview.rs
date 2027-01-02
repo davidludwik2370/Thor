@@ -21,7 +21,9 @@ pub(super) fn debug_aliases(root:&Path,view:&Path)->Result<Vec<Value>> {
         let relative=original.strip_prefix(&source).unwrap();
         if relative.components().count()<2 {continue;}
         let generated=view.join(relative);
-        if crate::project::canonicalize(&generated)?==crate::project::canonicalize(&original)?{continue;}
+        // DWARF may name a symlink in the filtered runtime view. Keep the
+        // compiler's spelling even when it resolves to the original inode.
+        if generated == original {continue;}
         let bytes=crate::platform_io::read(&generated)?;let original_bytes=crate::platform_io::read(&original)?;
         let offset=if bytes==original_bytes {0} else if bytes.strip_prefix(b"#+vet !tabs\n")==Some(original_bytes.as_slice()){b"#+vet !tabs\n".len()}else {
             return Err(Error::new(format!("Native runtime view differs from its source: {}. Rebuild the runtime view.",generated.display())));

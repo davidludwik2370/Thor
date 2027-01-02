@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 
 from tools import check_vet_proof, check_vet_source, translation_gate as gate
-from tools.translation_correspondence import LEDGER, SIGNATURES
+from tools import translation_assumptions, translation_post
+from tools.translation_correspondence import LEDGER, SIGNATURES, check_fields
 from verification.phase3 import check, completion_audit
 
 HERE = Path(__file__).resolve().parent
@@ -69,6 +70,12 @@ def review_production(index, ledger, text):
     check.check_production_slots(index, slots)
     require(gate.load(DOCS / 'b10/review.json') == completion_audit.binding_review(),
             'production handoff changed')
+    # A list of identical slot names can still hide changed hypotheses,
+    # a different witness or a new trusted input. Follow the nested review.
+    controls = gate.load(completion_audit.REVIEW)['controls']
+    path = completion_audit.AUDIT / 'obligations.json'
+    require(gate.digest(path.read_bytes()) == controls[path.name] and ledger == gate.load(path),
+            'production duties or trust boundary changed')
     _, rest = text.split('<!-- production rows -->')
     table, _ = rest.split('<!-- end production rows -->')
     listed = [slot for line in table.splitlines() if line.startswith('| `')
@@ -77,12 +84,32 @@ def review_production(index, ledger, text):
     print('One observer and 28 open production proofs. External binding still unset.')
 
 
+def review_fields(structures, fields):
+    # The signature hash covers the Lean type. A stale assignment of that
+    # type's premises to implementation duties can leave the hash unchanged.
+    # Reconstruct links independently. Don't repair a stale export in place.
+    fresh = {name: dict(binders=[dict(name=b['name'], proposition=b['proposition'])
+                                for b in row['binders']])
+             for name, row in structures.items()}
+    check_fields(fresh, fields)
+    for name, row in structures.items():
+        for actual, expected in zip(row['binders'], fresh[name]['binders'], strict=True):
+            require(actual.get('requirements') == expected.get('requirements'),
+                    f"{name}.{actual['name']}: changed premise duties")
+
+
 def review_premises(report, export):
     records = {key: export[key] for key in ('theorem', 'structure')}
-    require(check_vet_proof.premise_index(records, gate.load(LEDGER)) == gate.load(SIGNATURES),
+    data = gate.load(LEDGER)
+    require(check_vet_proof.premise_index(records, data) == gate.load(SIGNATURES)
+            == export.get('signatures'),
             'reviewed Lean signatures changed')
+    review_fields(records['structure'], data['fields'])
     names = records['theorem']
     require(names.keys() == report['theorems'].keys(), 'different theorem inventory')
+    assumptions = translation_assumptions.audit(records, data, report)
+    assumptions['post'] = translation_post.kernel(names, report['rules'], frontend=True)
+    require(export.get('assumptions') == assumptions, 'changed assumption or composition report')
     priority = ('fn-', 'storage-', 'contract-', 'scope-owner', 'eval-', 'vet-')
     for group, prefixes in [('all', ('',)), ('priority', priority)]:
         rules = [rule for k, rule in report['rules'].items() if k.startswith(prefixes)]
@@ -118,18 +145,21 @@ def check_examples():
     print(f"Lean checked {source.count('example :')} boundary examples.")
 
 
+def review(report, export=None):
+    audit = (DOCS / 'memory-audit.md').read_text()
+    review_rules(report, (DOCS / 'memory-inventory.md').read_text(), audit)
+    review_production(check.production_inventory(),
+                      gate.load(DOCS / 'audit/obligations.json'), audit)
+    if export is not None:
+        review_premises(report, export)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--premises', type=Path, help='fresh check_vet_proof.py --premises export')
     parser.add_argument('--lean', action='store_true', help='elaborate the boundary examples')
     args = parser.parse_args()
-    report = gate.inventory()
-    audit = (DOCS / 'memory-audit.md').read_text()
-    review_rules(report, (DOCS / 'memory-inventory.md').read_text(), audit)
-    review_production(check.production_inventory(),
-                      gate.load(DOCS / 'audit/obligations.json'), audit)
-    if args.premises:
-        review_premises(report, gate.load(args.premises))
+    review(gate.inventory(), gate.load(args.premises) if args.premises else None)
     if args.lean:
         check_examples()
 

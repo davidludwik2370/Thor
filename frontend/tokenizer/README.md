@@ -1,6 +1,6 @@
 # Thor tooling lexer
 
-Adapted from Odin `dev-2026-10:8169255b9`; original license in [LICENSE](LICENSE).
+Adapted from Odin `dev-2026-12:0cb00f889`; original license in [LICENSE](LICENSE).
 Both Thor's compiler frontend and TLS scan through this package. Token kinds,
 positions and token records alias `core:odin/tokenizer` to preserve native AST
 compatibility; scanning, keyword lookup and token helpers are owned here.

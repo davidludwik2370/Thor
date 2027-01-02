@@ -45,7 +45,12 @@ def escape (cs : Bytes) : Option (Nat × Bytes) := do
   let oct := width == 3 && c != 120
   let digits := if oct then cs.take 3 else rest.take (width-1)
   let n := digits.foldl (fun n d => n*(if oct then 8 else 16) + ThorFrontLex.hex d) 0
-  return (width,if width == 3 then [n] else spelling (String.singleton (Char.ofNat n)))
+  -- December Odin encodes each escaped surrogate as one replacement
+  -- character. Char.ofNat alone would turn it into NUL. Byte escapes
+  -- retain their literal value, even when it is not valid UTF-8.
+  if width == 3 then return (width,[n])
+  let scalar := if 0xd800 ≤ n && n ≤ 0xdfff then 0xfffd else n
+  return (width,spelling (String.singleton (Char.ofNat scalar)))
 
 def decode : Nat → Bytes → Option Bytes
   | _,[] => some []

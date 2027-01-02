@@ -32,7 +32,11 @@ def entryText :=
 def portion (i j : Nat) :=
   String.Pos.Raw.extract ((Revision.sources.lookup "rust/src/memory_verdict.rs").getD "") ⟨i⟩ ⟨j⟩
 
-theorem installed : portion 12951 13655 = tableText ∧ portion 31208 31995 = entryText := by
+-- Only the offsets are supplied by the revision. A changed table, message
+-- or decision still has to match the independently specified text.
+theorem installed :
+    portion Revision.vetTableStart (Revision.vetTableStart + tableText.utf8ByteSize) = tableText ∧
+    portion Revision.vetEntryStart (Revision.vetEntryStart + entryText.utf8ByteSize) = entryText := by
   decide +kernel
 
 end Production.Vetting.Configuration

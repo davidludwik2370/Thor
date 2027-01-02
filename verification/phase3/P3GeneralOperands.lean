@@ -525,22 +525,16 @@ def forAccess (s : Scope) (h : Header) (args : List Actual) (values : List Expr)
   if locked.isEmpty then return h
   h.viewInstance (h.head.key.1,viewTags h locked)
 
--- A large header in a local slot is passed by address in the
--- modeled Odin convention. Capture that address in written order.
--- A computed header is already a value. Merely passing one never
--- transfers cleanup authority or makes a mutable parameter.
+-- Typed arguments capture their values in written order. In particular
+-- a dynamic array copies its header, while the elements stay shared.
+-- Boxing a location for display as any has a separate rule.
 structure Passed where
   save : Expr
   use : Expr
   indirect : Bool := false
 
-def passActual (s : Scope) (a : Actual) (value : Expr) : Passed :=
-  let held : Expr := .name a.saved
-  if let .primitive p .load [slot] := value then
-    if let some (.cell (.dynamicInts _)) := s.shape slot then
-      ⟨slot,.primitive p .load [held],true⟩
-    else ⟨value,held,false⟩
-  else ⟨value,held,false⟩
+def passActual (a : Actual) (value : Expr) : Passed :=
+  ⟨value,.name a.saved,false⟩
 
 -- The element expressions of a local slice literal run in written
 -- order. Use an activation-local backing. No owner of a transient
@@ -598,12 +592,12 @@ def route (s : Scope) (parse : Reader) (h : Header) (a : Actual) : Option Routed
         Resolved.Tree.primitive d.site Operation.protect [v] else v
       if d.items.isEmpty then
         let e := expose (.primitive d.site (.initialize (.base .slice)) [])
-        return ⟨e,passActual s a e,none⟩
+        return ⟨e,passActual a e,none⟩
       let view := fun (e : Expr) => expose (.primitive d.site .view [e])
       let held : Expr := .name a.saved
       return ⟨view d.backing,⟨d.backing,view held,true⟩,some (.primitive d.site .retire [held])⟩
   let e ← argument s parse t a.expr
-  return ⟨e,passActual s a e,none⟩
+  return ⟨e,passActual a e,none⟩
 
 def callAt (s : Scope) (parse : Reader) (p : Site) (h : Header) (terms : List Terms) :
     Option Expr := do
@@ -1378,21 +1372,6 @@ def divideConstants (a b : Untyped.Scalar) : Option Operand := do
   if let (.whole i,.whole j) := (a,b) then return .exact (.whole (i.tdiv j))
   return .exact (Untyped.dec (x/y) (Untyped.negative a != Untyped.negative b))
 
--- Equality inherits Odin's array-place semantics. A direct read
--- of a stored array or an indirect parameter gives the comparison
--- its original place. Scalars and computed arrays retain their value.
-def comparisonLeft (s : Scope) (e : Expr) : Expr :=
-  match e with
-  | .primitive _ .load [loc] =>
-    match s.shape loc with
-    | some (.cell (.fixed _ (.base .int))) => loc
-    | _ => e
-  | .primitive _ .receiveArray [loc] =>
-    match s.shape loc with
-    | some (.value (.indirectInts _)) => loc
-    | _ => e
-  | _ => e
-
 -- Arithmetic inherits an exact destination. Comparisons derive the
 -- numeric domain from their operands, never from the Boolean result.
 def numericBinary (s : Scope) (read : Reader) (goal : Option Abi) (l r : Terms)
@@ -1432,8 +1411,8 @@ def numericBinary (s : Scope) (read : Reader) (goal : Option Abi) (l r : Terms)
   if op.text == "/" then
     let (.exact x,.exact y) := (a,b) | none
     return ← divideConstants x y
-  if ["==","!="].contains op.text then
-    if let .term e := a then return ← binary (.term (comparisonLeft s e)) b op
+  -- Comparison evaluates both operands as values. Preserve the left
+  -- load even when evaluating the right side can change its storage.
   binary a b op
 
 def ternary (testReader read : Reader) (goal : Option Abi) (xs : Terms) : Option Operand := do

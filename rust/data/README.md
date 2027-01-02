@@ -1,9 +1,8 @@
 # Reviewed allocation-free I/O snapshot
 
 `noalloc-io-sdk.json` pins the source assumptions used by the maintained Rust
-allocation checker. The Python compiler is frozen separately; new reviews and
-proof fixes belong in Rust. The snapshot describes Odin SDK
-revision `8169255b97b85d6a08691d99764f51fb01f92b5a` and Thor's basic/format bridge.
+allocation checker. The snapshot describes Odin SDK
+revision `0cb00f88951f916d16aa08739f4550b7a975e555` and Thor's basic/format bridge.
 
 This is not an allowlist of allocation-free procedures. The checker only uses
 summaries for individually reviewed operations and proven stream targets/modes.
@@ -46,7 +45,7 @@ run. Its generator records the LLVM version and source hash for review.
 ## Checked project startup and output
 
 `memory-startup.json` binds the standard-package startup assumptions of
-`thor vet` to the Odin 8169255 and 537fac5 SDKs and the bundled Thor
+`thor vet` to Odin dev-2026-12a and the bundled Thor
 runtime sources. The reviewed native target families are Darwin and Linux on
 amd64 and arm64. The package sets are the union of the source directories in
 Odin's dependency exports for a Thor executable importing `thor:basic` on

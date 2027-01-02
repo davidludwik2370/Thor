@@ -164,9 +164,9 @@ theorem arrayStructure :
     fromFiles (n := 4800) ?_ ?_ ?_⟩ <;> decide +kernel
 
 theorem comparisonPlaces :
-    Obligations fp_moment (printed ["false [4, 8]"]) ∧
-    Obligations fp_diff (printed ["true [4, 8]"]) ∧
-    Obligations fp_shortArray (printed ["false [8]"]) ∧
+    Obligations fp_moment (printed ["true [4, 8]"]) ∧
+    Obligations fp_diff (printed ["false [4, 8]"]) ∧
+    Obligations fp_shortArray (printed ["true [8]"]) ∧
     Obligations fp_two (printed ["false [4, 8]"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,
     fromFiles (n := 4800) ?_ ?_ ?_,
@@ -183,8 +183,8 @@ theorem comparisonCapture :
 
 theorem comparisonParameters :
     Obligations fp_direct (printed ["true [4, 8]"]) ∧
-    Obligations fp_indirect (printed ["false [4, 8, 6]"]) ∧
-    Obligations fp_comparehost (printed ["false false"]) := by
+    Obligations fp_indirect (printed ["true [4, 8, 6]"]) ∧
+    Obligations fp_comparehost (printed ["true true"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,
     fromFiles (n := 4800) ?_ ?_ ?_,
     fromFiles (n := 4800) ?_ ?_ ?_⟩ <;> decide +kernel

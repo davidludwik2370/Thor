@@ -24,7 +24,7 @@ The release also requires 100 cache observations in order, including edits
 and restoration of the original program.
 
 The [regression inventory](release-regressions.json) pins the source plans
-and 122 required test methods. A separate [live comparison](correspondence.py)
+and 136 required test methods. A separate [live comparison](correspondence.py)
 runs 211 commands across 79 requests, including all 42 programs in the
 [disagreement register](disagreements.md), plus 10 cache histories and
 12 tracked runs. Each request has its own
@@ -65,10 +65,34 @@ use one concrete caller each. An unsafe verdict needs a trace linking the
 expected owner to the invalidation and final read in execution order.
 Abstentions require a reason. Each family has separate minimum decision counts.
 
-A checked bounds trap before a read ends that path safely. The tests keep
-competing stops in unordered arithmetic and stale arguments with no proven
-callee read undetermined. They never run those inputs, definite traps or
-invalid lifetimes natively. Only positive controls run under checked,
+### Sliced callbacks and bounds traps
+
+A fixed callback array owns its slots. Copying the array gives the copy
+independent slots. Slicing shares the original slots, even after reassignment
+of the whole array. Saving a callback captures the target at that point.
+The [window tests](../../tests/test_project_callback_windows.py) also cover
+overlap, nested slices, unknown indices, iteration and scope exit. If a loop
+rebinds its slice to a different window before another load, vet stops.
+To keep the loop stable, iterate over a separate copy of the header.
+
+The same 912 procedure calls went from 836 to 892 definite verdicts
+(616 safe and 276 unsafe). The release comparison requires 72 safe and 72
+unsafe callback decisions, including all 48 window cases.
+A checked bounds trap ends a path safely if the other operand is also
+known to be safe or to trap. Both independent integer reads are checked
+before deciding. Short-circuit operators still evaluate only reachable operands.
+The following 20 calls require an undetermined verdict with a specific source
+range and reason.
+
+* In 12 calls a stale argument violates a checked function's live-input
+  contract, but a bounds check would stop the projected read. Keep the
+  storage live through the call and fix the index.
+* In eight expressions an unordered sibling could read released storage
+  before the other operand traps. Put the reads in separate statements
+  and keep the storage live through the last read.
+
+The runner excludes invalid inputs, uncertain stops and definite traps
+from native execution. Only positive controls run under checked,
 assertion-disabled and unchecked optimized builds, with an additional
 `#run` comparison for checked functions. Each native batch preserves the
 complete common helper declarations, including multiline contracts.

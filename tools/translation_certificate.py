@@ -198,6 +198,15 @@ class Stream:
         elif n['kind'] == 'Defer':
             require(role == 'register' and i == first, f'{where} needs a cleanup registration rule')
             name = 'cleanup'
+        elif role == 'value-read':
+            # Anchor the entire explicit return on both sides. The indexed
+            # operand can change spelling, so its tokens (including every
+            # generated helper) are compared by the linked read plan.
+            match(n['kind'] == 'Return' and rule(n) == 'explicit' and i == first
+                  and last > first + 2 and self.words[i].text == 'return'
+                  and self.words[last-1].text == ';' and self.words[last-2].end == n['end'],
+                  f'{where} indexed return does not cover its operand')
+            name = 'indexedReturn'
         elif role == 'text-switch':
             # A promoted switch return expands to three sibling statements.
             # Project the switch keyword on both sides. The linked ledger

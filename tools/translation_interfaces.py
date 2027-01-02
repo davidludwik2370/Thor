@@ -110,7 +110,7 @@ CONTRACTS = {
 RUNTIME_PINS = {
     'allocsize': '18b56ae93abef197ceb3081d80679f669ccff50dddb8d634b50d21f817fcf58e',
     'app': '789f62e5b6300604144b6ce3065aa76ffd0290aaf984799dd78597cfb0cb0c70',
-    'basic': '203d88ee1c94308fe671c47a111ee610ab16f6753244567e057ba6c8e7490f1f',
+    'basic': '36356532c96d1e32dada9f752d2eab137e47aa089a41e50ebd86266cf4131970',
     'big': '70dc21d028987f236d471cd9f39bccdba6c36730bff446d9c6842cbc525fd855',
     'comprehension': 'afacb54ea09fcb326ff835c740f76372d0c93504eefe35a3378230d625d18dd3',
     'debug_memory': '9e468f8125e3e52afeaad15db841717f6a771f43bccde0c75e5e0e8156bfcc3b',

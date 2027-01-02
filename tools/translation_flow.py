@@ -11,6 +11,7 @@ import json
 import hashlib
 
 if __package__:
+    from .translation_identity import StagedLength
     from .translation_dispatch import closed, integer, fits
     from .translation_text import compress
     from .translation_lex import line_column
@@ -18,6 +19,7 @@ if __package__:
     from .program_accounting import Word, scan, ledger, sdk_probes
     from .translation_sites import Outside, Mismatch, require, match, REL
 else:
+    from translation_identity import StagedLength
     from translation_dispatch import closed, integer, fits
     from translation_text import compress
     from translation_lex import line_column
@@ -277,22 +279,53 @@ def record_fields(tokens):
     return start == len(tokens)
 
 
-def literal_table(xs):
-    """A complete, inert typed initializer. No expressions or implicit calls.
+def array_prefix(xs, start, families, *, parameter=False):
+    """Recognize only type-position brackets. Typed replay later resolves
+    every name, operator, length and element against the actual syntax tree.
+    """
+    i = start
+    while xs[i:i+1] == ['[']:
+        require(']' in xs[i+1:], 'unterminated array type')
+        end = xs.index(']', i+1)
+        length = xs[i+1:end]
+        if length[:1] == ['$']:
+            require(parameter and len(length) == 2 and name(length[1]), 'invalid length binder')
+            families.add('symbolic-length')
+        elif length:
+            depth, expect = 0, True
+            for word in length:
+                if expect and word == '(':
+                    depth += 1
+                elif expect and word in ('+', '-'):
+                    continue
+                elif expect and (name(word) or re.fullmatch(r'[0-9](?:_?[0-9])*', word)):
+                    expect = False
+                elif not expect and word == ')' and depth:
+                    depth -= 1
+                elif not expect and word in ('+', '-', '*'):
+                    expect = True
+                else:
+                    raise Outside('expected integer array length')
+            require(not expect and not depth, 'incomplete integer array length')
+            if len(length) > 1:
+                families.add('computed-length')
+        i = end + 1
+    return i
+
+
+def literal_table(xs, families=None):
+    """A complete, inert typed initializer. Only the length can compute.
 
     Scan once with an explicit stack. Commas and braces inside quoted strings
     belong to the string token. A field label does not count as a value.
     """
     if not xs or xs[-1] != '}':
         return False
-    i = 0
-    while xs[i:i+1] == ['[']:
-        i += 1
-        if i < len(xs) and (name(xs[i]) or xs[i].isdecimal() or (i == 1 and xs[i] == '?')):
-            i += 1
-        if xs[i:i+1] != [']']:
-            return False
-        i += 1
+    features = set()
+    try:
+        i = array_prefix(xs, 3 if xs[:3] == ['[', '?', ']'] else 0, features)
+    except Outside:
+        return False
     if i >= len(xs) or not name(xs[i]):
         return False
     i += 1
@@ -340,6 +373,8 @@ def literal_table(xs):
                     return False
                 i += 1
         if not frames:
+            if i == len(xs) and families is not None:
+                families.update(features)
             return i == len(xs)
         if xs[i:i+1] == [',']:
             i += 1
@@ -430,7 +465,8 @@ class Reader(Cursor):
         if self.expression_sites is None:
             self.expression_sites = {}
             for j, node in enumerate(u.ns):
-                if node['kind'] in ('Ident', 'Index', 'Selector', 'Call'):
+                if node['kind'] in ('Ident', 'Index', 'Selector', 'Call', 'Assignment', 'Slice',
+                                    'ArrayType', 'Unary', 'Binary', 'Paren'):
                     self.expression_sites.setdefault((node['start'], node['end']), []).append(j)
         lo, hi = self.words[start].start, self.words[start+length-1].end
         hits = [n for n in self.expression_sites.get((lo, hi), ()) if u.kinds[n] in kinds]
@@ -448,7 +484,107 @@ class Reader(Cursor):
         group = u.ns[owner]['parent']
         return u.role(u.ns[group]['parent'], 'results') == group
 
-    def path_operand(self, xs, start):
+    @staticmethod
+    def index_term(side, u, bound, families, *, reader=None):
+        """Derive the typed tree from source roles, before looking at any helper.
+
+        The ledger checks the leaves and punctuation against the original file.
+        Check binding power too: flattening the wrong tree could spell the same
+        unparenthesized expression. A right child at equal precedence must be
+        grouped. Only native int and the reviewed arithmetic are admitted.
+        """
+        ops = {'+': ('plus', 1), '-': ('minus', 1), '*': ('times', 2)}
+
+        def read(unit, i, minimum=0, constants=frozenset()):
+            n, k = unit.ns[i], unit.kinds[i]
+            why = f'source byte {n["start"]}, expected a native int subscript'
+            if k == 'Literal':
+                word = unit.t.spelling((n['start'], n['end']))
+                require(re.fullmatch(r'0|[1-9][0-9]{0,18}', word), why)
+                return f'(.literal {word})', int(word)
+            if k == 'Paren':
+                code, value = read(unit, unit.role(i, 'expr'), 0, constants)
+                families.add('index-arithmetic')
+                return f'(.group {code})', value
+            if k == 'Unary':
+                require(n['op'] in ('+', '-'), why)
+                code, value = read(unit, unit.role(i, 'expr'), 3, constants)
+                neg = n['op'] == '-'
+                families.add('index-arithmetic')
+                return f'(.sign {boolean(neg)} {code})', -value if neg and value is not None else value
+            if k == 'Binary':
+                op = n['op']
+                if op not in ops:
+                    between = unit.t.between(n['roles']['left'][1], n['roles']['right'][0])
+                    at = between[0].start if len(between) == 1 and between[0].text == op else None
+                    raise Outside(f'{unit.location(i, offset=at)} unsupported subscript operator {op!r}')
+                tag, rank = ops[op]
+                match(rank >= minimum, f'source byte {n["start"]}, subscript precedence differs')
+                left, x = read(unit, unit.role(i, 'left'), rank, constants)
+                right, y = read(unit, unit.role(i, 'right'), rank + 1, constants)
+                value = None
+                if x is not None and y is not None:
+                    value = x + y if op == '+' else x - y if op == '-' else x * y
+                families.add('index-arithmetic')
+                return f'(.binary .{tag} {left} {right})', value
+
+            if k == 'Index':
+                require(reader is not None and not constants and unit is u, why)
+                base, key = (unit.role(i, tag) for tag in ('expr', 'index'))
+                array = side.calls.infer(unit, base).body()
+                element = side.calls.infer(unit, i).body()
+                require(unit.kinds[base] == 'Ident' and array.kind == 'fixed'
+                        and element.kind == 'atom' and element.args[0] == 'int', why)
+                arg, literal = read(unit, key)
+                if literal is not None:
+                    require(-array.args[0] <= literal < array.args[0], why + ' in the inner array')
+                var = quote(unit.ns[base]['name'])
+                ref = boolean(Reader.capture_ref(side, unit, base))
+                loc = reader.location(unit.ns[key]['start'])
+                families.update(('nested-bound', 'read-path'))
+                site = (f"(.mk {var} {ref} {array.args[0]} {n['start']} {n['end']} "
+                        f"{loc} {boolean(reader.has_builtin)})")
+                return f'(.lookup {site} {arg})', None
+            if k == 'Call':
+                callee = unit.role(i, 'callee')
+                args = n['lists']['args']
+                require(not constants and unit.kinds[callee] == 'Ident' and len(args) <= 1, why)
+                source, owner, value = side.calls.value(unit.use(callee).resolve())
+                require(value is not None and source.kinds[value] == 'Procedure' and not source.scope[owner],
+                        'expected a direct index procedure')
+                fn = quote(unit.ns[callee]['name'])
+                families.add('index-call')
+                if not args:
+                    return f'(.call {fn})', None
+                arg = unit.child(i, args[0])
+                ty = side.calls.infer(unit, arg).body()
+                require(ty.kind == 'atom' and ty.args[0] == 'int', why)
+                code, _ = read(unit, arg)
+                return f'(.invoke {fn} {code})', None
+
+            fields = []
+            while unit.kinds[i] == 'Selector':
+                fields.append(unit.ns[unit.role(i, 'field')]['name'])
+                i = unit.role(i, 'expr')
+            require(unit.kinds[i] == 'Ident', why)
+            ident = quote(unit.ns[i]['name'])
+            key = unit.use(i).resolve()
+            source, owner, value = side.calls.value(key)
+            if source.kinds[owner] == 'Declaration' and not source.ns[owner]['mutable']:
+                # Only :: binds a constant. In particular :> is still a
+                # runtime capture, even if its initializer looks constant.
+                require(not fields and value is not None and key not in constants, why)
+                _, number = read(source, value, 0, constants | {key})
+                require(number is not None and -(1 << 63) <= number < 1 << 63, why)
+                families.add('index-constant')
+                return f'(.constant {ident} ({number}))', number
+            require(not constants and (source.scope[owner] or source.kinds[owner] == 'Field'), why)
+            ref = Reader.capture_ref(side, unit, i)
+            return f'(.ref {ident} {boolean(ref)} {words(reversed(fields))})', None
+
+        return read(u, bound)
+
+    def path_operand(self, xs, start, *, destination=False):
         """Derive helpers only from the source tree, never from target names."""
         lo = self.words[start].start
         why = f'source byte {lo}, expected a typed signed read path'
@@ -466,9 +602,14 @@ class Reader(Cursor):
             if j == len(xs):
                 break
             require(xs[j] == '[' and ']' in xs[j+1:], why)
-            end = xs.index(']', j+1)
+            depth = 1
+            end = j
+            while depth:
+                end += 1
+                require(end < len(xs), why)
+                depth += (xs[end] == '[') - (xs[end] == ']')
             inner = xs[j+1:end]
-            require(inner and '[' not in inner, why)
+            require(inner, why)
             site = self.node_at(u, start, end+1, ('Index',))
             base, bound = u.role(site, 'expr'), u.role(site, 'index')
             collection = side.calls.infer(u, base).body()
@@ -483,31 +624,12 @@ class Reader(Cursor):
                 require(collection.kind == 'header' and collection.args[0] in ('slice', 'DynamicArrayType')
                         and element.kind == 'atom' and element.args[0] == 'int' and end == len(xs)-1, why)
                 count = 'none'
-            if re.fullmatch(r'-?[0-9]+', ''.join(inner)):
-                literal = int(''.join(inner))
-                require(str(literal) == ''.join(inner), why)
+            term, constant = self.index_term(side, u, bound, self.families, reader=self)
+            if constant is not None:
+                require(-(1 << 63) <= constant < 1 << 63, 'subscript outside native int')
                 if collection.kind == 'fixed':
                     size = collection.args[0]
-                    require(-size <= literal < size, 'constant subscript outside fixed array')
-                term = f'(.literal ({literal}))'
-            elif len(inner) == 3 and name(inner[0]) and inner[1:] == ['(', ')']:
-                require(u.kinds[bound] == 'Call', why)
-                ident = u.role(bound, 'callee')
-                source, owner, value = side.calls.value(u.use(ident).resolve())
-                require(value is not None and source.kinds[value] == 'Procedure' and not source.scope[owner],
-                        'expected a direct index procedure')
-                require(integer(side.calls.infer(u, bound).body()), why)
-                term = f'(.call {quote(inner[0])})'
-                self.families.add('index-call')
-            else:
-                neg = inner[0] == '-'
-                parts = inner[int(neg):]
-                require(parts and name(parts[0]) and (len(parts) == 1 or
-                        len(parts) == 3 and parts[1] in ('+', '-') and parts[2].isdigit()), why)
-                ident = self.node_at(u, start+j+1+int(neg), 1, ('Ident',))
-                require(integer(side.calls.infer(u, ident).body()), why)
-                by_ref = self.capture_ref(side, u, ident)
-                term = f'(.ref {quote(parts[0])} {boolean(by_ref)} {boolean(neg)} {words(parts[1:])})'
+                    require(-size <= constant < size, 'constant subscript outside fixed array')
             finish = self.words[start+end].end
             location = self.location(self.words[start+j+1].start)
             steps.append(f'(.mk {words(fields)} {finish} {term} {count} {location})')
@@ -521,8 +643,111 @@ class Reader(Cursor):
         self.families.add('read-path')
         ref = self.capture_ref(side, u, root)
         bit = ty.args[0] == 'bool'
-        return (f'(.path (.mk {lo} {quote(xs[0])} {boolean(ref)} {ls(steps)} {words(fields)} '
-                f'{boolean(bit)} {boolean(self.has_builtin)}))', bit, collection.kind == 'header')
+        path = (f'(.mk {lo} {quote(xs[0])} {boolean(ref)} {ls(steps)} {words(fields)} '
+                f'{boolean(bit)} {boolean(self.has_builtin)})')
+        if destination:
+            require(ref and not bit and not fields and collection.kind == 'fixed',
+                    f'source byte {lo}, expected a writable fixed integer destination')
+            return path
+        return f'(.path {path})', bit, collection.kind == 'header' and constant is None
+
+    def indexed_write(self, xs, start):
+        """Account for all places and all right-hand values as a single operation."""
+        ops = {'=': 'none', '+=': '(some .plus)', '-=': '(some .minus)', '*=': '(some .times)'}
+        cut = next((i for i, x in enumerate(xs) if x in ops), -1)
+        if (cut < 4 or xs[1] != '[' or xs[0] in self.owners or not name(xs[0])
+                or not self.computed(xs[:cut])):
+            return None
+        if self.odin is None:
+            return '.empty'
+        side, u = self.source_unit(self.path)
+        assignment = self.node_at(u, start, len(xs), ('Assignment',))
+        node = u.ns[assignment]
+        why = f'source byte {node["start"]}, expected fixed integer destinations and one value per place'
+        lhs, rhs = node['lists']['lhs'], node['lists']['rhs']
+        require(node['op'] == xs[cut] and len(lhs) == len(rhs) and (len(lhs) == 1 or xs[cut] == '='), why)
+        if cut == 4 and name(xs[2]):
+            dest = u.child(assignment, lhs[0])
+            source, owner, _ = side.calls.value(u.use(u.role(dest, 'index')).resolve())
+            # As in element(), a range binder keeps the native access.
+            # Other occurrences with the same spelling may be shadowed.
+            if source.kinds[owner] == 'Range':
+                return None
+        offsets = {w.start: start+i for i, w in enumerate(self.words[start:start+len(xs)])}
+
+        def item(span, write):
+            j = u.child(assignment, span)
+            at = offsets[span[0]]
+            tokens = [w.text for w in u.t.between(*span)]
+            if u.kinds[j] == 'Index':
+                require(tokens[0] not in self.owners, why)
+                path = self.path_operand(tokens, at, destination=write)
+                require(path is not None and (write or not path[1]), why)
+                return path if write else path[0]
+            require(not write, why)
+            ty = side.calls.infer(u, j).body()
+            require(ty.kind == 'atom' and ty.args[0] == 'int', why)
+            self.index_term(side, u, j, set())
+            return f'(.plain {words(tokens)})'
+
+        places = [item(span, True) for span in lhs]
+        values = [item(span, False) for span in rhs]
+        self.families.add('indexed-write')
+        return f'(.indexedWrite (.mk {ls(places)} {ops[xs[cut]]} {ls(values)}))'
+
+    def indexed_slice(self, xs, start):
+        """Read actual endpoint roles. Distinguish an omission from a bound equal to zero."""
+        if (len(xs) < 7 or not name(xs[0]) or xs[1] != ('=' if xs[0] == '_' else ':=')
+                or not name(xs[2]) or xs[3] != '[' or xs[-1] != ']' or ':' not in xs[4:]
+                or xs[2] in self.owners or '?' in xs):
+            return None
+        if self.odin is None:
+            return '.empty'
+        side, u = self.source_unit(self.path)
+        node = self.node_at(u, start+2, len(xs)-2, ('Slice', 'Index'))
+        at = u.ns[node]['start']
+        why = f'source byte {at}, expected a signed slice of a native int sequence'
+        last = None
+        if u.kinds[node] == 'Index':
+            last = node
+            node = u.role(node, 'expr')
+        require(u.kinds[node] == 'Slice', why)
+        root = u.role(node, 'expr')
+        require(u.kinds[root] == 'Ident', why)
+        ref = self.capture_ref(side, u, root)
+        receiver = side.calls.infer(u, root).body()
+        result = side.calls.infer(u, node).body()
+        require(result.kind == 'header' and result.args[0] == 'slice'
+                and result.args[2].body().kind == 'atom' and result.args[2].body().args[0] == 'int', why)
+        if receiver.kind == 'fixed':
+            require(ref, why)
+            count = f'(some {receiver.args[0]})'
+        else:
+            require(receiver.kind == 'header' and receiver.args[0] in ('slice', 'DynamicArrayType'), why)
+            count = 'none'
+
+        def bound(site, role):
+            if u.ns[site]['roles'][role] == [-1, -1]:
+                return 'none', False
+            key = u.role(site, role)
+            ty = side.calls.infer(u, key).body()
+            require(ty.kind == 'atom' and ty.args[0] == 'int', why)
+            term, value = self.index_term(side, u, key, self.families, reader=self)
+            require(value is None or -(1 << 63) <= value < 1 << 63, why)
+            where = self.location(u.ns[key]['start'])
+            return f"(some (.mk [] {u.ns[site]['end']} {term} none {where}))", value is None or value < 0
+
+        low, left = bound(node, 'low')
+        high, right = bound(node, 'high')
+        if not left and not right:
+            return None  # Native full and constant positive slices have no helper.
+        entry = 'none'
+        if last is not None:
+            entry, _ = bound(last, 'index')
+            self.families.add('read-path')
+        self.families.add('indexed-slice')
+        return (f"(.indexedSlice {quote(xs[0])} (.mk {at} {u.ns[node]['end']} {quote(xs[2])} "
+                f"{boolean(ref)} {count} {low} {high} {entry} {boolean(self.has_builtin)}))")
 
     @staticmethod
     def computed(xs):
@@ -814,11 +1039,50 @@ class Reader(Cursor):
         line, col = line_column(self.raw, off)
         return words([quote(str(self.path)), ',', str(line), ',', str(col), ',', quote(self.current)])
 
+    def instance_read(self, rhs, start):
+        """A computed read returned directly from an array parameter.
+        Resolve the extent at its own declaration. Equal concrete lengths do
+        not make two binders interchangeable.
+        """
+        side, u = self.source_unit(self.path)
+        root = self.node_at(u, start, 1, ('Ident',))
+        ty = side.calls.infer(u, root).body()
+        if ty.kind != 'sized':
+            return None
+        why = 'expected a generic array parameter with a bound extent'
+        unit, owner, _ = side.calls.value(ty.args[0])
+        parent = unit.ns[owner]['parent']
+        require(unit is u and u.kinds[owner] == 'PolyType' and u.kinds[parent] == 'ArrayType'
+                and u.role(parent, 'len') == owner and not self.capture_ref(side, u, root), why)
+        _, field, _ = side.calls.value(u.use(root).resolve())
+        require(u.kinds[field] == 'Field' and u.role(field, 'type') == parent, why)
+        site = self.node_at(u, start, len(rhs), ('Index',))
+        require(u.role(site, 'expr') == root, why)
+        side.calls.infer(u, site)
+        bound = u.role(site, 'index')
+        n = u.ns[bound]
+        off = n['start']
+        marker = 'none'
+        if u.kinds[bound] == 'Binary' and n['op'] == '-':
+            left = u.role(bound, 'left')
+            if u.kinds[left] == 'Ident' and u.use(left).resolve() == ty.args[0]:
+                ids = re.findall(r'"__thor_[0-9a-f]{12}_expression_error_' + str(off)
+                                 + r'_[0-9]+_end"', self.odin)
+                require(len(ids) == 1, 'expected one extent subtraction site')
+                marker = f'(some {quote(ids[0])})'
+                bound = u.role(bound, 'right')
+                self.families.add('index-arithmetic')
+        term, _ = self.index_term(side, u, bound, self.families)
+        self.families.update(('instance-read', 'read-path'))
+        return (f'(.instanceReturn (.mk {u.ns[site]["start"]} {u.ns[site]["end"]} {quote(rhs[0])} '
+                f'{quote(u.ns[owner]["name"])} {term} {marker} {self.location(off)} {boolean(self.has_builtin)}))')
+
     def subscript(self, xs, start):
         # Keep inherited enumerated indices distinct from signed offsets.
         # A target helper is never evidence that normalization is required.
         cut = 1 if xs[0] == 'return' else 2
-        if not (cut == 1 or len(xs) > 1 and name(xs[0]) and xs[1] == ':='):
+        discard = xs[:2] == ['_', '=']
+        if not (cut == 1 or discard or len(xs) > 1 and name(xs[0]) and xs[1] == ':='):
             return None
         rhs = xs[cut:]
         if not (len(rhs) >= 4 and name(rhs[0]) and rhs[1] in ('[', '.') and '[' in rhs
@@ -828,13 +1092,17 @@ class Reader(Cursor):
             return None  # Unchanged nonnegative literal reads also work for symbolic sizes.
         if self.odin is None:
             return '.empty'  # Only discovery. Resolve again using both syntax trees.
+        if cut == 1 and rhs[1] == '[' and self.source_unit:
+            instance = self.instance_read(rhs, start+cut)
+            if instance is not None:
+                return instance
         value = self.path_operand(rhs, start+cut)
         if value is None:
             return None
         path, bit, view = value
         require(not bit, 'expected an integer result for an indexed read')
         result = '' if cut == 1 else xs[0]
-        if not (view and len(rhs) == 4 and name(rhs[2])):
+        if not (view and not discard and len(rhs) == 4 and name(rhs[2])):
             return f'(.readValue {quote(result)} {path})'
         # Retain the original simple slice witness and its existing proof.
         side, u = self.source_unit(self.path)
@@ -1579,6 +1847,8 @@ class Reader(Cursor):
     def simple(self, xs, start, tail=False):
         if site := self.selected_value(xs, start):
             return site
+        if site := self.indexed_write(xs, start):
+            return site
         if site := self.number_update(xs, start) or self.temporary_print(xs, start):
             return site
         if site := self.graph_call(xs, start) or self.runtime_call(xs, start):
@@ -1627,7 +1897,7 @@ class Reader(Cursor):
         if view:
             return view
         if (len(xs) > 2 and name(xs[0]) and xs[1] in ('=', ':=', ':>')
-                and not int_slice(xs[2:]) and literal_table(xs[2:])):
+                and not int_slice(xs[2:]) and literal_table(xs[2:], self.families)):
             self.check_initializer(self.words[start+2].start, self.words[start+len(xs)-1].end)
             self.families.add('aggregate-literal')
             if xs[1] != '=':
@@ -1702,7 +1972,7 @@ class Reader(Cursor):
             return f'(.located {words(xs[:-1])} {self.location(self.words[start + 4].start)})'
         if 'or_else' in xs:
             return self.optional(xs, start)
-        view = self.subscript(xs, start) or self.array_or_view(xs, start)
+        view = self.indexed_slice(xs, start) or self.subscript(xs, start) or self.array_or_view(xs, start)
         if view:
             return view
         if (
@@ -1727,15 +1997,11 @@ class Reader(Cursor):
             and all(name(xs[j]) for j in (0, 4, 6))
         ):
             return self.dependent_call(xs, start, xs[4:5], False)
-        if (
-            len(xs) == 6
-            and xs[1:3] == [':', '[']
-            and xs[4] == ']' and name(xs[5])
-            and name(xs[0])
-            and (name(xs[3]) or xs[3].isdecimal())
-        ):
-            self.shadow.add(xs[0])
-            return f'(.atom {words(xs)})'
+        if (len(xs) >= 6 and xs[1:3] == [':', '['] and xs[-2] == ']' and name(xs[-1])
+                and name(xs[0]) and xs[3:5] != ['dynamic', ';']):
+            if array_prefix(xs, 2, self.families) == len(xs)-1:
+                self.shadow.add(xs[0])
+                return f'(.atom {words(xs)})'
         if (len(xs) == 8 and name(xs[0]) and xs[1:5] == [':', '[', 'dynamic', ';']
                 and (name(xs[5]) or xs[5].isdecimal()) and xs[6] == ']' and name(xs[7])):
             self.shadow.add(xs[0])
@@ -1873,7 +2139,11 @@ class Reader(Cursor):
                     self.take(op)
                     tests.append(f'(.cmp .{REL[op]} ({self.number()}))')
                 elif role == 'statement':
+                    at = self.pos
                     lo = self.number()
+                    if self.next in (':', ','):
+                        raise Outside(f'source byte {at}, the verifier needs a comparison or half-open '
+                                      'range here, ordinary switch values are not yet modeled')
                     self.take('..<')
                     hi = self.number()
                     tests.append(f'(.halfOpen ({lo}) ({hi}))')
@@ -2622,7 +2892,13 @@ class Reader(Cursor):
                     self.initializers.setdefault((n['start'], n['end']), []).append(i)
         nodes = self.initializers.get((loc, end), ())
         require(len(nodes) == 1, f'source byte {loc}, expected a single typed initializer')
-        side.calls.infer(u, nodes[0])
+        try:
+            side.calls.infer(u, nodes[0])
+        except StagedLength:
+            # An inert typed literal needs no rewrite. Defer its layout to
+            # the mandatory paired pass, after Lean has checked the fold.
+            # No other inference failure can postpone this obligation.
+            self.families.add('aggregate-literal')
 
     def native_declaration(self, ident, loc):
         """Read the entire declaration up to a top-level delimiter.
@@ -2693,7 +2969,7 @@ class Reader(Cursor):
                     f"source byte {loc}, unsupported declaration for '{ident}' after '::'",
                 )
                 side.types.read(u, j[0])
-        elif literal_table(xs):
+        elif literal_table(xs, self.families):
             # A single complete compound literal, with its explicit storage
             # type checked by the same source reader used for paired uses.
             self.check_initializer(loc, self.words[self.i-1].end)
@@ -2717,6 +2993,19 @@ class Reader(Cursor):
             pass
         elif len(xs) == 2 and xs[0] == '-' and xs[1].isdecimal():
             pass
+        elif xs[0] == '[' and array_prefix(xs, 0, self.families) == len(xs)-1 and name(xs[-1]):
+            if self.odin is not None:
+                side, u = self.source_unit(self.path)
+                i = self.node_at(u, self.i-len(xs), len(xs), ('ArrayType',))
+                side.types.read(u, i)
+        elif len(xs) > 1 and all(name(x) or x.isdecimal() or x in ('+', '-', '*', '(', ')') for x in xs):
+            # The heading is unchanged only for closed integer arithmetic.
+            # Never allow a call to slip through as a constant.
+            if self.odin is not None:
+                side, u = self.source_unit(self.path)
+                i = self.node_at(u, self.i-len(xs), len(xs), ('Unary', 'Binary', 'Paren'))
+                require(side.types.length_expression(u, i).evaluate({}) is not None,
+                        'expected a closed integer expression')
         else:
             raise Outside(f"source byte {loc}, unsupported declaration for '{ident}' after '::'")
         self.families.add('resolution')
@@ -2907,10 +3196,16 @@ class Reader(Cursor):
                 heading_text = ' '.join(clean[:arrow+1])
             # Validate only the spelling of an explicit slice/fixed-array
             # parameter here. Specialization checks its full shape separately.
-            heading_text = heading_text.replace('[ ] int', 'int')
-            if '[ $ ' in heading_text:
-                self.families.add('symbolic-length')
-            shape = re.sub(r'(: |-> )(?:\[ (?:(?:\$ )?\w+ )?\] )+(?=\$? ?\w+)', r'\1', heading_text).split()
+            pieces = heading_text.replace('[ ] int', 'int').split()
+            shape = []
+            j = 0
+            while j < len(pieces):
+                if pieces[j] == '[' and shape and shape[-1] in (':', '->'):
+                    j = array_prefix(pieces, j, self.families, parameter='->' not in shape)
+                    element = j + int(pieces[j:j+1] == ['$'])
+                    require(element < len(pieces) and name(pieces[element]), 'missing array element type')
+                shape.append(pieces[j])
+                j += 1
             inherited([x for x in shape if x not in ('->', '$', '^')], loc)
             if '$' in heading or '=' in heading:
                 self.families.add('resolution')

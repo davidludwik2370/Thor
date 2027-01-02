@@ -55,17 +55,34 @@ def service : Host where
   digest bs := if bs.take 17 == ascii "../cli/help.json" ++ [0] &&
       bs.drop (bs.length - 8) == ascii "version\n" then List.replicate 32 10 else []
 
+-- Independent list for this workspace. Compare the whole sequence, so
+-- substituting a different file without changing the count also fails.
+private def expectedWatch (fs : Files) : List String :=
+  let files := fs.filterMap fun (name, _) =>
+    if (name.startsWith "rust/src/" && name.endsWith ".rs") ||
+        (name.startsWith "rust/data/" && name.endsWith ".json") then
+      some (String.ofList (name.toList.drop 5))
+    else none
+  let sorted := files.mergeSort fun a b => decide (a.splitOn "/" ≤ b.splitOn "/")
+  ["src","data","../cli/help.json","Cargo.lock","Cargo.toml","build.rs"] ++ sorted
+
 private def watches (fs : Files) : Bool := Id.run do
   let some src := Cargo.read fs "rust/build.rs" | return false
   let some r := run plan src fs ["rust"] false env service | return false
   let some d := directives "thor-rust" r.stdout | return false
-  return r.error.isNone && d.link.isEmpty && d.watch.length == 306 &&
-    d.watch.take 6 == ["src","data","../cli/help.json","Cargo.lock","Cargo.toml","build.rs"] &&
+  return r.error.isNone && d.link.isEmpty && d.watch == expectedWatch fs &&
     d.watch.contains "src/lib.rs" && d.watch.contains "src/main.rs" &&
     d.watch.contains "src/memory_product.rs" &&
     !d.watch.contains "examples/frontend_observer.rs" &&
     d.environment == [("THOR_COMPILER_REVISION",String.join (List.replicate 32 "0a"))]
 
 #guard watches disk
+#guard expectedWatch [("rust/src/sub.rs", []), ("rust/src/sub/child.rs", []),
+    ("rust/data/fixture.json", []), ("rust/src/text.json", []), ("rust/data/unused.rs", [])] ==
+    ["src","data","../cli/help.json","Cargo.lock","Cargo.toml","build.rs",
+     "data/fixture.json","src/sub/child.rs","src/sub.rs"]
+#guard let extra := [("rust/src/nested/more.rs", []), ("rust/data/other.json", []),
+                     ("rust/src/ignored.json", []), ("rust/data/ignored.rs", [])]
+  watches (extra ++ disk)
 
 end Independent.BuildScript.RevisionTests

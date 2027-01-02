@@ -22,7 +22,7 @@ SelectorCallExpr IndexExpr DerefExpr SliceExpr CallExpr FieldValue EnumFieldValu
 TernaryIfExpr TernaryWhenExpr OrElseExpr OrReturnExpr OrBranchExpr TypeAssertion
 TypeCast AutoCast MatrixIndexExpr _ExprEnd _StmtBegin BadStmt EmptyStmt ExprStmt
 AssignStmt _ComplexStmtBegin BlockStmt IfStmt WhenStmt ReturnStmt ForStmt RangeStmt
-UnrollRangeStmt CaseClause SwitchStmt TypeSwitchStmt DeferStmt BranchStmt UsingStmt
+CaseClause SwitchStmt TypeSwitchStmt DeferStmt BranchStmt UsingStmt
 _ComplexStmtEnd _StmtEnd _DeclBegin BadDecl ForeignBlockDecl Label ValueDecl PackageDecl
 ImportDecl ForeignImportDecl _DeclEnd Attribute Field BitFieldField FieldList _TypeBegin
 TypeidType HelperType DistinctType PolyType ProcType PointerType RelativeType
@@ -45,7 +45,7 @@ asm matrix _KeywordEnd Count""".split()
 # several different statement forms. Enum field values belong to a type.
 EXTRA = {'AsmGroup': ['boundary/native-asm'], 'AsmMemoryTerm': ['boundary/native-asm'],
          'Label': ['syntax/jump','syntax/scope'], 'EnumFieldValue': ['syntax/nominal','syntax/arguments']}
-RENAMES = {'Uninit': 'Undef', 'CompoundLit': 'Comp_Lit', 'UnrollRangeStmt': 'Inline_Range_Stmt'}
+RENAMES = {'Uninit': 'Undef', 'CompoundLit': 'Comp_Lit'}
 SPLIT = {'Unary_Expr': ('CaseComparison','Unary'), 'Or_Return_Expr': ('OrPanic','OrReturn')}
 COMPARE = ['Lt','Lt_Eq','Gt','Gt_Eq','Not_Eq']
 

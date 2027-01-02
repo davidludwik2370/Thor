@@ -392,7 +392,7 @@ struct Metadata {
     calls: ClosedCalls,
     // Exact-input answers for this source graph only. Unlike ClosedCalls these
     // may contain unresolved overloads and never survive namespace extension.
-    local_calls: HashMap<Ref, HashMap<(Substitutions, bool), Vec<CallPlan>>>,
+    local_calls: HashMap<(Ref, bool), HashMap<Substitutions, Vec<CallPlan>>>,
     local_call_count: usize,
     // Most queries have no substitutions. Give them one entry per site
     // without reserving an inner hash table for a single empty key.
@@ -2563,7 +2563,7 @@ mod index_tests {
             memo.calls.entry(site).or_default().insert(Substitutions::new(), vec![CallPlan {
                 procedure:site, signature:site, arguments:vec![], bindings:Substitutions::new(),
             }]);
-            memo.local_calls.entry(site).or_default().insert((Substitutions::new(),false),vec![]);
+            memo.local_calls.entry((site,false)).or_default().insert(Substitutions::new(),vec![]);
             memo.local_call_count=1;
             match operation {
                 0 => resolver.remember_evaluation(site, json!(1)),
@@ -2603,6 +2603,21 @@ mod index_tests {
         let tracked=resolver.call_plans(call,&Substitutions::new());
         if !tracked.is_empty() || resolver.metadata.as_ref().unwrap().local_call_count!=2 {
             panic!("untracked answer suppressed a demand-tracking query");
+        }
+        // The same call site can be visited under several substitutions,
+        // with and without import tracking. Repeating a key must reuse it.
+        for tracking in [true, false, true] {
+            resolver.track_import_demands(tracking);
+            for element in ["int", "f64", "int"] {
+                let bindings = [("T".to_string(), Type::scalar(element))].into();
+                let plans = resolver.call_plans(call, &bindings);
+                if !plans.is_empty() { panic!("missing callee unexpectedly resolved"); }
+            }
+        }
+        let memo = resolver.metadata.as_ref().unwrap();
+        if memo.local_call_count != 6 || memo.local_calls.len() != 2
+            || memo.local_calls.values().any(|contexts| contexts.len() != 3) {
+            panic!("lost the exact call, demand mode or substitution key");
         }
     }
     fn missing_selection() -> (Vec<Source>, Ref) {
@@ -2710,8 +2725,7 @@ mod index_tests {
         let mut closed = ClosedCalls::new();
         closed.entry(site).or_default().insert(Substitutions::new(), vec![plan]);
         r.adopt_closed_calls(closed);
-        let key = (Substitutions::new(), false);
-        r.metadata.as_mut().unwrap().local_calls.entry(site).or_default().insert(key,vec![]);
+        r.metadata.as_mut().unwrap().local_calls.entry((site,false)).or_default().insert(Substitutions::new(),vec![]);
         let _ = r.symbol(site);
         if r.cache_exportable() { panic!("new plans must stay local after a miss"); }
         require_demand(&mut r, site);

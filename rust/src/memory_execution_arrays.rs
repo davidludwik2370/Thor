@@ -11,7 +11,7 @@ impl Execution<'_, '_> {
     // Limit this path to addressable int slots and inert scalar operands.
     // In particular, even on an allocation-failure path with length zero,
     // a bounds trap must not hide an unexamined call or a stale sibling.
-    fn integer_slot(&self, at: Ref, frame: &Frame) -> bool {
+    pub(super) fn integer_slot(&self, at: Ref, frame: &Frame) -> bool {
         if self.kind(at) != "Index" { return false; }
         let Some(base) = self.role(at, "expr") else { return false };
         self.kind(base) == "Ident"
@@ -88,20 +88,24 @@ impl Execution<'_, '_> {
         Ok(true)
     }
 
-    // Two reads can be checked in either order when neither subscript can
-    // trap or run user code. In particular a checked bounds trap must not
-    // hide a possible bad read of the other operand, or vice versa.
-    pub(super) fn plain_integer_read(&self, at: Ref, frame: &Frame) -> bool {
-        if self.kind(at) != "Index" {
-            return false;
+    // Both operands must be independent integer slots with inert subscripts.
+    // Check each once, even if the first stops. A bounds trap precludes
+    // later statements but cannot preclude an unordered sibling's read.
+    pub(super) fn integer_reads(
+        &mut self, at: Ref, lhs: Ref, rhs: Ref, frame: &Frame, depth: usize,
+    ) -> Result<(Value, Value)> {
+        let left = self.expr(lhs, frame, depth);
+        let right = self.expr(rhs, frame, depth);
+        match (left, right) {
+            (Err(Stop::Trap(_)), Err(Stop::Violation(_)))
+            | (Err(Stop::Violation(_)), Err(Stop::Trap(_))) => Err(self.gap(at,
+                "One operand hits a bounds trap. The other reads released storage. Vet cannot establish which happens first. Evaluate the operands in separate statements and keep storage live through the read.")),
+            (Err(Stop::Trap(_)), Err(Stop::Trap(_))) => Err(Stop::Trap(None)),
+            (Err(e @ (Stop::Gap(_) | Stop::Branch(_))), _)
+            | (_, Err(e @ (Stop::Gap(_) | Stop::Branch(_)))) => Err(e),
+            (Err(e), _) | (_, Err(e)) => Err(e),
+            (Ok(x), Ok(y)) => Ok((x, y)),
         }
-        let Some(base) = self.role(at, "expr") else { return false };
-        if self.kind(base) != "Ident" {
-            return false;
-        }
-        matches!(frame.get(self.text(base)), Some(Value::Fixed(id) | Value::Slice { id, .. })
-            if self.allocations[*id].elements == values::Elements::Integers)
-            && self.known_slot(at, frame)
     }
 
     pub(super) fn known_slot(&self, at: Ref, frame: &Frame) -> bool {
@@ -117,7 +121,7 @@ impl Execution<'_, '_> {
         let len = match frame.get(self.text(base)) {
             Some(Value::Fixed(id)) => self.allocations[*id].len,
             Some(Value::Slice { len, .. }) => *len,
-            Some(Value::CallbackTable(id)) => self.callbacks.table_len(*id),
+            Some(&v) => self.callbacks.window(v)?.len,
             _ => return None,
         };
         self.sequence_offset(at, self.stable_integer(index, frame)?, len).ok().filter(|&n| n < len)

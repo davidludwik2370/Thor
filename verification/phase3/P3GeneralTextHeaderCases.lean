@@ -16,7 +16,7 @@ def cap_sixteen : Files := [("main.thor",include_str "fixtures/caption-sixteen/m
 
 theorem captionLayout :
     Obligations cap_simple (printed ["Card{live = true, title = \"Ada\", count = 3}","Ada 3 3 true"]) ∧
-    Obligations cap_alias (printed ["Row{caption = \"\\u03c0\", age = 9}","true 2"]) ∧
+    Obligations cap_alias (printed ["Row{caption = \"π\", age = 9}","true 2"]) ∧
     Obligations cap_default (printed ["Note{message = \"\", number = 0}","true 0","hello"]) ∧
     Obligations cap_sixteen (printed ["Box{label = \"0123456789abcdef\"}","16"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,
@@ -86,7 +86,7 @@ def cap_escapes : Files := [("main.thor",include_str "fixtures/caption-escapes/m
 def cap_echo : Files := [("main.thor",include_str "fixtures/caption-echo/main.thor")]
 
 theorem captionBytes :
-    Obligations cap_unicode (printed ["Record{tag = \"a\\u03c0b\"}","4"]) ∧
+    Obligations cap_unicode (printed ["Record{tag = \"aπb\"}","4"]) ∧
     Obligations cap_escapes (printed ["Envelope{label = \"one\\ntwo\"}","7"]) ∧
     Obligations cap_echo (printed ["Card{label = \"new\"}","new"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,

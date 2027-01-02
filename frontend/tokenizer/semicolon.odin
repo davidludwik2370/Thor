@@ -5,7 +5,7 @@ next_semicolon :: #force_inline proc(kind: Token_Kind, thor, previous: bool) -> 
 	#partial switch kind {
 	case .Invalid, .Comment:
 		return previous
-	case .Ident, .Context, .Typeid, .Break, .Continue, .Fallthrough, .Return, .Integer, .Float, .Imag, .Rune, .String, .Undef, .Question, .Pointer, .Close_Paren, .Close_Bracket, .Close_Brace, .Decrement, .Or_Return, .Or_Break, .Or_Continue:
+	case .Ident, .Context, .Typeid, .Break, .Continue, .Fallthrough, .Return, .Integer, .Float, .Imag, .Rune, .String, .Undef, .Question, .Pointer, .Close_Paren, .Close_Bracket, .Close_Brace, .Decrement, .Not, .Or_Return, .Or_Break, .Or_Continue:
 		return true
 	case .Increment:
 		return !thor

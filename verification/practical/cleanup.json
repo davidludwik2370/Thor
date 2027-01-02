@@ -31,11 +31,11 @@
     "CleanupGrid": "021c7b293380196f40d79ef076ca6cacfc54c9cbac29dafab4d75854b722c0c7"
   },
   "foundation": {
-    "phase_two": "274ba875fe63ddc2ff0c506eb297a537bcdc1a047be5e1234b7fe1b9d91f615b",
-    "modules": 596,
-    "sources": "a09618f93b0373b64cf372eadb733a1d5299bd94814f76eb9cdb6066f5a5e906"
+    "phase_two": "9094cc7164a5f65f329f0781b32be984b20539bfcb3b7aa63a9aa7941dfd1d60",
+    "modules": 597,
+    "sources": "607a6370fc2c78ea15679ba15fccd07fa3aaa03b60abe00f8de610dbaba84d3b"
   },
-  "storage": "8b0d84fac10fd1088ecb5434e2a9cf05ee1df65ea8694876f35edeb4d7857952",
+  "storage": "cd78319b2058d2080f3fd4fddac8ed7b5679534a607ba5a89bb8aaacbe5f0079",
   "claims": {
     "Practical.Cleanup.Order.lifo": "CleanupOrder",
     "Practical.Cleanup.Order.order": "CleanupOrder",

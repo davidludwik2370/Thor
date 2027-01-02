@@ -42,11 +42,11 @@
     "MsGrid": "0f09ca66f97545c704c0504f9fe643785c60b5e7a16fe630bc2452ddfd65c8f7"
   },
   "foundation": {
-    "phase_two": "274ba875fe63ddc2ff0c506eb297a537bcdc1a047be5e1234b7fe1b9d91f615b",
-    "modules": 557,
-    "sources": "0b39e683c5b3b847a19faf4a0952db577dca0ae250d22b6561b84498727c8bf4"
+    "phase_two": "9094cc7164a5f65f329f0781b32be984b20539bfcb3b7aa63a9aa7941dfd1d60",
+    "modules": 558,
+    "sources": "38758073bfa4fd4f87e99b06b71116d79c9a2b70f38ee84b182ad7f158adbd4d"
   },
-  "verdicts": "87843293f3715f5311f0077d77743535afb55df61ce882b9400a3535c1278427",
+  "verdicts": "fba86a9e812df551f08312c6bbe386ca2495f4cc6c0d41aa530733b4a865e7fe",
   "campaign": "715ca1fa6344a3d4f47b8d10a526c9343ae2731b0105ace0a68044069f04570b",
   "answers": "5fb3b0eeaa022cba7061e31cc48f2294650ca2068cfc42e968da03d35067bed9",
   "claims": {

@@ -584,8 +584,7 @@ get_locals_stmt :: proc(
 		get_locals_switch_stmt(file, v, ast_context, document_position)
 	case ^ast.For_Stmt:
 		get_locals_for_stmt(file, v, ast_context, document_position)
-	case ^ast.Unroll_Range_Stmt:
-		get_locals_unroll_range_stmt(file, v, ast_context, document_position)
+
 	case ^ast.Range_Stmt:
 		get_locals_for_range_stmt(file, v, ast_context, document_position)
 	case ^ast.If_Stmt:
@@ -831,24 +830,8 @@ get_locals_for_range_stmt :: proc(
 		get_locals_stmt(file, stmt.init, ast_context, document_position)
 	}
 
-	get_locals_range_vals(file, stmt.vals, stmt.expr, stmt.body, ast_context, document_position)
-}
-
-get_locals_unroll_range_stmt :: proc(
-	file: ast.File,
-	stmt: ^ast.Unroll_Range_Stmt,
-	ast_context: ^AstContext,
-	document_position: ^DocumentPositionContext,
-) {
-	if position_in_node_or_label(stmt, document_position.position) {
-		store_label(ast_context, stmt.label)
-	}
-	if !(stmt.pos.offset <= document_position.position && document_position.position <= stmt.end.offset) {
-		return
-	}
-
-	vals: []^ast.Expr = {stmt.val0, stmt.val1} if stmt.val1 != nil else {stmt.val0}
-	get_locals_range_vals(file, vals, stmt.expr, stmt.body, ast_context, document_position)
+	get_locals_range_vals(file, stmt.vals, stmt.expr, stmt.body, ast_context, document_position,
+		counted_unroll = len(stmt.unroll_args) > 0)
 }
 
 range_binding_flags :: proc(value: ^ast.Expr) -> bit_set[LocalFlag] {
@@ -867,6 +850,7 @@ get_locals_range_vals :: proc(
 	body: ^ast.Stmt,
 	ast_context: ^AstContext,
 	document_position: ^DocumentPositionContext,
+	counted_unroll := false,
 ) {
 	// Typed bindings retain their annotation in a Field_Value AST node. Reuse
 	// native element/reference inference, then override only annotated bindings.
@@ -890,6 +874,16 @@ get_locals_range_vals :: proc(
 			store_local(ast_context, ident, unknown, ident.pos.offset, ident.name,
 				ast_context.non_mutable_only, false, range_binding_flags(val), "", false)
 		}
+	}
+	// The third binding of a counted unroll is always the integer lane,
+	// independently of whether the container type is available yet.
+	if counted_unroll && len(vals) == 3 {
+		if lane, ok := unwrap_ident(vals[2]); ok {
+			store_local(ast_context, lane, make_int_ast(ast_context, lane.pos, lane.end),
+				lane.pos.offset, lane.name, ast_context.non_mutable_only, false,
+				range_binding_flags(vals[2]), "", false)
+		}
+		vals = vals[:2]
 	}
 	defer {
 		if typed {

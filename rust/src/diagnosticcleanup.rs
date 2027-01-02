@@ -438,6 +438,23 @@ pub(crate) fn clean(
                 .iter()
                 .find(|source| source.path == Path::new(file))
             {
+                // Odin abbreviates long literals, including the generated
+                // failure message. Recover the original constant load from
+                // its call site instead of depending on that literal.
+                if msgs.first().is_some_and(|m| m.ends_with("is not a compile-time known constant")
+                    && m.contains("or_else") && m.contains(".failure"))
+                {
+                    if let Some(load) = source.nodes.iter().enumerate().find_map(|(index, node)| {
+                        if node.kind != "OrPanic" || !node.span.contains(*at) { return None }
+                        let mut id = source.role(NodeId(index), "expr")?;
+                        while source.node(id).kind == "Paren" { id = source.role(id, "expr")?; }
+                        (source.node(id).kind == "Call"
+                            && source.text(source.role(id, "callee")?) == "#load"
+                            && source.node(id).span.contains(*at)).then_some(id)
+                    }) {
+                        msgs[0] = format!("unexpected failure in {} or_panic: #load did not produce a compile-time constant.", source.text(load));
+                    }
+                }
                 if let Some((member, detail)) = msgs.first().and_then(|message| {
                     let (_, field) = message.rsplit_once(" has no field '")?;
                     let (_, detail) = message.split_once(" of type ")?;
@@ -644,6 +661,8 @@ pub(crate) fn clean(
                     }
                 }
                 let normalization = msgs.iter().any(|m| sequence_group(project, m, "normalize"));
+                let reversed_slice = msgs.iter().any(|m| m.starts_with("Invalid slice indices:"))
+                    && source.raw.as_bytes().get(at.start) == Some(&b']');
                 let assignment_bound = msgs.iter().any(|m| sequence_group(project, m, "assignment_bound"));
                 if (normalization || assignment_bound) && msgs.iter().any(|message| message.contains("invalid type")) {
                     inference = true;
@@ -655,6 +674,14 @@ pub(crate) fn clean(
                     .filter(|(_, node)| matches!(node.kind.as_str(), "Index" | "Slice"))
                 {
                     let id = NodeId(index);
+                    // Odin reports a reversed pair at the closing bracket. Use
+                    // the same endpoint as Thor's negative-bound diagnostic.
+                    // Match the exact bracket so nested slices stay distinct.
+                    if reversed_slice && operation.kind == "Slice" && operation.span.end == at.start + 1 {
+                        if let Some(high) = source.role(id, "high") {
+                            error["pos"] = position(source, source.node(high).span);
+                        }
+                    }
                     for (role, label) in if operation.kind == "Index" {
                         vec![("index", "index")]
                     } else {

@@ -8,9 +8,9 @@ root Git repository so compiler/editor batches can be committed together. The
 original local branch/history is preserved in this workspace at `.git/tls-upstream`
 (see `DEVELOPMENT.md`). No remote GitHub fork was created.
 
-This base builds with the installed Odin `dev-2026-10:8169255b9`. More recent
-upstream commits require `core:odin/tool-format`, absent from this installation.
-Refreshing upstream is a deliberate future maintenance step.
+The shared frontend and TLS build against Odin `dev-2026-12a`
+(`0cb00f889`). Rebuild both after changing SDK. The editor uses the same
+range node for counted and ordinary loops and presents SOA columns as slices.
 
 ## Build and test
 

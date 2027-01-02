@@ -124,7 +124,10 @@ class DebugMaps {
             if (map.generated_sha256!==crypto.createHash('sha256').update(bytes).digest('hex')) {
                 throw new Error(`Generated source changed or maps are outdated: ${file}. Rebuild before debugging.`);
             }
-            const unit = {file, bytes, lines: lineStarts(bytes), map, starts: map.segments.map(s => s[0]), queries: typeQueryRanges(bytes,map.regions)};
+            // Keep canonical lookup for frames. LLDB resolves breakpoints
+            // against the spelling of the file in the native line table.
+            const unit = {file: path.resolve(map.generated),
+                bytes, lines: lineStarts(bytes), map, starts: map.segments.map(s => s[0]), queries: typeQueryRanges(bytes,map.regions)};
             this.files.set(file, unit);
             for (const [original, text] of Object.entries(map.sources)) {
                 const key = canonical(original), previous = this.originals.get(key);

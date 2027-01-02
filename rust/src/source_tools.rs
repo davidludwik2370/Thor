@@ -314,8 +314,10 @@ pub(crate) fn remap_document(project: &Project, output: &str) -> Result<()> {
         put(data, offset, start)?;
         put(data, offset + 4, text.len())
     }
+    // 0.3.3 adds SOA enum values and field flags. The header and the
+    // file, package and entity offsets we remap are unchanged.
     if data.get(..8) != Some(b"odindoc\0")
-        || data.get(12..15) != Some(&[0, 3, 2])
+        || !matches!(data.get(12..15), Some([0, 3, 2 | 3]))
         || word(&data, 20)? != 60
         || word(&data, 16)? != data.len()
     {

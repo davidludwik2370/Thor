@@ -1,4 +1,5 @@
 """The planning ledger must fail visibly when its evidence changes."""
+from copy import deepcopy
 import unittest
 
 from . import memory_audit as audit
@@ -16,6 +17,37 @@ class Inventory(unittest.TestCase):
     def test_current(self):
         audit.review_rules(self.inventory, self.text, self.report)
         audit.review_production(self.production, self.ledger, self.report)
+
+    def test_index_trace_monitor_duties(self):
+        name = 'ThorFlow.IndexTerm.Monitor'
+        expected = {
+            'load': ['binding.names', 'types.storage', 'dispatch.expressions'],
+            'call': ['binding.calls', 'dispatch.calls', 'static.effects'],
+            'invoke': ['binding.callbacks', 'dispatch.calls', 'static.effects'],
+        }
+        fields = {name: audit.gate.load(audit.LEDGER)['fields'][name]}
+        self.assertEqual(fields[name], dict(scope='propositions', links=expected))
+        rows = {name: dict(binders=[dict(name='e', proposition=False)] + [
+            dict(name=k, proposition=True, requirements=v) for k, v in expected.items()])}
+        audit.review_fields(rows, fields)
+        for i, key in enumerate(expected, start=1):
+            for change in ('missing', 'reassigned', 'omitted', 'duplicate', 'unreviewed'):
+                altered = deepcopy(rows)
+                binders = altered[name]['binders']
+                if change == 'missing':
+                    binders[i].pop('requirements')
+                elif change == 'reassigned':
+                    binders[i]['requirements'] = binders[i % 3 + 1]['requirements']
+                elif change == 'omitted':
+                    del binders[i]
+                elif change == 'duplicate':
+                    binders.append(binders[i])
+                else:
+                    binders[0]['requirements'] = expected[key]
+                before = deepcopy(altered)
+                with self.subTest(change=change, key=key), self.assertRaises(ValueError):
+                    audit.review_fields(altered, fields)
+                self.assertEqual(altered, before)
 
     def test_missing_duplicate_or_relabelled(self):
         row = next(line for line in self.text.splitlines() if line.startswith('| [fn-input]'))
@@ -47,3 +79,19 @@ class Inventory(unittest.TestCase):
         for field in ('proof_only', 'proved'):
             with self.assertRaises(ValueError):
                 audit.review_production({**self.production, field: True}, self.ledger, self.report)
+
+    def test_unchanged_names_cannot_hide_changed_production_duties(self):
+        for change in ('kind', 'inputs', 'external', 'trust', 'work'):
+            ledger = deepcopy(self.ledger)
+            if change == 'kind':
+                ledger['rows'][0]['kind'] = 'proof'
+            elif change == 'inputs':
+                ledger['rows'][-1]['inputs'].pop()
+            elif change == 'external':
+                del ledger['external_definition']['documented.odin']
+            elif change == 'trust':
+                ledger['trusted_boundary'].append('Thor emits correct code')
+            else:
+                ledger['rows'][1]['work'] = ''
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'production duties'):
+                audit.review_production(self.production, ledger, self.report)

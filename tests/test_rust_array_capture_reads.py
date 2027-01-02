@@ -78,9 +78,17 @@ read::proc(values:[9]int,p:^[9]int)->int{return values[change(p)]}
 compute::proc()->int{values:[9]int;values[0]=1;return read(values,&values)}
 ''')
         self.source.write_text(source)
-        for flags in [['-debug'],native.UNCHECKED]:
+        reference_file = self.root/'reference.odin'
+        reference_file.write_text(source.replace('#run compute()', 'compute()'))
+        for flags in [['-debug'], ['-disable-assert'], native.UNCHECKED]:
+            reference = subprocess.run([shutil.which('odin'), 'run', str(reference_file), '-file', *flags],
+                                       cwd=self.root, capture_output=True, text=True, timeout=60)
+            self.assertEqual(reference.returncode, 0, reference.stdout+reference.stderr)
+            # December preserves the incoming array value while change()
+            # mutates the caller's array via a separate pointer.
+            self.assertEqual(reference.stdout, '1\n')
             for attempt in range(2):
                 with self.subTest(flags=flags,attempt=attempt):
                     result=self.invoke('rust',flags=flags)
                     self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-                    self.assertEqual(result.stdout,'9\n')
+                    self.assertEqual(result.stdout, reference.stdout)

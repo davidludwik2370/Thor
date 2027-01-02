@@ -803,9 +803,6 @@
       "Range_Stmt": [
         "Range"
       ],
-      "Unroll_Range_Stmt": [
-        "Range"
-      ],
       "Switch_Stmt": [
         "Switch"
       ],
@@ -1242,8 +1239,8 @@
   },
   "decisions": {
     "frontend/main.odin": [
-      277,
-      "d3fe5260d245c3e9ede1541cbbe364296e532858642b0a515e580d213a7713ce"
+      275,
+      "f613be97947182be8eb4d724f92b6ec5659bfaa5da48c5e8bd2a1f1e6f0092d3"
     ],
     "frontend/parser/comprehensions.odin": [
       47,
@@ -1266,8 +1263,8 @@
       "593cf725f85f9bf9c21660c86f9692b6e3691c4579b21025882ed98b1337784c"
     ],
     "frontend/parser/parser.odin": [
-      1731,
-      "0db68063af5fd9fd4f4a53349d736e8e3d2e4a9009b8f19dc688d4603044f833"
+      1741,
+      "133477539a090065d8d3815e2127aa337912ef07e200b684b5f6f81ad599149d"
     ],
     "frontend/parser/precedence.odin": [
       53,
@@ -1279,19 +1276,19 @@
     ],
     "frontend/tokenizer/interpolation.odin": [
       57,
-      "d6405e1d3125bd9603f7bac972760a081c1d056c47798a1f355c358e38f319e1"
+      "b612216d491730d99b5dd8fffc3c6ef9b55476f7ab29742b2c84e9b60bac8c91"
     ],
     "frontend/tokenizer/semicolon.odin": [
       11,
-      "2871282a6669fa457a2c55a7a53a873fd3b6e02d94bdfda1b6884cb47062edc1"
+      "bf1cf9abae2b367e527a30bc0b4d644c6b7ccb7a49338fc574aefe4b45568de7"
     ],
     "frontend/tokenizer/token.odin": [
       40,
       "084490fc5ddd9e5cac61df3ba9e69052527d4086acea8a346fceb7f4b7526692"
     ],
     "frontend/tokenizer/tokenizer.odin": [
-      377,
-      "a39a28a23ba49cabdfa3eb24dab6c6a3d6b7f814ccd1db55fe13e8a44a943a18"
+      390,
+      "92e326ac566a7cfea1c8e94e7af8bf94e4f9493385891a9d77cb246b53ad56ed"
     ],
     "runtime/allocsize/size.odin": [
       17,
@@ -1303,7 +1300,7 @@
     ],
     "runtime/basic/basic.thor": [
       326,
-      "0ecc7431d04024ffd2473e104a9e3a75a8e1b139bd8ab5c75d301744565b8722"
+      "48cc6b2a345549e5ca4c458f1b8b75646a6f46aa762e5c2266eb51ae32463565"
     ],
     "runtime/big/big.odin": [
       169,
@@ -1502,8 +1499,8 @@
       "246c781d187b28af02ea4faffdc1fb797e73509572f992af2541cd14cc260f01"
     ],
     "rust/src/access.rs": [
-      877,
-      "366b7510c0acbed8ddb2e5219b698b378a7e4095f6645cea3206635f1859d173"
+      884,
+      "5666476fc821f0f575291251fcac9525e1d5bb6a27ebc8c7030c29e1176db699"
     ],
     "rust/src/ast.rs": [
       555,
@@ -1578,8 +1575,8 @@
       "1bf26f84ccf3f243c2c483dec1237274c5d91c948ff3ac80ce7425a91a39630b"
     ],
     "rust/src/branchlocations.rs": [
-      154,
-      "051a35ced93451370c7e67eddd0b3010a059af8690344c0c4d8cb4fd3761172f"
+      495,
+      "37d11ad480878ac4d00c24684ca3444fccf72a0d11167741ee8b88e5e5c4f4a6"
     ],
     "rust/src/builtintypes.rs": [
       255,
@@ -1591,7 +1588,7 @@
     ],
     "rust/src/calls.rs": [
       304,
-      "57593d81e81452abb9b78666de177d5db5fcb6710a9b87056520614255a68090"
+      "95f4f0b6651a1f6b97d78e02452a9100f6717ac76e8d41277eb38c52ed28cea6"
     ],
     "rust/src/capture_plan.rs": [
       25,
@@ -1622,8 +1619,8 @@
       "7c02c37a3fcc6a11a1014ace81fc277bf542d61d01a4d6d1766604fd6bec9fba"
     ],
     "rust/src/constants.rs": [
-      430,
-      "453655c8a71b410bf3b1361d4c3c924dc6fdf2a2f36610edb8d566afec1f0ff8"
+      426,
+      "c503c3beb5abeb3f48efda93fb711bc9950e01b0552741449b7c33eb1500ce84"
     ],
     "rust/src/contextlower.rs": [
       185,
@@ -1654,8 +1651,8 @@
       "d34fd4b77ca25ef61b496ab7ebefb594219c1bde281414772d322cd3af9f8b4c"
     ],
     "rust/src/diagnosticcleanup.rs": [
-      854,
-      "5cc9e5b16e65e68d5db682bec06e7534e4f6069305904208de7ec772ddcedff3"
+      887,
+      "014e928b232fd2af218e6e59fdd74c31660126bb68d39b76c3450042ab6b46e5"
     ],
     "rust/src/digest.rs": [
       3,
@@ -1666,8 +1663,8 @@
       "093f51c4684740f852a9eaf0dfd72fd6a36ba0c6f610e49c6218bfb443d2f0c0"
     ],
     "rust/src/diskcache.rs": [
-      239,
-      "1259516823b44e018773abcaf492fd6a88f2242d86c0db6c7acf6c6a1ac499c4"
+      254,
+      "71845f3b320156b214e696640ae5fa59f351d7a09fc5d24f66a0354bf52c861c"
     ],
     "rust/src/dispatch_policy.rs": [
       12,
@@ -1682,8 +1679,8 @@
       "a117cecfaaba737ab5f9b98442f508652c81ae4878c48124c00b5bbbef5dcc29"
     ],
     "rust/src/evaluation.rs": [
-      571,
-      "e1d11f05ba82e26fb1706bb921ad3ddc8e41031d1f197e837cd5eedd1fb61bb1"
+      572,
+      "63501743d968a20c209ddbb1923e2dcb7f8c14597c616114eded214e66418574"
     ],
     "rust/src/evaluationbatch.rs": [
       258,
@@ -1710,8 +1707,8 @@
       "d4d1a9c9197fa050aff9d9445bef58f9218e721dfd411ce1ee224e91322392f9"
     ],
     "rust/src/evaluationexec.rs": [
-      594,
-      "0b10d95ba30b829c1fb3603f63244db1a102bbacdcb2e318666298d7130a7459"
+      705,
+      "f443fd2467eb36bde66906797c2caf3c7e2eefd8d7c8ba67fa8f192ae1a6d1e2"
     ],
     "rust/src/evaluationidentity.rs": [
       135,
@@ -1786,24 +1783,24 @@
       "025ffd4ace16d99a299724e076061d721e5816f4e84c04fa8c367db58ac4d5be"
     ],
     "rust/src/fnsafety.rs": [
-      1058,
-      "95ed468e1fd98d42e1508ad2f7ca3daac651a4bccc712ab1b76c398c6ebb4289"
+      1067,
+      "2218aa9feb3b2568ca4f143e7d2a9db3b9879d900dd449b85e71ce933f5f134c"
     ],
     "rust/src/fnsafety_constructions.rs": [
       75,
       "604dc8608e29f90ab63356ea79e3ca290ae294f9b6f72f9ceaede9b0cc4c55f4"
     ],
     "rust/src/fnsafety_contracts.rs": [
-      619,
-      "bf42a0dc6c99add2d1543887b47cbef65ddbcda1af814336232b9cb21d8c30d4"
+      630,
+      "137cce606a48f5052ac813d6f7672321b3094c4c050f7107e93e61573241c9cf"
     ],
     "rust/src/fnsafety_expr.rs": [
-      1476,
-      "f62d4a00a6f8d26e29940e3514a49b5983ba4c666ef2cd624955be9cb838a981"
+      1492,
+      "5ae723dccdfe323ee52141af0134c7b239d6aa996c2fc5e28c59f5a78d8424c1"
     ],
     "rust/src/fnsafety_flow.rs": [
-      1211,
-      "991aebf34a1317e9e71d0222559b1d2941194d527a24a1fce4cbbe6e8ea0e5cd"
+      1221,
+      "f97b06f956943f67d8157a60288352f21eff082153e96c0ff480feb4ad3ad74b"
     ],
     "rust/src/fnsafety_heap.rs": [
       746,
@@ -1850,8 +1847,8 @@
       "ba9ba91cf520354ac88bea3a99a47267c975e15c8086b9dc9d5d44099dd7ef55"
     ],
     "rust/src/intervals.rs": [
-      97,
-      "c37bc0f64117667542055ece511968cc835e77cc34ac4c503ee9d437bc146c90"
+      106,
+      "83cbd596b0d7f3d1443d5c80ff2c0b52a3ae5b8c292b377d7eae1a6fea342b8e"
     ],
     "rust/src/intrinsictypes.rs": [
       176,
@@ -1866,8 +1863,8 @@
       "ac3633de1c00f38cda1a9c2aab5d676ee5eb9c12414600f962b25d135ca239da"
     ],
     "rust/src/lifetime.rs": [
-      4609,
-      "6a5f900597e1f375e1798a95a13705788bd247ab406c191f27683e8a4d17a787"
+      4644,
+      "c4dbd81843467b0d08a974dc003135b32d7fd33531302436f97a746e60a545b4"
     ],
     "rust/src/lifetime_allocators.rs": [
       47,
@@ -1998,8 +1995,8 @@
       "0ea546990189fb6e70f7ae80f2917dc5586b481df48b5a0a32639b509cfa1811"
     ],
     "rust/src/lower.rs": [
-      2950,
-      "f7425103b07611bed3ee89e1479b2a505f15a23babbc51ec84ade9500faca292"
+      3057,
+      "efe1d342276e3851a28a135aa039f80521da518cf359472135772c89594e8428"
     ],
     "rust/src/main.rs": [
       432,
@@ -2022,8 +2019,8 @@
       "96510ac2e2c0980eb5f5f28e681f2ad50664b789a4a2792b0ed62e7618efcf69"
     ],
     "rust/src/memory_arrays.rs": [
-      471,
-      "3a1c9d8e9ef84cdd5bfd3b0b3b9a60e99d8ddeb466fc35103f185c0aad0a9542"
+      563,
+      "3e40885c5d78421d63254fd03db11239e83914ece209de33506c6b75349a6c8d"
     ],
     "rust/src/memory_basic.rs": [
       426,
@@ -2090,20 +2087,20 @@
       "24c79f632b5e430977dc04fcccfe8b969d5aaf5d19993fc2467cf04ef0f55854"
     ],
     "rust/src/memory_execution.rs": [
-      2728,
-      "612493a51969ed99a91a9772bfeec01d17dd56d3156faa41332ea143f923fefd"
+      2812,
+      "4b9b8693bbf5d2124885946420fe0db9f84116c63d7348fee688b2bc81880d8f"
     ],
     "rust/src/memory_execution_arenas.rs": [
       132,
       "d593f9a093bd9e6bf9b5e2a049af4ab6e9491a2c696847827b0ecb9d9f1c2d9f"
     ],
     "rust/src/memory_execution_arrays.rs": [
-      676,
-      "94850e590fa818cab6afa0a1d2ee2b29255e7d46fb8805c4e790a79529e2090b"
+      670,
+      "1e9000a9b79c3b9349802d640b3ef6a388a4542bf16d382aca887e9d747f4bb3"
     ],
     "rust/src/memory_execution_callbacks.rs": [
-      698,
-      "5abd71a85d2d4e67ed089b4d14383acf305e9b8f7fa9cbd4c0adda264cdd2fd0"
+      766,
+      "099175f091a9e6400bec319467b13032699339c60ddd2b9bf548d0d573f3603e"
     ],
     "rust/src/memory_execution_fold.rs": [
       155,
@@ -2258,8 +2255,8 @@
       "ae6c87c64952687439f0d535ffe81309feaa9b4f17cc8bd6c8275d8b92c0743f"
     ],
     "rust/src/memory_scalar.rs": [
-      3009,
-      "bb631dc9444ae337989417bef1d4dc318ad867e1cd443d52449accc8c83f4901"
+      3022,
+      "926f7c84d180f56022b45e9da5789ad6dcf0f94961d1450b576e39e91cf78af6"
     ],
     "rust/src/memory_selections.rs": [
       121,
@@ -2271,7 +2268,7 @@
     ],
     "rust/src/memory_startup.rs": [
       222,
-      "32edfc272f9e6db3cc8de2026bfc6fe811ec635fa668c0bfd6547bec605c2d30"
+      "0f264eed010430e47fc01433ff8b580c6ccb067ebf9519a841de079fe2c473c9"
     ],
     "rust/src/memory_text.rs": [
       157,
@@ -2286,12 +2283,12 @@
       "bd760d09f0e8aac30c1832b635225156efa263de0cc27a8604c4a45ca6c738bb"
     ],
     "rust/src/memory_values.rs": [
-      1036,
-      "ece390f57aff756ea54db1631d35e041ee009073fd88bb79ea6ae423f7582f84"
+      1063,
+      "f45000f24e98da66eb470e7364ef7bb06b1172b8f47dc5a21222f4eb210f482f"
     ],
     "rust/src/memory_verdict.rs": [
-      890,
-      "0df2dc1d7493cb1b4728bad255ce336c3cea248ce7161a98fe3841ce56d80dc3"
+      899,
+      "68a89cf593cc2d8472bb1cbb7331c734bf61bb2e957366221e034234f42e0732"
     ],
     "rust/src/memory_worker_maps.rs": [
       72,
@@ -2302,8 +2299,8 @@
       "8fb0529025168dcf2c407d19f3beeecf34674d6867997ddfbe1bbb0a657a08ae"
     ],
     "rust/src/migrate.rs": [
-      350,
-      "6abb0be3f7d02f83eae947caf3aced4aea8e64402e572adddefb77cc16d70e4f"
+      351,
+      "482fad2785a210e35e575400ef38523ff8076b81873551d76798fd9d0d8c08e8"
     ],
     "rust/src/migration_command.rs": [
       255,
@@ -2319,15 +2316,15 @@
     ],
     "rust/src/migration_validation.rs": [
       154,
-      "efb343a127efe1025d02799992335b8dc621cd02c828b96215fc3694654975ac"
+      "f1a9ee24413f4ada2c84fba2fb18a636d38ea202003f159a2f9cc751b244a082"
     ],
     "rust/src/namescope.rs": [
       171,
       "fa6a8fdc8e4f7525dd113a5e3e12acde6cb889b5edf1467169d1fa16adea650d"
     ],
     "rust/src/native_compat.rs": [
-      67,
-      "6a5f85ca2bde39968140d29748a96a5915f0828b7f51739c695cf1c9a96ef5d9"
+      65,
+      "7e214189efdfaa30d4c7d8029aeb196ec27a907fab5fe5370128a330cecfcc1c"
     ],
     "rust/src/nativechecks.rs": [
       429,
@@ -2338,8 +2335,8 @@
       "8d9cb55d6a2625033c89c242ffd8464884c2338975e8158b675a30f5c1ca5c24"
     ],
     "rust/src/nativeview.rs": [
-      1169,
-      "7dce74868f2b7649b71366e5c6cd72328b2186237f7e93924027d421265d6404"
+      1172,
+      "a6965a6c83f671abaad5937ebfd6cf7e0356c15097a186795d338334c5fcfbab"
     ],
     "rust/src/noalloc.rs": [
       1156,
@@ -2359,15 +2356,15 @@
     ],
     "rust/src/noallocfailure.rs": [
       155,
-      "3d6049126f2601510237856934d16e7370b20c092f4b7a6fd3276fc379d72aa5"
+      "82c5843ced630c72a92b075344830401fbfbc301dc477e8e31a47c611682fbd8"
     ],
     "rust/src/noallocflow.rs": [
       696,
       "fb6b2e85683895509313f49caa8c763baf902a6357975fc7dae099f5cd6c2358"
     ],
     "rust/src/noallocio.rs": [
-      702,
-      "ea4cca4ca4b048334a5c48caf318356cfe3c98b581ce40656ce1753a75e5aae9"
+      689,
+      "b821cbbcb239f7297a54dc6144698344db0a993fc05bd2d3ac7d61d3129ffebe"
     ],
     "rust/src/noallocrandom.rs": [
       392,
@@ -2442,8 +2439,8 @@
       "f969fa95a58a4580c98346255598a61cd7765a1ff5ec32112a5de2b62bc2bcc1"
     ],
     "rust/src/privileges.rs": [
-      3030,
-      "d31cf2ca749787f15c1962438f728bcac828b85c4106242e49372e5122fb8067"
+      3054,
+      "5d205da7c0d89ad51c8616d579a1a50eda2aa822db37a50c5fef8318c080fbbd"
     ],
     "rust/src/privilegesummaries.rs": [
       161,
@@ -2530,8 +2527,8 @@
       "3612833a4f5c6095737da462ec26d4a6f87b4ce76456010d5ed6c297804b205f"
     ],
     "rust/src/purity.rs": [
-      969,
-      "6794ad29a292d01c37822027d258239a3dd9afbb06d381e365e313c4ee8a0508"
+      1016,
+      "fa6c09b1d59572b3aaf7e3b21c9d825f5d199fa91c61c637f5dc8523ee4e5b39"
     ],
     "rust/src/readonlydata.rs": [
       213,
@@ -2566,8 +2563,8 @@
       "8307e00c896ade376417a8c1e8aa12beccc6f31c013b7164da38b82f3b7fe5ef"
     ],
     "rust/src/runtimeview.rs": [
-      183,
-      "93987fdbc7d9d1deda15e829347ccafe4c33b26a36f54d082b7716dfba8a4967"
+      181,
+      "8b8582baabdadad3ca6aeb37a944eca483a3eba2ac4eb0e6ac63ba57f83fc3c9"
     ],
     "rust/src/scalar.rs": [
       79,
@@ -2606,8 +2603,8 @@
       "7215d5c97f979fe76077e942dfeb80c18f78fe412a4e43cf2afac1cb7097fbab"
     ],
     "rust/src/source_tools.rs": [
-      256,
-      "3c3b9920e0367e7bfb10c2deb691d542a79da0fb5e1b4d9774a56aaab6055fc5"
+      258,
+      "8062a6f20cbbdc66fbc358e227b3dfbde76aabd88cb4c9cf9cdb948ca3b27284"
     ],
     "rust/src/source_uses.rs": [
       49,
@@ -2630,8 +2627,8 @@
       "12221b0d0e603f5292af90392c935c4c8646b3a3e779934a75548fed3c0e4b90"
     ],
     "rust/src/switches.rs": [
-      1683,
-      "28ad60295b281ff75d16ffb3f579cb757154fb82369c21cb32e32cd335c1432f"
+      1686,
+      "2c38c15ac21fe646d73ce1996347c4968fc679b9e9ec2da83a64a61d310dcddc"
     ],
     "rust/src/symbolizer.rs": [
       278,
@@ -2646,12 +2643,12 @@
       "f1e5a28d234f03f2f15b72de30495abd3f7e70f165d771b62696e6143767b464"
     ],
     "rust/src/typedloops.rs": [
-      364,
-      "b62501fbaf1620195e0a4164705bc4ea05d6ab45d9ad12af3fad5b183faf90fa"
+      377,
+      "6da533ff3789871c8831e6a5b6c90cc336776ced84caba0bd7c93441d35228a4"
     ],
     "rust/src/typefacts.rs": [
-      1569,
-      "bd860e2835181f1c4f955fd26e6c54f01de08a713ddb27512aeb894e92cfa116"
+      1583,
+      "780874482147e9fce7bcca8adf7b9a26eaee33658d0438ecad64c92fc3f0047a"
     ],
     "rust/src/typepool.rs": [
       32,
@@ -2670,8 +2667,8 @@
       "1d7aaf16eaa7401537f4ad0bbf35fe28c585606f8ce3d02f16f91594cebc7ae8"
     ],
     "rust/src/vet.rs": [
-      880,
-      "dc7ed3b6b56396653a62c84cbee5252f266639a2273fc2011490de34ccc22339"
+      905,
+      "111bac91a1fe6b5f2bf2b4239b5d842dadf80995b19cd5f84d4f7a227216b671"
     ],
     "rust/src/vet_attributes.rs": [
       100,
@@ -3915,6 +3912,7 @@
         "#simd",
         "#skip",
         "#soa",
+        "#soa_split",
         "#sparse",
         "#subtype",
         "#type",
@@ -6358,7 +6356,7 @@
     },
     "render/node": {
       "forms": [
-        "lower.rs:1278"
+        "lower.rs:1285"
       ],
       "rules": [
         "program-odin"
@@ -6371,7 +6369,7 @@
     },
     "render/kind": {
       "forms": [
-        "lower.rs:1279"
+        "lower.rs:1286"
       ],
       "rules": [
         "program-odin"
@@ -6384,7 +6382,7 @@
     },
     "render/early-rules": {
       "forms": [
-        "lower.rs:1280"
+        "lower.rs:1287"
       ],
       "rules": [
         "emit-policy",
@@ -6400,7 +6398,7 @@
     },
     "render/runtime": {
       "forms": [
-        "lower.rs:1281"
+        "lower.rs:1288"
       ],
       "rules": [
         "phase-policy",
@@ -6419,7 +6417,7 @@
     },
     "render/filter-attributes": {
       "forms": [
-        "lower.rs:1292"
+        "lower.rs:1299"
       ],
       "rules": [
         "attr-unused",
@@ -6441,7 +6439,7 @@
     },
     "render/attribute-key": {
       "forms": [
-        "lower.rs:1310"
+        "lower.rs:1317"
       ],
       "rules": [
         "names-scope"
@@ -6454,7 +6452,7 @@
     },
     "render/config-name": {
       "forms": [
-        "lower.rs:1317"
+        "lower.rs:1324"
       ],
       "rules": [
         "program-odin",
@@ -6470,7 +6468,7 @@
     },
     "render/rebase": {
       "forms": [
-        "lower.rs:1326"
+        "lower.rs:1333"
       ],
       "rules": [
         "emit-resources"
@@ -6483,7 +6481,7 @@
     },
     "render/blocked": {
       "forms": [
-        "lower.rs:1333"
+        "lower.rs:1340"
       ],
       "rules": [
         "tool-errors"
@@ -6496,7 +6494,7 @@
     },
     "render/logical": {
       "forms": [
-        "lower.rs:1338"
+        "lower.rs:1345"
       ],
       "rules": [
         "number-big"
@@ -6509,7 +6507,7 @@
     },
     "render/switch-value": {
       "forms": [
-        "lower.rs:1343"
+        "lower.rs:1350"
       ],
       "rules": [
         "switch-result"
@@ -6522,7 +6520,7 @@
     },
     "render/witness": {
       "forms": [
-        "lower.rs:1348"
+        "lower.rs:1355"
       ],
       "rules": [
         "collection-build",
@@ -6538,7 +6536,7 @@
     },
     "render/result-type": {
       "forms": [
-        "lower.rs:1355"
+        "lower.rs:1362"
       ],
       "rules": [
         "call-query"
@@ -6551,7 +6549,7 @@
     },
     "render/fold": {
       "forms": [
-        "lower.rs:1358"
+        "lower.rs:1365"
       ],
       "rules": [
         "phase-run",
@@ -6570,7 +6568,7 @@
     },
     "render/source": {
       "forms": [
-        "lower.rs:1393"
+        "lower.rs:1400"
       ],
       "rules": [
         "names-location"
@@ -6583,7 +6581,7 @@
     },
     "render/ignored": {
       "forms": [
-        "lower.rs:1396"
+        "lower.rs:1403"
       ],
       "rules": [
         "fn-input"
@@ -6596,7 +6594,7 @@
     },
     "render/fallback": {
       "forms": [
-        "lower.rs:1403"
+        "lower.rs:1410"
       ],
       "rules": [
         "optional-list"
@@ -6609,7 +6607,7 @@
     },
     "render/interval": {
       "forms": [
-        "lower.rs:1406"
+        "lower.rs:1413"
       ],
       "rules": [
         "expr-membership",
@@ -6628,7 +6626,7 @@
     },
     "render/big-storage": {
       "forms": [
-        "lower.rs:1413"
+        "lower.rs:1420"
       ],
       "rules": [
         "number-big",
@@ -6644,7 +6642,7 @@
     },
     "render/pure-memory": {
       "forms": [
-        "lower.rs:1416"
+        "lower.rs:1423"
       ],
       "rules": [
         "fn-result",
@@ -6660,7 +6658,7 @@
     },
     "render/terminating-statement": {
       "forms": [
-        "lower.rs:1419"
+        "lower.rs:1426"
       ],
       "rules": [
         "eval-trap"
@@ -6673,7 +6671,7 @@
     },
     "render/conditional-check": {
       "forms": [
-        "lower.rs:1447"
+        "lower.rs:1454"
       ],
       "rules": [
         "fn-input",
@@ -6689,7 +6687,7 @@
     },
     "render/auto-cast": {
       "forms": [
-        "lower.rs:1474"
+        "lower.rs:1481"
       ],
       "rules": [
         "emit-conversion"
@@ -6702,7 +6700,7 @@
     },
     "render/local-type": {
       "forms": [
-        "lower.rs:1479"
+        "lower.rs:1486"
       ],
       "rules": [
         "emit-conversion"
@@ -6715,7 +6713,7 @@
     },
     "render/conversion": {
       "forms": [
-        "lower.rs:1486"
+        "lower.rs:1493"
       ],
       "rules": [
         "emit-conversion"
@@ -6728,7 +6726,7 @@
     },
     "render/operands": {
       "forms": [
-        "lower.rs:1498"
+        "lower.rs:1505"
       ],
       "rules": [
         "emit-conversion",
@@ -6744,7 +6742,7 @@
     },
     "render/procedure": {
       "forms": [
-        "lower.rs:1505"
+        "lower.rs:1512"
       ],
       "rules": [
         "names-location",
@@ -6760,7 +6758,7 @@
     },
     "render/body": {
       "forms": [
-        "lower.rs:1517"
+        "lower.rs:1524"
       ],
       "rules": [
         "fn-result",
@@ -6776,7 +6774,7 @@
     },
     "render/signature": {
       "forms": [
-        "lower.rs:1547"
+        "lower.rs:1554"
       ],
       "rules": [
         "fn-callback"
@@ -6789,7 +6787,7 @@
     },
     "render/result-field": {
       "forms": [
-        "lower.rs:1552"
+        "lower.rs:1559"
       ],
       "rules": [
         "call-query",
@@ -6805,7 +6803,7 @@
     },
     "render/temporary-frame": {
       "forms": [
-        "lower.rs:1558"
+        "lower.rs:1565"
       ],
       "rules": [
         "format-life"
@@ -6818,7 +6816,7 @@
     },
     "render/type-place": {
       "forms": [
-        "lower.rs:1568"
+        "lower.rs:1575"
       ],
       "rules": [
         "emit-assignment",
@@ -6834,7 +6832,7 @@
     },
     "render/typed-rules": {
       "forms": [
-        "lower.rs:1574"
+        "lower.rs:1581"
       ],
       "rules": [
         "emit-policy",
@@ -6850,7 +6848,7 @@
     },
     "render/typed-arithmetic": {
       "forms": [
-        "lower.rs:1575"
+        "lower.rs:1582"
       ],
       "rules": [
         "expr-struct",
@@ -6866,7 +6864,7 @@
     },
     "render/big-arithmetic": {
       "forms": [
-        "lower.rs:1578"
+        "lower.rs:1585"
       ],
       "rules": [
         "number-big"
@@ -6879,7 +6877,7 @@
     },
     "render/power-store": {
       "forms": [
-        "lower.rs:1583"
+        "lower.rs:1590"
       ],
       "rules": [
         "expr-power",
@@ -6895,7 +6893,7 @@
     },
     "render/temporary-expression": {
       "forms": [
-        "lower.rs:1586"
+        "lower.rs:1593"
       ],
       "rules": [
         "format-life"
@@ -6908,7 +6906,7 @@
     },
     "render/pure-return": {
       "forms": [
-        "lower.rs:1589"
+        "lower.rs:1596"
       ],
       "rules": [
         "fn-tail",
@@ -6927,7 +6925,7 @@
     },
     "render/switch-target": {
       "forms": [
-        "lower.rs:1605"
+        "lower.rs:1612"
       ],
       "rules": [
         "switch-result",
@@ -6946,7 +6944,7 @@
     },
     "render/switch-expr": {
       "forms": [
-        "lower.rs:1610"
+        "lower.rs:1617"
       ],
       "rules": [
         "switch-result",
@@ -6965,7 +6963,7 @@
     },
     "render/comparison": {
       "forms": [
-        "lower.rs:1613"
+        "lower.rs:1620"
       ],
       "rules": [
         "switch-compare"
@@ -6978,7 +6976,7 @@
     },
     "render/compile-switch": {
       "forms": [
-        "lower.rs:1616"
+        "lower.rs:1623"
       ],
       "rules": [
         "phase-switch"
@@ -6991,7 +6989,7 @@
     },
     "render/comprehension": {
       "forms": [
-        "lower.rs:1619"
+        "lower.rs:1626"
       ],
       "rules": [
         "collection-build"
@@ -7004,7 +7002,7 @@
     },
     "render/call": {
       "forms": [
-        "lower.rs:1622"
+        "lower.rs:1629"
       ],
       "rules": [
         "call-type",
@@ -7020,7 +7018,7 @@
     },
     "render/extrema": {
       "forms": [
-        "lower.rs:1630"
+        "lower.rs:1637"
       ],
       "rules": [
         "expr-extrema"
@@ -7033,7 +7031,7 @@
     },
     "render/indexed-store": {
       "forms": [
-        "lower.rs:1635"
+        "lower.rs:1642"
       ],
       "rules": [
         "emit-assignment",
@@ -7053,7 +7051,7 @@
     },
     "render/typed-loop": {
       "forms": [
-        "lower.rs:1640"
+        "lower.rs:1647"
       ],
       "rules": [
         "loop-typed"
@@ -7066,7 +7064,7 @@
     },
     "render/frame-isolation": {
       "forms": [
-        "lower.rs:1645"
+        "lower.rs:1652"
       ],
       "rules": [
         "format-life",
@@ -7082,7 +7080,7 @@
     },
     "render/checked-call": {
       "forms": [
-        "lower.rs:1653"
+        "lower.rs:1660"
       ],
       "rules": [
         "fn-callback",
@@ -7098,7 +7096,7 @@
     },
     "render/format": {
       "forms": [
-        "lower.rs:1660"
+        "lower.rs:1667"
       ],
       "rules": [
         "format-fields",
@@ -7114,7 +7112,7 @@
     },
     "render/optional": {
       "forms": [
-        "lower.rs:1680"
+        "lower.rs:1687"
       ],
       "rules": [
         "optional-list",
@@ -7130,7 +7128,7 @@
     },
     "render/identifier": {
       "forms": [
-        "lower.rs:1725"
+        "lower.rs:1732"
       ],
       "rules": [
         "names-scope",
@@ -7146,7 +7144,7 @@
     },
     "render/range": {
       "forms": [
-        "lower.rs:1756"
+        "lower.rs:1763"
       ],
       "rules": [
         "loop-typed",
@@ -7162,7 +7160,7 @@
     },
     "render/set": {
       "forms": [
-        "lower.rs:1759"
+        "lower.rs:1766"
       ],
       "rules": [
         "collection-set"
@@ -7175,7 +7173,7 @@
     },
     "render/array": {
       "forms": [
-        "lower.rs:1764"
+        "lower.rs:1771"
       ],
       "rules": [
         "expr-array"
@@ -7188,7 +7186,7 @@
     },
     "render/binary": {
       "forms": [
-        "lower.rs:1769"
+        "lower.rs:1776"
       ],
       "rules": [
         "expr-power",
@@ -7210,7 +7208,7 @@
     },
     "render/concatenation": {
       "forms": [
-        "lower.rs:1772"
+        "lower.rs:1779"
       ],
       "rules": [
         "expr-concat"
@@ -7223,7 +7221,7 @@
     },
     "render/power": {
       "forms": [
-        "lower.rs:1775"
+        "lower.rs:1782"
       ],
       "rules": [
         "expr-power"
@@ -7236,7 +7234,7 @@
     },
     "render/repeat": {
       "forms": [
-        "lower.rs:1778"
+        "lower.rs:1785"
       ],
       "rules": [
         "expr-repeat"
@@ -7249,7 +7247,7 @@
     },
     "render/panic": {
       "forms": [
-        "lower.rs:1785"
+        "lower.rs:1792"
       ],
       "rules": [
         "optional-panic"
@@ -7262,7 +7260,7 @@
     },
     "render/format-check": {
       "forms": [
-        "lower.rs:1788"
+        "lower.rs:1795"
       ],
       "rules": [
         "format-helpers"
@@ -7275,7 +7273,7 @@
     },
     "render/subscript": {
       "forms": [
-        "lower.rs:1814"
+        "lower.rs:1821"
       ],
       "rules": [
         "index-sequence",
@@ -7292,7 +7290,7 @@
     },
     "render/readonly-plan": {
       "forms": [
-        "lower.rs:1820"
+        "lower.rs:1827"
       ],
       "rules": [
         "emit-readonly"
@@ -7305,7 +7303,7 @@
     },
     "render/child-context": {
       "forms": [
-        "lower.rs:1821"
+        "lower.rs:1828"
       ],
       "rules": [
         "emit-conversion",
@@ -7321,7 +7319,7 @@
     },
     "render/ternary": {
       "forms": [
-        "lower.rs:1822"
+        "lower.rs:1829"
       ],
       "rules": [
         "expr-ternary"
@@ -7334,7 +7332,7 @@
     },
     "render/replacement-list": {
       "forms": [
-        "lower.rs:1852"
+        "lower.rs:1875"
       ],
       "rules": [
         "program-odin"
@@ -7347,7 +7345,7 @@
     },
     "render/switch-argument": {
       "forms": [
-        "lower.rs:1853"
+        "lower.rs:1876"
       ],
       "rules": [
         "switch-result"
@@ -7360,7 +7358,7 @@
     },
     "render/children": {
       "forms": [
-        "lower.rs:1858"
+        "lower.rs:1881"
       ],
       "rules": [
         "eval-order",
@@ -7379,7 +7377,7 @@
     },
     "render/omissions": {
       "forms": [
-        "lower.rs:1872"
+        "lower.rs:1895"
       ],
       "rules": [
         "call-default",
@@ -7398,7 +7396,7 @@
     },
     "render/tail": {
       "forms": [
-        "lower.rs:1873"
+        "lower.rs:1896"
       ],
       "rules": [
         "fn-tail"
@@ -7411,7 +7409,7 @@
     },
     "render/readonly-attribute": {
       "forms": [
-        "lower.rs:1876"
+        "lower.rs:1899"
       ],
       "rules": [
         "emit-readonly"
@@ -7424,7 +7422,7 @@
     },
     "render/file-policy": {
       "forms": [
-        "lower.rs:1879"
+        "lower.rs:1902"
       ],
       "rules": [
         "names-using",
@@ -7440,7 +7438,7 @@
     },
     "render/block-inserts": {
       "forms": [
-        "lower.rs:1926"
+        "lower.rs:1949"
       ],
       "rules": [
         "attr-unused",
@@ -7459,7 +7457,7 @@
     },
     "render/case-inserts": {
       "forms": [
-        "lower.rs:1962"
+        "lower.rs:1985"
       ],
       "rules": [
         "emit-private",
@@ -7475,7 +7473,7 @@
     },
     "render/splice": {
       "forms": [
-        "lower.rs:1968"
+        "lower.rs:1991"
       ],
       "rules": [
         "program-odin",
@@ -7494,7 +7492,7 @@
     },
     "render/declaration-helpers": {
       "forms": [
-        "lower.rs:1969"
+        "lower.rs:1992"
       ],
       "rules": [
         "emit-private"
@@ -7533,7 +7531,7 @@
     },
     "dialect/main-526": {
       "forms": [
-        "frontend/main.odin:528"
+        "frontend/main.odin:521"
       ],
       "rules": [
         "program-selection"
@@ -7546,7 +7544,7 @@
     },
     "dialect/main-562": {
       "forms": [
-        "frontend/main.odin:565"
+        "frontend/main.odin:558"
       ],
       "rules": [
         "program-migration"
@@ -7559,7 +7557,7 @@
     },
     "dialect/tokenizer-672": {
       "forms": [
-        "frontend/tokenizer/tokenizer.odin:672"
+        "frontend/tokenizer/tokenizer.odin:692"
       ],
       "rules": [
         "format-fields"
@@ -7572,7 +7570,7 @@
     },
     "dialect/tokenizer-791": {
       "forms": [
-        "frontend/tokenizer/tokenizer.odin:791"
+        "frontend/tokenizer/tokenizer.odin:811"
       ],
       "rules": [
         "expr-power",
@@ -7588,7 +7586,7 @@
     },
     "dialect/tokenizer-932": {
       "forms": [
-        "frontend/tokenizer/tokenizer.odin:932"
+        "frontend/tokenizer/tokenizer.odin:952"
       ],
       "rules": [
         "expr-concat"
@@ -7779,7 +7777,7 @@
     },
     "dialect/parser-1530": {
       "forms": [
-        "frontend/parser/parser.odin:1562"
+        "frontend/parser/parser.odin:1525"
       ],
       "rules": [
         "phase-switch"
@@ -7792,7 +7790,7 @@
     },
     "dialect/parser-1659": {
       "forms": [
-        "frontend/parser/parser.odin:1691"
+        "frontend/parser/parser.odin:1654"
       ],
       "rules": [
         "switch-skip",
@@ -7808,7 +7806,7 @@
     },
     "dialect/parser-1914": {
       "forms": [
-        "frontend/parser/parser.odin:1946"
+        "frontend/parser/parser.odin:1909"
       ],
       "rules": [
         "binding-slice"
@@ -7821,7 +7819,7 @@
     },
     "dialect/parser-2058": {
       "forms": [
-        "frontend/parser/parser.odin:2090"
+        "frontend/parser/parser.odin:2053"
       ],
       "rules": [
         "binding-slice"
@@ -7834,7 +7832,7 @@
     },
     "dialect/parser-2130": {
       "forms": [
-        "frontend/parser/parser.odin:2162"
+        "frontend/parser/parser.odin:2125"
       ],
       "rules": [
         "call-site"
@@ -7847,7 +7845,7 @@
     },
     "dialect/parser-2492": {
       "forms": [
-        "frontend/parser/parser.odin:2524"
+        "frontend/parser/parser.odin:2492"
       ],
       "rules": [
         "fn-input",
@@ -7863,7 +7861,7 @@
     },
     "dialect/parser-2504": {
       "forms": [
-        "frontend/parser/parser.odin:2536"
+        "frontend/parser/parser.odin:2504"
       ],
       "rules": [
         "collection-set"
@@ -7876,7 +7874,7 @@
     },
     "dialect/parser-2507": {
       "forms": [
-        "frontend/parser/parser.odin:2539"
+        "frontend/parser/parser.odin:2507"
       ],
       "rules": [
         "switch-result"
@@ -7889,7 +7887,7 @@
     },
     "dialect/parser-2524": {
       "forms": [
-        "frontend/parser/parser.odin:2556"
+        "frontend/parser/parser.odin:2524"
       ],
       "rules": [
         "format-fields"
@@ -7902,7 +7900,7 @@
     },
     "dialect/parser-2535": {
       "forms": [
-        "frontend/parser/parser.odin:2567"
+        "frontend/parser/parser.odin:2535"
       ],
       "rules": [
         "optional-list"
@@ -7915,7 +7913,7 @@
     },
     "dialect/parser-2560": {
       "forms": [
-        "frontend/parser/parser.odin:2592"
+        "frontend/parser/parser.odin:2560"
       ],
       "rules": [
         "phase-run",
@@ -7931,7 +7929,7 @@
     },
     "dialect/parser-2636": {
       "forms": [
-        "frontend/parser/parser.odin:2668"
+        "frontend/parser/parser.odin:2636"
       ],
       "rules": [
         "switch-result",
@@ -7947,7 +7945,7 @@
     },
     "dialect/parser-2766": {
       "forms": [
-        "frontend/parser/parser.odin:2798"
+        "frontend/parser/parser.odin:2764"
       ],
       "rules": [
         "expr-constraint"
@@ -7960,7 +7958,7 @@
     },
     "dialect/parser-2782": {
       "forms": [
-        "frontend/parser/parser.odin:2814"
+        "frontend/parser/parser.odin:2780"
       ],
       "rules": [
         "fn-tail"
@@ -7973,7 +7971,7 @@
     },
     "dialect/parser-2854": {
       "forms": [
-        "frontend/parser/parser.odin:2886"
+        "frontend/parser/parser.odin:2852"
       ],
       "rules": [
         "collection-build"
@@ -7986,7 +7984,7 @@
     },
     "dialect/parser-2903": {
       "forms": [
-        "frontend/parser/parser.odin:2935"
+        "frontend/parser/parser.odin:2901"
       ],
       "rules": [
         "expr-array"
@@ -7999,7 +7997,7 @@
     },
     "dialect/parser-2918": {
       "forms": [
-        "frontend/parser/parser.odin:2950"
+        "frontend/parser/parser.odin:2916"
       ],
       "rules": [
         "expr-array"
@@ -8012,7 +8010,7 @@
     },
     "dialect/parser-3050": {
       "forms": [
-        "frontend/parser/parser.odin:3082"
+        "frontend/parser/parser.odin:3048"
       ],
       "rules": [
         "expr-constraint"
@@ -8025,7 +8023,7 @@
     },
     "dialect/parser-3142": {
       "forms": [
-        "frontend/parser/parser.odin:3174"
+        "frontend/parser/parser.odin:3140"
       ],
       "rules": [
         "expr-constraint"
@@ -8038,7 +8036,7 @@
     },
     "dialect/parser-3432": {
       "forms": [
-        "frontend/parser/parser.odin:3464"
+        "frontend/parser/parser.odin:3430"
       ],
       "rules": [
         "collection-build"
@@ -8051,7 +8049,7 @@
     },
     "dialect/parser-3481": {
       "forms": [
-        "frontend/parser/parser.odin:3513"
+        "frontend/parser/parser.odin:3479"
       ],
       "rules": [
         "phase-policy",
@@ -8067,7 +8065,7 @@
     },
     "dialect/parser-3487": {
       "forms": [
-        "frontend/parser/parser.odin:3519"
+        "frontend/parser/parser.odin:3485"
       ],
       "rules": [
         "phase-policy"
@@ -8080,7 +8078,7 @@
     },
     "dialect/parser-3489": {
       "forms": [
-        "frontend/parser/parser.odin:3521"
+        "frontend/parser/parser.odin:3487"
       ],
       "rules": [
         "phase-policy"
@@ -8093,7 +8091,7 @@
     },
     "dialect/parser-3492": {
       "forms": [
-        "frontend/parser/parser.odin:3524"
+        "frontend/parser/parser.odin:3490"
       ],
       "rules": [
         "phase-policy"
@@ -8106,7 +8104,7 @@
     },
     "dialect/parser-3714": {
       "forms": [
-        "frontend/parser/parser.odin:3750"
+        "frontend/parser/parser.odin:3716"
       ],
       "rules": [
         "optional-panic"
@@ -8119,7 +8117,7 @@
     },
     "dialect/parser-3751": {
       "forms": [
-        "frontend/parser/parser.odin:3787"
+        "frontend/parser/parser.odin:3753"
       ],
       "rules": [
         "collection-set"
@@ -8132,7 +8130,7 @@
     },
     "dialect/parser-3765": {
       "forms": [
-        "frontend/parser/parser.odin:3801"
+        "frontend/parser/parser.odin:3767"
       ],
       "rules": [
         "expr-concat"
@@ -8145,7 +8143,7 @@
     },
     "dialect/parser-3853": {
       "forms": [
-        "frontend/parser/parser.odin:3889"
+        "frontend/parser/parser.odin:3856"
       ],
       "rules": [
         "expr-power"
@@ -8158,7 +8156,7 @@
     },
     "dialect/parser-3883": {
       "forms": [
-        "frontend/parser/parser.odin:3919"
+        "frontend/parser/parser.odin:3886"
       ],
       "rules": [
         "expr-ternary"
@@ -8171,7 +8169,7 @@
     },
     "dialect/parser-3925": {
       "forms": [
-        "frontend/parser/parser.odin:3961"
+        "frontend/parser/parser.odin:3928"
       ],
       "rules": [
         "optional-list"
@@ -8184,7 +8182,7 @@
     },
     "dialect/parser-3937": {
       "forms": [
-        "frontend/parser/parser.odin:3973"
+        "frontend/parser/parser.odin:3940"
       ],
       "rules": [
         "expr-membership",
@@ -8200,7 +8198,7 @@
     },
     "dialect/parser-3984": {
       "forms": [
-        "frontend/parser/parser.odin:4020"
+        "frontend/parser/parser.odin:3987"
       ],
       "rules": [
         "scope-owner"
@@ -8213,7 +8211,7 @@
     },
     "dialect/parser-4133": {
       "forms": [
-        "frontend/parser/parser.odin:4168"
+        "frontend/parser/parser.odin:4138"
       ],
       "rules": [
         "binding-immutable"
@@ -8226,7 +8224,7 @@
     },
     "dialect/parser-4140": {
       "forms": [
-        "frontend/parser/parser.odin:4174"
+        "frontend/parser/parser.odin:4144"
       ],
       "rules": [
         "binding-immutable",
@@ -8242,7 +8240,7 @@
     },
     "dialect/parser-4147": {
       "forms": [
-        "frontend/parser/parser.odin:4179"
+        "frontend/parser/parser.odin:4149"
       ],
       "rules": [
         "switch-result",
@@ -8258,7 +8256,7 @@
     },
     "dialect/parser-4222": {
       "forms": [
-        "frontend/parser/parser.odin:4254"
+        "frontend/parser/parser.odin:4224"
       ],
       "rules": [
         "names-import"
@@ -8271,7 +8269,7 @@
     },
     "dialect/parser-4248": {
       "forms": [
-        "frontend/parser/parser.odin:4280"
+        "frontend/parser/parser.odin:4250"
       ],
       "rules": [
         "names-import"
@@ -9853,7 +9851,7 @@
     }
   },
   "sdk": {
-    "revision": "8169255b97b85d6a08691d99764f51fb01f92b5a",
+    "revision": "0cb00f88951f916d16aa08739f4550b7a975e555",
     "nodes": {
       "Package": [
         "boundary/package"
@@ -10049,9 +10047,6 @@
       "Range_Stmt": [
         "Range"
       ],
-      "Inline_Range_Stmt": [
-        "Range"
-      ],
       "Case_Clause": [
         "Case"
       ],
@@ -10194,7 +10189,6 @@
         "Defer_Stmt",
         "For_Stmt",
         "Range_Stmt",
-        "Inline_Range_Stmt",
         "Case_Clause",
         "Switch_Stmt",
         "Type_Switch_Stmt",
@@ -10290,7 +10284,6 @@
         "Defer_Stmt",
         "For_Stmt",
         "Range_Stmt",
-        "Inline_Range_Stmt",
         "Case_Clause",
         "Switch_Stmt",
         "Type_Switch_Stmt",
@@ -10434,13 +10427,13 @@
     "sites": {
       "attribute:cfg": 95,
       "attribute:default": 5,
-      "attribute:derive": 278,
-      "attribute:doc": 836,
+      "attribute:derive": 281,
+      "attribute:doc": 839,
       "attribute:forbid": 1,
       "attribute:inline": 17,
       "attribute:path": 225,
       "attribute:serde": 11,
-      "attribute:test": 13,
+      "attribute:test": 15,
       "attribute:track_caller": 1,
       "definition:early": 1,
       "definition:kinds": 1,
@@ -10448,28 +10441,28 @@
       "definition:run": 1,
       "definition:same_prefix": 1,
       "definition:typed": 1,
-      "derive:Clone": 214,
-      "derive:Copy": 78,
+      "derive:Clone": 216,
+      "derive:Copy": 79,
       "derive:Debug": 106,
-      "derive:Default": 77,
+      "derive:Default": 78,
       "derive:Deserialize": 14,
-      "derive:Eq": 100,
+      "derive:Eq": 101,
       "derive:Hash": 32,
       "derive:Ord": 19,
-      "derive:PartialEq": 106,
+      "derive:PartialEq": 107,
       "derive:PartialOrd": 19,
       "derive:Serialize": 15,
       "derive:serde::Deserialize": 5,
-      "emit:Code::concat": 370,
+      "emit:Code::concat": 384,
       "emit:Code::generated": 3,
       "emit:Code::source": 3,
       "emit:annotated": 4,
       "emit:at_use": 2,
-      "emit:copy": 29,
+      "emit:copy": 30,
       "emit:expansion": 19,
-      "emit:g": 1282,
-      "emit:gen": 41,
-      "emit:helper_call": 50,
+      "emit:g": 1315,
+      "emit:gen": 43,
+      "emit:helper_call": 51,
       "emit:region": 15,
       "emit:splice": 26,
       "emit:witness": 1,
@@ -10487,7 +10480,6 @@
       "include:../data/memory-raylib.json": 1,
       "include:../data/memory-startup.json": 1,
       "include:../data/noalloc-instructions.json": 1,
-      "include:../data/noalloc-io-sdk-windows.json": 1,
       "include:../data/noalloc-io-sdk.json": 1,
       "include:ast.rs": 1,
       "include:astcache.rs": 1,
@@ -10496,21 +10488,21 @@
       "include:kind.rs": 1,
       "include:nodefields.rs": 1,
       "include:packed.rs": 1,
-      "invoke:assert": 13,
-      "invoke:assert_eq": 11,
-      "invoke:cfg": 28,
+      "invoke:assert": 14,
+      "invoke:assert_eq": 22,
+      "invoke:cfg": 27,
       "invoke:concat": 1,
       "invoke:env": 2,
       "invoke:eprint": 3,
       "invoke:eprintln": 24,
-      "invoke:format": 1875,
-      "invoke:include_str": 13,
-      "invoke:json": 330,
+      "invoke:format": 1932,
+      "invoke:include_str": 12,
+      "invoke:json": 334,
       "invoke:kinds": 1,
       "invoke:known": 1,
       "invoke:macro_rules": 6,
-      "invoke:matches": 2059,
-      "invoke:panic": 15,
+      "invoke:matches": 2077,
+      "invoke:panic": 16,
       "invoke:print": 7,
       "invoke:println": 25,
       "invoke:render_plan::early": 1,
@@ -10520,27 +10512,27 @@
       "invoke:serde_json::json": 38,
       "invoke:thread_local": 1,
       "invoke:unreachable": 4,
-      "invoke:vec": 1197,
+      "invoke:vec": 1207,
       "invoke:write": 3,
       "module:big": 28,
       "module:comprehension": 5,
       "module:eval": 2,
       "module:format": 2,
       "module:numeric": 5,
-      "module:optional": 1,
+      "module:optional": 2,
       "module:pure": 10,
       "module:scoped": 2,
       "module:sequence": 11,
       "module:sets": 22,
       "module:temporaries": 3,
       "native:align_of": 1,
-      "native:bool": 2,
+      "native:bool": 6,
       "native:compress_values": 1,
       "native:delete": 3,
       "native:expand_values": 2,
       "native:i128": 1,
       "native:i32": 1,
-      "native:int": 1,
+      "native:int": 2,
       "native:len": 9,
       "native:max": 1,
       "native:offset_of": 1,
@@ -10551,7 +10543,7 @@
       "native:size_of": 3,
       "native:soa_zip": 1,
       "native:string": 2,
-      "native:type_of": 75,
+      "native:type_of": 77,
       "native:typeid_of": 1,
       "native:u128": 1,
       "nested:env": 1,
@@ -10577,12 +10569,11 @@
       "rust/src/kind.rs": "1167d5950a6355fdd7054e51f1c665850eb24db65b32431594dce956a63bf511",
       "rust/src/packed.rs": "3b4f3a2b34387df481f27d31581d19063544b2270fecaafe02e3e1ba181b915a",
       "rust/src/aststorage.rs": "c90ed10bbf9757bfe56cc94a8faabfbad0864783f9287ea8c56a1a0985fc9b0e",
-      "cli/help.json": "1b5527e244ee91486cd098212920bec89d73604f56f0d1397d5a39c8782d1a9b",
-      "rust/data/memory-startup.json": "0bbd8fc7872ed8c9bc052e0a3598b0229183368c69d941d80efd02e9f083a033",
-      "rust/data/memory-raylib.json": "e247e74e1c68444a6d20ca88acae8a261c91758a319361216eaac66a6b1fa885",
-      "rust/data/noalloc-io-sdk.json": "1aa5cd59b1b4ca4177ffa48bb75e4f87c1612a7f33ab85b891b1bbb7dcb73413",
-      "rust/data/noalloc-io-sdk-windows.json": "ab1af025f6095e39fab9b6285938247e936292445470234cef2b4daecc118097",
-      "rust/data/noalloc-instructions.json": "25a0c21a0795cd0a623ccb48a288fce6fbd753e4f108ee5b0dad3616ffdf72b4"
+      "cli/help.json": "ee9588ee184b95bc4627003359f1ab37efb50f9da2c350eaa1e9a07d220fe655",
+      "rust/data/memory-startup.json": "323770f3cfe8fce76d00f2da8e954c314f74e4fbb32340b01663674fe0b00173",
+      "rust/data/memory-raylib.json": "d2aa60dfe62f1ab63a609392a3b0e8b43d5fdeac5e2f7444f9045a287e87e249",
+      "rust/data/noalloc-io-sdk.json": "0e25acd007a4e437d4ba4a15e768c2a52c3c79bb58adff7adaa9e09fe9f69ae5",
+      "rust/data/noalloc-instructions.json": "c2988046566e26e8f01c211f4fed1a27521b93701170a75a739c71eaa6c0842e"
     },
     "dependencies": {
       "rust/Cargo.toml": "ee04b8a5346b8d25e82b9ecec168c0d29fbeca2b7ee702948664ffaa2ea29c67",

@@ -4,7 +4,9 @@
 
 For current compiler checks, start with [fast and release runs](replay.md)
 and [fixed and rotating comparisons](continuous.md).
-See [generated lifetime comparisons](memory-differential.md) for the separate fn and vet checks.
+See [generated lifetime comparisons](memory-differential.md),
+[independent safety evidence replay](safety-evidence.md) and
+[nested ownership and dependency edits](deep-ownership.md) for the fn and vet checks.
 Read the [independent comparison and rewrite rules](comparisons.md),
 [ownership bounds](bounds.md) and [mutation results](mutations.md) for
 their separate scopes. Reconcile those campaign reports offline with

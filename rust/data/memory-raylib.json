@@ -1,32 +1,28 @@
 {
   "sources": {
-    "core/math/linalg": "5f247125962822d6a9f4ca5435f775519b8e30f939a634e8d91e872e40426830",
-    "vendor/raylib": "2a0767561f4f73bd85a6f4db5d6b60cc47b164746a778a31bc55e11ac31956f4"
+    "core/math/linalg": "1252364ff83f2cfdd022b72ee9a15b79dda9e689ba1f26e0956d6e6c772caaae",
+    "vendor/raylib": "f6e66f7df01a71df3214b97cdd0777685cdda55814bbdb4647b10543dc34fc58"
   },
   "archives": {
     "linux/libraylib.a": {
-      "bytes": 2869420,
-      "sha256": "1199fb5be52a663c099ed42eae5eabba83754ca9a8d7f82e1514ae4d6623874b"
+      "bytes": 2847000,
+      "sha256": "f0ac4cc3e9c1ceadae4ef6ead1f41a235ec333c5af21aa64aebd173c3b9dbcb1"
     },
     "linux-arm64/libraylib.a": {
-      "bytes": 2930116,
-      "sha256": "f35da654ad1f0223e833a76110d627659ab316a816dc770157c78bf18aeed65b"
-    },
-    "linux/libraygui.a": {
-      "bytes": 132388,
-      "sha256": "6175789cab09072e3b6c0561d82797823522d465fe21295ff736315b3530225a"
+      "bytes": 2892632,
+      "sha256": "32f8bd29515ac02a43f9ecd842754c23f93377454b93fa45d2527ee51219bdb0"
     },
     "macos/libraylib.a": {
-      "bytes": 5080192,
-      "sha256": "0f1b656b22083ec666ae5401b1610025f8f0830f64e0ae6bd406e19fb48e838d"
+      "bytes": 5002392,
+      "sha256": "8b0c2a190adf0af2c5b176c041c2357bda3b13e2cacb4db6c00fe1d8da1c4c00"
     },
     "macos/libraygui.a": {
-      "bytes": 100672,
-      "sha256": "8b7236df3bf0b9dcdf838ddc6990af26193efa2f3e21476aefc5632798192c86"
+      "bytes": 134712,
+      "sha256": "4d83c0e259fe513cd853b2b9d6c5967d9d632551eed1fc05909fa94d9f6fdaab"
     },
     "macos/libraygui-arm64.a": {
-      "bytes": 100960,
-      "sha256": "e6ebad4e9e2a2f77208d2d040323de91cc4f6b6c50d850648170fbdf2a56cff9"
+      "bytes": 133896,
+      "sha256": "f24fdadc8222d74a601329c02ab017ebd816d6627a6fde0a4a07b91a35cfd32f"
     }
   }
 }

@@ -186,32 +186,32 @@ impl Startup {
         // standard streams. No tests or workers run simply from importing
         // testing. Pin its extra dependencies only when actually imported.
         if self.testing {
-            verify_package(sdk, "core/encoding/base64", "7185d768cf8d319df163263701bb7a94dfe223e6a471b7e762590dbcfb8dda1d")?;
-            verify_package(sdk, "core/encoding/json", "90f8bccbae459415587babb2b4894395404833bba6a6107164175344dcd6833b")?;
-            verify_package(sdk, "core/log", "d50dad807c74a65ac767785e795d334c9462e484f957f904f373d841fc6da8a3")?;
-            verify_package(sdk, "core/path/filepath", "2747912db9a4d14ebe4469cc2c12b2b617eb449355290130866a044434b264ea")?;
-            verify_package(sdk, "core/path/slashpath", "f59fc34e035ba5c46d8d08971b1196c1bb28200f36c7bd37d7cb04f4d386895b")?;
-            verify_package(sdk, "core/sync/chan", "1c27388c5cdb6b93880ac9f55ccb1a45d9149a77f3357eec2bb50bdd2579ca74")?;
-            verify_package(sdk, "core/terminal", "bb08db4174459b9dd83cd9044a147d30675fb4d23e847aa6d8a7242bfb25bec8")?;
-            verify_package(sdk, "core/terminal/ansi", "df04f2b479a7e556809606db09ea1c04c4f2c91c0bcd20a8e553efb3a7ef6798")?;
-            verify_package(sdk, "core/testing", "11f03c17ad53eee15e6a3ac61c45cb80367ec012612123c73365c705e45d9aa1")?;
+            verify_package(sdk, "core/encoding/base64", "9d42bd4a8083b241eb1600cafb157112695e0eeda3d365a538e88a26a045d79a")?;
+            verify_package(sdk, "core/encoding/json", "e919f58890a656ab35ec60e060baf4950fc1bbdcbe570616f527ba71358ddfe3")?;
+            verify_package(sdk, "core/log", "631b300f3ca1d8b4f102fd8f65ab650cca05e4409a377b04b7a7bf3282201682")?;
+            verify_package(sdk, "core/path/filepath", "eaff2cba04b04893b79db5534e665820d5bed83e89f413236c9732b71d82525e")?;
+            verify_package(sdk, "core/path/slashpath", "b7f48685bd1de78bf045db4155cf88238c4ae758330ff84d103be6978251b87b")?;
+            verify_package(sdk, "core/sync/chan", "2c797b0c7a127b34b468da699a77ddf8459abcc5f06be0c41faceddf4df0f81d")?;
+            verify_package(sdk, "core/terminal", "390cd3ee96a18ea1fe8a0877dd329692cfd38eddec8d47b05ba7a6a8f3c52b09")?;
+            verify_package(sdk, "core/terminal/ansi", "24d7960d16fb1d50b1f155a857a7a0fbcb7e924c276d9b4a49e4b58504d83ca2")?;
+            verify_package(sdk, "core/testing", "df2e4f275ab8dc61de4ac8337a08db4eb2a59d454064352f3c523602b6880302")?;
         }
         if self.endian
             && directory_digest(&sdk.join("core/encoding/endian")).ok().as_deref()
-                != Some("eb214844ee9f0378a4a980fffe72a28b83fbfe20b5ec0d106d41b6e374dc2e2b")
+                != Some("af55c2d8f69b14d8eecf54b024e04efcb5e99c735b3a1abd71d1030721b87169")
         {
             return Err("Endian package differs from its reviewed source profile.".into());
         }
         if self.info {
-            verify_package(sdk, "core/sys/info", "674735efbb4631f771ce66b6235072ce89b912338802bf166a0605d67254eb53")?;
+            verify_package(sdk, "core/sys/info", "83f94849a30b8c0760f1ced34bdb73e868ae9fa00e6f2d1a7011dd40345e9f1c")?;
             if cfg!(target_os = "macos") {
-                verify_package(sdk, "core/sys/darwin/CoreFoundation", "f547243b594488f4a5086aaf37805b71f82ab2a41f27e387ff8a48040c3dce0c")?;
-                verify_package(sdk, "core/sys/darwin/Foundation", "cbf46f5f8730c551b5207a40197e6a1ca8a73a3e0e4a7b616a54072caae9b812")?;
+                verify_package(sdk, "core/sys/darwin/CoreFoundation", "3201b719da5a6bb79ac2082ab82035cafb8cbf53a9e729cf5fc2de8600abb3f8")?;
+                verify_package(sdk, "core/sys/darwin/Foundation", "9c7a8ee7a038b4377650afa37a7aed8b89cc5237e1b7772eb248a50f83c2dd68")?;
             }
         }
         if self.app {
             verify_package(runtime, "app", "4bd0203a59aa881e6811b23ee8049a5894fd66c86b336f4372d9ee006b443806")?;
-            verify_package(sdk, "core/path/filepath", "2747912db9a4d14ebe4469cc2c12b2b617eb449355290130866a044434b264ea")?;
+            verify_package(sdk, "core/path/filepath", "eaff2cba04b04893b79db5534e665820d5bed83e89f413236c9732b71d82525e")?;
         }
         if self.raylib {
             verify_raylib(sdk)?;
@@ -266,14 +266,16 @@ fn verify_raylib(sdk: &Path) -> Result<(), String> {
         serde_json::from_str(include_str!("../data/memory-raylib.json")).expect("valid Raylib profile")
     });
     verify_tree(sdk, &profile.sources)?;
-    let files = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => ["macos/libraylib.a", "macos/libraygui-arm64.a"],
-        ("macos", "x86_64") => ["macos/libraylib.a", "macos/libraygui.a"],
-        ("linux", "aarch64") => ["linux-arm64/libraylib.a", "linux/libraygui.a"],
-        ("linux", "x86_64") => ["linux/libraylib.a", "linux/libraygui.a"],
+    let files: &[&str] = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => &["macos/libraylib.a", "macos/libraygui-arm64.a"],
+        ("macos", "x86_64") => &["macos/libraylib.a", "macos/libraygui.a"],
+        ("linux", "aarch64") => &["linux-arm64/libraylib.a"],
+        ("linux", "x86_64") => &["linux/libraylib.a"],
         _ => return Err("No reviewed Raylib static library for this host.".into()),
     };
-    for file in files {
+    // December Linux resolves raygui separately through the system.
+    // No Gui* call has a Raylib contract.
+    for &file in files {
         let path = sdk.join("vendor/raylib").join(file);
         if !verify_archive(&path, &profile.archives[file]).unwrap_or(false) {
             return Err(format!(

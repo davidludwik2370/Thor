@@ -28,6 +28,7 @@ convert_os_string: map[string]string = {
 	"openbsd"      = "OpenBSD",
 	"netbsd"       = "NetBSD",
 	"orca"         = "Orca",
+	"uefi"         = "UEFI",
 }
 
 // Profile defines seed for when-condition evaluation.
@@ -185,8 +186,8 @@ resolve_when_expr :: proc(
 			return resolve_when_ident(when_expr_map, odin_expr.name)
 		case ^ast.Basic_Lit:
 			if odin_expr.tok.kind == .String {
-				value, _, valid := strconv.unquote_string(odin_expr.tok.text, context.temp_allocator)
-				return value, valid
+				value, _, err := strconv.unquote_string(odin_expr.tok.text, context.temp_allocator)
+				return value, err == nil
 			}
 			return resolve_when_ident(when_expr_map, odin_expr.tok.text)
 		case ^ast.Call_Expr:

@@ -32,11 +32,11 @@ class Word:
 # target and the fresh emission, never by a digest supplied by a candidate.
 SDK_VALIDATORS = {
     'Darwin': (
-        'cc7272badf4a9ea2eb7760fa356a1ea3f548ba0af3090de80ea7d65944d6babf',
+        '5e57263f3825f6a1bcffbc603f93155cb50e08dd0649fdc803232b18239af1f0',
         (',__reserved:',),
     ),
     'Linux': (
-        '9f4288628baab5fc88a4c84087d19a335460f423fdefae129d7be1a646d26aa9',
+        '2323f358745367de7d2dce37bdef3631e4a82652ceb08749df010768ff6f6373',
         tuple(',using ' + field + ':' for field in (
             '__ioprio', '__offset', '__iovecs', '__len', '__contents', '__buffer', '__',
         )),
@@ -48,13 +48,19 @@ SDK_VALIDATORS = {
 # its record or array branches. The padding probe must compare against
 # __builtin.rawptr even when this branch is dormant. Pin that qualification
 # along with both multiplication sites and the recursive field calls.
-MUL_CORE = 'f215cc0c07cc0b640b240e4513844d4d880c981cca1d982695077a2c64dc9c0c'
-MUL_SUPPORT = 'd538f7100a2755fe5de6afae3e3e164cf5674ae1cf2d8c1407517886174d3468'
+MUL_CORE = '0ca09bd81df2ae4d5e00003797202eeab9fd28aceb468f9a21fb24a5eeb81a2f'
+MUL_SUPPORT = '23176af974de0821cd722cb22d4f35d83dc223539e650a720f599e75ed7096ab'
+
+# Folding a call or declaring a pure function can bring in the core field
+# probes even without core:fmt. This is the same probe set as MUL_CORE,
+# with subtraction at both numeric sites and all recursive calls renamed.
+# Keep the small, probe-free version visible token by token to Lean.
+SUB_CORE = '387dc0ce77a0517abd25abe3907a1cf46a04f45fd225fc7f8092559623ba9a0a'
 
 # Importing core:fmt also emits validation arms for its record fields.
 # Keep the smaller, core-only library distinct in the replay ledger.
-GENERIC_CORE = 'd4c7bf158df4fee6c74a63604d6a3361b398695ba98d846d5f1dd526e5c16b4a'
-GENERIC_LIBRARY = 'edfd9922eb5dad3d408dbf05a3a87a99a079d6f5d84d1793d910628749eb56e1'
+GENERIC_CORE = 'c8994c201859a1bb88c53952bd272b16b8cc4253b897f23c1d082ec768bfeb0c'
+GENERIC_LIBRARY = '9e54e407320209bcc7026e0135ca756b26f1d6ced28bd9447ee85302a31e3228'
 
 
 # Ordinary checker plus the explicit Integer/Rational branch. It excludes
@@ -133,6 +139,20 @@ def project_words(raw, target, less, expanded):
         word, start, end = t.text, t.start, t.end
         if start < skip:
             continue
+        if target and prefix and word == prefix+'struct_generic_sub' and data.startswith((word+'::').encode(),start):
+            end = data.find(b'\n}\n', start)
+            require(end > start, 'unrecognized extent subtraction support')
+            body = data[start:end+2].decode()
+            # Only the empty field set has the literal zero overlap
+            # expression. Keep that body visible to the Lean token check.
+            # Removing a field predicate must not skip the SDK comparison.
+            if '\nwhen (0)>1 ' not in body:
+                require('__' not in body.replace(prefix,''), 'unreviewed private identifiers in subtraction')
+                digest = hashlib.sha256(body.replace(prefix, '__').encode()).hexdigest()
+                require(digest == SUB_CORE, 'unreviewed extent subtraction support')
+                skip = end+2
+                result.append(Word('<struct-sub-library>',start,skip))
+                continue
         if target and prefix and word == prefix+'struct_generic_mul' and data.startswith((word+'::').encode(),start):
             end=data.find(b'\n}\n',start)
             require(end>start,'unrecognized multiplication support')
@@ -254,6 +274,14 @@ def scan(raw, *, target=False, allow_plain=False, less=None, expanded=False):
     return result
 
 
+class TokenMismatch(Mismatch):
+    """Keep the proposed grammar group separate from the observed token."""
+
+    def __init__(self, side, role, expected, index, word):
+        super().__init__(f'{side} byte {word.start} in {role}, expected {expected[index]!r}, found {word.text!r}')
+        self.side, self.role, self.expected, self.index = side, role, expected, index
+
+
 def ledger(output, side, words):
     """Attach the kernel grammar's disjoint operation groups to raw token spans."""
     index, parts = 0, []
@@ -267,10 +295,8 @@ def ledger(output, side, words):
             if index == len(words):
                 raise Mismatch(f'{side} ended early at {role}, expected {wanted!r}')
             word = words[index]
-            match(
-                word.text == wanted,
-                f'{side} byte {word.start} in {role}, expected {wanted!r}, found {word.text!r}',
-            )
+            if word.text != wanted:
+                raise TokenMismatch(side, role, expected, index-start, word)
             index += 1
         parts.append(
             dict(kind=kind, role=role, tokens=[start, index], span=[words[start].start, words[index - 1].end])

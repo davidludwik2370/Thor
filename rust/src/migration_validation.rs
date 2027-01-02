@@ -18,7 +18,7 @@ pub(super) struct Case {
 fn test_case(settings: &Settings) -> Case {
     Case {
         action: "build".into(),
-        entry: settings.source.clone(),
+        entry: settings.source_argument.clone(),
         flags: settings
             .flags
             .iter()
@@ -237,7 +237,7 @@ pub(super) fn original(settings: &Settings, entries: &[Entry], work: &Path) -> R
     }
     let case = Case {
         action: "build".into(),
-        entry: settings.source.clone(),
+        entry: settings.source_argument.clone(),
         flags: settings.flags.clone(),
         cwd: settings.source.clone(),
         odin: settings.odin.clone(),

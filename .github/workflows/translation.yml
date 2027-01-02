@@ -44,6 +44,7 @@ jobs:
           # Keep the 180-second per-file gate used by the local audit.
           elan default leanprover/lean4:v4.37.0
           lean --version
+          git -C .ci-odin config --local core.abbrev 9
           LLVM_CONFIG=llvm-config-18 make -C .ci-odin release
           echo "$GITHUB_WORKSPACE/.ci-odin" >> "$GITHUB_PATH"
           python3 tools/build_compiler.py

@@ -16,6 +16,13 @@ the parent directory, so `--output-dir ./converted` creates
 needed. An existing destination project directory is an error. Source and destination directories must be separate, with neither
 inside the other. A project directory is required explicitly.
 
+With Odin dev-2026-12a, migrating a directory alias keeps its name on the
+converted folder. This preserves `ODIN_BUILD_PROJECT_NAME` and
+`#+build-project-name` when you build through that alias. Thor checks for
+overlap using the resolved source and destination. Translated commands keep
+spaces in the default output name. On targets without an executable suffix,
+a directory at the output path causes Odin and Thor to append `.bin`.
+
 ## Conversion
 
 The command copies the current working tree, including assets, uncommitted files,

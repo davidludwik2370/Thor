@@ -1,4 +1,5 @@
 import P3RichSyntax
+import P3RichPrintable
 
 namespace Production.Standard.Interpolation
 open PartC
@@ -54,10 +55,10 @@ def bytes (s : Spec) (cs : List Char) : List Char :=
 def quoteChar (c : Char) : Option (List Char) := do
   if c == '"' || c == '\\' then return ['\\',c]
   let v := c.toNat
-  if (32 ≤ v && v < 127) || (161 ≤ v && v ≤ 255 && v != 173) then return [c]
+  if printable c then return [c]
   if let some escaped := [(7,'a'),(8,'b'),(9,'t'),(10,'n'),(11,'v'),
       (12,'f'),(13,'r'),(27,'e')].lookup v then return ['\\',escaped]
-  let (mark,n) := if v < 32 then ('x',2) else if v < 65536 then ('u',4) else ('U',8)
+  let (mark,n) := if v < 128 then ('x',2) else if v < 65536 then ('u',4) else ('U',8)
   let ds := digits 16 false v
   return ['\\',mark] ++ List.replicate (n - ds.length) '0' ++ ds
 

@@ -110,7 +110,6 @@ span :: proc(n: ^ast.Node) -> Span {
     case ^ast.If_Stmt: if d.label != nil { start = d.label.pos.offset }
     case ^ast.For_Stmt: if d.label != nil { start = d.label.pos.offset }
     case ^ast.Range_Stmt: if d.label != nil { start = d.label.pos.offset }
-    case ^ast.Unroll_Range_Stmt: if d.label != nil { start = d.label.pos.offset }
     case ^ast.Switch_Stmt: if d.label != nil { start = d.label.pos.offset }
     case ^ast.Type_Switch_Stmt: if d.label != nil { start = d.label.pos.offset }
     case ^ast.Block_Stmt:
@@ -250,6 +249,7 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         info.kind = "Field"; info.roles["type"] = span(n.type); info.lists["names"] = spans(n.names)
         info.field_tag = n.tag.text
         info.subtype_field = .Subtype in n.flags
+        if .Soa_Split in n.flags { info.op = "soa_split" }
         info.roles["default"] = span(n.default_value)
         info.using_field = .Using in n.flags
         info.by_ptr = .By_Ptr in n.flags
@@ -310,6 +310,10 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
     case ^ast.Range_Stmt:
         info.kind = "Range"; info.lists["names"] = spans(n.vals)
         if n.reverse { info.op = "reverse" }
+        if n.unroll {
+            info.op = "unroll"
+            info.roles["unroll_prefix"] = {n.pos.offset, n.for_pos.offset}
+        }
         info.roles["label"] = span(n.label)
         info.lists["bindings"] = spans(n.vals)
         for binding,i in n.vals {
@@ -321,17 +325,6 @@ visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
         }
         info.roles["init"] = span(n.init)
         info.roles["expr"] = span(n.expr); info.roles["body"] = span(n.body)
-    case ^ast.Unroll_Range_Stmt:
-        info.roles["label"] = span(n.label)
-        info.kind = "Range"
-        bindings := make([]Span, 1 + int(n.val1 != nil))
-        bindings[0] = span(n.val0)
-        if n.val1 != nil { bindings[1] = span(n.val1) }
-        info.lists["names"] = bindings
-        info.lists["bindings"] = bindings
-        info.roles["expr"] = span(n.expr)
-        info.roles["body"] = span(n.body)
-        info.op = "unroll"
     case ^ast.Switch_Stmt:
         info.kind = "Switch"
         info.partial = n.partial

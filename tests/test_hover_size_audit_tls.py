@@ -82,6 +82,8 @@ def layout_fixture():
                  'Counted(size_of(int))', 'Bounded(2)', 'Bounded(16)',
                  'Aligned(T)', 'Outer(T)', 'Outer(i128)',
                  'OuterCounted(size_of(int))',
+                 'struct{tag:u8,rows:[2]Outer(i128),last:u8}',
+                 'struct{tag:u8,value:union{[3]u128,u8}}',
                  'struct{a:UnionCount(2),b:UnionCount(9),c:OuterCounted(3),d:OuterCounted(9)}',
                  'type_of([?]i64{1,2,3})', 'type_of(struct{a,b:f64}{1,2})',
                  'struct #align(32){value:[dynamic;3]u8}',

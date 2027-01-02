@@ -9,6 +9,30 @@ class FnSafetyTLSTests(unittest.TestCase):
     hover=base.TLSTests.hover
     position=staticmethod(base.TLSTests.position)
 
+    def test_repeated_error_does_not_blame_skipped_cleanup(self):
+        text = """package main
+f :: fn() -> int {
+    saved := make([]int,1)
+    defer delete(saved)
+    row := make([]int,1)
+    delete(row)
+    for i in 0..<20 { _ = row[0] }
+    return 0
+}
+main :: proc() {}
+"""
+        client, path = self.open(text, checker_args='--comptime=required')
+        uri = path.as_uri()
+        findings = client.diagnostic(uri, code='thor/fn-safety')
+        errors = [issue for issue in findings if issue['severity'] == 1]
+        self.assertEqual([issue['code'] for issue in errors], ['thor/fn-safety'])
+        self.assertEqual(errors[0]['range']['start'], self.position(text, 'row[0]', 0))
+        client.notifications.clear()
+        client.send('textDocument/didChange', {
+            'textDocument': {'uri':uri, 'version':2},
+            'contentChanges': [{'text':text.replace('delete(row)', 'defer delete(row)')}]})
+        client.diagnostic(uri, empty=True)
+
     def test_repeated_condition_tracks_the_saved_view_across_edits(self):
         from verification.practical import memory_cases
 

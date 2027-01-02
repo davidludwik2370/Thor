@@ -335,10 +335,18 @@ Number :: Cell(int)
             'Pair :: struct($T:typeid){x:T}', 'P :: Pair',
             'first :: proc(v:P(int))->int{return v.x}')
         self.replay({'input/main.thor':src}, outside=True)
-        self.source.write_text(src.replace('main :: proc() {}','main :: proc(){_=first(P(int){4})}'))
-        result = self.invoke('rust', 'check', directory=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('non-specialized polymorphic type', result.stdout + result.stderr)
+        # December Odin accepts an alias of the constructor itself. The
+        # composed replay still declines this generic declaration form.
+        self.run_result_cases(src, 'if first(P(int){4})!=4 {panic("constructor alias")}')
+        for value, message in [('P{4}', 'non-specialized polymorphic type'),
+                               ('P(f64){4}', 'Cannot assign')]:
+            with self.subTest(value=value):
+                self.source.write_text(src.replace('main :: proc() {}',
+                                                   'main :: proc(){_=first('+value+')}'))
+                result = self.invoke('rust', 'check', directory=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stdout + result.stderr)
+                self.assertIn('main.thor(5:', result.stdout + result.stderr)
 
     def test_enum_selection(self):
         src = scalar.program(

@@ -24,9 +24,19 @@ theorem worked : trial raw 250 1000 = some output := by decide +kernel
 
 def helpers := include_str "fixtures/format_calls/main.thor"
 def helperOutput := lines ["n=42","4","n=123","5","4","\"n=42\"|n=|6e3d3432",
-  "\"A\\u754cé\\U0001f525\"|41E7958C"]
+  "\"A界é🔥\"|41E7958C"]
 
 theorem forwarded : trial helpers 250 1000 = some helperOutput := by decide +kernel
+
+-- Escaped ASCII includes DEL. Unicode marks, separators and unassigned
+-- code points stay escaped unless the SDK classifies them as printable.
+theorem quoting :
+    Interpolation.quoteChar (Char.ofNat 0x7f) = some "\\x7f".toList ∧
+    Interpolation.quoteChar (Char.ofNat 0xa0) = some "\\u00a0".toList ∧
+    Interpolation.quoteChar (Char.ofNat 0x301) = some "\\u0301".toList ∧
+    Interpolation.quoteChar (Char.ofNat 0x10ffff) = some "\\U0010ffff".toList ∧
+    Interpolation.quoteChar 'β' = some ['β'] ∧
+    Interpolation.quoteChar '🔥' = some ['🔥'] := by decide +kernel
 
 theorem direct : trial (program "n := 42; fmt.println(f\"{n}\")") 40 60 = some (lines ["42"]) :=
   by decide +kernel

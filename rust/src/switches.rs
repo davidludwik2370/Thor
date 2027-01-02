@@ -1091,6 +1091,7 @@ impl Lower<'_, '_> {
                     }
                 }
                 code.push(self.g(format!("return {}", names.join(",")), arm));
+                code.extend(self.transfer_tail(id));
             }
             return Ok(Code::concat(code));
         }
@@ -1134,6 +1135,9 @@ impl Lower<'_, '_> {
             }
         } else {
             code.push(self.switch_arm(arm, hints, false)?);
+        }
+        if targets.is_none() {
+            code.extend(self.transfer_tail(id));
         }
         Ok(Code::concat(code))
     }

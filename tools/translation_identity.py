@@ -22,6 +22,49 @@ def pad(size, alignment):
     return (size + alignment - 1) // alignment * alignment
 
 
+class StagedLength(Outside):
+    """A #run extent needs the kernel-checked phase value before layout."""
+
+
+def checked_length(value):
+    require(type(value) is int and 0 <= value < 1 << 63, 'expected a natural array length fitting int')
+    return value
+
+
+@dataclass(frozen=True)
+class LengthExpr:
+    """Exact compile-time arithmetic. A lookup is never a new binder."""
+    op: str
+    left: object
+    right: object = None
+
+    def lean(self):
+        if self.op == 'number':
+            return f'(.number ({self.left}))'
+        if self.op == 'lookup':
+            return f'(.lookup {quote(self.left)})'
+        rhs = '' if self.right is None else ' ' + self.right.lean()
+        return f'(.{self.op} {self.left.lean()}{rhs})'
+
+    def evaluate(self, mapping):
+        if self.op == 'number':
+            return self.left
+        if self.op == 'lookup':
+            bound = mapping.get(self.left)
+            if bound is None:
+                return None
+            require(bound.kind == 'ordinal', 'expected a natural array length')
+            return checked_length(bound.args[0])
+        x = self.left.evaluate(mapping)
+        if self.op in ('neg', 'pos'):
+            return -x if self.op == 'neg' and x is not None else x
+        require(self.op in ('add', 'sub', 'mul'), 'unknown length operation')
+        y = self.right.evaluate(mapping)
+        if x is None or y is None:
+            return None
+        return x + y if self.op == 'add' else x - y if self.op == 'sub' else x * y
+
+
 @dataclass(frozen=True)
 class Shape:
     kind: str
@@ -29,7 +72,7 @@ class Shape:
 
     def lean(self):
         def term(x):
-            if isinstance(x, Shape):
+            if isinstance(x, (Shape, LengthExpr)):
                 return x.lean()
             if isinstance(x, int) and x < 0:
                 return f'({x})'
@@ -45,8 +88,14 @@ class Shape:
             bound = mapping.get(key)
             if bound is None:
                 return shape('sized', key, elem.subst(mapping))
-            require(bound.kind == 'ordinal' and bound.args[0] >= 0, 'expected a natural array length')
-            return shape('fixed', bound.args[0], elem.subst(mapping))
+            require(bound.kind == 'ordinal', 'expected a natural array length')
+            return shape('fixed', checked_length(bound.args[0]), elem.subst(mapping))
+        if self.kind == 'computed':
+            expression, elem = self.args
+            n = expression.evaluate(mapping)
+            if n is None:
+                return shape('computed', expression, elem.subst(mapping))
+            return shape('fixed', checked_length(n), elem.subst(mapping))
         if self.kind == 'alias':
             return self.args[1].subst(mapping)
         return Shape(self.kind, tuple(x.subst(mapping) if isinstance(x, Shape) else x for x in self.args))
@@ -60,6 +109,10 @@ class Shape:
         return max(values) - min(values) + 1 if values else 0
 
     def layout(self, word):
+        if self.kind == 'computed':
+            resolved = self.subst({})
+            require(resolved.kind == 'fixed', 'layout needs a closed type, found computed')
+            return resolved.layout(word)
         if self.kind == 'indexed':
             domain, elem = self.args
             size, align = elem.layout(word)
@@ -129,7 +182,7 @@ class Shape:
         if self.kind == 'fixed':
             count, elem = self.args
             size, align = elem.layout(word)
-            return count * size, align
+            return checked_length(checked_length(count) * size), align
         if self.kind == 'header':
             return self.args[1] * word, word
         if self.kind == 'structureOf':
@@ -317,7 +370,7 @@ class Types:
                 result.append((name, kind))
         return result
 
-    def natural(self, key, seen=frozenset()):
+    def integer_constant(self, key, seen=frozenset()):
         require(key not in seen and key in self.workspace.definitions, 'unproved array length')
         d = self.workspace.definitions[key]
         unit = self.workspace.units[d.unit]
@@ -327,14 +380,14 @@ class Types:
             'array length needs a constant',
         )
         j = unit.child(d.owner, n['lists']['values'][0])
-        if unit.kinds[j] == 'Ident':
-            return self.natural(unit.use(j).resolve(), seen | {key})
-        spelling = unit.t.spelling(span(unit.ns[j]))
-        require(
-            unit.kinds[j] == 'Literal' and re.fullmatch('0|[1-9](?:_?[0-9]){0,17}', spelling),
-            'unproved array length',
-        )
-        return int(spelling)
+        if unit.kinds[j] == 'Run':
+            raise StagedLength('array length requires the checked #run result')
+        # A named arithmetic expression is closed in its declaration's
+        # scope. Resolve every dependency there, including aliases and cycles.
+        expr = self.length_expression(unit, j, seen=seen | {key})
+        value = expr.evaluate({})
+        require(type(value) is int and -(1 << 63) <= value < (1 << 63), 'expected a constant integer')
+        return value
 
     def receiver(self, t):
         t = t.subst({})
@@ -496,7 +549,7 @@ class Types:
         if u.kinds[i] == 'Ident':
             key = u.use(i).resolve()
             if key not in self.constants:
-                self.constants[key] = self.natural(key)
+                self.constants[key] = self.integer_constant(key)
             return self.constants[key]
         raw = ''.join(t.text for t in u.t.between(*span(u.ns[i])))
         require(re.fullmatch('-?(0|[1-9][0-9]{0,17})', raw), 'expected a constant integer bound')
@@ -517,6 +570,36 @@ class Types:
         if root.kinds[node] == 'EnumType':
             return self.named(key)
         return None
+
+    def length_expression(self, u, i, minimum=0, seen=frozenset()):
+        n, kind = u.ns[i], u.kinds[i]
+        reason = f'source byte {n["start"]}, expected an integer array length expression'
+        if kind == 'Literal':
+            word = u.t.spelling(span(n))
+            require(re.fullmatch(r'0|[1-9](?:_?[0-9]){0,18}', word), reason)
+            return LengthExpr('number', int(word))
+        if kind == 'Ident':
+            key = u.use(i).resolve()
+            decl = self.workspace.definitions.get(key)
+            if decl and u is self.workspace.units[decl.unit] and u.kinds[decl.owner] == 'PolyType':
+                parent = u.ns[decl.owner]['parent']
+                require(u.kinds[parent] == 'ArrayType' and u.role(parent, 'len') == decl.owner,
+                        'array length needs an extent binder')
+                return LengthExpr('lookup', key)
+            if key not in self.constants:
+                self.constants[key] = self.integer_constant(key, seen)
+            return LengthExpr('number', self.constants[key])
+        if kind == 'Paren':
+            return self.length_expression(u, u.role(i, 'expr'), seen=seen)
+        if kind == 'Unary' and n['op'] in ('+', '-'):
+            return LengthExpr('neg' if n['op'] == '-' else 'pos',
+                              self.length_expression(u, u.role(i, 'expr'), 3, seen))
+        ops = {'+': ('add', 1), '-': ('sub', 1), '*': ('mul', 2)}
+        require(kind == 'Binary' and n['op'] in ops, reason)
+        op, rank = ops[n['op']]
+        require(rank >= minimum, reason)
+        return LengthExpr(op, self.length_expression(u, u.role(i, 'left'), rank, seen),
+                          self.length_expression(u, u.role(i, 'right'), rank + 1, seen))
 
     def read(self, u, i):
         require(i is not None, 'type needs inference')
@@ -555,7 +638,6 @@ class Types:
                 length = u.role(i, 'len')
                 if length is None:
                     return shape('header', 'slice', 2, element)
-                count = u.t.spelling(span(u.ns[length]))
                 if u.kinds[length] == 'PolyType':
                     binder = self.read(u, length)
                     require(not sparse and binder.kind == 'variable' and u.role(length, 'specialization') is None,
@@ -563,12 +645,6 @@ class Types:
                     return shape('sized', binder.args[0], element)
                 if u.kinds[length] == 'Ident':
                     key = u.use(length).resolve()
-                    decl = self.workspace.definitions.get(key)
-                    if decl and u is self.workspace.units[decl.unit] and u.kinds[decl.owner] == 'PolyType':
-                        parent = u.ns[decl.owner]['parent']
-                        require(not sparse and u.kinds[parent] == 'ArrayType' and u.role(parent, 'len') == decl.owner,
-                                'array length needs an extent binder')
-                        return shape('sized', key, element)
                     index = None if key in self.constants else self.domain(u, length)
                     if index:
                         require(
@@ -576,14 +652,19 @@ class Types:
                             'non-contiguous enum domain',
                         )
                         return shape('indexed', index, element)
-                    require(not sparse, 'sparse array requires an enum domain')
-                    ident = u.use(length).resolve()
-                    if ident not in self.constants:
-                        self.constants[ident] = self.natural(ident)
-                    return shape('fixed', self.constants[ident], element)
                 require(not sparse, 'sparse array requires an enum domain')
-                require(count.isascii() and count.isdecimal(), 'nonliteral array index domain')
-                return shape('fixed', int(count), element)
+                expression = self.length_expression(u, length)
+                count = expression.evaluate({})
+                if count is None:
+                    if expression.op != 'lookup':
+                        field = u.ancestor(i, {'Field'})
+                        if field >= 0:
+                            group = u.ns[field]['parent']
+                            owner = u.ns[group]['parent']
+                            require(u.kinds[owner] != 'ProcedureType' or u.role(owner, 'params') != group,
+                                    'computed generic input length needs a separate inference rule')
+                    return shape('computed', expression, element)
+                return shape('fixed', checked_length(count), element)
             require('capacity' not in n['roles'], 'fixed-capacity array')
             return shape('header', k, 5 if k == 'DynamicArrayType' else 1, element)
         if k == 'MapType':

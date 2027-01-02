@@ -48,10 +48,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) {throw 'Could not extract source artifact'}
           python tools/test_ols_json_compat.py --odin "$root\odin\odin.exe"
           if ($LASTEXITCODE -ne 0) {throw 'OLS SDK JSON compatibility checks failed'}
-          $version=(Get-Content release/version -Raw).Trim()
-          & "$root\odin\odin.exe" build tls/src "-collection:src=$PWD/tls/src" "-collection:thor=$PWD/frontend" -o:speed -thread-count:2 "-define:VERSION=thor-$version+ols-0c9438f" "-out:$env:RUNNER_TEMP\tls.exe"
+          python tools/build_tls.py --odin "$root\odin\odin.exe" -thread-count:2
           if ($LASTEXITCODE -ne 0) {throw 'Could not build current TLS'}
-          python tools/build_distribution.py --odin "$root\odin\odin.exe" --compiler rust/target/release/thor-rust.exe --installer install/target/release/thor-install.exe --tls "$env:RUNNER_TEMP\tls.exe" --vsix editors/vscode/thor-language.vsix --ols-source "$root\ols" --output "$env:RUNNER_TEMP\verified-release"
+          python tools/build_distribution.py --odin "$root\odin\odin.exe" --compiler rust/target/release/thor-rust.exe --installer install/target/release/thor-install.exe --tls tls/bin/tls.exe --vsix editors/vscode/thor-language.vsix --ols-source "$root\ols" --output "$env:RUNNER_TEMP\verified-release"
           if ($LASTEXITCODE -ne 0) {throw 'Could not package current installer'}
           $release=(Get-ChildItem "$env:RUNNER_TEMP\verified-release\*.tar.gz" | Select-Object -First 1).FullName
           .\thor-install.ps1 --bundle $release --prefix "$env:RUNNER_TEMP\thor-final" --path --vscode --code-user-data "$env:RUNNER_TEMP\code-data" --extensions-dir "$env:RUNNER_TEMP\code-extensions"

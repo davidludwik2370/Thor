@@ -26,9 +26,13 @@ def environments(directory, command):
     """Return two child-only env overlays. None is the ordinary compiler path."""
     odin = shutil.which('odin') if command else None
     root = Path(os.environ.get('THOR_ROOT', SHIM.parents[1]))
+    # The tier runner puts Thor's pinned backend first on PATH. Preserve
+    # fallback when the CLI and the independent observation would disagree.
+    private = root/'odin/odin'
     if (command not in ('build-run','build','run') or os.name != 'posix'
             or os.getenv('THOR_TEST_REBUILD_ODIN') or 'THOR_ODIN' in os.environ
-            or not odin or not os.access(SHIM, os.X_OK) or (root/'odin/odin').exists()):
+            or not odin or not os.access(SHIM, os.X_OK)
+            or (private.exists() and os.path.abspath(odin) != os.path.abspath(private))):
         yield None, None
         return
     work = directory.resolve()

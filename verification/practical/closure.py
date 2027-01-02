@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 RECORD = HERE/'selected-runs.json'
 LIVE = dict(asset=live9.asset, cache=live9.cache, delivery=live9.delivery)
 HOLDOUT = '19dda1c2a09ba504e48e09ffd7632ed57e94e8a19c70f0a69391b291518f24fb'
-PIN = '953ec0894edbb54508108a863f8a6e9f4d8ea4a4d4333b5bc97280ad9043e3db'
+PIN = '7849c13e11a3ce56d3e7cc774cc92ef2d7374e08a9243cf50a3021f5be3f3c26'
 
 
 def direct():

@@ -97,7 +97,7 @@ impl Check<'_, '_> {
                 )
             })?
         };
-        if !super::io::sdk_source_matches(std::path::Path::new(root), relative, &bytes) {
+        if !super::io::sdk_source_matches(relative, &bytes) {
             return Err(self.error(w,site,&format!("fatal-reporting SDK profile does not match {}; the changed implementation requires review",path.display())));
         }
         self.failure.verified.insert(path);

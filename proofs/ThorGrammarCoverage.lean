@@ -83,7 +83,7 @@ theorem distinct (a : Alphabet) : (keys (table a)).Nodup := by
   exact (linear h).imp (fun lt => Std.ne_of_lt lt)
 
 theorem spellings : populated members = true ∧ keys members = keys links ∧
-    (keys judgments).length = 94 ∧ members.length = 333 ∧ (values members).length = 743 ∧
+    (keys judgments).length = 94 ∧ members.length = 333 ∧ (values members).length = 744 ∧
     (values links).length = 618 := by decide +kernel
 
 theorem surface :

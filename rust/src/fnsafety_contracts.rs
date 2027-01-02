@@ -542,7 +542,12 @@ impl Check<'_, '_> {
         } else {
             amount
         };
-        let stable = required.zip(capacity).is_some_and(|(n, cap)| n <= cap);
+        // Branches can disagree on the next write index but still agree
+        // that the append fits. Keep the write weak in that case.
+        let spare = old.guaranteed_spare();
+        let fits_join = name == "append" && length.is_none()
+            && amount.is_some_and(|n| n > 0 && n <= spare);
+        let stable = fits_join || required.zip(capacity).is_some_and(|(n, cap)| n <= cap);
         let contents = self.snapshot(state, &old, at, &mut BTreeSet::new(), 0);
         let mut new = if stable {
             old.clone()
@@ -581,6 +586,7 @@ impl Check<'_, '_> {
                 self.store_memory(state, frame, &cells, &item, at, key != "[]");
             }
             new.length = required;
+            new.spare = if fits_join { spare - amount.unwrap() } else { 0 };
         } else if name == "resize" {
             // Newly exposed cells are zeroed even after a shrink/regrowth.
             // An unknown boundary weakly joins zero with previous elements.
@@ -599,6 +605,10 @@ impl Check<'_, '_> {
                 self.store_memory(state, frame, &cells, &zero, at, false);
             }
             new.length = required;
+            new.spare = 0;
+        } else if name == "reserve" {
+            // A reserve changes capacity, never the length.
+            new.length = length;
         }
         if !stable {
             new.capacity = required;

@@ -354,7 +354,7 @@
   },
   "dispatch": [
     {
-      "line": 1281,
+      "line": 1288,
       "rules": [
         "phase-policy",
         "binding-slice",
@@ -362,7 +362,7 @@
       ]
     },
     {
-      "line": 1292,
+      "line": 1299,
       "rules": [
         "attr-unused",
         "attr-ignore",
@@ -371,57 +371,57 @@
       ]
     },
     {
-      "line": 1310,
+      "line": 1317,
       "rules": [
         "names-scope"
       ]
     },
     {
-      "line": 1317,
+      "line": 1324,
       "rules": [
         "program-odin",
         "phase-policy"
       ]
     },
     {
-      "line": 1326,
+      "line": 1333,
       "rules": [
         "emit-resources"
       ]
     },
     {
-      "line": 1333,
+      "line": 1340,
       "rules": [
         "tool-errors"
       ]
     },
     {
-      "line": 1338,
+      "line": 1345,
       "rules": [
         "number-big"
       ]
     },
     {
-      "line": 1343,
+      "line": 1350,
       "rules": [
         "switch-result"
       ]
     },
     {
-      "line": 1348,
+      "line": 1355,
       "rules": [
         "collection-build",
         "emit-policy"
       ]
     },
     {
-      "line": 1355,
+      "line": 1362,
       "rules": [
         "call-query"
       ]
     },
     {
-      "line": 1358,
+      "line": 1365,
       "rules": [
         "phase-run",
         "phase-policy",
@@ -429,25 +429,25 @@
       ]
     },
     {
-      "line": 1393,
+      "line": 1400,
       "rules": [
         "names-location"
       ]
     },
     {
-      "line": 1396,
+      "line": 1403,
       "rules": [
         "fn-input"
       ]
     },
     {
-      "line": 1403,
+      "line": 1410,
       "rules": [
         "optional-list"
       ]
     },
     {
-      "line": 1406,
+      "line": 1413,
       "rules": [
         "expr-membership",
         "expr-interval",
@@ -455,40 +455,34 @@
       ]
     },
     {
-      "line": 1413,
+      "line": 1420,
       "rules": [
         "number-big",
         "fn-input"
       ]
     },
     {
-      "line": 1416,
+      "line": 1423,
       "rules": [
         "fn-result",
         "storage-clean"
       ]
     },
     {
-      "line": 1419,
+      "line": 1426,
       "rules": [
         "eval-trap"
       ]
     },
     {
-      "line": 1447,
+      "line": 1454,
       "rules": [
         "fn-input",
         "contract-check"
       ]
     },
     {
-      "line": 1474,
-      "rules": [
-        "emit-conversion"
-      ]
-    },
-    {
-      "line": 1479,
+      "line": 1481,
       "rules": [
         "emit-conversion"
       ]
@@ -500,73 +494,79 @@
       ]
     },
     {
-      "line": 1498,
+      "line": 1493,
+      "rules": [
+        "emit-conversion"
+      ]
+    },
+    {
+      "line": 1505,
       "rules": [
         "emit-conversion",
         "fn-input"
       ]
     },
     {
-      "line": 1505,
+      "line": 1512,
       "rules": [
         "names-location",
         "fn-specialize"
       ]
     },
     {
-      "line": 1517,
+      "line": 1524,
       "rules": [
         "fn-result",
         "scope-owner"
       ]
     },
     {
-      "line": 1547,
+      "line": 1554,
       "rules": [
         "fn-callback"
       ]
     },
     {
-      "line": 1552,
+      "line": 1559,
       "rules": [
         "call-query",
         "fn-result"
       ]
     },
     {
-      "line": 1558,
+      "line": 1565,
       "rules": [
         "format-life"
       ]
     },
     {
-      "line": 1575,
+      "line": 1582,
       "rules": [
         "expr-struct",
         "number-big"
       ]
     },
     {
-      "line": 1578,
+      "line": 1585,
       "rules": [
         "number-big"
       ]
     },
     {
-      "line": 1583,
+      "line": 1590,
       "rules": [
         "expr-power",
         "format-life"
       ]
     },
     {
-      "line": 1586,
+      "line": 1593,
       "rules": [
         "format-life"
       ]
     },
     {
-      "line": 1589,
+      "line": 1596,
       "rules": [
         "fn-tail",
         "fn-result",
@@ -574,52 +574,52 @@
       ]
     },
     {
-      "line": 1605,
+      "line": 1612,
       "rules": [
         "switch-result",
         "switch-skip"
       ]
     },
     {
-      "line": 1610,
+      "line": 1617,
       "rules": [
         "switch-result",
         "phase-switch"
       ]
     },
     {
-      "line": 1613,
+      "line": 1620,
       "rules": [
         "switch-compare"
       ]
     },
     {
-      "line": 1616,
+      "line": 1623,
       "rules": [
         "phase-switch"
       ]
     },
     {
-      "line": 1619,
+      "line": 1626,
       "rules": [
         "collection-build"
       ]
     },
     {
-      "line": 1622,
+      "line": 1629,
       "rules": [
         "call-type",
         "expr-extrema"
       ]
     },
     {
-      "line": 1630,
+      "line": 1637,
       "rules": [
         "expr-extrema"
       ]
     },
     {
-      "line": 1635,
+      "line": 1642,
       "rules": [
         "emit-assignment",
         "index-sequence",
@@ -627,65 +627,65 @@
       ]
     },
     {
-      "line": 1640,
+      "line": 1647,
       "rules": [
         "loop-typed"
       ]
     },
     {
-      "line": 1645,
+      "line": 1652,
       "rules": [
         "format-life"
       ]
     },
     {
-      "line": 1653,
+      "line": 1660,
       "rules": [
         "fn-callback",
         "fn-specialize"
       ]
     },
     {
-      "line": 1660,
+      "line": 1667,
       "rules": [
         "format-fields",
         "format-life"
       ]
     },
     {
-      "line": 1680,
+      "line": 1687,
       "rules": [
         "optional-list",
         "eval-choice"
       ]
     },
     {
-      "line": 1725,
+      "line": 1732,
       "rules": [
         "names-scope",
         "names-import"
       ]
     },
     {
-      "line": 1756,
+      "line": 1763,
       "rules": [
         "loop-typed"
       ]
     },
     {
-      "line": 1759,
+      "line": 1766,
       "rules": [
         "collection-set"
       ]
     },
     {
-      "line": 1764,
+      "line": 1771,
       "rules": [
         "expr-array"
       ]
     },
     {
-      "line": 1769,
+      "line": 1776,
       "rules": [
         "expr-power",
         "expr-membership",
@@ -694,87 +694,87 @@
       ]
     },
     {
-      "line": 1772,
+      "line": 1779,
       "rules": [
         "expr-concat"
       ]
     },
     {
-      "line": 1775,
+      "line": 1782,
       "rules": [
         "expr-power"
       ]
     },
     {
-      "line": 1778,
+      "line": 1785,
       "rules": [
         "expr-repeat"
       ]
     },
     {
-      "line": 1785,
+      "line": 1792,
       "rules": [
         "optional-panic"
       ]
     },
     {
-      "line": 1788,
+      "line": 1795,
       "rules": [
         "format-helpers"
       ]
     },
     {
-      "line": 1814,
+      "line": 1821,
       "rules": [
         "index-sequence",
         "index-view"
       ]
     },
     {
-      "line": 1820,
+      "line": 1827,
       "rules": [
         "emit-readonly"
       ]
     },
     {
-      "line": 1822,
+      "line": 1829,
       "rules": [
         "expr-ternary"
       ]
     },
     {
-      "line": 1853,
+      "line": 1876,
       "rules": [
         "switch-result"
       ]
     },
     {
-      "line": 1872,
+      "line": 1895,
       "rules": [
         "call-default",
         "call-site"
       ]
     },
     {
-      "line": 1873,
+      "line": 1896,
       "rules": [
         "fn-tail"
       ]
     },
     {
-      "line": 1876,
+      "line": 1899,
       "rules": [
         "emit-readonly"
       ]
     },
     {
-      "line": 1879,
+      "line": 1902,
       "rules": [
         "names-using"
       ]
     },
     {
-      "line": 1926,
+      "line": 1949,
       "rules": [
         "attr-unused",
         "storage-access",
@@ -782,14 +782,14 @@
       ]
     },
     {
-      "line": 1962,
+      "line": 1985,
       "rules": [
         "emit-private",
         "eval-defer"
       ]
     },
     {
-      "line": 1969,
+      "line": 1992,
       "rules": [
         "emit-private"
       ]
@@ -2060,7 +2060,34 @@
     ],
     "model-helper": [
       "ThorIdentity.sized_actual",
+      "ThorIdentity.computed_actual",
+      "ThorIdentity.count_exact",
+      "ThorIdentity.length_local",
+      "ThorIdentity.length_needs_binding",
+      "ThorIdentity.no_open_layout",
+      "ThorDispatch.instantiated_closed",
+      "ThorFlow.IndexTerm.lowered",
+      "ThorFlow.IndexTerm.captured",
+      "ThorFlow.IndexTerm.closed_eval",
+      "ThorFlow.IndexTerm.observe_bind",
+      "ThorFlow.IndexTerm.observe_done",
+      "ThorFlow.IndexTerm.closed_silent",
+      "ThorFlow.IndexTerm.ordered",
+      "ThorFlow.IndexTerm.emitted_order",
+      "ThorFlow.fixed_step",
+      "ThorFlow.guard_step",
+      "ThorFlow.fixed_place",
+      "ThorFlow.IndexedWrite.gather_once",
+      "ThorFlow.IndexedWrite.preserve",
+      "ThorFlow.Section.endpoint_once",
+      "ThorFlow.Section.saved_bounds",
+      "ThorFlow.Section.preserve",
+      "ThorFlow.InstanceRead.offset_once",
+      "ThorFlow.InstanceRead.specialized",
+      "ThorFlow.InstanceRead.preserve",
+      "ThorFlow.read_bound",
       "ThorFlow.folded_index",
+      "ThorFlow.folded_bound",
       "ThorFlow.read_steps",
       "ThorFlow.operand",
       "ThorEval.repeated_test",
@@ -3180,6 +3207,7 @@
       "ThorC15Digits.loop",
       "ThorC15Digits.checked",
       "ThorC15Digits.exactWidth",
+      "ThorC15Digits.exactWidthIn",
       "ThorC15Digits.fits",
       "ThorC15Digits.firstError",
       "ThorC15Digits.bodyExact",
@@ -3503,11 +3531,11 @@
     },
     ".github/workflows/translation.yml": {
       "group": "audit",
-      "sha256": "5bccb1320d22726842a80ade146e9799cb72b3135d771d3631f0f6cb95164143"
+      "sha256": "c681457913ca530e73d451c87bddc874f29e095d946d2d879e955bcddbbe3071"
     },
     "cli/help.json": {
       "group": "integration",
-      "sha256": "1b5527e244ee91486cd098212920bec89d73604f56f0d1397d5a39c8782d1a9b"
+      "sha256": "ee9588ee184b95bc4627003359f1ab37efb50f9da2c350eaa1e9a07d220fe655"
     },
     "docs/semantics.json": {
       "group": "audit",
@@ -3527,7 +3555,7 @@
     },
     "docs/validation/translation-cases.json": {
       "group": "audit",
-      "sha256": "116ea56b643e33cc35e886fa37607305e22f0a816b30d6416e013b6cb94e5bfa"
+      "sha256": "70087bb872a7e3441541cb1b354888e64e06afcda6983aeffd0fa3c93e945236"
     },
     "docs/validation/translation-corpus.json": {
       "group": "audit",
@@ -3535,19 +3563,19 @@
     },
     "docs/validation/translation-correspondence.json": {
       "group": "audit",
-      "sha256": "d1fe952b0152096773f3f0e826631897030f6a35d82e3573cfdd92824ccc8d84"
+      "sha256": "4e4c3ccb15516d4c90f2a1125a304849e85ccc4c66609f9ded365e2fa8539963"
     },
     "docs/validation/translation-floor.json": {
       "group": "audit",
-      "sha256": "22532db20f6586c60dfad5fb898670949133b45ad0cd98e3f67f191f3a8cf15d"
+      "sha256": "161e896b6c4dcab56b83412770cd00ad612d262fadbec01c02aefecffb161a11"
     },
     "docs/validation/translation-signatures.json": {
       "group": "audit",
-      "sha256": "ebf336203159187354f8bc3c261a088cfcb148e28578db84fcb531d72a445910"
+      "sha256": "4fb4518ecd68e7d1a85e4fccc5b3f9b4af23bf7893e572359d1a21abb1c48690"
     },
     "frontend/main.odin": {
       "group": "source discovery",
-      "sha256": "3ea5035047e4775f9f18f2bfc828cc61f53ef8448109bc1ac3db02d1bffb9e0a"
+      "sha256": "d2508a77726df4fc67eff3e24329b925761ae5d7a425c1fcd8606a4826003398"
     },
     "frontend/parser/comprehensions.odin": {
       "group": "comprehension",
@@ -3571,7 +3599,7 @@
     },
     "frontend/parser/parser.odin": {
       "group": "declarations",
-      "sha256": "96a69f079c3069f9281e433b114e54b75443b14cb4123b02d0513a83cb4188dc"
+      "sha256": "8dc89cfe36738bc6fcf00ae2d48373302794bdc0be939062a37d7181f74b2795"
     },
     "frontend/parser/precedence.odin": {
       "group": "expression syntax",
@@ -3583,11 +3611,11 @@
     },
     "frontend/tokenizer/interpolation.odin": {
       "group": "formatting",
-      "sha256": "14b01a6f74032e52bf1c9af04971cde013917ff3bf826d87d9ce5eb2dd44db5e"
+      "sha256": "91eb504dfb7434a84d536b6732b63260e39656c0133e6808950926bfac27d30e"
     },
     "frontend/tokenizer/semicolon.odin": {
       "group": "source discovery",
-      "sha256": "33fd9cfddd6e7a60f89ba5520df930eec51f1973459a895c5de8b5be7508b118"
+      "sha256": "d6e2f3ec0127261b15b0c435730d951ea8bf3b1e4037b1b9d6c83584fa55fe66"
     },
     "frontend/tokenizer/token.odin": {
       "group": "source discovery",
@@ -3595,7 +3623,7 @@
     },
     "frontend/tokenizer/tokenizer.odin": {
       "group": "source discovery",
-      "sha256": "1958a7771413f8eaa812d946702181fea909753c6cc65fb0fdf4c52fee360321"
+      "sha256": "f0d28830e905552569f521a1c41b50d8f456dcf1a119320d3e5e1e82aa170262"
     },
     "frontend/tokenizer/tokenizer_test.odin": {
       "group": "source discovery",
@@ -3639,7 +3667,7 @@
     },
     "proofs/ThorCertificate.lean": {
       "group": "proof",
-      "sha256": "2d1f695837a9dd9fcfc24b8068ad1a2fc4877e0dfa91942f33bc4f5b29c8c907"
+      "sha256": "249fbbea9bc84382fcbe6e908d64b56aa8585cd738c37152aee30ff291bbc5ad"
     },
     "proofs/ThorCheckedFn.lean": {
       "group": "proof",
@@ -3691,7 +3719,7 @@
     },
     "proofs/ThorDispatch.lean": {
       "group": "proof",
-      "sha256": "a11c3a8aeda952bcc3b960594dbaf7de925ac97d4e67b5f12335809e02a347a6"
+      "sha256": "b528fc729017607fe1920dc6ec29daa776f71c7f0db7f261103271babc5670bb"
     },
     "proofs/ThorDuties.lean": {
       "group": "proof",
@@ -3823,7 +3851,7 @@
     },
     "proofs/ThorFlow.lean": {
       "group": "proof",
-      "sha256": "1a4256a9b48fd576e9db9dd5252ec78574ff402b582ee0db2176f20bc7f7fd4e"
+      "sha256": "6cf32e522597c6284a4d0abe8fa41509ae9cc0bb3affd452fa43974537ee748d"
     },
     "proofs/ThorForeign.lean": {
       "group": "proof",
@@ -3935,7 +3963,7 @@
     },
     "proofs/ThorFrontLex.lean": {
       "group": "proof",
-      "sha256": "2183e1a50a0465642189dafa6788a093e21a523bab9a22da84f1c4604f1a1c51"
+      "sha256": "8c379a67cacf38d589d0ec96c2e2a48fb56d3d18b61796829343fa372451cbc5"
     },
     "proofs/ThorFrontLookup.lean": {
       "group": "proof",
@@ -3959,11 +3987,11 @@
     },
     "proofs/ThorFrontParse.lean": {
       "group": "proof",
-      "sha256": "a1a47317c8603c7f30d39cecfc8cf4c83c5aca0f6beacdf93d527ce411d50a69"
+      "sha256": "2997416ffb907f428ae0411c4204f591cb3e293e693c1a16ff0a046176652920"
     },
     "proofs/ThorFrontParser.lean": {
       "group": "proof",
-      "sha256": "c97af206a9487b5946e30d4389aa16aa454085dc57c96f8a982e069eac9320ec"
+      "sha256": "4c0f19600b23daf41fbbeb6e57dbd41ec099008342eb34ff8674285e6b0878b7"
     },
     "proofs/ThorFrontPolicy.lean": {
       "group": "proof",
@@ -4095,7 +4123,7 @@
     },
     "proofs/ThorIdentity.lean": {
       "group": "proof",
-      "sha256": "e02e8eb4c967b1f364389157c3f5b1a7adc5feb04f0cfe03c06dadb848f99cbd"
+      "sha256": "a200cbfe4bd67d652fb3813113f5ccf61e7c08c7ddf9423c2ebab5b7184d8d8f"
     },
     "proofs/ThorIndex.lean": {
       "group": "proof",
@@ -4123,11 +4151,11 @@
     },
     "proofs/ThorIndexDelivery.lean": {
       "group": "proof",
-      "sha256": "bc5f73e905e4f093861385fa3f94c505f7e85dd4346f0a7df4ea7db8db447556"
+      "sha256": "5861abce59ac0703656207e8b26cc192452bca15a9567a0daa45c9670f2d6a6d"
     },
     "proofs/ThorIndexDispatch.lean": {
       "group": "proof",
-      "sha256": "3eb8abd11bbf570768ea99bb8f0bd1c919e34ee193960126e7f3956df91f8839"
+      "sha256": "ad0add83511a44597f3dbff88c9bf7f2d694e48a831a0c2de69b09b942b2be82"
     },
     "proofs/ThorIndexExpressions.lean": {
       "group": "proof",
@@ -4171,7 +4199,7 @@
     },
     "proofs/ThorIndexRendering.lean": {
       "group": "proof",
-      "sha256": "8ea556e1ca09d4bacdf45935ff8d1820b2edabb3f7442b9906c2e4393885c958"
+      "sha256": "dcbec9268230b26e57c93ef062f258d141df4c99d46c72323b9c68bd8ec8a4ba"
     },
     "proofs/ThorIndexReplay.lean": {
       "group": "proof",
@@ -4183,7 +4211,7 @@
     },
     "proofs/ThorIndexRoute.lean": {
       "group": "proof",
-      "sha256": "711dab66ab675f875b81d9e04e17ef9444079c654cc5dd9759d3fe6266a7907a"
+      "sha256": "f06b5edd7cf343a9b1090b9a3fe575c0aa14afcae1f21948a1809664fee09696"
     },
     "proofs/ThorIndexRows.lean": {
       "group": "proof",
@@ -4283,7 +4311,7 @@
     },
     "proofs/ThorLink.lean": {
       "group": "proof",
-      "sha256": "0d9dc70530487e40e197f0c4272e641e568268daada29b2a5c4a11d14fe2a916"
+      "sha256": "a42a9b69a79a827b9c3ed15685680ccf0cfa252367459812b309239e1353207a"
     },
     "proofs/ThorLive.lean": {
       "group": "proof",
@@ -4983,7 +5011,7 @@
     },
     "runtime/basic/basic.thor": {
       "group": "runtime library",
-      "sha256": "fd12c5900f106a3db60eeee79970ffa9deefec5128bcef05d0a76cd4cd5962c6"
+      "sha256": "0fc3920323d24c3549ed54ac3beab4ddda6cb04454857110a7b3f6599809f24e"
     },
     "runtime/big/big.odin": {
       "group": "big number ownership",
@@ -5223,23 +5251,19 @@
     },
     "rust/data/memory-raylib.json": {
       "group": "runtime verdict",
-      "sha256": "e247e74e1c68444a6d20ca88acae8a261c91758a319361216eaac66a6b1fa885"
+      "sha256": "d2aa60dfe62f1ab63a609392a3b0e8b43d5fdeac5e2f7444f9045a287e87e249"
     },
     "rust/data/memory-startup.json": {
       "group": "runtime verdict",
-      "sha256": "0bbd8fc7872ed8c9bc052e0a3598b0229183368c69d941d80efd02e9f083a033"
+      "sha256": "323770f3cfe8fce76d00f2da8e954c314f74e4fbb32340b01663674fe0b00173"
     },
     "rust/data/noalloc-instructions.json": {
       "group": "allocation policy",
-      "sha256": "25a0c21a0795cd0a623ccb48a288fce6fbd753e4f108ee5b0dad3616ffdf72b4"
-    },
-    "rust/data/noalloc-io-sdk-windows.json": {
-      "group": "allocation policy",
-      "sha256": "ab1af025f6095e39fab9b6285938247e936292445470234cef2b4daecc118097"
+      "sha256": "c2988046566e26e8f01c211f4fed1a27521b93701170a75a739c71eaa6c0842e"
     },
     "rust/data/noalloc-io-sdk.json": {
       "group": "allocation policy",
-      "sha256": "1aa5cd59b1b4ca4177ffa48bb75e4f87c1612a7f33ab85b891b1bbb7dcb73413"
+      "sha256": "0e25acd007a4e437d4ba4a15e768c2a52c3c79bb58adff7adaa9e09fe9f69ae5"
     },
     "rust/examples/frontend_observer.rs": {
       "group": "audit",
@@ -5247,7 +5271,7 @@
     },
     "rust/src/access.rs": {
       "group": "subscript",
-      "sha256": "6c1019f74073c79c47dc17158b74be3650cb263fcc1394b2014f6194f2c36fd7"
+      "sha256": "063151e48d8d9778b483e68b9987c93bdcf06c748d4bbb5ec3623d253adba1d0"
     },
     "rust/src/ast.rs": {
       "group": "source discovery",
@@ -5323,7 +5347,7 @@
     },
     "rust/src/branchlocations.rs": {
       "group": "source identity",
-      "sha256": "4d2ccf21f3fb988f61e621aa783edb1f2605c8c7a43a3400818b62b392db2330"
+      "sha256": "efbb0f02e15696f5d94fcde2669e03da7cb39cbb5bb68640b6b2da3fbd5a08c7"
     },
     "rust/src/builtintypes.rs": {
       "group": "type queries",
@@ -5335,7 +5359,7 @@
     },
     "rust/src/calls.rs": {
       "group": "call resolution",
-      "sha256": "63d74a18e6274ac5e50d93d76e02423dfb73d936bea58ba7b2dfba2762f067fd"
+      "sha256": "b8f6136f1d03d2bb20f8015938ee8fa3325eed0f61024dfa21d7ef605017e222"
     },
     "rust/src/capture_plan.rs": {
       "group": "expression captures",
@@ -5367,7 +5391,7 @@
     },
     "rust/src/constants.rs": {
       "group": "branch selection",
-      "sha256": "fdb00fad85f81ce477b1133953a2459fe9c176ca23c315c64564abec702e991b"
+      "sha256": "e712cd4b693c36eddafd3a750d01059370e5afbc9889f397e348dd7a30b76ff1"
     },
     "rust/src/contextlower.rs": {
       "group": "context",
@@ -5399,7 +5423,7 @@
     },
     "rust/src/diagnosticcleanup.rs": {
       "group": "diagnostics",
-      "sha256": "aaae6c7f743bf6ee1e746ca31b93ca438af411605d3022b26b885026bec6e696"
+      "sha256": "1376bfa6f712afeee31ea79c965f97bbf8209813d6f2e46be31517fc80910460"
     },
     "rust/src/digest.rs": {
       "group": "support",
@@ -5411,7 +5435,7 @@
     },
     "rust/src/diskcache.rs": {
       "group": "host cache",
-      "sha256": "28c564e15a98dfaf26af689ffeea58c809d89b8cd43169b8cdc2142cd8f0f8ef"
+      "sha256": "acde0b151bc1ac89c79f7e15f725a38dfccc60eac6c11f19a2ef895711812c7b"
     },
     "rust/src/dispatch_policy.rs": {
       "group": "frontend policy",
@@ -5427,7 +5451,7 @@
     },
     "rust/src/evaluation.rs": {
       "group": "host execution",
-      "sha256": "177c7cbee39dbddfe4ed6aa27ab52b8b45e687b2b68abf54d31331a7f880e309"
+      "sha256": "fec82dd3ea57a26df837408c1ae36574027c9c748ed75b818e90224e44741719"
     },
     "rust/src/evaluationbatch.rs": {
       "group": "host execution",
@@ -5455,7 +5479,7 @@
     },
     "rust/src/evaluationexec.rs": {
       "group": "host execution",
-      "sha256": "c9b04260726c0c818eb3fce24476e75f0f214d92203506cf0a60fd30c9c01917"
+      "sha256": "6660b6de9f44cfeb08f08ab16c55688ce68768fd407475e53693eb5a780b6f1d"
     },
     "rust/src/evaluationidentity.rs": {
       "group": "host cache",
@@ -5531,7 +5555,7 @@
     },
     "rust/src/fnsafety.rs": {
       "group": "checked fn",
-      "sha256": "349ac9e0d146f8bb0df3bb1778cc210bd7bfbe52ac9364e99d6787cc8742b2c6"
+      "sha256": "49aecba8a534644b289ce0e2471e8a61160b2fc45cbf43ab823ea29abb8a0207"
     },
     "rust/src/fnsafety_constructions.rs": {
       "group": "checked fn",
@@ -5539,15 +5563,15 @@
     },
     "rust/src/fnsafety_contracts.rs": {
       "group": "checked fn",
-      "sha256": "cb6d076ba0a6f10672be4ebd245ea6cf3623de9cb4558cc91edec647ae4d172b"
+      "sha256": "cfb783ec3d459f9cf318b2b1c01d896cb7140088f32f9552c6ca8e8fb867cbb2"
     },
     "rust/src/fnsafety_expr.rs": {
       "group": "checked fn",
-      "sha256": "cefc732cfe8d926e236e2f40aa00e4b773748fc3afc3faac5d2f63cc10f9b381"
+      "sha256": "e1661b3313d25b943b55f3b4454648362a8fa5374b1a105e05b7b9e0502b2f15"
     },
     "rust/src/fnsafety_flow.rs": {
       "group": "checked fn",
-      "sha256": "bbc7062e41129509393720301e49543a9bac42e2109cdd5c47e1ad98eb8c5af8"
+      "sha256": "cfea8c9275e307be6f8a7f09160c0a99da350fe41c10a2ebe00bf5303c22e392"
     },
     "rust/src/fnsafety_heap.rs": {
       "group": "checked fn",
@@ -5595,7 +5619,7 @@
     },
     "rust/src/intervals.rs": {
       "group": "operators",
-      "sha256": "e963bcd1911c3bbf6fe01ceb83b90feec9afce5ffa91d473f7e617e165735ecb"
+      "sha256": "3d3350a5042b30dd6dfd819d2b6344a0390b4270e0c488bcdbf10bdb378a4b5b"
     },
     "rust/src/intrinsictypes.rs": {
       "group": "queries",
@@ -5611,7 +5635,7 @@
     },
     "rust/src/lifetime.rs": {
       "group": "runtime verdict",
-      "sha256": "1b8ac8250c433b32509aa675aae3be37dfcc81cb6a6cb4d2a308afa194f87ef1"
+      "sha256": "396ea3243ba715a31194ab7f3e89ea71cedfe25a539bf53ed8911e1df29e7474"
     },
     "rust/src/lifetime_allocators.rs": {
       "group": "runtime verdict",
@@ -5743,7 +5767,7 @@
     },
     "rust/src/lower.rs": {
       "group": "dispatcher",
-      "sha256": "490e26df9adc97ab09a1fc7e7aa51e28164d656e57e0950561d772a8c8f1bb49"
+      "sha256": "1613c88ceed558210a682fad6fb8fc4eb3246615e585b877250cb2bd25eaafbb"
     },
     "rust/src/main.rs": {
       "group": "integration",
@@ -5767,7 +5791,7 @@
     },
     "rust/src/memory_arrays.rs": {
       "group": "runtime verdict",
-      "sha256": "66487b072a8c862d25038e305c80c0ae18f48af4801e50129188f560b5db89f7"
+      "sha256": "2019374c1d26796dbd75c0cb417db5d9a1c3d7b44abdfee080879e24dd3bafd1"
     },
     "rust/src/memory_basic.rs": {
       "group": "runtime verdict",
@@ -5831,11 +5855,11 @@
     },
     "rust/src/memory_evidence.rs": {
       "group": "runtime verdict",
-      "sha256": "21deffa02deefebd61ff04a37494ed84f70535f86ebd141fb3cfd1b809f4b68c"
+      "sha256": "0829feddeceb17fbc748b1c8cfe105f3e3ca4203aa148c5b0f87b6c3333449cc"
     },
     "rust/src/memory_execution.rs": {
       "group": "runtime verdict",
-      "sha256": "8b51c7955b6cbf7b61293028d7459328149ed07623c623324445feb2b6ab793e"
+      "sha256": "4aa4770d278a4cc95595aa80d06e7f28cefc07b57905047302d37f4f62486707"
     },
     "rust/src/memory_execution_arenas.rs": {
       "group": "runtime verdict",
@@ -5843,11 +5867,11 @@
     },
     "rust/src/memory_execution_arrays.rs": {
       "group": "runtime verdict",
-      "sha256": "f07737864fbc8ac2ef7e1fe99ccf4a2f6f1afb3d8c0aff409859f1ff2205c1ff"
+      "sha256": "590333fc37994891718dfcb37c728084ffbf7896a1a27164e3f908dba36dc773"
     },
     "rust/src/memory_execution_callbacks.rs": {
       "group": "runtime verdict",
-      "sha256": "33e8ab236ce0f04485dc54dfee4410c2f3ca7d219514778d6979349e1380ecf5"
+      "sha256": "748617023a6f1036a337674f220a3b996af05139c800a86d3b172db0c2cf134f"
     },
     "rust/src/memory_execution_fold.rs": {
       "group": "runtime verdict",
@@ -6003,7 +6027,7 @@
     },
     "rust/src/memory_scalar.rs": {
       "group": "runtime verdict",
-      "sha256": "c3821f43f0e662a34fcacaff7d8c0cc0aea0879eb2a3280959239846ed8dbccb"
+      "sha256": "85513de09a3e7482c46fea429276354fcb26c0dcecf0e03b0038a502627c4033"
     },
     "rust/src/memory_selections.rs": {
       "group": "runtime verdict",
@@ -6015,7 +6039,7 @@
     },
     "rust/src/memory_startup.rs": {
       "group": "runtime verdict",
-      "sha256": "04aa25a9b4dceb334f855a14c06f69e16ad9af01a9662e2ab0363217e3ddf1e2"
+      "sha256": "fed0b53b84ffbaa202a60000016a288c78437ea07fca803228f8db05caa70a94"
     },
     "rust/src/memory_text.rs": {
       "group": "runtime verdict",
@@ -6031,11 +6055,11 @@
     },
     "rust/src/memory_values.rs": {
       "group": "runtime verdict",
-      "sha256": "53015832800efe544262fc232639a8bac106b546d264a7b5e27a2424adfaeaa1"
+      "sha256": "0fc1a0718a5366f02d826926da1a6a6050917919b54f12265e4418b085e3357d"
     },
     "rust/src/memory_verdict.rs": {
       "group": "runtime verdict",
-      "sha256": "6f116e85e3ac9b0af5e8207793d3220b876937869f54644842f6e91a403a0017"
+      "sha256": "bb8b14c13f634c201c80c36a391ef22e97abdd61b54dcb84fc310666a423b228"
     },
     "rust/src/memory_worker_maps.rs": {
       "group": "runtime verdict",
@@ -6047,7 +6071,7 @@
     },
     "rust/src/migrate.rs": {
       "group": "migration",
-      "sha256": "f0a079d2267b3229914bf6d18eacefd3b6ddb834e5395a3981e320e0f7b5d2ce"
+      "sha256": "da96aa0d8891df7c449e0d052fdd3a677c6aaebffa8e2e5421ea1178d9b15414"
     },
     "rust/src/migration_command.rs": {
       "group": "migration",
@@ -6063,7 +6087,7 @@
     },
     "rust/src/migration_validation.rs": {
       "group": "migration",
-      "sha256": "6ed546a215d84ee9cc6e9409b8fd0b42f5d3698a06e6b8acbd23b9ef3ca0312b"
+      "sha256": "422a1fec06aea0466bffed24352616fd025c9482fed4c33503a30c5b468e1d57"
     },
     "rust/src/namescope.rs": {
       "group": "binding",
@@ -6071,7 +6095,7 @@
     },
     "rust/src/native_compat.rs": {
       "group": "native checking",
-      "sha256": "e244997b14bb95071e9da1544a4c3b4ac7a9f7c4fe9e550de5e6ed046d93851d"
+      "sha256": "e039307c1244353a4dcde3056f00a212610138a5663171f73c11fc14ce9ab216"
     },
     "rust/src/nativechecks.rs": {
       "group": "native checking",
@@ -6083,7 +6107,7 @@
     },
     "rust/src/nativeview.rs": {
       "group": "native checking",
-      "sha256": "dc5bcc6b3cac3b28162e72ec19a8cc42a9f9e377aef3984e2708a167670848c9"
+      "sha256": "f297c003c5e610f693b03cb39c75c46b84f87ed8e6a4cdf58e157212962cc2e7"
     },
     "rust/src/noalloc.rs": {
       "group": "allocation policy",
@@ -6103,7 +6127,7 @@
     },
     "rust/src/noallocfailure.rs": {
       "group": "allocation policy",
-      "sha256": "8454c1b7b0c0cdb6f26c0c6fa4d1a5da9e0c3e40fe23ecb0b3c39a1bcb1f3e2a"
+      "sha256": "226d4c802af320fda36df04221bf1fd25f7d18c4164336e614d3bbb05163b144"
     },
     "rust/src/noallocflow.rs": {
       "group": "allocation policy",
@@ -6111,7 +6135,7 @@
     },
     "rust/src/noallocio.rs": {
       "group": "allocation policy",
-      "sha256": "d0f052351b123373ff5c1c03d13930150beff6e485feada6839792a8dccad7a4"
+      "sha256": "5affe2cbddd614f374d0ad6d55ca2b7e56aefa19d48b3cef72bc3703a97dc465"
     },
     "rust/src/noallocrandom.rs": {
       "group": "allocation policy",
@@ -6187,7 +6211,7 @@
     },
     "rust/src/privileges.rs": {
       "group": "permission checks",
-      "sha256": "d48566480796fd1251a5a9874c1bb618363bcd4f11a21dafa252ff4eb4dd1558"
+      "sha256": "07371c599003a49d5943857c862e9ff0b6cd63c1b3998d5c650987266db7edbc"
     },
     "rust/src/privilegesummaries.rs": {
       "group": "permission checks",
@@ -6275,7 +6299,7 @@
     },
     "rust/src/purity.rs": {
       "group": "pure type guards",
-      "sha256": "7a8ceba8adbe0fc90e948413a6e71c7fdddc8ee4b09b20517913cd22dd4a4ccc"
+      "sha256": "4b3c370f738a1fbb36c692a267d4c0f5f23747c645a8446119dc50fccc490e03"
     },
     "rust/src/readonlydata.rs": {
       "group": "literals",
@@ -6311,7 +6335,7 @@
     },
     "rust/src/runtimeview.rs": {
       "group": "SDK selection",
-      "sha256": "bc4f4a078e5a9f5f72cacb7a25a22bc1a6cdf7c26d1bdcb45278b1e551357d10"
+      "sha256": "2a1989847e1964a01474c31ad962ac2eb5d3c6ad6d763b15947b740f531ea189"
     },
     "rust/src/scalar.rs": {
       "group": "scalar lowering",
@@ -6331,7 +6355,7 @@
     },
     "rust/src/semantics.rs": {
       "group": "type queries",
-      "sha256": "9aa554cfa95bab34c63beb9fc589f7310414e4524337cd9c4dd15a87902c5db5"
+      "sha256": "4701f01b44955a8d4b93d485a1c00b2416e1b85330df8578ec929507d0917042"
     },
     "rust/src/sets.rs": {
       "group": "sets",
@@ -6343,7 +6367,7 @@
     },
     "rust/src/source_tools.rs": {
       "group": "diagnostics",
-      "sha256": "b48066c44430029c3157aedaf0fc0302d39114b81644bdcc7dd1920c7a78e71f"
+      "sha256": "ef8f825a50aa4b8d4bd3beaa9687f2c55584c8075490cb10099cd251973d7360"
     },
     "rust/src/source_uses.rs": {
       "group": "binding",
@@ -6367,7 +6391,7 @@
     },
     "rust/src/switches.rs": {
       "group": "switch",
-      "sha256": "710b481a9c289803fdb60bd2d1a56bf46b94b3ab53e51358d4630d79d78d93d4"
+      "sha256": "547824006baf10acc17d22ef8e2ec72cad3738ac05977c64b61ae4ca94cbd61b"
     },
     "rust/src/symbolizer.rs": {
       "group": "debugging",
@@ -6383,11 +6407,11 @@
     },
     "rust/src/typedloops.rs": {
       "group": "typed ranges",
-      "sha256": "95b16aee5bf08a9e393557a37aa67be95dd1a7bf32b54d02fc7b777def40f07a"
+      "sha256": "fc6ccbd7e066aa1d12a28024b89b6d039c0ebc3300707fc525fcd660840e8d07"
     },
     "rust/src/typefacts.rs": {
       "group": "type queries",
-      "sha256": "8634835456ce55a65bb73df4c9ac95b1412509ef5f4d975d1f2c5aa55dff988e"
+      "sha256": "b8fbc4c7045986d2f7f75511fcb927ee1e11c9ea28ad75f350a3395e51dc3bfc"
     },
     "rust/src/typepool.rs": {
       "group": "type queries",
@@ -6407,7 +6431,7 @@
     },
     "rust/src/vet.rs": {
       "group": "advice",
-      "sha256": "486337b13772913e13c56a8a022ce162f553cc1afb4ce12b9c935de95bc5b0d7"
+      "sha256": "e5e8fe5b9b83adf2468b30df92f3265576e8996163e2b5242a4a6f738c168f9c"
     },
     "rust/src/vet_attributes.rs": {
       "group": "annotation erasure",
@@ -6455,7 +6479,7 @@
     },
     "tests/test_translation_certificate.py": {
       "group": "audit",
-      "sha256": "6295ca68da2aa0b3ad44e8ceffb55818dd776e82d58c39ea43b995b87a08e1cb"
+      "sha256": "5516bbd156c439d882cfea69cad491b52337d624bc139c808edbc7ba1b23258a"
     },
     "tests/test_translation_challenge.py": {
       "group": "audit",
@@ -6463,7 +6487,7 @@
     },
     "tests/test_translation_composed.py": {
       "group": "audit",
-      "sha256": "422c48098a64de67dc76172579c4b76c3663b8e731f79a7b95cb63879e2739ea"
+      "sha256": "7e9ae4a34d0f1dcd71d6945b3b24a42eeb2f8bb9f535238ddefefee3e8ba3d47"
     },
     "tests/test_translation_composition.py": {
       "group": "audit",
@@ -6539,7 +6563,7 @@
     },
     "tests/test_translation_index_pilot.py": {
       "group": "audit",
-      "sha256": "5fc7aa13f6ef1e635e52ed1a48222e5b5dc0de0020573474543f76af741b5f23"
+      "sha256": "7400b0a260ad07f9c94c12668ecde8d5ca6d45bb11e61a078e2170152df7a699"
     },
     "tests/test_translation_input.py": {
       "group": "audit",
@@ -6591,7 +6615,7 @@
     },
     "tests/test_translation_parser.py": {
       "group": "audit",
-      "sha256": "2c5e2c11e77e655796895d6168a07552da40951e15936a51df81b956e98e2173"
+      "sha256": "36b4b1c3d82f54b552afe7c0dc8946096779ac3a9c3b580cedffb26e59144676"
     },
     "tests/test_translation_passes.py": {
       "group": "audit",
@@ -6643,7 +6667,7 @@
     },
     "tests/test_translation_scope.py": {
       "group": "audit",
-      "sha256": "830c7299841d77d5910b946af7375614bfcd741798046b4951eb0c6376d9d8f1"
+      "sha256": "139fdba9bff8d628f551a255e32d00c9af7836b5252ce31740250557d404c664"
     },
     "tests/test_translation_semantic.py": {
       "group": "audit",
@@ -6683,7 +6707,7 @@
     },
     "tests/test_translation_syntax.py": {
       "group": "audit",
-      "sha256": "5b86fc51dcaa14ca875007bd63a61af7cd5a9879ac9909ed30ec90a66a1d14c8"
+      "sha256": "14d456a062227c2044000d8389d60ea52baa17cc090d90208ef5471369ceae97"
     },
     "tests/test_translation_typed.py": {
       "group": "audit",
@@ -6779,7 +6803,7 @@
     },
     "tests/translation_read_paths.lean": {
       "group": "audit",
-      "sha256": "4c4a31ead852afdc6b3d2684055bbe49c7fe40ddb030a72cc1bf73441b967bc6"
+      "sha256": "bcad42cc2d0f86a85048ef186ef5edf27dd543207b9abe1a5e463bca060be938"
     },
     "tests/translation_regions.lean": {
       "group": "audit",
@@ -6823,7 +6847,7 @@
     },
     "tools/check_language_reference.py": {
       "group": "audit",
-      "sha256": "abaa52b1cb1bed4a1979786da722f8243eb5a1ca7c6b01b6dd2ca89c4070be0f"
+      "sha256": "e13ec5c53cfd0f52802a3c61d3fad10deed02553869566081a1249ae4f571176"
     },
     "tools/check_semantics.py": {
       "group": "audit",
@@ -6843,7 +6867,7 @@
     },
     "tools/program_accounting.py": {
       "group": "proof reader",
-      "sha256": "c6be50d1025706d07750ef74e468720e1e9e268b445043d09b7aa8469efe8881"
+      "sha256": "ac5375716eaf616ca499ad98ec418cccb52cd577fac30aa5f605c50cfe6d1e38"
     },
     "tools/scope_ast/Cargo.lock": {
       "group": "audit",
@@ -6855,7 +6879,7 @@
     },
     "tools/scope_ast/catalog.py": {
       "group": "audit",
-      "sha256": "dad1add3a180a79b909f396fc03f197956d20c8369485ab1b49adcdc3f0468bb"
+      "sha256": "68fbc46f2b1e8abf420dbed08aa52d4ea37c1edc75bfd0e3f7992fbbef4b376d"
     },
     "tools/scope_ast/checks.py": {
       "group": "audit",
@@ -6867,7 +6891,7 @@
     },
     "tools/test_compiler.py": {
       "group": "audit",
-      "sha256": "50c6711bb5b3a2ee0f751ba08a62324d4b19ffbaf9de052becc51a061fbd55a2"
+      "sha256": "d4afd909edacd00182608c822bc3afc779fc06a019bea6fe68953fba1c57df08"
     },
     "tools/translation_access.py": {
       "group": "proof reader",
@@ -6891,7 +6915,7 @@
     },
     "tools/translation_certificate.py": {
       "group": "evidence",
-      "sha256": "b751a6ebf27da7f6fb213af8f0c50e42d0faf86eaf8215eee2f3498061d1a900"
+      "sha256": "168d35255b15c4dc6136a53e20e3876a72507ceb5464d27a16f671bf454ec44f"
     },
     "tools/translation_compare.py": {
       "group": "proof reader",
@@ -6907,7 +6931,7 @@
     },
     "tools/translation_dispatch.py": {
       "group": "proof reader",
-      "sha256": "76ec45fafbc2160e855de84cbf850c803f4b842eb13ae0a055770fa2c2661d08"
+      "sha256": "457ee5cc74318cf1505239bccbf86dc9a5a683736a60af743a1396a6103960d1"
     },
     "tools/translation_extensions.py": {
       "group": "audit",
@@ -6915,7 +6939,7 @@
     },
     "tools/translation_flow.py": {
       "group": "proof reader",
-      "sha256": "42571531a340cf8d5eec9164c1d5ec788f7869a0606aa6bb0a60a321d835f949"
+      "sha256": "22cb3c16b1b5ae04cdad42bbc95d9f5641b59d69a3f17ac3eb2efe749ed48c5f"
     },
     "tools/translation_gate.py": {
       "group": "audit",
@@ -6923,7 +6947,7 @@
     },
     "tools/translation_identity.py": {
       "group": "proof reader",
-      "sha256": "fbf54f5ccc80fcc40772831bed75d12917613fa16a244329a9fd5f02fb52ff61"
+      "sha256": "f5230754a2debcc5c96f2e51780ab7603dde284ac14fc9c47539941c4072472c"
     },
     "tools/translation_index.py": {
       "group": "proof reader",
@@ -6935,7 +6959,7 @@
     },
     "tools/translation_interfaces.py": {
       "group": "proof reader",
-      "sha256": "f062887b99fe5477b81a169286ca2d346f1dd2f0bd3060e7b50332c0bd6adba1"
+      "sha256": "819cd5b15e4bd190e0a22987e796e786dc0cfb5b8ade127575eddc78253ad3d4"
     },
     "tools/translation_lex.py": {
       "group": "proof reader",
@@ -6947,7 +6971,7 @@
     },
     "tools/translation_names.py": {
       "group": "proof reader",
-      "sha256": "f4cdbbe609a80e00210fb425f172b297ed8ac86a163433d1cd24da473cc8e303"
+      "sha256": "431bf38bb64e97bf35e965cd218a8c08909b1d6905a81374fa4423e4bd98f90d"
     },
     "tools/translation_package.py": {
       "group": "proof reader",
@@ -6955,7 +6979,7 @@
     },
     "tools/translation_pair.py": {
       "group": "proof reader",
-      "sha256": "8da23551678deb367e35cea0cfcc193b9c6d32a1dad6b9dc478b1b642712bd4d"
+      "sha256": "a397d41395110e094e1ceff1cb29821edebeb639ffbbe22802cfd7371f6b83aa"
     },
     "tools/translation_premises.lean": {
       "group": "audit",
@@ -6971,7 +6995,7 @@
     },
     "tools/translation_project.py": {
       "group": "proof reader",
-      "sha256": "c6f741a5fe73574684e41612221cd48d91f63877af9bcaa942681add58b8d7d6"
+      "sha256": "f6f13a78001a48664097a717d2f383d93d942c11f0f3bc489943227ad7954675"
     },
     "tools/translation_results.py": {
       "group": "proof reader",
@@ -6979,7 +7003,7 @@
     },
     "tools/translation_runtime.py": {
       "group": "evidence",
-      "sha256": "9b4c87a153ecca0bbab2ad6283ed11c01d94b9f4b6dabbc0f19ced83296740c9"
+      "sha256": "c226692dbb116c2cd00d5f64fdbdceeb6db00cc0c48129182fd435d690b4734e"
     },
     "tools/translation_scope.py": {
       "group": "audit",
@@ -7339,7 +7363,7 @@
     },
     "proofs/ThorGrammarCoverage.lean": {
       "group": "proof",
-      "sha256": "af35166ddefdfab6188fc9757eaa911210c808a78c3d3559f6df7743f10ad72c"
+      "sha256": "56af328481b1130a19ccf45d0034ec524e4dfd741014badff0c3759d8d704cc4"
     },
     "proofs/ThorGrammarProject.lean": {
       "group": "proof",
@@ -7351,19 +7375,19 @@
     },
     "proofs/ThorGrammarTables.lean": {
       "group": "proof",
-      "sha256": "e89805541349f9e8ce72f83775af12bd6ed90179e0d1be77e320678ea7a07299"
+      "sha256": "47523468a3d79482056fe7aea14fc41485c51efdc6d47c59c77cec08ec4f9eb6"
     },
     "tools/scope_ast/language.py": {
       "group": "audit",
-      "sha256": "275fa81faba1fd4a2308fcce81346e60a735e9fd57fb7c6a809bba2da0034416"
+      "sha256": "e688d992d174f26d936df3a9965cd875ee2aa08d5c05c0313d47968fa187cc7a"
     },
     "tests/translation_language.lean": {
       "group": "audit",
-      "sha256": "8a970362c7364a5b8a4ff0496a46fc38076ac86c65d6e17c68373f8ab3c67fec"
+      "sha256": "77b175c62f88395c62cd9ece1862d014986aa88eb42f42fa5cae4bc17063531f"
     },
     "tests/test_translation_language.py": {
       "group": "audit",
-      "sha256": "e9f6a188b56438a34b834025c894031c0de652cda6e7dbb943d7911d7881dd11"
+      "sha256": "eb0fe2fe9186abef8f96f4a3fd43ee66e35597adbd95365fe06276bd97b55118"
     },
     "proofs/ThorCompositeAssembly.lean": {
       "group": "proof",
@@ -7742,7 +7766,7 @@
       "sha256": "2fa50efcd76819ee5893f759010524f95f1554215d9a778b54ebfa0b90ce8368"
     },
     "tools/translation_post.py": {
-      "sha256": "da8475adda9f43823be9adb1b4dde27706b0bf6ea9e8c2272aa87fc5352bff51",
+      "sha256": "c48c3b4cfbd4f302f936d11b49ff61d3f127956c1d8f6ee2e816da9b0cf2fd69",
       "group": "audit"
     },
     "tests/test_translation_post.py": {
@@ -7787,7 +7811,7 @@
     },
     "proofs/ThorC15Digits.lean": {
       "group": "proof",
-      "sha256": "a38a4e53f2c0294cda9babfdc2408818a8eddbba56fe185b141c563332a8ecfc"
+      "sha256": "91e25750e6fdc5895b2373a819eda4c0a9952f59df3932d2775be9f9a6fcdaa6"
     },
     "proofs/ThorC15Driver.lean": {
       "group": "proof",
@@ -7795,7 +7819,7 @@
     },
     "proofs/ThorC15Escape.lean": {
       "group": "proof",
-      "sha256": "b2f92cb305141d1c18d3fac60899dcc00d1a1914b7425b8300173b042662e43d"
+      "sha256": "c492c6650b235af69b56acffe88c36147cb79a18873c75f32e0bbf6275f4a29b"
     },
     "proofs/ThorC15Index.lean": {
       "group": "proof",
@@ -7823,11 +7847,11 @@
     },
     "tests/test_translation_c15.py": {
       "group": "audit",
-      "sha256": "8d745816a1453daf5d4145fb1b23cf295ac5f7df210080b4467205326f246de5"
+      "sha256": "f008af22eac52a4fe100ec3354bf2b9aa6ff772814c19476811d3558665e2c1f"
     },
     "tests/translation_c15.lean": {
       "group": "audit",
-      "sha256": "b4c6c70d1becc130a3118d6abb19e9ae0ea172b1eb9e8e7e21b0d720958e098a"
+      "sha256": "aca7d9f74e4a53fb1e10e4bdc651db2307f034dcfa0d0f69af97d5fb26188fd7"
     },
     "proofs/ThorC1Comments.lean": {
       "group": "proof",

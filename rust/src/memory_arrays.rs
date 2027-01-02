@@ -163,15 +163,7 @@ impl Check<'_, '_> {
             .is_some_and(|bindings| instances.contains(&bindings))
     }
 
-    // A strict proof covers the body for live inputs and transfers an owner
-    // on normal return. It does not prove termination or the result extent.
-    pub(super) fn checked_fn_call(
-        &mut self,
-        proc: Ref,
-        at: Ref,
-        depth: usize,
-        owner: bool,
-    ) -> Option<Local> {
+    fn checked_bindings(&mut self, proc: Ref, at: Ref) -> Option<Substitutions> {
         let instances = self.proofs?.instances.get(&proc)?;
         let bindings = if instances.iter().any(|b| b.is_empty()) {
             Substitutions::new()
@@ -204,8 +196,109 @@ impl Check<'_, '_> {
             }
             plan
         };
+        Some(bindings)
+    }
+
+    // A checked function returns independent owners, in result order. Reuse
+    // only a proved specialization and only for flat, individually tracked
+    // buffers. Never turn an unrecognized position into a scalar.
+    pub(super) fn checked_owner_tuple(
+        &mut self, value: Ref, count: usize, depth: usize,
+    ) -> Option<Vec<Local>> {
+        let s = &self.r.sources[value.file];
+        let at = if s.thor && s.node(value.node).kind == "Runtime" {
+            Ref { node: s.role(value.node, "expr")?, ..value }
+        } else {
+            value
+        };
+        if s.node(at.node).kind != "Call" || s.node(at.node).spans.contains_key("ellipsis") {
+            return None;
+        }
+        let proc = self.called_body(at, depth + 1)?;
         let src = &self.r.sources[proc.file];
-        let s = &self.r.sources[at.file];
+        if src.node(proc.node).data["pure"] != true {
+            return None;
+        }
+        let sig = src.role(proc.node, "type")?;
+        let results = src.role(sig, "results")?;
+        if procedure_directive(src.text(sig)) || src.node(results).children.is_empty() {
+            return None;
+        }
+        let bindings = self.checked_bindings(proc, at)?;
+        let mut layout = Vec::new();
+        for &field in src.node(results).children.iter() {
+            if !self.step(Ref { node: field, ..proc }, depth + 1)
+                || src.node(field).kind != "Field" || src.role(field, "default").is_some()
+                || !src.group(field, "attributes").is_empty()
+                || src.node(field).data["using_field"] == true
+                || src.node(field).data["variadic"] == true
+            {
+                return None;
+            }
+            let ty = Ref { node: src.role(field, "type")?, ..proc };
+            let kind = if self.flat_slice_type(ty, depth + 1) || slice_binding(self.r, ty, &bindings) {
+                Local::SliceOwner
+            } else if self.shapes.plain(ty, depth + 1) || numeric_binding(self.r, ty, &bindings) {
+                Local::Scalar
+            } else {
+                return None;
+            };
+            let width = src.group(field, "names").len().max(1);
+            if width > count - layout.len() { return None; }
+            layout.resize(layout.len() + width, kind);
+        }
+        if layout.len() != count || !layout.contains(&Local::SliceOwner) {
+            return None;
+        }
+        let params = src.role(sig, "params")?;
+        let args = s.group(at.node, "args");
+        // Reordering is harmless for local identifiers. Expressions with
+        // effects still need a separate proof in source evaluation order.
+        if args.iter().any(|&n| s.node(n).kind == "FieldValue") {
+            let mut named = HashMap::new();
+            for &arg in args {
+                if !self.step(Ref { node: arg, ..at }, depth + 1)
+                    || s.node(arg).kind != "FieldValue"
+                {
+                    return None;
+                }
+                let field = s.role(arg, "field")?;
+                let value = s.role(arg, "value")?;
+                if s.node(field).kind != "Ident" || s.node(value).kind != "Ident"
+                    || !self.locals.contains_key(s.text(value))
+                {
+                    return None;
+                }
+                let previous = named.insert(s.text(field), value);
+                if previous.is_some() { return None; }
+            }
+            let mut ordered = Vec::with_capacity(args.len());
+            for &field in src.node(params).children.iter() {
+                for &name in src.group(field, "names") {
+                    ordered.push(named.remove(src.text(name))?);
+                }
+            }
+            if !named.is_empty() { return None; }
+            self.checked_inputs(proc, at, depth, &bindings, params, &ordered)?;
+        } else {
+            self.checked_inputs(proc, at, depth, &bindings, params, args)?;
+        }
+        self.coverage.checked(at);
+        if at != value { self.coverage.checked(value); }
+        Some(layout)
+    }
+
+    // A strict proof covers the body for live inputs and transfers an owner
+    // on normal return. It does not prove termination or the result extent.
+    pub(super) fn checked_fn_call(
+        &mut self,
+        proc: Ref,
+        at: Ref,
+        depth: usize,
+        owner: bool,
+    ) -> Option<Local> {
+        let bindings = self.checked_bindings(proc, at)?;
+        let src = &self.r.sources[proc.file];
         let Some(sig) = src.role(proc.node, "type") else {
             return None;
         };
@@ -249,7 +342,17 @@ impl Check<'_, '_> {
         } else {
             return None;
         };
-        let mut args = s.group(at.node, "args").iter();
+        let args = self.r.sources[at.file].group(at.node, "args");
+        self.checked_inputs(proc, at, depth, &bindings, params, args)?;
+        Some(result)
+    }
+
+    fn checked_inputs(
+        &mut self, proc: Ref, at: Ref, depth: usize, bindings: &Substitutions, params: NodeId,
+        supplied: &[NodeId],
+    ) -> Option<()> {
+        let src = &self.r.sources[proc.file];
+        let mut args = supplied.iter();
         for &field in src.node(params).children.iter() {
             if crate::caller_metadata::automatic(src, field) && src.thor {
                 self.coverage.checked(Ref {
@@ -269,9 +372,9 @@ impl Check<'_, '_> {
                 return None;
             };
             let ty = Ref { node, ..proc };
-            let plain = self.shapes.plain(ty, depth + 1) || numeric_binding(self.r, ty, &bindings);
+            let plain = self.shapes.plain(ty, depth + 1) || numeric_binding(self.r, ty, bindings);
             let slice = !plain
-                && (self.flat_slice_type(ty, depth + 1) || slice_binding(self.r, ty, &bindings));
+                && (self.flat_slice_type(ty, depth + 1) || slice_binding(self.r, ty, bindings));
             for &formal in src.group(field, "names") {
                 let Some(&node) = args.next() else {
                     return None;
@@ -286,7 +389,7 @@ impl Check<'_, '_> {
                             node: formal,
                             ..proc
                         },
-                        &bindings,
+                        bindings,
                     )
                 {
                     continue;
@@ -300,14 +403,14 @@ impl Check<'_, '_> {
                     || self
                         .pure_callback_signature(ty, depth + 1)
                         .is_some_and(|sig| {
-                            self.pure_callback_input(arg, sig, &bindings, depth + 1)
+                            self.pure_callback_input(arg, sig, bindings, depth + 1)
                         }))
                 {
                     return None;
                 }
             }
         }
-        args.next().is_none().then_some(result)
+        args.next().is_none().then_some(())
     }
 
     // A resolved constant table supplies a live borrow to a checked fn.

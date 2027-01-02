@@ -187,6 +187,81 @@ class Certificate(unittest.TestCase):
             dest.write_bytes(data)
             self.manifest.write_text(json.dumps(doc))
 
+    def test_index_stops_are_located_and_distinct_from_rejection(self):
+        from verification.practical.independent_cases import CASES
+        audit = base.ROOT/'verification/practical/indexing-audit.jsonl'
+        samples = {c['name']:c['source'] for c in map(json.loads, audit.read_text().splitlines())}
+        samples.update({case.name:case.sources()['main.thor'] for case in CASES})
+        # Exercise byte-to-column conversion and ignore an operator in trivia.
+        samples['division'] = samples['sum-index'].replace('i+j', 'i /* 🌊 / */ / j')
+        for name, fragments in [
+            ('unsigned', ('main.thor(5:10)', 'native type int')),
+            ('switch i', ('main.thor(5:23)', 'ordinary switch values')),
+            ('switch i+j', ('main.thor(5:25)', 'ordinary switch values')),
+            ('division', ('main.thor(5:22)', "unsupported subscript operator '/'")),
+            ('symbol-record', ('main.thor(6:9)', 'scalar generic read', 'main.thor(3:45)')),
+        ]:
+            with self.subTest(name=name):
+                self.source.write_bytes(samples[name].encode())
+                check = subprocess.run([base.RUST, 'check', self.app, '--cache-dir', self.root/'cache',
+                                        '--output-dir', self.root/'checked', '-thread-count:1'],
+                                       cwd=self.root, capture_output=True, timeout=60)
+                self.assertEqual(check.returncode, 0, check.stderr)
+                self.emit(folder=name)
+                saved = self.replay('unsupported')
+                live = one(self.context(), base.RUST, self.app, 'normal')
+                for row in (live, saved):
+                    self.assertEqual(row['status'], 'unsupported', row)
+                    self.assertNotIn('theorem', row)
+                    for part in fragments:
+                        self.assertIn(part, row['detail'])
+        # The original subtraction stop should still be resolved.
+        self.source.write_text(samples['body N-1'])
+        self.emit(folder='repaired')
+        self.replay()
+        live = one(self.context(), base.RUST, self.app, 'normal')
+        self.assertEqual(live['status'], 'verified', live['detail'])
+
+    def test_wrong_access_points_to_the_subscript_or_extent(self):
+        from verification.practical.independent_cases import CASES
+        cases = {c.name:c for c in CASES}
+        exceptions = {
+            'wrong-local': '(2:40) array length [52, 55]',
+            'fold-runtime': '(9:10) initializer [185, 202]',
+            'different-argument': '(3:10) initializer [54, 67]',
+            'erase-alias': '(7:9) type [156, 159]',
+        }
+        for name, default in [('sum-index','(5:10) subscript [71, 74]'),
+                              ('extent-expression','(2:29) array length [41, 44]'),
+                              ('symbol-last','(2:40) subscript [52, 55]'),
+                              ('symbol-folded-read', None)]:
+            case = cases[name]
+            self.source.write_bytes(case.sources()['main.thor'].encode())
+            doc = self.emit(folder=name)
+            self.replay()
+            for label, before, after in case.changes:
+                with self.subTest(name=name, edit=label):
+                    expected = exceptions.get(label, default)
+                    row = self.corrupt(doc, before.encode(), after.encode(), suffix='main.odin')
+                    self.assertIn('main.thor'+expected, row['detail'])
+                    self.assertIn('target byte', row['detail'])
+                    self.assertNotIn('theorem', row)
+                    # The live comparison has no saved control records. It
+                    # should identify the same operation from the source.
+                    file, = self.out.rglob('main.odin')
+                    candidate = self.root/'changed.odin'
+                    candidate.write_bytes(file.read_bytes().replace(before.encode(), after.encode()))
+                    argv = ['verify-translation', '--project', '--compiler', str(base.RUST), str(self.app),
+                            '--odin', str(candidate), '--json']
+                    with patch.object(sys, 'argv', argv), patch.object(v, 'kernel', self.context().kernel), \
+                            redirect_stdout(io.StringIO()) as text:
+                        code = v.main()
+                    live = json.loads(text.getvalue())
+                    self.assertEqual((code, live['status']), (1, 'mismatch'), live['detail'])
+                    self.assertIn('main.thor'+expected, live['detail'])
+                    self.assertIn('target byte', live['detail'])
+            self.replay()
+
     def test_wrong_translation(self):
         self.source.write_text(program('x, y: int', '4 * x + y'))
         doc = self.emit()

@@ -244,7 +244,7 @@ mod process_tests {
             }
             let mut attempts = 0;
             let limit = Duration::from_secs(30);
-            let result = compile_odin(&mut compiler, limit, |command, timeout| {
+            let result = compile_observed(&mut compiler, limit, |command, timeout| {
                 attempts += 1;
                 let serial = command.get_args().any(|arg| arg == "-thread-count:1");
                 assert_eq!(serial, attempts == 2);
@@ -256,10 +256,73 @@ mod process_tests {
                     timed_out: false,
                     oversized: false,
                 })
-            }).expect("simulated compilation");
+            }, "native", || None).expect("simulated compilation");
             assert_eq!(attempts, expected);
             assert_eq!(result.stderr, detail.as_bytes());
             assert_eq!(result.status.success(), signal == 0);
+        }
+    }
+
+    #[test]
+    fn journal_keeps_first_attempt_even_if_recovery_succeeds() {
+        use std::os::unix::process::ExitStatusExt;
+        let tmp = Temporary::new().unwrap();
+        let dir = tmp.path.join("journal");
+        for (signal, message, next, retry) in [
+            (libc::SIGSEGV, "", 0, true),
+            (libc::SIGSEGV, "", 1, true),
+            (libc::SIGSEGV, "diagnostic", 0, false),
+            (libc::SIGTRAP, "compiler assertion", 0, false),
+        ] {
+            let mut compiler = Command::new("odin");
+            compiler.args(["build", "fixture", "-debug", "-define:NAME=private_setting"]);
+            let mut calls = 0;
+            let result = compile_observed(&mut compiler, Duration::ZERO, |_, _| {
+                calls += 1;
+                if calls == 2 {
+                    let first = fs::read_dir(&dir)?.next().unwrap()?.path();
+                    let text = fs::read_to_string(first)?;
+                    assert_eq!(text.lines().count(), 1);
+                }
+                Ok(Captured {
+                    status: std::process::ExitStatus::from_raw(if calls == 1 { signal } else { next << 8 }),
+                    stdout: vec![], stderr: message.as_bytes().to_vec(),
+                    timed_out: false, oversized: false,
+                })
+            }, "helper", || Some(dir.clone())).unwrap();
+            let path = fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
+            let raw = fs::read_to_string(&path).unwrap();
+            let events: Vec<Value> = raw.lines().map(|s| serde_json::from_str(s).unwrap()).collect();
+            assert_eq!(events.len(), if retry { 2 } else { 1 });
+            assert_eq!(events.len(), calls);
+            assert_eq!(events[0]["phase"], "helper");
+            assert_eq!(events[0]["signal"], signal);
+            assert_eq!(events[0]["stderr"], message);
+            assert_eq!(events[0]["retry_planned"], retry);
+            assert_eq!(events[0]["flags"][0], "-debug");
+            assert!(!raw.contains("private_setting"));
+            if retry {
+                assert_eq!(events[1]["recovered"], next == 0);
+            }
+            assert_eq!(result.status.success(), retry && next == 0);
+            fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[test]
+    fn ordinary_errors_and_runner_limits_do_not_enter_the_fault_log() {
+        use std::os::unix::process::ExitStatusExt;
+        for (status, timed_out, oversized) in [
+            (0, false, false), (1 << 8, false, false),
+            (libc::SIGKILL, true, false), (libc::SIGSEGV, false, true),
+        ] {
+            let mut command = Command::new("odin");
+            command.arg("check");
+            let result = compile_observed(&mut command, Duration::ZERO, |_, _| Ok(Captured {
+                status: std::process::ExitStatus::from_raw(status),
+                stdout: vec![], stderr: vec![], timed_out, oversized,
+            }), "native", || panic!("not a backend fault")).unwrap();
+            assert_eq!(result.status.into_raw(), status);
         }
     }
 
@@ -269,7 +332,7 @@ mod process_tests {
         let mut compiler = Command::new("odin");
         compiler.arg("build");
         let mut attempts = 0;
-        let result = compile_odin(&mut compiler, Duration::ZERO, |command, timeout| {
+        let result = compile_observed(&mut compiler, Duration::ZERO, |command, timeout| {
             attempts += 1;
             let serial = command.get_args().any(|arg| arg == "-thread-count:1");
             assert!(timeout.is_zero());
@@ -280,7 +343,7 @@ mod process_tests {
                 timed_out: false,
                 oversized: false,
             })
-        }).expect("simulated serial recovery");
+        }, "native", || None).expect("simulated serial recovery");
         assert_eq!(attempts, 2);
         assert!(result.status.success());
     }
@@ -380,38 +443,102 @@ pub(crate) fn capture(command: &mut Command, timeout: Duration) -> Result<Captur
         oversized: large_out || large_err,
     })
 }
+// The optional journal is written only for abnormal process exits. Keep the
+// first attempt before starting a retry, even if the retry is interrupted.
+// Do not copy program arguments, environment values or -define contents.
+fn append_attempt(log: &mut fs::File, event: Value) -> Result<()> {
+    use std::io::Write;
+    let mut bytes = serde_json::to_vec(&event)?;
+    bytes.push(b'\n');
+    log.write_all(&bytes)?;
+    Ok(())
+}
+
+fn journal_dir() -> Option<PathBuf> {
+    env::var_os("THOR_ODIN_FAILURE_DIR").filter(|s| !s.is_empty()).map(PathBuf::from)
+}
+
+fn record_fault(folder: PathBuf, command: &Command, first: &Captured, phase: &str, signal: i32, retry: bool)
+    -> Result<fs::File>
+{
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static ID: AtomicU64 = AtomicU64::new(0);
+    fs::create_dir_all(&folder)?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default().as_nanos();
+    let file = folder.join(format!("odin-{stamp}-{}-{}.jsonl", std::process::id(),
+                                   ID.fetch_add(1, Ordering::Relaxed)));
+    let mut log = fs::OpenOptions::new().create_new(true).write(true).open(file)?;
+    let flags: Vec<_> = command.get_args().filter_map(|s| s.to_str()).filter(|s| {
+        matches!(*s, "-use-single-module" | "-use-separate-modules" | "-debug")
+            || s.starts_with("-thread-count:") || s.starts_with("-o:")
+    }).collect();
+    let diagnostics = &first.stderr[..first.stderr.len().min(4096)];
+    append_attempt(&mut log, json!({
+        "attempt": 1, "phase": phase, "signal": signal, "retry_planned": retry,
+        "compiler": command.get_program().to_string_lossy(),
+        "action": command.get_args().next().and_then(|x| x.to_str()),
+        "flags": flags, "test": env::var("THOR_TEST_CASE").ok(),
+        "stderr": String::from_utf8_lossy(diagnostics),
+        "stderr_bytes": first.stderr.len(), "stdout_bytes": first.stdout.len(),
+    }))?;
+    Ok(log)
+}
+
 // Odin can terminate without a diagnostic while compiling in parallel.
 // Retry only a compiler invocation, within the same deadline.
 // A user program or an already-started #run expression must never be replayed.
 pub(super) fn compile_odin(
     command: &mut Command,
     timeout: Duration,
+    run: impl FnMut(&mut Command, Duration) -> Result<Captured>,
+) -> Result<Captured> {
+    compile_observed(command, timeout, run, "native", journal_dir)
+}
+
+fn compile_observed(
+    command: &mut Command,
+    timeout: Duration,
     mut run: impl FnMut(&mut Command, Duration) -> Result<Captured>,
+    phase: &str,
+    journal: impl FnOnce() -> Option<PathBuf>,
 ) -> Result<Captured> {
     let start = Instant::now();
     let first = run(command, timeout)?;
     #[cfg(unix)]
-    let backend_fault = {
+    let (signal, can_retry) = {
         use std::os::unix::process::ExitStatusExt;
-        first.status.signal() == Some(libc::SIGSEGV)
+        let signal = first.status.signal();
+        (signal, signal == Some(libc::SIGSEGV))
     };
     #[cfg(not(unix))]
-    let backend_fault = false;
-    if !backend_fault || first.timed_out || first.oversized
-        || !first.stdout.is_empty() || !first.stderr.is_empty()
-        || !matches!(command.get_args().next().and_then(|s| s.to_str()), Some("build" | "check"))
-        || command.get_args().any(|a| a.to_string_lossy().starts_with("-thread-count:"))
-    {
+    let (signal, can_retry): (Option<i32>, bool) = (None, false);
+    let Some(signal) = signal.filter(|_| !first.timed_out && !first.oversized) else {
         return Ok(first);
-    }
+    };
+    let retry = can_retry && first.stdout.is_empty() && first.stderr.is_empty()
+        && matches!(command.get_args().next().and_then(|s| s.to_str()), Some("build" | "check"))
+        && !command.get_args().any(|a| a.to_string_lossy().starts_with("-thread-count:"))
+        && (timeout.is_zero() || start.elapsed() < timeout);
+    crate::profile::event("backend.fault", || json!({"signal":signal, "retry_planned":retry, "phase":phase}));
+    let log = journal().map(|dir| record_fault(dir, command, &first, phase, signal, retry)).transpose()?;
     let remaining = timeout.saturating_sub(start.elapsed());
-    if !timeout.is_zero() && remaining.is_zero() {
+    if !retry || (!timeout.is_zero() && remaining.is_zero()) {
         return Ok(first);
     }
     check_cancellation()?;
     crate::profile::count("backend.serial_retries", 1);
     command.arg("-thread-count:1");
-    run(command, remaining)
+    let second = run(command, remaining);
+    let recovered = second.as_ref().is_ok_and(|c| c.status.success() && !c.timed_out && !c.oversized);
+    crate::profile::event("backend.retry", || json!({"recovered": recovered, "phase":phase}));
+    if let Some(mut log) = log {
+        append_attempt(&mut log, json!({
+            "attempt": 2, "recovered": recovered,
+            "status": second.as_ref().ok().map(|c| c.status.to_string()),
+        }))?;
+    }
+    second
 }
 
 impl Project {
@@ -781,7 +908,7 @@ impl Project {
         };
         let built = helper
             .run_backend(&mut command, |command| {
-                compile_odin(command, compile_timeout, capture)
+                compile_observed(command, compile_timeout, capture, "helper", journal_dir)
             })
             .map_err(|error| {
                 fail(format!(
@@ -915,7 +1042,8 @@ impl Project {
                     .find(|unit| unit.path == Path::new(&origin.file))
                     .unwrap();
                 let (line, column) = unit.position(origin.span.start);
-                error.diagnostics[0]["related"] = json!([{"pos":{"file":origin.file,"offset":origin.span.start,"end_offset":origin.span.end,"line":line,"column":column},
+                let (end_line, end_column) = unit.position(origin.span.end);
+                error.diagnostics[0]["related"] = json!([{"pos":{"file":origin.file,"offset":origin.span.start,"end_offset":origin.span.end,"line":line,"column":column,"end_line":end_line,"end_column":end_column},
                     "msgs":["Compile-time execution failed here."]}]);
             }
             error.diagnostics[0]["stage"] = json!("evaluation");
@@ -999,17 +1127,31 @@ impl Project {
                     .take(row - 1)
                     .map(str::len)
                     .sum::<usize>();
-                let offset = source
-                    .raw
-                    .get(base..)?
-                    .chars()
-                    .take(column - 1)
-                    .map(char::len_utf8)
-                    .sum::<usize>();
+                let Some((relative, ch)) = source.raw[base..].lines().next()
+                    .and_then(|text| text.char_indices().nth(column - 1)) else {
+                    continue;
+                };
+                let offset = base + relative;
                 if !source.path.starts_with(self.options.root.join("runtime")) {
+                    // A sequence helper receives the original bound's first
+                    // rune. Recover the expression, including compound bounds,
+                    // without widening unrelated panics at the same position.
+                    let mut span = Span::new(offset, offset + ch.len_utf8());
+                    if line.contains("panic: Bounds check failed:") {
+                        if let Some(bound) = source.nodes.iter().enumerate()
+                            .filter(|(_, node)| matches!(node.kind.as_str(), "Index" | "Slice"))
+                            .flat_map(|(i, _)| ["index", "low", "high"].into_iter()
+                                .filter_map(move |role| source.role(NodeId(i), role)))
+                            .map(|id| source.node(id).span)
+                            .filter(|s| s.start == offset)
+                            .min_by_key(|s| s.len())
+                        {
+                            span = bound;
+                        }
+                    }
                     return Some(crate::emit::Origin {
                         file: source.path.to_string_lossy().into_owned(),
-                        span: Span::new(base + offset, (base + offset + 1).min(source.raw.len())),
+                        span,
                         kind: "evaluation".into(),
                         exact: false,
                     });

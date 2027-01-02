@@ -12,6 +12,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from tools import odin_failures
 
 
 def flatten(suite):
@@ -25,9 +26,15 @@ def flatten(suite):
 class ProgressResult(unittest.TextTestResult):
     def startTest(self, test):
         super().startTest(test)
+        self.previous_case = os.environ.get('THOR_TEST_CASE')
+        os.environ['THOR_TEST_CASE'] = test.id()
         self.current_start = time.monotonic()
 
     def stopTest(self, test):
+        if self.previous_case is None:
+            os.environ.pop('THOR_TEST_CASE', None)
+        else:
+            os.environ['THOR_TEST_CASE'] = self.previous_case
         super().stopTest(test)
         if not hasattr(self, 'timings'):
             self.timings = {}
@@ -59,6 +66,11 @@ def main():
     if options.list:
         print(json.dumps({'selected': [test.id() for test in selected], 'archived': archived}, indent=2))
         return 0
+    with odin_failures.native_run(ROOT, options.output) as journal:
+        return run(options, selected, archived, journal)
+
+
+def run(options, selected, archived, journal):
     from tools.storage import prune
     cleanup=prune(ROOT,apply=True)
     if cleanup['removed']:print(f"Removed {len(cleanup['removed'])} obsolete development artifacts.",flush=True)
@@ -69,7 +81,6 @@ def main():
               'selected': [test.id() for test in selected], 'archived': archived,
               'success': False}
     report_saved = True
-    cleanup_failed = False
 
     def save_report():
         if options.output is None:
@@ -97,6 +108,8 @@ def main():
                 skipped=[{'test': test.id(), 'reason': reason} for test, reason in result.skipped],
                 failures=[{'test': test.id(), 'detail': detail} for test, detail in result.failures],
                 errors=[{'test': test.id(), 'detail': detail} for test, detail in result.errors])
+        if not odin_failures.clean(packet, journal):
+            packet['success'] = False
         report_saved = save_report()
         # Failed/interrupted suites keep their source and reports, rather than
         # keeping an unbounded history of disposable caches and object files.
@@ -104,7 +117,6 @@ def main():
             cleanup = prune(ROOT,apply=True)
             packet['cleanup_removed'] = cleanup['removed']
         except Exception as error:
-            cleanup_failed = True
             packet.update(success=False, cleanup_error=str(error))
             print(f'Development cleanup failed: {error}', file=sys.stderr)
         if not report_saved:
@@ -112,7 +124,7 @@ def main():
         packet['seconds'] = time.monotonic()-started
         saved_after_cleanup = save_report()
         report_saved = saved_after_cleanup and report_saved
-    return not result.wasSuccessful() or cleanup_failed or not report_saved
+    return not packet['success'] or not report_saved
 
 
 if __name__ == '__main__':

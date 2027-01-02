@@ -1,4 +1,4 @@
-// Thor-owned tooling lexer, based on Odin dev-2026-10:8169255b9.
+// Thor-owned tooling lexer, based on Odin dev-2026-10:8169255b9, updated for dev-2026-12a.
 // The tokenizer (lexer) for `Odin` files, used to create tooling.
 package thor_tokenizer
 
@@ -454,7 +454,7 @@ digit_val :: proc(r: rune) -> int {
 	return 16
 }
 
-scan_escape :: proc(t: ^Tokenizer) -> bool {
+scan_escape :: proc(t: ^Tokenizer, scalar_only := false) -> bool {
 	offset := t.offset
 
 	n: int
@@ -501,14 +501,14 @@ scan_escape :: proc(t: ^Tokenizer) -> bool {
 		n -= 1
 	}
 
-	if x > max || 0xd800 <= x && x <= 0xdfff {
+	if x > max || (scalar_only && 0xd800 <= x && x <= 0xdfff) {
 		error(t, offset, "escape sequence is an invalid Unicode code point")
 		return false
 	}
 	return true
 }
 
-scan_rune :: proc(t: ^Tokenizer) -> string {
+scan_rune :: proc(t: ^Tokenizer, scalar_only := false) -> string {
 	offset := t.offset-1
 	valid := true
 	n := 0
@@ -527,7 +527,7 @@ scan_rune :: proc(t: ^Tokenizer) -> string {
 		}
 		n += 1
 		if ch == '\\' {
-			if !scan_escape(t)  {
+			if !scan_escape(t, scalar_only) {
 				valid = false
 			}
 		}
@@ -546,6 +546,20 @@ scan_number :: proc(t: ^Tokenizer, seen_decimal_point: bool) -> (Token_Kind, str
 			advance_rune(t)
 		}
 	}
+	@(require_results)
+	is_valid_digits :: proc(s: string, base: int) -> bool {
+		digit_count := 0
+		for c in s {
+			if c == '_' {
+				continue
+			}
+			if digit_val(c) >= base {
+				return false
+			}
+			digit_count += 1
+		}
+		return digit_count > 0
+	}
 	scan_exponent :: proc(t: ^Tokenizer, kind: ^Token_Kind) {
 		if t.ch == 'e' || t.ch == 'E' {
 			kind^ = .Float
@@ -553,10 +567,10 @@ scan_number :: proc(t: ^Tokenizer, seen_decimal_point: bool) -> (Token_Kind, str
 			if t.ch == '-' || t.ch == '+' {
 				advance_rune(t)
 			}
-			if digit_val(t.ch) < 10 {
-				scan_mantissa(t, 10)
-			} else {
-				error(t, t.offset, "illegal floating-point exponent")
+			start := t.offset
+			scan_mantissa(t, 16)
+			if !is_valid_digits(t.src[start:t.offset], 10) {
+				error(t, start, "illegal floating-point exponent")
 			}
 		}
 
@@ -582,69 +596,75 @@ scan_number :: proc(t: ^Tokenizer, seen_decimal_point: bool) -> (Token_Kind, str
 
 	offset := t.offset
 	kind := Token_Kind.Integer
-	seen_point := seen_decimal_point
 
-	if seen_point {
+	if seen_decimal_point {
 		offset -= 1
 		kind = .Float
 		scan_mantissa(t, 10)
 		scan_exponent(t, &kind)
-	} else {
-		if t.ch == '0' {
-			int_base :: proc(t: ^Tokenizer, kind: ^Token_Kind, base: int, msg: string) {
-				prev := t.offset
-				advance_rune(t)
-				scan_mantissa(t, base)
-				if t.offset - prev <= 1 {
-					kind^ = .Invalid
-					error(t, t.offset, msg)
-				}
+		return kind, string(t.src[offset : t.offset])
+	}
+
+	prefixed: if t.ch == '0' {
+		int_base :: proc(t: ^Tokenizer, kind: ^Token_Kind, base: int, msg: string) {
+			advance_rune(t)
+			start := t.offset
+			scan_mantissa(t, 16)
+			if start == t.offset {
+				kind^ = .Invalid
+				error(t, t.offset, msg)
+				return
 			}
 
-			advance_rune(t)
-			switch t.ch {
-			case 'b': int_base(t, &kind,  2, "illegal binary integer")
-			case 'o': int_base(t, &kind,  8, "illegal octal integer")
-			case 'd': int_base(t, &kind, 10, "illegal decimal integer")
-			case 'z': int_base(t, &kind, 12, "illegal dozenal integer")
-			case 'x': int_base(t, &kind, 16, "illegal hexadecimal integer")
-			case 'h':
-				kind = .Float
-				prev := t.offset
-				advance_rune(t)
-				scan_mantissa(t, 16)
-				if t.offset - prev <= 1 {
-					kind = .Invalid
-					error(t, t.offset, "illegal hexadecimal floating-point number")
-				} else {
-					sub := t.src[prev+1 : t.offset]
-					digit_count := 0
-					for d in sub {
-						if d != '_' {
-							digit_count += 1
-						}
-					}
-
-					switch digit_count {
-					case 4, 8, 16: break
-					case:
-						error(t, t.offset, "invalid hexadecimal floating-point number, expected 4, 8, or 16 digits, got %d", digit_count)
+			digits := t.src[start:t.offset]
+			ok := is_valid_digits(digits, base)
+			if base == 10 {
+				for c, i in digits {
+					if c == 'e' || c == 'E' {
+						ok = is_valid_digits(digits[:i], 10) && is_valid_digits(digits[i+1:], 10)
+						break
 					}
 				}
-
-			case:
-				seen_point = false
-				scan_mantissa(t, 10)
-				if t.ch == '.' {
-					seen_point = true
-					if scan_fraction(t, &kind) {
-						return kind, string(t.src[offset : t.offset])
-					}
-				}
-				scan_exponent(t, &kind)
-				return kind, string(t.src[offset : t.offset])
+			}
+			if !ok {
+				error(t, t.offset, msg)
 			}
 		}
+
+		advance_rune(t)
+		switch t.ch {
+		case 'b': int_base(t, &kind,  2, "illegal binary integer")
+		case 'o': int_base(t, &kind,  8, "illegal octal integer")
+		case 'd': int_base(t, &kind, 10, "illegal decimal integer")
+		case 'z': int_base(t, &kind, 12, "illegal dozenal integer")
+		case 'x': int_base(t, &kind, 16, "illegal hexadecimal integer")
+		case 'h':
+			kind = .Float
+			prev := t.offset
+			advance_rune(t)
+			scan_mantissa(t, 16)
+			if t.offset - prev <= 1 {
+				kind = .Invalid
+				error(t, t.offset, "illegal hexadecimal floating-point number")
+			} else {
+				sub := t.src[prev+1 : t.offset]
+				digit_count := 0
+				for d in sub {
+					if d != '_' {
+						digit_count += 1
+					}
+				}
+
+				switch digit_count {
+				case 4, 8, 16: break
+				case:
+					error(t, t.offset, "invalid hexadecimal floating-point number, expected 4, 8, or 16 digits, got %d", digit_count)
+				}
+			}
+		case:
+			break prefixed // a decimal literal starting with `0`
+		}
+		return kind, string(t.src[offset : t.offset])
 	}
 
 	scan_mantissa(t, 10)

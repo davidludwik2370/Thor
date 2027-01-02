@@ -1015,7 +1015,7 @@ main :: proc() {
         version = subprocess.check_output(['odin', 'version'], text=True)
         known_host = (platform.system() in ('Darwin', 'Linux')
                       and platform.machine().lower() in ('arm64', 'aarch64', 'amd64', 'x86_64'))
-        if not known_host or not any(':' + revision in version for revision in ('8169255', '537fac5')):
+        if not known_host or not any(':' + revision in version for revision in ('0cb00f889', '8169255', '537fac5')):
             self.skipTest('This configuration has no reviewed SDK startup profile')
 
     def test_native_package_initialization_and_threads(self):
@@ -1195,7 +1195,7 @@ main :: proc() {
         if platform.system() == 'Darwin':
             archives = ['macos/libraylib.a', 'macos/libraygui-arm64.a' if arm else 'macos/libraygui.a']
         else:
-            archives = ['linux-arm64/libraylib.a' if arm else 'linux/libraylib.a', 'linux/libraygui.a']
+            archives = ['linux-arm64/libraylib.a' if arm else 'linux/libraylib.a']
         reviewed = all(directory_matches(sdk/name, digest) for name, digest in profile['sources'].items())
         for name in archives:
             path = sdk/'vendor/raylib'/name
@@ -2009,7 +2009,7 @@ read :: proc(f: ^os.File) -> (bytes: [dynamic]byte, err: os.Error) {
         use = 'word: u32 = 42; view := bytes[2:]; endian.unchecked_put_u32le(view[:4],word)'
         sdk = Path(subprocess.check_output(['odin','root'],text=True).strip())
         reviewed_endian = directory_matches(sdk/'core/encoding/endian',
-            'eb214844ee9f0378a4a980fffe72a28b83fbfe20b5ec0d106d41b6e374dc2e2b')
+            'af55c2d8f69b14d8eecf54b024e04efcb5e99c735b3a1abd71d1030721b87169')
         self.check(open_file+read+grow+use, 'safe' if reviewed_endian else 'undetermined', declarations=decl)
         if reviewed_endian:
             # The resize has its own relocation contract inside the condition.

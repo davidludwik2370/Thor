@@ -126,7 +126,7 @@ class Language(unittest.TestCase):
         self.assertEqual(set(roles['In']),{'syntax/iteration','operator/membership'})
         nodes = data['sdk']['nodes']
         mapped = lang.native_nodes(nodes,nodes)
-        self.assertEqual(mapped['UnrollRangeStmt'],['Range'])
+        self.assertEqual(mapped['RangeStmt'],['Range'])
         self.assertEqual(mapped['Uninit'],['Unsafe'])
         self.assertEqual(mapped['CompoundLit'],['Compound'])
         self.assertEqual(mapped['Label'],['syntax/jump','syntax/scope'])

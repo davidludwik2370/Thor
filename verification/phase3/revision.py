@@ -35,5 +35,15 @@ def source_module(root, items):
         lines.append(f'def {key} : String := include_str {json.dumps(str(root/path),ensure_ascii=False)}')
         names.append(f'({json.dumps(path)},{key})')
     lines.append('def sources : List (String × String) := [\n  ' + ',\n  '.join(names) + ']')
+    # Supply positions only. Lean still checks every byte of both regions
+    # against its independent configuration rules in P3VetConfigSource.
+    verdict = 'rust/src/memory_verdict.rs'
+    if verdict in items:
+        data = (root/verdict).read_bytes()
+        for label, marker in [('vetTableStart', b'fn covered_flag(flag: &str) -> bool {'),
+                              ('vetEntryStart', b'    if project.frontend.test {\n')]:
+            if data.count(marker) != 1:
+                raise ValueError(f'Expected one {label} in {verdict}')
+            lines.append(f'def {label} : Nat := {data.index(marker)}')
     lines.append('end Production.Revision')
     return '\n'.join(lines) + '\n'

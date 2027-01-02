@@ -15,6 +15,25 @@ class Register(unittest.TestCase):
         _, cls.tail, cls.review, cls.tasks, cls.work = check.foundation()
         cls.report = check.base.coverage()
 
+    def test_release_rejects_stale_foundation_before_build(self):
+        from unittest.mock import patch
+        from tools import test_tiers
+        from verification.practical import selected
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            stale = selected.load(selected.RECORD)
+            stale['foundation']['sources'] = '0' * 64
+            record = out / 'selected.json'
+            selected.save(record, stale)
+            runner = test_tiers.Run(test_tiers.arguments(['release']), out)
+            with patch.object(selected, 'RECORD', record), patch.object(runner, 'prepare') as build, \
+                    patch.object(test_tiers.storage, 'prune'), patch.object(runner, 'log'):
+                with self.assertRaisesRegex(ValueError, 'Selected proof inputs changed'):
+                    runner.run(out)
+                build.assert_not_called()
+            self.assertEqual(runner.summary['status'], 'failed')
+
     def test_definitions_first_review(self):
         evidence = check.definition_audit.audit(self.report)
         self.assertEqual(set(evidence['rules']), set(self.report['rules']))
@@ -338,7 +357,7 @@ class Register(unittest.TestCase):
                 self.assertIn(name, rule['references'])
         for key in ('format-fields', 'format-life'):
             self.assertEqual(rows[key]['area'], 'partial')
-            for name in ('P3RichSyntax', 'P3RichLayout', 'P3RichExpr', 'P3RichProofs',
+            for name in ('P3RichSyntax', 'P3RichPrintable', 'P3RichLayout', 'P3RichExpr', 'P3RichProofs',
                          'P3RichChains', 'P3RichCases', 'P3RichDelivery', 'P3Owners', 'P3CallSteps'):
                 self.assertIn(name, rows[key]['references'])
         for key in ('format-helpers', 'basic-import'):
@@ -1287,7 +1306,7 @@ class Register(unittest.TestCase):
         text = source_module(check.ROOT,items)
         self.assertEqual(text.count('include_str '),len(items))
         self.assertIn('rust/src/memory_product.rs', items)
-        self.assertEqual(len(items),381)
+        self.assertEqual(len(items),380)
         changed = deepcopy(self.review)
         changed['inputs']['rust/src/driver_plan.rs'] = '0'*64
         with self.assertRaisesRegex(ValueError,'Changed production source'):
@@ -1295,6 +1314,26 @@ class Register(unittest.TestCase):
         del changed['inputs']['rust/src/driver_plan.rs']
         with self.assertRaisesRegex(ValueError,'source set change'):
             revision(check.ROOT,changed)
+
+    def test_vet_source_positions_follow_bytes_and_require_unique_sites(self):
+        name = 'rust/src/memory_verdict.rs'
+        table = b'fn covered_flag(flag: &str) -> bool {'
+        entry = b'    if project.frontend.test {\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            f = root/name
+            f.parent.mkdir(parents=True)
+            for prefix in (b'', '// π\n'.encode()):
+                data = prefix + table + b'\n}\n' + prefix + entry
+                f.write_bytes(data)
+                module = source_module(root, {name: 'fixture'})
+                self.assertIn(f'def vetTableStart : Nat := {len(prefix)}\n', module)
+                self.assertIn(f'def vetEntryStart : Nat := {len(data)-len(entry)}\n', module)
+            for marker in (table, entry):
+                for bad in (data.replace(marker, b''), data + marker):
+                    f.write_bytes(bad)
+                    with self.assertRaisesRegex(ValueError, 'Expected one vet'):
+                        source_module(root, {name: 'fixture'})
 
     def test_extra_source_is_not_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:

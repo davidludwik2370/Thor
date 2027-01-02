@@ -19,6 +19,113 @@ class RustVetTests(unittest.TestCase):
         self.assertEqual(result.returncode,status,result.stdout+result.stderr)
         return result
 
+    def test_native_copy_only_excludes_the_actual_destination(self):
+        for extra, call, writable in (
+            ('', 'copy(dst, src)', True),
+            ('', 'copy(src=src, dst=dst)', True),
+            ('duplicate :: copy', 'duplicate(src=src, dst=dst)', True),
+            ('copy :: proc(a,b:[]int){_=a;_=b}', 'copy(dst, src)', False),
+            ('copy :: proc{read_slices, read_ints}\n'
+             'read_slices :: proc(a,b:[]int){_=a;_=b}\n'
+             'read_ints :: proc(a,b:int){_=a;_=b}', 'copy(dst, src)', False),
+        ):
+            with self.subTest(call=call, extra=extra):
+                self.write(f'''package main
+{extra}
+main :: proc() {{
+    src := []int{{4, 2}}
+    dst := []int{{3, 5}}
+    {call}
+    _ = dst
+    _ = src
+}}
+''')
+                self.invoke('--vet=immutable', '--apply')
+                text = self.source.read_text()
+                self.assertIn('src :>', text)
+                self.assertIn('dst :=' if writable else 'dst :>', text)
+                self.invoke(command='check')
+
+    def test_copy_in_another_configuration_stays_writable(self):
+        self.write('''package main
+ENABLED :: #config(ENABLED, false)
+main :: proc() {
+    src := []int{4,2}
+    dst := []int{3,5}
+    when ENABLED { copy(src=src, dst=dst) }
+    _ = dst
+    _ = src
+}
+''')
+        self.invoke('--vet=immutable', '--apply')
+        self.assertIn('dst :=', self.source.read_text())
+        self.invoke('-define:ENABLED=true', command='check')
+
+    def test_generic_copy_and_sort_do_not_exhaust_correction_budget(self):
+        self.write('''package main
+import "core:slice"
+duplicate :: copy
+ordered :: proc(data: $T/[]$E, less := proc(i,j:E)->bool{return i<j}) -> []E {
+    output := make([]E, len(data))
+    duplicate(src=data, dst=output)
+    slice.sort_by(output, less)
+    return output
+}
+main :: proc() {
+    numbers := []int{3,1}
+    ascending := ordered(numbers)
+    defer delete(ascending)
+    floats := ordered([]f64{3,1}, less=proc(i,j:f64)->bool{return i>j})
+    defer delete(floats)
+    if ascending[0]!=1 || floats[0]!=3 || numbers[0]!=3 { panic("sort") }
+}
+''')
+        profile = self.root/'profile.json'
+        with patch.dict(os.environ, THOR_PROFILE=str(profile)):
+            findings = self.findings('--unverified')
+        counters = json.loads(profile.read_bytes())['counters']
+        self.assertEqual(counters.get('vet.safety_budget_fallback', 0), 0)
+        self.assertEqual(counters.get('vet.validation_budget_fallback', 0), 0)
+        self.assertFalse(any(e['code']=='thor/correction-unknown' for e in findings), findings)
+        self.invoke('--vet=immutable', '--apply')
+        text = self.source.read_text()
+        self.assertIn('output :=', text)
+        for name in ('numbers', 'ascending', 'floats'):
+            self.assertIn(name+' :>', text)
+        for flags in ((), ('-disable-assert',),
+                      ('-o:speed','-disable-assert','-no-bounds-check','-no-type-assert')):
+            with self.subTest(flags=flags):
+                self.invoke(*flags, command='run')
+
+    def test_nonportable_overload_does_not_hide_pure_siblings(self):
+        self.write('''package main
+FLAG :: #config(FLAG, false)
+vary :: proc(x:int)->int{ when FLAG { return x+1 } else { return x-1 } }
+other :: proc(x:f64)->f64{ return x*x }
+choose :: proc{vary, other}
+through :: proc(x:int)->int{ return choose(x) }
+twice :: proc(x:int)->int{ return x*2 }
+main :: proc() { _=through(twice(3)) }
+''')
+        original = self.source.read_text()
+        wrappers = ''.join(f'wrap{i} :: proc(x:int)->int{{ return choose(x)+{i} }}\n'
+                           for i in range(12))
+        profile = self.root/'purity.json'
+        calls = []
+        for flag, extra in [('false', ''), ('false', wrappers), ('true', wrappers)]:
+            with self.subTest(flag=flag, wrappers=bool(extra)):
+                self.write(original + extra)
+                with patch.dict(os.environ, THOR_PROFILE=str(profile)):
+                    findings = self.findings('--vet=pure', '-define:FLAG='+flag)
+                names = [entry['msgs'][0] for entry in findings]
+                self.assertTrue(any("'twice'" in msg for msg in names), names)
+                self.assertFalse(any("'through'" in msg or "'vary'" in msg or "'wrap" in msg
+                                     for msg in names), names)
+                calls.append(json.loads(profile.read_bytes())['stages']['analysis.purity']['calls'])
+        # More callers of a configuration-dependent overload must not
+        # trigger one purity analysis per rejected suggestion.
+        self.assertEqual(calls[0], calls[1])
+
     def test_shared_portability_graph_is_scanned_once_and_cycles_retain_rejections(self):
         wrappers = '\n'.join(f'wrapper_{index}::proc(x:int)->int{{return shared(x)}}'
                              for index in range(48))

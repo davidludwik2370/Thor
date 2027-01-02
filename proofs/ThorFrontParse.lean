@@ -1468,22 +1468,26 @@ def iterVar (second : Bool) (ts : Tokens) : Option (IterationVar × Tokens) := d
   let binding := build "FieldValue" s [name,ty] [("field",name.span),("value",ty.span)]
   return (⟨binding,name.span,some ty.span⟩,tail)
 
-def iteration (ts : Tokens) : Option (List IterationVar × Tree) := do
+def iteration (ts : Tokens) (lane : Bool := false) : Option (List IterationVar × Tree) := do
   let (x,ts) ← iterVar false ts
   let (ys,ts) ← if let some (_,tail) := expect "," ts then do
       let (y,after) ← iterVar true tail
       pure ([y],after)
     else some ([],ts)
+  let (zs,ts) ← if lane && !ys.isEmpty && starts "," ts then do
+      let (z,after) ← iterVar true ts.tail
+      pure ([z],after)
+    else some ([],ts)
   let (_,ts) ← expect "in" ts
   let (e,[]) ← expr (expressionFuel ts) {ranges := true} 1 ts | none
-  return (x::ys,e)
+  return (x::(ys ++ zs),e)
 
-def loopTree (kw : Token) (ts : Tokens) (body : Item) : Option Item := do
+def loopTree (kw : Token) (ts : Tokens) (body : Item) (lane : Bool := false) : Option Item := do
   let s := (kw.pos,body.tree.span.2)
   let (init,tail) ← initPart ts
   let first := init.toList.map Item.tree
   let initRole := first.map (fun y => ("init",y.span))
-  if let some (vs,x) := iteration tail then
+  if let some (vs,x) := iteration tail lane then
     let index := (vs[1]?.bind IterationVar.ty).toList.map (fun a => ("index_type",a))
     let value := (vs[0]?.bind IterationVar.ty).toList.map (fun a => ("value_type",a))
     let binds := vs.map IterationVar.binding
@@ -1548,7 +1552,8 @@ def casesOf (reader : StatementReader) :
     let (others,r,tail) ← casesOf reader n ts
     return (Item.mk node::others,r,tail)
 
-def control (block : BlockReader) (reader : StatementReader) (kw : Token) (ts : Tokens) :
+def control (block : BlockReader) (reader : StatementReader) (kw : Token) (ts : Tokens)
+    (lane : Bool := false) :
     Option (Item × Tokens) := do
   let header := beforeBody ts
   let ts := ts.drop header.length
@@ -1581,7 +1586,7 @@ def control (block : BlockReader) (reader : StatementReader) (kw : Token) (ts : 
       let (b,rest) ← reader tail
       pure ({tree := build "Block" b.tree.span [b.tree]},rest)
     else block false ts
-  if txt kw == "for" then return (← loopTree kw header yes,rest)
+  if txt kw == "for" then return (← loopTree kw header yes lane,rest)
   let (init,tail) ← initPart header
   guard (txt kw != "when" || init.isNone)
   let (cond,[]) ← expression tail | none
@@ -1656,13 +1661,26 @@ def stmt (block : BlockReader) (reader : StatementReader) (implicitTail : Bool)
     let flag := if starts "type_assert" tail then "1" else "-1"
     return (⟨annotated it.tree [("type_assert_check",flag)]⟩,after)
   if txt t == "#" && (starts "reverse" tail || starts "unroll" tail) then
-    let d::kw::ts := tail | none
-    guard (txt kw == "for")
-    let (it,after) ← control block reader kw ts
+    let d::more := tail | none
+    let (opts,more) ← if txt d == "unroll" && starts "(" more then do
+        let (vs,_,rest) ← args (fun _ => expression) ")" more.length more.tail
+        guard (!vs.isEmpty)
+        pure (vs,rest)
+      else some ([],more)
+    let (kw,ts) ← expect "for" more
+    let (it,after) ← control block reader kw ts (!opts.isEmpty)
     let .node row cs fs info := it.tree
+    if txt d == "reverse" then
+      guard (row.kind == "Range")
+      return (⟨.node {row with op := "reverse"} cs fs info⟩,after)
+    let span := (t.pos,row.span.2)
+    if row.kind == "For" then
+      guard (!opts.isEmpty)
+      return (⟨.node {row with span} (opts ++ cs) fs info⟩,after)
     guard (row.kind == "Range")
-    let s := if txt d == "unroll" then (d.pos,row.span.2) else row.span
-    return (⟨.node {row with op := txt d, span := s} cs fs info⟩,after)
+    let roles := (("unroll_prefix",(t.pos,kw.pos))::row.wire.roles).mergeSort (fun a b => a.1 ≤ b.1)
+    let head := {row with op := "unroll", span, wire := {row.wire with roles}}
+    return (⟨.node head (opts ++ cs) fs info⟩,after)
   if txt t == "#" && starts "switch" tail then return ← control block reader t tail.tail
   if txt t == "{" then return ← block false ts
   if ["if","when","for","switch"].contains (txt t) then return ← control block reader t tail

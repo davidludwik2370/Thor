@@ -363,12 +363,18 @@ main::proc(){
             'work::proc(a:[]$E,less:=proc(E,j:int)->bool{return E<j})->[]E{return a}',
             'E::int\nwork::proc(a:[]$T,less:=proc(i,j:E)->bool{return i<j})->[]T{return a}',
             'work::proc($N:int,less:=proc(i:[N when false else 2]int)->int{return i[0]}){}',
-            'less::proc(i,j:$T)->bool{return i<j}\nwork::proc(a:[]$T,compare:=less)->[]T{_=compare(a[0],a[1]);return a}\nmain::proc(){_=work([]int{1,2})}',
+            'less::proc(i,j:$T)->bool{return i<j}\nwork::proc(a:[]$T,compare:proc(i,j:T)->bool=less)->[]T{_=compare(a[0],a[1]);return a}\nmain::proc(){_=work([]int{1,2})}',
             'outer::proc($E:typeid){inner::proc(a:[]E,less:=proc(i,j:E)->bool{return i<j})->[]E{return a};_=inner([]E{1,2})}\nmain::proc(){outer(int)}',
         ]
         for code in variants:
             with self.subTest(code=code):
                 self.invoke('package main\n'+code+'\n', flags=('-no-entry-point',), success=True)
+
+    def test_unspecialized_named_callback_needs_a_type_at_the_default(self):
+        source = ('package main\nless::proc(i,j:$T)->bool{return i<j}\n'
+                  'work::proc(a:[]$T,compare:=less)->[]T{_=compare(a[0],a[1]);return a}\n'
+                  'main::proc(){_=work([]int{1,2})}\n')
+        self.at(source, 'less)', message='Cannot determine parameter type')
 
     def test_computed_default_signature_keeps_the_native_type_error(self):
         source = 'package basic\nwork::proc($N:int,less:=proc(i:type_of(N))->int{return i}){}\n'

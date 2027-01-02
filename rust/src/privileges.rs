@@ -1325,7 +1325,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
             return Origins::new();
         }
         let mut result = self.values[v].data.clone();
-        // SOA columns are native multipointers. Their storage qualifiers
+        // SOA slice columns are bounded views. Their storage qualifiers
         // describe the referenced column memory retained by a header copy.
         if matches!(base_type(&self.values[v].typ), Type::Soa(_)) {
             for column in self.values[v].fields.values() {
@@ -1551,7 +1551,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
         if matches!(origin.aspect, Aspect::All | Aspect::CopiedAll) {
             return self.refs(*v);
         }
-        // Native SOA columns are multipointers, while a freshly zipped
+        // Native SOA columns are slices. A freshly zipped
         // column can still carry its source slice's provenance. Both shapes
         // describe the same referenced element storage across header copies.
         let column = origin.path.steps.split_last().is_some_and(|(last, prefix)| {
@@ -3717,6 +3717,14 @@ impl<'a, 'r> Privileges<'a, 'r> {
             {
                 continue;
             }
+            // An overload group can hide a reviewed formatting routine from
+            // the direct-call path. Use its permission contract for this
+            // candidate only. Other candidates and I/O purity still apply.
+            if self.reviewed_fmt_reader(candidate) {
+                let fields = self.r.fields(sig, "results");
+                self.merge_fresh_results(&mut results, fields, &substitutions);
+                continue;
+            }
             if self.vet_seeds.is_some() && (self.s(candidate).info["target_specific"] == true
                 || self.s(candidate).info["file_tags"].as_array().into_iter().flatten()
                     .filter_map(serde_json::Value::as_str).any(|tag| tag.starts_with("#+build"))) {
@@ -3769,14 +3777,20 @@ impl<'a, 'r> Privileges<'a, 'r> {
                     );
                 }
             }
-            if self.kind(candidate) != "Procedure" || self.role(candidate, "body").is_none() {
+            // A checked call cannot enter a selected I/O routine. Purity
+            // diagnoses that choice, including selections made by Odin.
+            // While selection is unresolved keep the conservative argument
+            // and result checks without expanding the writer's callback graph.
+            let checked_io = self.pure_depth > 0 && crate::purity::io_target(self.r, candidate);
+            if checked_io || self.kind(candidate) != "Procedure" || self.role(candidate, "body").is_none() {
                 for v in bound {
                     let refs = self.refs(v);
                     self.require(
                         refs,
                         r,
                         c,
-                        "verify a foreign or bodyless slice call",
+                        if checked_io { "preserve read-only slice permissions at an I/O call" }
+                        else { "verify a foreign or bodyless slice call" },
                         vec![],
                     );
                 }
@@ -3831,17 +3845,7 @@ impl<'a, 'r> Privileges<'a, 'r> {
             // A callee can introduce a read-only view through writable output
             // storage even when its arguments initially carry no qualifiers.
             if !has_references && !output_view && !inspect_result && !local_checks {
-                for (index, (_, annotation)) in result_fields.into_iter().enumerate() {
-                    let typ = annotation
-                        .map(|r| self.specialized_type(r, &substitutions))
-                        .unwrap_or(Type::Unknown);
-                    let result = self.value(typ);
-                    if let Some(old) = results.get(index).copied() {
-                        self.merge(old, result);
-                    } else {
-                        results.push(result)
-                    }
-                }
+                self.merge_fresh_results(&mut results, result_fields, &substitutions);
                 continue;
             }
             let old_depth = self.pure_depth;
@@ -4058,6 +4062,36 @@ impl<'a, 'r> Privileges<'a, 'r> {
     }
     fn denotes_type(&mut self, r: Ref) -> bool {
         self.r.denotes_type(r)
+    }
+    fn merge_fresh_results(
+        &mut self,
+        results: &mut Vec<V>,
+        result_fields: Vec<(String, Option<Ref>)>,
+        substitutions: &Substitutions,
+    ) {
+        for (index, (_, annotation)) in result_fields.into_iter().enumerate() {
+            let typ = annotation
+                .map(|r| self.specialized_type(r, substitutions))
+                .unwrap_or(Type::Unknown);
+            let result = self.value(typ);
+            if let Some(old) = results.get(index).copied() {
+                self.merge(old, result);
+            } else {
+                results.push(result)
+            }
+        }
+    }
+    fn reviewed_fmt_reader(&self, candidate: Ref) -> bool {
+        let source = self.s(candidate);
+        let Some(dir) = source.path.parent().filter(|p| p.ends_with("fmt")) else { return false };
+        let Some(decl) = source.node(candidate.node).parent else { return false };
+        let [name] = source.group(decl, "names") else { return false };
+        let Some(root) = source.info["odin_root"].as_str() else { return false };
+        let expected = std::path::Path::new(root).join("core/fmt");
+        FMT_READERS.contains(&source.text(*name))
+            && source.group(decl, "values") == [candidate.node]
+            && self.r.canonical_path(dir).is_some_and(|path| Some(path) == self.r.canonical_path(&expected))
+            && self.verified_library(candidate, "core:fmt")
     }
     fn verified_library(&self, reference: Ref, path: &str) -> bool {
         verified_library(self.r, reference, path)

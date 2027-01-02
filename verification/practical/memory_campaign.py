@@ -29,7 +29,7 @@ MIN_DECISIONS = {
     },
     "four": {"mixed": (3830, 2838)},
     "five": {
-        "cells": (48, 48), "factory": (72, 24), "rebinding": (48, 48),
+        "cells": (48, 48), "factory": (72, 24), "rebinding": (72, 72),
         "region": (144, 48), "relocation": (168, 24),
         "ordering": (60, 48), "entry": (12, 12),
     },
@@ -46,7 +46,7 @@ def precision_losses(counts, round_name):
             if actual < minimum:
                 losses[family, decision] = minimum - actual
     if round_name == "five":
-        for family, minimum in (("ordering", 20), ("entry", 12)):
+        for family, minimum in (("ordering", 28), ("entry", 12)):
             actual = counts[family, "proc", "vet", "trap", "safe"]
             if actual < minimum:
                 losses[family, "trap"] = minimum - actual

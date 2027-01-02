@@ -26,6 +26,10 @@ LAYOUT_MAX_DEPTH :: 96
 LAYOUT_MAX_SIMD_ALIGN :: 16
 LAYOUT_COMPARISON_TARGETS :: 7
 
+// Odin dev-2026-12a uses the LLVM 20+ WebAssembly ABI for both pointer models.
+// Source builds with an older LLVM backend supply 8 instead.
+WASM_MAX_ALIGNMENT :: #config(THOR_WASM_MAX_ALIGNMENT, 16)
+
 Layout_ABI :: struct {pointer_size, int_size, max_align, scalar_align, simd_align: i64}
 
 // All distinct layout fact sets in the supported Odin target table. The two
@@ -38,8 +42,8 @@ target_abi :: proc(ctx: ^AstContext) -> Layout_ABI {
     case 3: return {4,4,16,4,512}   // i386 System V
     case 4: return {4,4,16,16,512}  // i386 Windows
     case 5: return {4,4,8,8,8}      // ARM32
-    case 6: return {4,4,8,8,512}    // wasm32
-    case 7: return {4,8,8,8,512}    // wasm64p32
+    case 6: return {4,4,WASM_MAX_ALIGNMENT,WASM_MAX_ALIGNMENT,512}    // wasm32
+    case 7: return {4,8,WASM_MAX_ALIGNMENT,WASM_MAX_ALIGNMENT,512}    // wasm64p32
     }
     arch := common.config.profile.arch
     if arch=="" {
@@ -56,8 +60,8 @@ target_abi :: proc(ctx: ^AstContext) -> Layout_ABI {
         windows := common.config.profile.os=="windows" || common.config.profile.os=="" && ODIN_OS==.Windows
         return {4,4,16,16 if windows else 4,512}
     case "arm32", "riscv32": return {4,4,8,8,8}
-    case "wasm32": return {4,4,8,8,512}
-    case "wasm64p32": return {4,8,8,8,512}
+    case "wasm32": return {4,4,WASM_MAX_ALIGNMENT,WASM_MAX_ALIGNMENT,512}
+    case "wasm64p32": return {4,8,WASM_MAX_ALIGNMENT,WASM_MAX_ALIGNMENT,512}
     case "arm64": return {8,8,16,16,16}
     }
     return {8,8,16,16,512}
@@ -163,8 +167,8 @@ eval_const_int :: proc(
 			if len(text) < 3 {
 				return 0, false
 			}
-			r, _, _, success := strconv.unquote_char(text[1:len(text) - 1], '\'')
-			return i64(r), success
+			r, _, _, err := strconv.unquote_char(text[1:len(text) - 1], '\'')
+			return i64(r), err == .None
 		}
 	case ^ast.Paren_Expr:
 		return eval_const_int(ast_context, v.expr, depth + 1, locals)

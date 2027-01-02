@@ -7,6 +7,43 @@ from tools import build_distribution as distribution
 
 
 @unittest.skipIf(os.name=='nt','Linux SDK relocation uses POSIX executables')
+class SdkIdentityTests(unittest.TestCase):
+    def test_only_reviewed_compiler_and_complete_non_test_sources_are_packaged(self):
+        import hashlib
+        from tools.build_odin_backend import BASE, VERSION
+        profile = dict(reviewed_sdk_revision=BASE, sdk={'core/example.odin': hashlib.sha256(b'body\n').hexdigest()})
+        with tempfile.TemporaryDirectory() as tmp, patch.object(distribution.json, 'loads', return_value=profile), \
+                patch.object(distribution, 'capture') as capture:
+            sdk = Path(tmp)
+            (sdk/'core').mkdir()
+            source = sdk/'core/example.odin'
+            source.write_bytes(b'body\r\n')
+            (sdk/'core/example_test.odin').touch()
+            for rev in (BASE, BASE[:9]):
+                capture.return_value = f'/path with spaces/odin version dev-2026-12:{rev}\n'
+                got = distribution.verify_sdk('odin', sdk)
+                self.assertEqual(got, 'odin version dev-2026-12:'+rev)
+            for bad in (BASE[:7], BASE[:9]+'-other', BASE[:9]+'0', 'other'):
+                capture.return_value = f'/{BASE}/odin version dev-2026-12:{bad}'
+                with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'revision'):
+                    distribution.verify_sdk('odin', sdk)
+            capture.return_value = 'odin version '+VERSION.replace('2026-12','2026-11')
+            with self.assertRaisesRegex(ValueError, 'revision'):
+                distribution.verify_sdk('odin', sdk)
+            capture.return_value = 'odin version '+VERSION
+            extra = sdk/'core/extra.odin'
+            extra.touch()
+            with self.assertRaisesRegex(ValueError, 'extra.odin'):
+                distribution.verify_sdk('odin', sdk)
+            extra.unlink()
+            source.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'example.odin'):
+                distribution.verify_sdk('odin', sdk)
+            source.unlink()
+            with self.assertRaisesRegex(ValueError, 'example.odin'):
+                distribution.verify_sdk('odin', sdk)
+
+
 class RepackTests(unittest.TestCase):
     def test_installed_sdk_dependencies_are_resolved_at_the_original_location(self):
         with tempfile.TemporaryDirectory() as temporary:

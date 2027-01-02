@@ -1154,6 +1154,10 @@ visit_stmt :: proc(
 			document = cons(document, visit_expr(p, v.label), text(":"), break_with_space())
 		}
 
+		if len(v.unroll_args) != 0 {
+			document = cons(document, text("#unroll("), visit_exprs(p, v.unroll_args, {.Add_Comma}), text(")"))
+			document = cons(document, break_with_no_newline())
+		}
 		for_document := text("for")
 
 		if v.init != nil {
@@ -1189,31 +1193,7 @@ visit_stmt :: proc(
 		if !p.config.convert_do {
 			document = enforce_fit_if_do(v.body, document)
 		}
-	case ^ast.Unroll_Range_Stmt:
-		if v.label != nil {
-			document = cons(document, visit_expr(p, v.label), text(":"), break_with_space())
-		}
 
-		document = cons(document, text("#unroll"))
-		document = cons_with_nopl(document, text("for"))
-
-		document = cons_with_nopl(document, visit_expr(p, v.val0))
-
-		if v.val1 != nil {
-			document = cons(document, cons_with_opl(text(","), visit_expr(p, v.val1)))
-		}
-
-		document = cons_with_nopl(document, text("in"))
-
-		document = cons_with_nopl(document, visit_expr(p, v.expr))
-
-		set_source_position(p, v.body.pos)
-		document = cons_with_nopl(document, visit_stmt(p, v.body))
-		set_source_position(p, v.body.end)
-
-		if !p.config.convert_do {
-			document = enforce_fit_if_do(v.body, document)
-		}
 	case ^ast.Range_Stmt:
 		if v.label != nil {
 			document = cons(document, visit_expr(p, v.label), text(":"), break_with_space())
@@ -1223,6 +1203,13 @@ visit_stmt :: proc(
 			document = cons(document, text("#reverse"), break_with_no_newline())
 		}
 
+		if v.unroll {
+			document = cons(document, text("#unroll"))
+			if len(v.unroll_args) != 0 {
+				document = cons(document, text("("), visit_exprs(p, v.unroll_args, {.Add_Comma}), text(")"))
+			}
+			document = cons(document, break_with_no_newline())
+		}
 		range_document := text("for")
 
 		if v.init != nil {
@@ -2152,6 +2139,9 @@ visit_struct_field_list :: proc(p: ^Printer, list: ^ast.Field_List, options := L
 			document = cons(document, text("using"), break_with_no_newline())
 		}
 
+		if .Soa_Split in field.flags {
+			document = cons(document, text("#soa_split"), break_with_no_newline())
+		}
 		if .Subtype in field.flags {
 			document = cons(document, text("#subtype"), break_with_no_newline())
 		}
@@ -2223,6 +2213,14 @@ visit_proc_tags :: proc(p: ^Printer, proc_tags: ast.Proc_Tags) -> ^Document {
 
 	if .No_Bounds_Check in proc_tags {
 		document = cons_with_opl(document, text("#no_bounds_check"))
+	}
+
+	if .Type_Assert in proc_tags {
+		document = cons_with_opl(document, text("#type_assert"))
+	}
+
+	if .No_Type_Assert in proc_tags {
+		document = cons_with_opl(document, text("#no_type_assert"))
 	}
 
 	if .Optional_Ok in proc_tags {
@@ -2419,6 +2417,9 @@ visit_signature_field_flag :: proc(p: ^Printer, flags: ast.Field_Flags) -> ^Docu
 		document = cons_with_nopl(document, text("#no_alias"))
 	}
 
+	if .Soa_Split in flags {
+		document = cons_with_nopl(document, text("#soa_split"))
+	}
 	if .Subtype in flags {
 		document = cons_with_nopl(document, text("#subtype"))
 	}
@@ -2610,6 +2611,9 @@ get_struct_field_name_width :: proc(field: ^ast.Field) -> int {
 
 	if .Using in field.flags {
 		width += 6 // "using "
+	}
+	if .Soa_Split in field.flags {
+		width += len("#soa_split ")
 	}
 	if .Subtype in field.flags {
 		width += 9 // "#subtype "

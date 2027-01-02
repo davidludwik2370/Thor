@@ -607,6 +607,7 @@ enum Control {
     Return,
     Break,
     Continue,
+    Fallthrough,
     Stop,
 }
 const UNKNOWN_PMAP_CLEANUP: &str = "pmap callback allocation effects require manual review";
@@ -1566,6 +1567,19 @@ impl Analysis<'_, '_> {
         let object = &self.objects[id];
         object.resource.is_none() && matches!(&object.storage,
             Storage::Heap(Allocator::Region(p)) if **p == Place::root(scratch))
+    }
+    // An exact checked fn instance has already checked later uses of
+    // its private views. Classify each destination separately because
+    // private containers can also refer to storage supplied by callers.
+    fn checked_growth(&self, f: &Frame, at: Ref) -> Option<Id> {
+        let scratch = self.checked_scratch(f)?;
+        let source = &self.r.sources[at.file];
+        let parent = source.node(at.node).parent?;
+        (source.node(parent).kind == "ExpressionStatement").then_some(scratch)
+    }
+    fn covered_growth(&self, scratch: Option<Id>, state: &State, id: Id) -> bool {
+        scratch.is_some_and(|root| self.scratch_object(id, root))
+            && state.cells.get(&id).is_some_and(|cell| !cell.uncertain)
     }
     fn unknown_effects(&mut self, state: &mut State, at: Ref, args: &[Value], why: &str, checked_scratch: Option<Id>) -> Value {
         self.ambient_effect = true;
@@ -3283,6 +3297,7 @@ impl Analysis<'_, '_> {
             || lib == "thor:basic" && matches!(name, "append" | "append_elem")
         {
             if let Some(target) = vs.first() {
+                let scratch = self.checked_growth(f, at);
                 let fixed=args.first().is_some_and(|arg|matches!(base(&self.typ(*arg,f)),Type::Pointer(inner) if matches!(base(inner),Type::Fixed{..}|Type::Array{..})));
                 for p in &target.refs {
                     if fixed {
@@ -3314,7 +3329,7 @@ impl Analysis<'_, '_> {
                                 && c.life & LIVE != 0
                                 && c.value.refs.iter().any(|view| view.id == destination.id)
                         });
-                        if aliased {
+                        if aliased && !self.covered_growth(scratch, state, destination.id) {
                             self.report(at,Some(destination.id),false,"lifetime","append may relocate backing storage while an independent view exists");
                             if let Some(c) = state.cells.get_mut(&destination.id) {
                                 c.uncertain = true;
@@ -3465,31 +3480,24 @@ impl Analysis<'_, '_> {
             }
             if matches!(name, "reserve" | "resize") {
                 if let Some(v) = vs.first() {
-                    let scratch = self.checked_scratch(f);
-                    let ids = state.reachable([v.clone()]);
-                    for id in ids {
-                        let standalone =
-                            self.r.sources[at.file]
-                                .node(at.node)
-                                .parent
-                                .is_some_and(|p| {
-                                    self.r.sources[at.file].node(p).kind == "ExpressionStatement"
-                                });
-                        let headers = vs
-                            .first()
-                            .map(|v| v.refs.iter().map(|p| p.id).collect::<BTreeSet<_>>())
-                            .unwrap_or_default();
-                        let alias=state.cells.iter().any(|(owner,c)| !headers.contains(owner) && c.life&LIVE!=0 && c.value.references(id))
-                            || state.cleanups.values().flatten().any(|pending|matches!(&pending.action,Cleanup::Procedure{inputs,..} if inputs.iter().any(|v|v.references(id))));
-                        if matches!(self.objects[id].storage, Storage::Heap(_))
-                            && (alias
-                                || !standalone
-                                // An enclosing call alone does not expose a private
-                                // buffer in this exact checked specialization.
-                                || !self.active.is_empty() && !scratch.is_some_and(|root|
-                                    self.scratch_object(id, root))
-                                || state.cells[&id].uncertain)
-                        {
+                    let scratch = self.checked_growth(f, at);
+                    let source = &self.r.sources[at.file];
+                    let standalone = source.node(at.node).parent.is_some_and(|p|
+                        source.node(p).kind == "ExpressionStatement");
+                    let headers = v.refs.iter().map(|p| p.id).collect::<BTreeSet<_>>();
+                    for id in state.reachable([v.clone()]) {
+                        if !matches!(self.objects[id].storage, Storage::Heap(_)) {
+                            continue;
+                        }
+                        if self.covered_growth(scratch, state, id) {
+                            continue;
+                        }
+                        let alias = state.cells.iter().any(|(owner, c)|
+                            !headers.contains(owner) && c.life & LIVE != 0 && c.value.references(id))
+                            || state.cleanups.values().flatten().any(|pending|
+                                matches!(&pending.action, Cleanup::Procedure{inputs,..}
+                                    if inputs.iter().any(|v| v.references(id))));
+                        if alias || !standalone || !self.active.is_empty() || state.cells[&id].uncertain {
                             self.report(at,Some(id),false,"lifetime","capacity change may invalidate existing views; relocation cannot be verified");
                         }
                     }
@@ -4707,7 +4715,7 @@ impl Analysis<'_, '_> {
                                 e.control = Control::Normal;
                                 outward.push(e);
                             }
-                            Control::Return | Control::Stop => outward.push(e),
+                            Control::Return | Control::Stop | Control::Fallthrough => outward.push(e),
                             _ => {
                                 if let Some(post) = self.role(at, "post") {
                                     if let Some(e2) =
@@ -4809,7 +4817,11 @@ impl Analysis<'_, '_> {
                 };
                 let mut results = vec![];
                 let mut has_default = false;
-                for node in cases {
+                // Case bodies unwind their own defers first. Join the resulting
+                // edge with direct entry to the next arm, never the switch exit.
+                let mut falling: Option<State> = None;
+                let mut cases = cases.into_iter().peekable();
+                while let Some(node) = cases.next() {
                     let case = Ref { node, ..at };
                     has_default |= self.group(case, "types").is_empty();
                     let mut branch = f.clone();
@@ -4819,7 +4831,25 @@ impl Analysis<'_, '_> {
                             self.bind(&mut branch_state, &mut branch, name, value.clone());
                         }
                     }
-                    results.extend(self.statement(branch_state, &mut branch, case));
+                    if let Some(previous) = falling.take() {
+                        branch_state.merge(&previous);
+                    }
+                    for mut exit in self.statement(branch_state, &mut branch, case) {
+                        if exit.control == Control::Fallthrough {
+                            if self.kind(at) == "Switch" && cases.peek().is_some() {
+                                if let Some(previous) = &mut falling {
+                                    previous.merge(&exit.state);
+                                } else {
+                                    falling = Some(exit.state);
+                                }
+                                continue;
+                            }
+                            self.report(exit.at, None, false, "lifetime", "fallthrough requires a following switch arm");
+                            self.report(exit.at, None, false, "leak", "fallthrough requires a following switch arm");
+                            exit.control = Control::Normal;
+                        }
+                        results.push(exit);
+                    }
                     f.env.extend(branch.env);
                 }
                 if !has_default {
@@ -4833,7 +4863,13 @@ impl Analysis<'_, '_> {
                 joined(results)
             }
             "Procedure" | "ProcedureType" | "Attribute" | "Field" | "Using" => normal(state),
-            "Other"
+            "Branch" | "Other"
+                if self.kind(f.scope) == "Case" && self.text(at).trim() == "fallthrough"
+                    && self.r.sources[at.file].node(at.node).op == "fallthrough" =>
+            {
+                vec![Exit { state, control: Control::Fallthrough, values: vec![], at }]
+            }
+            "Branch" | "Other"
                 if self.text(at).trim().starts_with("goto")
                     || self.text(at).trim().starts_with("fallthrough") =>
             {

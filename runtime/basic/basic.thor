@@ -9,6 +9,7 @@ import "core:unicode/utf8"
 import "core:os"
 import "core:io"
 import "base:runtime"
+import "thor:typeinfo"
 import "core:slice"
 import "core:math/rand"
 import "core:mem"
@@ -499,7 +500,7 @@ where intrinsics.type_is_struct(T) {
         strings.write_byte(out, '\n')
     }
 
-    info := runtime.type_info_base(type_info_of(T)).variant.(runtime.Type_Info_Struct)
+    info := runtime.type_info_base(type_info_of(T)).variant.(typeinfo.Type_Info_Struct)
     columns := int(info.field_count)
     if columns == 0 do return ""
 
@@ -525,9 +526,9 @@ where intrinsics.type_is_struct(T) {
         floating := false
         if info.types[col].id==typeid_of(Integer) || info.types[col].id==typeid_of(Rational) {numeric[col]=true}
         #partial switch _ in runtime.type_info_base(info.types[col]).variant {
-        case runtime.Type_Info_Integer, runtime.Type_Info_Complex, runtime.Type_Info_Quaternion:
+        case typeinfo.Type_Info_Integer, typeinfo.Type_Info_Complex, typeinfo.Type_Info_Quaternion:
             numeric[col] = true
-        case runtime.Type_Info_Float:
+        case typeinfo.Type_Info_Float:
             numeric[col], floating = true, true
         }
 

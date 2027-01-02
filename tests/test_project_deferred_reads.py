@@ -325,6 +325,8 @@ cb := first
                     declarations=f"f :: fn(v: []int) -> int {{ {expr} }}",
                 )
                 self.check_entry_reason(report, "f(a)", "a")
+                self.assertEqual(any("trap before the read" in e["message"]
+                                     for e in report["undetermined"]), expr == "v[2]", report)
 
     def check_entry_reason(self, report, call, argument):
         source = self.source.read_bytes()
@@ -349,3 +351,5 @@ call :: fn(v: []$T, read: fn([]T) -> int) -> int { read(v) }"""
                     declarations=declarations,
                 )
                 self.check_entry_reason(report, call, "xs")
+                self.assertTrue(any("trap before the read" in reason["message"]
+                                    for reason in report["undetermined"]), report)

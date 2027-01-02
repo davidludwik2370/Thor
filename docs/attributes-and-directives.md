@@ -2,8 +2,8 @@
 
 This is the complete name reference for the Thor toolchain as of **2026-11-20**,
 including inherited Odin syntax. The native inventory was checked against Odin
-`dev-2026-10`, revision
-[`8169255b97b85d6a08691d99764f51fb01f92b5a`](https://github.com/odin-lang/Odin/tree/8169255b97b85d6a08691d99764f51fb01f92b5a).
+`dev-2026-12a`, revision
+[`0cb00f88951f916d16aa08739f4550b7a975e555`](https://github.com/odin-lang/Odin/tree/0cb00f88951f916d16aa08739f4550b7a975e555).
 Thor-specific behavior is checked against this repository's parser, lowering,
 validation, and regression tests. Target-specific features still require native
 compiler, linker, operating-system, and architecture support.
@@ -688,7 +688,7 @@ These attributes form a coordinated native Objective-C binding/implementation
 facility. They require an appropriate platform/runtime and compatible procedure
 signatures. They do not make arbitrary Thor records automatically Objective-C
 objects. Imported methods and implemented methods have different constraints;
-see the native [Objective-C checking source](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/check_decl.cpp).
+see the native [Objective-C checking source](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/check_decl.cpp).
 
 <a id="attr-objc_class"></a>
 #### `@(objc_class="ClassName")`
@@ -1018,6 +1018,16 @@ component slices; it is a builtin call, not another directive. SOA representatio
 does not imply parallel execution or independent ownership of each field view.
 Read-only slice permissions still propagate through Thor's views and aliases.
 
+<a id="dir-soa_split"></a>
+### `#soa_split` nested columns
+
+On a struct field, this directive splits the members of a nested struct or
+array into separate columns when the enclosing struct is stored in an SOA.
+For `Row :: struct { #soa_split pos: Point }`, `rows.pos` is an SOA view of
+the points and `rows.pos.x` is a slice. An individual `rows[i].pos` is still a
+`Point`. Ordinary fields of SOA slices and dynamic arrays also yield slices.
+The view borrows the backing storage and does not acquire ownership.
+
 <a id="dir-simd"></a>
 ### `#simd [N]Element`
 
@@ -1199,6 +1209,11 @@ but also increases code size and compilation work. Runtime operations in an
 emitted body remain runtime operations; unrolling is not a substitute for `#run`.
 Unsupported iteration shapes are rejected rather than being arbitrary macros.
 
+The counted form `#unroll(2, tail=.Unrolled) for value, index, lane in xs`
+also works with runtime lengths. The optional third binding is an integer
+lane within each group. A three-clause loop only accepts `#unroll(1)`.
+A label precedes the directive. `#reverse` and `#unroll` cannot be combined.
+
 <a id="dir-reverse"></a>
 ### `#reverse for ...`
 
@@ -1308,6 +1323,9 @@ Obtains a compile-time configuration value from `-define:NAME=value`, falling ba
 to the supplied constant default. `NAME` is the configuration identifier, not a
 runtime string lookup or an environment-variable name. The selected value must
 satisfy the compiler's type/constant rules for the default and its use.
+With Odin `dev-2026-12a`, use `true` or `false` for a boolean, a numeric
+literal for a number and a member name for an enum. A string retains the
+exact argument text the shell passes to Thor, including literal quotes.
 
 ```odin
 WORKERS :: #config(WORKERS, 4)
@@ -1465,7 +1483,7 @@ ordinary-language annotations. Register names, instructions, operand classes,
 calling conventions, and supported architectures remain native/backend specific;
 this reference inventories the **hash directives**, not every instruction set.
 See [Odin inline assembly](https://odin-lang.org/docs/inline-asm/) and the pinned
-[native assembly checker](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/check_asm.cpp)
+[native assembly checker](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/check_asm.cpp)
 for complete operand grammar.
 
 <a id="dir-volatile"></a>
@@ -1963,13 +1981,13 @@ compile-time switch selection. There is no standalone `#else` attached to a
 
 The implementation takes precedence over broader or newer web documentation.
 Primary native sources for this reference are the pinned
-[attribute handlers](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/checker.cpp),
-[parser and file-tag grammar](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/parser.cpp),
-[type checks](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/check_type.cpp),
-[callable directives](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/check_builtin.cpp),
-[expression checks](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/check_expr.cpp),
-[synchronization analysis](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/check_atomics.cpp),
-and [feature/vet names](https://github.com/odin-lang/Odin/blob/8169255b97b85d6a08691d99764f51fb01f92b5a/src/build_settings.cpp).
+[attribute handlers](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/checker.cpp),
+[parser and file-tag grammar](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/parser.cpp),
+[type checks](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/check_type.cpp),
+[callable directives](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/check_builtin.cpp),
+[expression checks](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/check_expr.cpp),
+[synchronization analysis](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/check_atomics.cpp),
+and [feature/vet names](https://github.com/odin-lang/Odin/blob/0cb00f88951f916d16aa08739f4550b7a975e555/src/build_settings.cpp).
 Official introductions are available for
 [attributes](https://odin-lang.org/docs/attributes/),
 [directives](https://odin-lang.org/docs/directives/), and

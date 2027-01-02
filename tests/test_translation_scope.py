@@ -160,8 +160,8 @@ class CaseContracts(unittest.TestCase):
         forms = self.manifest['grammar']['forms']
         self.assertNotIn('Other', forms)
         self.assertIn('effect/unclassified', self.manifest['contracts'])
-        self.assertEqual(self.manifest['sdk']['nodes']['Inline_Range_Stmt'],
-                         self.manifest['grammar']['native']['Unroll_Range_Stmt'])
+        self.assertEqual(self.manifest['sdk']['nodes']['Range_Stmt'],
+                         self.manifest['grammar']['native']['Range_Stmt'])
         self.assertEqual(self.manifest['sdk']['nodes']['Bad_Stmt'], ['boundary/bad'])
         self.assertEqual(self.manifest['sdk']['nodes']['Branch_Stmt'], ['Branch'])
 
@@ -169,12 +169,11 @@ class CaseContracts(unittest.TestCase):
         def union(name, nodes):
             return name+' :: union {\n'+',\n'.join('^'+n for n in nodes)+',\n}\n'
         ast = ''.join(union(k, v) for k,v in scope.catalog.SDK_UNIONS.items())
-        ast += 'Inline_Range_Stmt :: Unroll_Range_Stmt\n'
         tokens = 'Token_Kind :: enum u32 {' + ','.join(scope.catalog.SDK_TOKENS) + ',COUNT,B_Custom_Keyword_Begin=COUNT+1,}'
         scope.checks.sdk_declarations(ast, tokens)
         for changed in (ast.replace('^Ident,', '^Ident,^Fresh,', 1),
                         ast.replace('^Ident,', '^Ident,^Ident,', 1),
-                        ast.replace('Unroll_Range_Stmt', 'Range_Stmt'),
+                        ast.replace('^Range_Stmt,', '^Unroll_Range_Stmt,'),
                         ast.replace('Any_Stmt :: union {', 'Any_Stmt :: union {^Ident,'),
                         ast.replace('Any_Expr :: union {', 'Any_Expr :: union {^Empty_Stmt,'),
                         ast + union('Any_Extra', ['Ident'])):

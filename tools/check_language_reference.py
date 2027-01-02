@@ -14,7 +14,7 @@ import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
 REFERENCE = PROJECT / "docs" / "attributes-and-directives.md"
-PIN = "8169255b97b85d6a08691d99764f51fb01f92b5a"
+PIN = "0cb00f88951f916d16aa08739f4550b7a975e555"
 
 
 def function(source: str, name: str) -> str:
@@ -85,6 +85,12 @@ def inventory(root: Path) -> dict[str, set[str]]:
 
     asm = (native / "check_asm.cpp").read_text()
     asm_names = compared_names(asm)
+    # The December checker also names accepted directives in the negative
+    # guard for the unknown-directive diagnostic. Scope this to the guard.
+    guard = re.search(r'case_ast_node\(dir, AsmDirective,.*?if \(([^{}]+)\) \{\s*error\(dir->name, "Unknown asm directive', asm, re.S)
+    if not guard:
+        raise ValueError("Cannot locate native assembly directive check")
+    asm_names.update(re.findall(r'\bname\s*!=\s*"([a-zA-Z0-9_]+)"', guard.group(1)))
     # These branches dispatch assembly instruction/register/operand names rather
     # than hash directives. Keep exclusions explicit so new branches get reviewed.
     asm_names.difference_update({"li", "la", "lla", "esp", "rsp", "runtime"})

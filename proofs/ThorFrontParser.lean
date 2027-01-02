@@ -104,7 +104,7 @@ def keywords : List (String × String) :=
 def ends := ["Ident", "Context", "Typeid", "Break", "Continue",
     "Fallthrough", "Return", "Integer", "Float", "Imag",
     "Rune", "String", "Undef", "Question", "Pointer",
-    "Close_Paren", "Close_Bracket", "Close_Brace", "Decrement", "Or_Return",
+    "Close_Paren", "Close_Bracket", "Close_Brace", "Decrement", "Not", "Or_Return",
     "Or_Break", "Or_Continue"]
 
 def nextSemi (k : String) (thor previous : Bool) : Bool :=

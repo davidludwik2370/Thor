@@ -137,7 +137,12 @@ fn settings(mut request: Request) -> Result<Settings> {
     if !source.is_dir() {
         return Err(Error::usage("thor migrate expects a project directory"));
     }
-    let name = source
+    // Odin uses the spelling of the package argument for project-name tags
+    // and builtins. Continue to check containment against the resolved tree.
+    if source.file_name().is_none() {
+        return Err(Error::usage("the filesystem root cannot be migrated"));
+    }
+    let name = source_argument
         .file_name()
         .ok_or_else(|| Error::usage("the filesystem root cannot be migrated"))?;
     let destination = request
@@ -520,7 +525,7 @@ pub fn main(args: &[String], toolchain: &Path) -> Result<i32> {
         test: false,
         target,
         project_name: settings
-            .source
+            .source_argument
             .file_name()
             .unwrap()
             .to_string_lossy()
@@ -528,9 +533,6 @@ pub fn main(args: &[String], toolchain: &Path) -> Result<i32> {
     };
     let (mut replacements, mut messages) = plan::create(&settings, &frontend, &entries)?;
     config::prepare(&settings, &entries, &mut replacements, &mut messages)?;
-    if settings.source.file_name() != settings.destination.file_name() {
-        messages.push("The destination folder has a different name. Its default executable and ODIN_BUILD_PROJECT_NAME will use the new name.".into());
-    }
     for message in &messages {
         eprintln!("{message}");
     }

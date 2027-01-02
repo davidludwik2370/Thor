@@ -67,13 +67,17 @@ case " $* " in *" --vscode "*) echo 'Editor version is too old' >&2; exit 37;; e
             calls=[]
             def run(args,**kwargs):
                 calls.append((list(map(str,args)),kwargs))
+                if args[-1]=='report':return 'Backend: LLVM 19.1.7'
             def private_rust(work,env,target):
                 env.update(RUSTUP_HOME=str(work/'private-rustup'),CARGO_HOME=str(work/'private-cargo'))
                 env['PATH']=str(work/'private-bin')+os.pathsep+env['PATH']
             caller={'NPM_CONFIG_CACHE':'/user/cache','NODE_COMPILE_CACHE':'/user/node-cache',
                     'RUSTUP_HOME':'/user/rustup','CARGO_HOME':'/user/cargo','CARGO_TARGET_DIR':'/user/target'}
             with patch.dict(os.environ,caller),patch.object(source,'run',side_effect=run),patch.object(source.source_tools,'ensure_rust',side_effect=private_rust),patch.object(source,'ensure_node'),patch.object(source,'llvm_config',side_effect=AssertionError('reused Odin does not need LLVM')):
-                source.build(work,[],odin)
+                with patch.object(source, 'prepare_backend', side_effect=AssertionError('do not edit external Odin')):
+                    source.build(work,[],odin)
+            tls=next(a for a,k in calls if str(ROOT/'tls/src') in a)
+            self.assertIn('-define:THOR_WASM_MAX_ALIGNMENT=8',tls)
             cargo=[(a,k) for a,k in calls if a[0]=='cargo']
             self.assertEqual(len(cargo),2)
             for args,kwargs in cargo:
@@ -313,6 +317,7 @@ class SourceSDKAcquisitionTests(unittest.TestCase):
                 calls=[]
                 def run(args,**kwargs):
                     args=list(map(str,args));calls.append(args)
+                    if args[-1]=='report':return '\tBackend: LLVM 20.1.0\r\n'
                     if args[-2:]==['rev-parse','HEAD']:
                         return next(a[-1] for a in calls if a[:1]==['git'] and 'fetch' in a)
                 for obj,name in [(source.source_tools,'ensure_rust'),(source.source_tools,'ensure_git_lfs'),(source,'ensure_node'),(source.source_tools,'retain_llvm_notices')]:stack.enter_context(patch.object(obj,name))
@@ -320,8 +325,11 @@ class SourceSDKAcquisitionTests(unittest.TestCase):
                 stack.enter_context(patch.object(source,'host',return_value='macos-aarch64' if system=='Darwin' else 'linux-aarch64'))
                 stack.enter_context(patch.object(source.platform,'system',return_value=system))
                 stack.enter_context(patch.object(source,'run',side_effect=run))
+                prepare=stack.enter_context(patch.object(source,'prepare_backend'))
                 source.build(Path(t),[],portable=portable)
+                prepare.assert_called_once_with(Path(t)/'Odin')
                 tls=next(a for a in calls if str(ROOT/'tls/src') in a)
+                self.assertIn('-define:THOR_WASM_MAX_ALIGNMENT=16',tls)
                 flags=[a for a in tls if a.startswith('-minimum-os-version:')]
                 expected=['-minimum-os-version:'+(ROOT/'release/macos-minimum').read_text().strip()] if system=='Darwin' and portable else []
                 self.assertEqual(flags,expected)
@@ -331,18 +339,23 @@ class SourceSDKAcquisitionTests(unittest.TestCase):
 
     def test_lfs_filters_are_scoped_to_the_disposable_checkout(self):
         import contextlib,json
-        profile=json.loads((ROOT/'rust/data'/('noalloc-io-sdk-windows.json' if os.name=='nt' else 'noalloc-io-sdk.json')).read_text())
+        profile=json.loads((ROOT/'rust/data'/'noalloc-io-sdk.json').read_text())
         revision=profile.get('revision',profile.get('reviewed_sdk_revision'))
         calls=[]
         def run(args,**kwargs):
             args=list(map(str,args));calls.append((args,kwargs))
+            if args[-1]=='report':return 'Backend: LLVM 22.1.7'
             if args[-2:]==['rev-parse','HEAD']:
                 return next(a[-1] for a,k in calls if a[:1]==['git'] and 'fetch' in a)
         with tempfile.TemporaryDirectory() as t,contextlib.ExitStack() as stack:
             for obj,name in [(source.source_tools,'ensure_rust'),(source.source_tools,'ensure_git_lfs'),(source,'ensure_node'),(source.source_tools,'retain_llvm_notices')]:stack.enter_context(patch.object(obj,name))
             stack.enter_context(patch.object(source,'llvm_config',return_value='/llvm/bin/llvm-config'))
             stack.enter_context(patch.object(source,'run',side_effect=run))
+            prepare=stack.enter_context(patch.object(source,'prepare_backend'))
             source.build(Path(t),[])
+            prepare.assert_called_once_with(Path(t)/'Odin')
+        self.assertTrue(any(a[-4:]==['config','--local','core.abbrev','9'] for a,k in calls))
+        self.assertTrue(any('fetch' in a and a[-1]==revision for a,k in calls))
         local=[a for a,k in calls if 'lfs' in a and 'install' in a]
         self.assertEqual(len(local),1);self.assertIn('--local',local[0]);self.assertIn('--skip-repo',local[0])
         pull=next((a,k) for a,k in calls if 'lfs' in a and 'pull' in a)

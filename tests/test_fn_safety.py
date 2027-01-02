@@ -260,6 +260,38 @@ main::proc(){}'''
         self.assertEqual(result.returncode,0,findings)
         self.assertEqual(findings,[])
 
+    def test_truncated_flow_cannot_diagnose_a_skipped_defer_as_missing(self):
+        def repeated(n, cleanup='defer delete(x)'):
+            return f"""work :: fn() -> int {{
+    x := make([]int, 1)
+    {cleanup}
+    y := make([]int, 1)
+    delete(y)
+    for i in 0..<{n} {{ _ = y[0] }}
+    return 1
+}}
+main :: proc() {{}}"""
+        for n in (1, 15, 16, 17, 32):
+            for command in ('transpile','vet'):
+                with self.subTest(n=n,command=command):
+                    result, findings = self.check(repeated(n), command=command)
+                    self.assertEqual(result.returncode, 1, findings)
+                    self.assertEqual([e.get('code') for e in findings], ['thor/fn-safety'])
+                    self.assertEqual(findings[0]['pos']['offset'], self.source.read_bytes().index(b'y[0]'))
+                    self.assertIn('before this use', findings[0]['msgs'][0])
+        # The same binding still requires explicit cleanup on a completed path.
+        result, findings = self.check(repeated(1,'_ = x'))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual({e.get('code') for e in findings}, {'thor/fn-owner-cleanup','thor/fn-safety'})
+        # Filtering ordinary diagnostics in unchecked mode must never turn
+        # the interrupted named-owner obligation into a successful check.
+        for mode in ('off','prototype'):
+            result, findings = self.check(repeated(17), command='build', mode=mode, flags=native.UNCHECKED)
+            self.assertEqual(result.returncode, 1, findings)
+            owner, = [e for e in findings if e.get('code') == 'thor/fn-owner-cleanup']
+            self.assertIn('analysis stopped', owner['msgs'][0])
+            self.assertNotIn('This exit can leave',str(owner))
+
     def test_prototype_does_not_change_generated_native_code(self):
         code='package main\nsquare::fn(x:int)->int{x*x}\napply::fn(x:int,cb:fn(int)->int)->int{cb(x)}\nmain::proc(){_=apply(3,square)}'
         self.source.write_text(code)

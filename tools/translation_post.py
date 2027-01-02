@@ -78,7 +78,7 @@ FRONTEND = {
         'ThorC15Cursor.replayExact', 'ThorC15Cursor.fromBytes',
         'ThorC15Cursor.recovered', 'ThorC15Cursor.exactlyOne',
         'ThorC15Digits.bodyExact', 'ThorC15Digits.unitsExact', 'ThorC15Digits.firstError',
-        'ThorC15Digits.fits', 'ThorC15Digits.checked', 'ThorC15Digits.exactWidth',
+        'ThorC15Digits.fits', 'ThorC15Digits.checked', 'ThorC15Digits.exactWidth', 'ThorC15Digits.exactWidthIn',
         'ThorC15Bind.installed', 'ThorC15Bind.execute', 'ThorC15Bind.decoded'},
     'ThorC1Driver.fromRequest': {
         'ThorC1Input.physical', 'ThorC1Input.effective', 'ThorC1Input.condition',

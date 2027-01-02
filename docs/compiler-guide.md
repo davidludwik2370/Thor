@@ -763,7 +763,7 @@ directory includes `main.thor` and the expected diagnostic fragment:
   debugger integration and editor commands.
 - [Python development tools](../tools) build and test the native components.
 
-The language reference was checked against Odin `dev-2026-10:8169255b9`; see
+The language reference was checked against Odin `dev-2026-12:0cb00f889`; see
 [reference validation](../tools/check_language_reference.py) and the
 [platform validation reports](../docs/validation).
 An Odin AST/token API change may require refreshing the shared frontend.

@@ -536,7 +536,7 @@ is_symbol_same_typed :: proc(ast_context: ^AstContext, a, b: Symbol, flags: ast.
 		}
 
 		a_is_soa := .Soa in a_symbol.flags
-		b_is_soa := .Soa in a_symbol.flags
+		b_is_soa := .Soa in b_symbol.flags
 
 		return is_symbol_same_typed(ast_context, a_symbol, b_symbol) && a_is_soa == b_is_soa
 	case SymbolFixedArrayValue:
@@ -614,7 +614,7 @@ is_symbol_same_typed :: proc(ast_context: ^AstContext, a, b: Symbol, flags: ast.
 		}
 
 		a_is_soa := .Soa in a_symbol.flags
-		b_is_soa := .Soa in a_symbol.flags
+		b_is_soa := .Soa in b_symbol.flags
 
 		if a_is_soa != b_is_soa {
 			return false
@@ -2538,20 +2538,30 @@ resolve_soa_selector_field :: proc(
 			continue
 		}
 
+		split := false
+		if v.origin != nil && v.origin.fields != nil {
+			for field in v.origin.fields.list {
+				if .Soa_Split not_in field.flags { continue }
+				for binding in field.names {
+					if ident, ok := unwrap_ident(binding); ok && ident.name == name { split = true }
+				}
+			}
+		}
 		if .SoaPointer in selector.flags {
 			pkg := symbol.name
 			symbol = resolve_type_expression(ast_context, v.types[i]) or_return
 			symbol.pkg = pkg
-		} else if size != nil {
+		} else if size != nil && !split {
 			symbol.value = SymbolFixedArrayValue {
 				expr = v.types[i],
 				len  = size,
 			}
 			symbol.name = name
 		} else {
-			symbol.value = SymbolMultiPointerValue {
+			symbol.value = SymbolSliceValue {
 				expr = v.types[i],
 			}
+			if split { symbol.flags += {.Soa} }
 			symbol.name = name
 		}
 

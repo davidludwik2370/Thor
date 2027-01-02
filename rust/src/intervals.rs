@@ -43,10 +43,18 @@ impl Lower<'_, '_> {
             let common=this.interval_common(id,parts?);let type_of=this.native("type_of");
             let typ=Code::concat([this.g(format!("{type_of}({}default_value(",this.prefix),id),common,this.g("))",id)]).annotated("range-type");
             let hint=Hint{constant_literal:false,code:typ,semantic:None,element_only:false,plain_array:false};
-            let mut code=vec![];let values=operands.iter().map(|operand|this.temporary_evaluate(*operand,&mut code,Some(hint.clone()))).collect::<Result<Vec<_>>>()?;
+            let mut code=vec![];
+            let exits = this.has_transfer(id);
+            let mut values=vec![];
+            for operand in operands {
+                let value=this.temporary_evaluate(operand,&mut code,Some(hint.clone()))?;
+                // An exit from a later bound must still release earlier temporaries.
+                if exits { this.temporary_release(&value,&mut code,true)?; }
+                values.push(value);
+            }
             let predicate=this.interval_predicate(id,interval,values.iter().map(|value|this.g(&value.value,id)).collect());
             let result=this.temporary_name("range_result");code.extend([this.g(format!("{result} := "),id),predicate,this.g("\n",id)]);
-            for value in values.iter().rev(){this.temporary_release(value,&mut code,false)?;}
+            if !exits { for value in values.iter().rev(){this.temporary_release(value,&mut code,false)?;} }
             code.push(this.g(format!("return {result}"),id));Ok(Code::concat(code))
         })?;
         Ok(self.helper_call(id,&name,args))

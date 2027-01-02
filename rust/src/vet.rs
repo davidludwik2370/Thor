@@ -123,6 +123,27 @@ fn binding_storage(resolver: &mut Resolver<'_>, mut at: Ref) -> Option<Ref> {
     }
     None
 }
+// A native copy writes its destination even if no assignment in this body
+// spells out the write. Filter only direct slice bindings: pointer projections,
+// conversions, indirect calls and user overloads still need ordinary checking.
+fn copy_destination(resolver: &mut Resolver<'_>, call: Ref) -> Option<NodeId> {
+    let source = &resolver.sources[call.file];
+    let [first, second] = source.group(call.node, "args") else { return None; };
+    let destination = if source.node(*first).kind == "FieldValue" {
+        let field = [*first, *second].into_iter().find(|arg|
+            source.role(*arg, "field").is_some_and(|name| source.text(name) == "dst"))?;
+        source.role(field, "value")?
+    } else {
+        *first
+    };
+    if source.node(destination).kind != "Ident" { return None; }
+    let callee = Ref { node: source.role(call.node, "callee")?, ..call };
+    if !resolver.native_builtin_alias(callee, "copy") { return None; }
+    let typ = resolver.type_of(Ref { node: destination, ..call });
+    let mut base = &typ;
+    while let Type::Nominal(_, inner) = base { base = inner; }
+    matches!(base, Type::Slice(_)).then_some(destination)
+}
 fn binding(resolver: &Resolver<'_>, mut at: Ref) -> Option<Ref> {
     let source = &resolver.sources[at.file];
     while matches!(
@@ -387,6 +408,8 @@ pub fn candidates(project: &Project, checks: &[String]) -> Vec<Fix> {
             }
             let targets = if node.kind == "Assignment" && node.op != "in" {
                 source.group(id, "lhs").to_vec()
+            } else if node.kind == "Call" {
+                copy_destination(&mut resolver, Ref { file, node: id }).into_iter().collect()
             } else if node.kind == "IncDec"
                 || node.kind == "Unary" && node.op == "&"
                 || node.kind == "Range"
@@ -593,13 +616,16 @@ pub fn candidates(project: &Project, checks: &[String]) -> Vec<Fix> {
                     && owned(typ, &mut resolver, &mut HashSet::new())) {
                 continue;
             }
+            // Reject nonportable suggestions before specializing overloads.
+            // The portability walk shares body results across roots. Only
+            // prospective edits use this filter, never the memory verdict.
+            if !portable.check(&mut resolver, procedure, false) { continue; }
             // The existing checker rejects direct I/O and transitive effects;
             // full native checking below remains authoritative for every fix.
             let purity = crate::purity::Purity::analyze_from(&mut resolver, &[procedure]);
             if purity.faults.values().any(|faults| !faults.is_empty()) || !purity.gaps.is_empty() {
                 continue;
             }
-            if !portable.check(&mut resolver, procedure, false) { continue; }
             let start = source.node(proc).span.start;
             if source.raw.get(start..start + 4) == Some("proc") {
                 result.push(Fix {

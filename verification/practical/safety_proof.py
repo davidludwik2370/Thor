@@ -10,7 +10,7 @@ from .ownership import phase
 
 HERE = Path(__file__).resolve().parent / 'safety'
 RECORD = HERE.parent / 'safety.json'
-PIN = '665d2961d7c5a11a8f57a1b1766cfb2818aaa9f67711345e4df0f88121cf518b'
+PIN = '38d9a56994b21e0bdde8af54325be21d302cf0d7c9631dd190c4019731c17ae3'
 PREFIX = 'Practical.Memory.'
 MODULES = tuple('Ms' + name for name in """
     Image Entry Cells Install Stack Debt Finite Checked

@@ -13,6 +13,19 @@ from verification.practical import checks
 
 
 class PairSelection(unittest.TestCase):
+    @unittest.skipUnless(os.name=='posix', 'requires POSIX native pair runner')
+    def test_matching_private_backend_and_other_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder).resolve()
+            private=root/'odin/odin'
+            private.parent.mkdir()
+            private.touch()
+            with patch.dict(os.environ, {'THOR_ROOT':str(root)}, clear=True):
+                with patch.object(shutil,'which',return_value=str(private)), native_pair.environments(root,'build-run') as pair:
+                    self.assertEqual([env['THOR_PAIR_ODIN'] for env in pair], [str(private)]*2)
+                with patch.object(shutil,'which',return_value=str(root/'other/odin')), native_pair.environments(root,'build-run') as pair:
+                    self.assertEqual(pair,(None,None))
+
     def test_fallbacks(self):
         for setting in ({'THOR_TEST_REBUILD_ODIN':'1'}, {'THOR_ODIN':'my-compiler'}):
             with patch.dict(os.environ, setting), native_pair.environments(Path.cwd(),'run') as pair:

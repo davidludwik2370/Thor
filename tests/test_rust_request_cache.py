@@ -153,6 +153,60 @@ make_box :: proc''').replace('make_box :: proc(value:$T)->Box(T)',
         self.assertNotEqual(result.returncode,0)
         self.assertIn('runtime storage',result.stderr)
 
+    def test_imported_overload_generic_and_run_follow_same_size_edits(self):
+        lib = self.app/'calc'
+        dep = lib/'settings'
+        dep.mkdir(parents=True)
+        self.source.write_text('''package main
+import "core:fmt"
+import "calc"
+A :: #run calc.score(i32(5))
+B :: #run calc.score(i64(5))
+main :: proc() { fmt.println(A, B, calc.score(i32(5)), calc.score(i64(5))) }
+''')
+        operations = '''package calc
+import "settings"
+score :: proc{specific, generic}
+specific :: proc(x: i32) -> int { return settings.OFFSET + 10 + int(x) }
+generic :: proc(x: $T) -> int { return settings.OFFSET + size_of(T) + int(x) }
+'''
+        stamp = 1700000000000000000
+
+        def edit(path, source):
+            path.write_text(source)
+            os.utime(path, ns=(stamp, stamp))
+
+        def emitted():
+            out = self.root/'rust'
+            return {str(p.relative_to(out)):p.read_bytes() for p in out.rglob('*.odin')}
+
+        # Keep the caller, file sizes and timestamps fixed. Change the leaf
+        # constant, then swap which type uses the generic specialization.
+        # A failed revision must neither succeed from cache nor poison recovery.
+        revisions = [('i32','1','16 14'), ('i32','1','16 14'), ('i32','9','24 22'),
+                     ('i64','9','18 24'), ('i64','z',None), ('i32','1','16 14')]
+        for i, (ty, value, pair) in enumerate(revisions):
+            with self.subTest(revision=i, ty=ty, value=value):
+                edit(lib/'ops.thor', operations.replace('i32', ty))
+                edit(dep/'data.thor', 'package settings\nOFFSET :: '+value+'\n')
+                if pair is None:
+                    for command in ('vet', 'run'):
+                        result = self.invoke('rust', command=command, directory=True)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn('data.thor(2:11)', result.stderr)
+                        self.assertIn('Undeclared name', result.stderr)
+                    continue
+                counts = self.profile(command='vet', directory=True)
+                if i == 1:
+                    self.assertGreater(self.count(counts,'evaluation.request_hits'), 0)
+                    self.assertEqual(self.count(counts,'evaluation.helper_compilations'), 0)
+                expected = pair+' '+pair
+                self.profile(expected=expected, directory=True)
+                cached = emitted()
+                self.assertTrue(cached)
+                self.profile(expected=expected, directory=True, flags=['--no-cache'])
+                self.assertEqual(cached, emitted())
+
     def test_resource_contents_and_missing_exists_are_revalidated(self):
         asset=self.app/'asset.txt'
         asset.write_text('old')

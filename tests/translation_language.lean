@@ -24,7 +24,8 @@ example : nodeCases "Unary_Expr" "Not_Eq" = some ["syntax/switch"] ∧
     nodeCases "Unary_Expr" "Cmp_Eq" = some ["syntax/unary"] ∧
     nodeCases "Unary_Expr" "Lt_Eq" = some ["syntax/switch"] ∧
     compiler.lookup "EnumFieldValue" = some ["syntax/nominal","syntax/arguments"] ∧
-    compiler.lookup "UnrollRangeStmt" = tooling.lookup "Inline_Range_Stmt" ∧
+    compiler.lookup "RangeStmt" = some ["syntax/iteration"] ∧
+    tooling.lookup "Range_Stmt" = some ["syntax/iteration"] ∧
     compilerTokens.lookup "BackSlash" = some ["syntax/trivia"] ∧
     tokens.lookup "BackSlash" = none := by decide +kernel
 

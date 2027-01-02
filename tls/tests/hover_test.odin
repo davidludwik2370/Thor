@@ -4343,7 +4343,7 @@ ast_hover_soa_slice_field :: proc(t: ^testing.T) {
 		}
 		`,
 	}
-	test.expect_hover(t, &source, "foos.x: [^]int")
+	test.expect_hover(t, &source, "foos.x: []int")
 }
 
 @(test)
@@ -4360,7 +4360,36 @@ ast_hover_identifier_soa_slice_field :: proc(t: ^testing.T) {
 		}
 		`,
 	}
-	test.expect_hover(t, &source, "test.x: [^]int")
+	test.expect_hover(t, &source, "test.x: []int")
+}
+
+@(test)
+ast_hover_dynamic_soa_column :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		Row :: struct { x: int }
+		main :: proc() {
+			rows: #soa[dynamic]Row
+			rows.x{*}
+		}
+		`,
+	}
+	test.expect_hover(t, &source, "rows.x: []int")
+}
+
+@(test)
+ast_hover_nested_soa_column :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		Point :: struct { x: int }
+		Row :: struct { #soa_split pos: Point }
+		main :: proc() {
+			rows: #soa[]Row
+			rows.pos.x{*}
+		}
+		`,
+	}
+	test.expect_hover(t, &source, "pos.x: []int")
 }
 
 @(test)

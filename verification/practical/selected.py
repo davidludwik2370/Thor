@@ -25,7 +25,7 @@ PARTS = {
 }
 PLANS = {2: cases9.order, 3: cases9.cleanup, 4: cases9.staging, 5: cases9.callbacks,
          6: cases9.selection, 7: cases9.cache, 8: cases9.transformations, 9: cases9.delivery}
-PIN = '78feec8f9ef59ca4a56b8efd71d2b9b62e9ab8170bddf57625370c1b76327388'
+PIN = '4b97d6409125907bc91d29cd8e46be01c11949903b2cabd9d0f4a2804d0525ae'
 
 
 def read_sources():
@@ -125,7 +125,10 @@ def inspect(root, search, sources):
 
 def audit(data, pin):
     sources = read_sources()
-    require({k:v for k,v in data.items() if k not in ('dependencies','statements')} == manifest(sources),
+    current = manifest(sources)
+    require(data.get('foundation') == current['foundation'],
+            'Selected proof inputs changed. Review the Phase 2 lock and imported Lean modules.')
+    require({k:v for k,v in data.items() if k not in ('dependencies','statements')} == current,
             'changed module, production link or example plan')
     require(set(data['claims']) == data['dependencies'].keys() == data['statements'].keys() and
             all(set(ds)<=own.ALLOWED for ds in data['dependencies'].values()), 'changed proof dependencies')

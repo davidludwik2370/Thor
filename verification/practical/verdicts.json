@@ -29,11 +29,11 @@
     "VtGrid": "be3988f0a9e2faa30a748eb570edc2df0aee212ded601448b0e3eb67ff12e324"
   },
   "foundation": {
-    "phase_two": "274ba875fe63ddc2ff0c506eb297a537bcdc1a047be5e1234b7fe1b9d91f615b",
-    "modules": 561,
-    "sources": "389c79955b7f5bca3bc89a8963f125dce3713f8913ba6024e2d2a43d58d55bfa"
+    "phase_two": "9094cc7164a5f65f329f0781b32be984b20539bfcb3b7aa63a9aa7941dfd1d60",
+    "modules": 562,
+    "sources": "924743426cfc04c906d434d3882594b0b14e091a104cf3b1f54c5b9e1702b07e"
   },
-  "functions": "be061a3f52d6077f5e110c85fde1c62d6b3f860fd53155ee1182e79505b09e43",
+  "functions": "8fe498326f4fc516e3340d7b50e432fd00ed8d98eca1b04410d04303add1d28f",
   "policy": "4c5aac1157f0ac98b415f155bb0acd2e9bde49edcfe78cfd0c585232a0d4af63",
   "claims": {
     "Practical.Verdicts.Reach.map": "VtReach",

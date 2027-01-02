@@ -244,9 +244,11 @@ work::fn(value:int)->int{return leaf(value)}
 FOLDED::#run work(3)
 '''
         for default,modes in [
-            ('1',[('1',4),('2',5)]),
-            ('true',[('true',4),('F',5)]),
-            ('"first"',[('first',4),("'first'",4),('"first"',5)]),
+            ('1',[('1',4),('2',5),('+0x1',4),('-0b1',5)]),
+            ('true',[('true',4),('false',5)]),
+            ('"first"',[('first',4),("'first'",5),('"first"',5)]),
+            ('"true"',[('true',4),('false',5)]),
+            ('"1"',[('1',4),('01',5)]),
         ]:
             for mode,expected in modes:
                 with self.subTest(mode=mode):

@@ -8,7 +8,7 @@ import re
 
 from tools import translation_gate as gate, check_vet_proof
 from verification.phase3 import definition_audit
-from . import batch, interactions, modes
+from . import batch, interactions, memory_audit, modes
 
 HERE = Path(__file__).resolve().parent
 require = gate.require
@@ -91,6 +91,8 @@ def inputs(floor, catalog, roster, report):
                 inventory=gate.fingerprint(report),
                 runner=gate.fingerprint({f:gate.digest((HERE/f).read_bytes()) for f in [
                     'suite.py','roster.py','batch.py','modes.py','measure.py','interactions.py',
+                    'memory_audit.py','../phase3/memory-inventory.md','../phase3/memory-audit.md',
+                    '../phase3/audit/obligations.json','../phase3/b10/review.json',
                     'release_memory.py','release-regressions.json','memory_compare.py','memory_cases.py',
                     'memory_campaign.py','memory_cross.py','memory_mixed.py','memory_products.py',
                     'correspondence.py','correspondence_cases.py','correspondence_sites.py',
@@ -110,7 +112,10 @@ def capture(root, local, report, floor, roster, pins, rerun=None):
     require(raw['compiler'] == matrix['compiler'] == compiler and raw['floor'] == pins['floor'],
             'different compiler or inventory')
     require(matrix['host'] == modes.host(), 'host mismatch')
-    kernel = proofs(gate.load(root/'premises.json'), report)
+    packet = gate.load(root/'premises.json')
+    kernel = proofs(packet, report)
+    memory_audit.review(report, packet)
+    del packet
     log = (root/'proof.log').read_text()
     require(log.rstrip().endswith('Structured buffer proofs passed.'), 'incomplete kernel run')
     kernel['comparisons'] = comparisons(log.splitlines())

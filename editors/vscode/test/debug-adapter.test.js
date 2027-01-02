@@ -7,6 +7,42 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const {Framing,DebugMaps,ThorDebugAdapter} = require('../debug-adapter');
 
+test('generated breakpoints use the recorded path and frames accept either directory spelling',async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'thor-map-alias-'));
+    try {
+        const real=path.join(root,'build'),alias=path.join(root,'linked build');
+        fs.mkdirSync(real);
+        fs.symlinkSync(real,alias,process.platform==='win32'?'junction':'dir');
+        const original=path.join(root,'main.thor'),generated=path.join(alias,'main.odin');
+        const text='package main\nmain :: proc() {}\n',length=Buffer.byteLength(text);
+        fs.writeFileSync(original,text);
+        fs.writeFileSync(generated,text);
+        const manifest=path.join(real,'thor-manifest.json');
+        fs.writeFileSync(manifest,JSON.stringify({debug_map_version:1,odin_flags:['-debug'],generated:['main.odin.map.json']}));
+        fs.writeFileSync(generated+'.map.json',JSON.stringify({
+            version:1,generated,generated_sha256:crypto.createHash('sha256').update(text).digest('hex'),
+            sources:{[original]:text},segments:[[0,length,original,0,length,'Ident',true]],regions:[]
+        }));
+        const adapter=new ThorDebugAdapter({cwd:root});
+        adapter.maps=new DebugMaps(manifest);
+        const physical=fs.realpathSync(generated),requests=[];
+        adapter.request=async(command,args)=>{
+            requests.push([command,args.source.path,args.breakpoints.length]);
+            return {breakpoints:args.breakpoints.map(bp=>({...bp,source:{path:physical},verified:true,id:1}))};
+        };
+        const source={path:original};
+        const result=await adapter.setBreakpoints({source,breakpoints:[{line:2,column:1}]});
+        assert.equal(result.breakpoints[0].verified,true);
+        for(const file of [generated,physical]) {
+            const point=adapter.maps.location(file,2,1);
+            assert.equal(point.source.path,original);
+            assert.equal(point.line,2);
+        }
+        await adapter.setBreakpoints({source,breakpoints:[]});
+        assert.deepEqual(requests,[['setBreakpoints',generated,1],['setBreakpoints',generated,0]]);
+    } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+
 function nativeAliasFixture(kind) {
     const directory=fs.mkdtempSync(path.join(os.tmpdir(),'thor-native-debug-alias-'));
     const runtime=path.join(directory,'runtime'),original=path.join(runtime,'format/code.odin');

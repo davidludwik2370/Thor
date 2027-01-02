@@ -2871,7 +2871,8 @@ main :: proc() {
                 ('a[-1] = 1', 'negative value', [(71, 73)]),
                 ('a[1 - 2] = 1', 'negative value', [(71, 76)]),
                 ('n := len(a[:-1])', 'negative value', [(81, 83)]),
-                ('n := len(a[1:0])', 'Invalid slice indices', [(83, 84)])):
+                ('n := len(a[1:0])', 'Invalid slice indices', [(82, 83)]),
+                ('n := len(a[12 : 1 + 1  ])', 'Invalid slice indices', [(85, 90)])):
             with self.subTest(expression=expression):
                 self.check_owner_cause(template.replace('BODY', expression), message, spans,
                                        ('check', 'build', 'run', 'vet'))
@@ -3622,7 +3623,7 @@ main :: proc() {
                  'R :: ti.result_type_of(pair(probe(n)))\n    value: R', 'n', 'Undeclared name'),
                 ('query-callback', 'v: ti.result_type_of(cb(probe(2)))',
                  'R :: ti.result_type_of(cb(probe(2)))\n    v: R',
-                 'ti.result_type_of(cb(probe(2)))', 'Invalid declaration value'),
+                 'ti.result_type_of(cb(probe(2)))', "Expected a procedure type for 'type_proc_return_type'"),
                 ('query-indirect', 'v: ti.result_type_of(choose()(probe(1)))',
                  'R :: ti.result_type_of(choose()(probe(1)))\n    v: R', 'choose()', 'context'),
                 ('query-inline', 'n := 2', 'ti := 2\n    n := ti', 'ti.result_type_of', 'has no field'),
@@ -3926,9 +3927,73 @@ main :: proc() {
                            '7\n[1, 0.25]\n[true, false]\n[0, 0]\n[]\n',
                            ('safe', 'undetermined'))
 
+    def test_argument_values_and_referenced_elements(self):
+        source = """package main
+import "core:fmt"
+write :: proc(s: []int) -> int { s[0] = 8; return 1 }
+read :: proc(old: [3]int, n: int, now: [3]int) { fmt.println(old[0], n, now[0]) }
+share :: proc(old: [dynamic]int, n: int, now: [dynamic]int) {
+    now[0] = 7
+    fmt.println(len(old), len(now), old[0], n, now[1])
+}
+main :: proc() {
+    a := [3]int{3,4,5}
+    read(a, write(a[:]), a)
+    d := make([dynamic]int, 1, 4)
+    defer delete(d)
+    share(old=d, n=append(&d, 2), now=d)
+    fmt.println(d[0], len(d))
+}
+"""
+        self.check_native_pair(source, source, '3 1 8\n1 2 7 1 2\n7 2\n')
+
+    def test_printable_character_data_matches_sdk(self):
+        from . import unicode_print
+        text = unicode_print.TABLE.read_text(encoding='utf8')
+        masks = unicode_print.pages(text)
+        generated = unicode_print.generate()
+        self.assertEqual((HERE / 'P3RichPrintable.lean').read_text(encoding='utf8'), generated)
+        # Compare every change in membership, including empty and full pages.
+        expected = []
+        prior = False
+        for i in range(0x110000):
+            inside = bool(masks[i // 256] & (1 << (i % 256)))
+            if inside != prior:
+                expected.append(str(i))
+                prior = inside
+        (self.directory / 'main.odin').write_text("""package main
+import "core:fmt"
+import "core:unicode"
+main :: proc() {
+    prior := false
+    for i in 0..<0x110000 {
+        inside := unicode.is_printable(rune(i))
+        if inside != prior {
+            fmt.println(i)
+            prior = inside
+        }
+    }
+}
+""")
+        reply = self.run_command('odin', 'run', '.')
+        self.assertEqual(reply.returncode, 0, reply.stderr)
+        self.assertEqual(reply.stdout.splitlines(), expected)
+
+    def test_quoted_unicode_controls_and_symbols(self):
+        source = r'''package main
+import "core:fmt"
+main :: proc() {
+    s := "A\x7f\u0080\u00a0\u00adβ\u0301\u200d界🔥\U000e0100\U0010FFFF"
+    fmt.println(f"{s:q}")
+}
+'''
+        expected = r'"A\x7f\u0080\u00a0\u00adβ\u0301\u200d界🔥\U000e0100\U0010ffff"' + '\n'
+        odin = source.replace('fmt.println(f"{s:q}")', r'fmt.printf("%q\n", s)')
+        self.check_native_pair(source, odin, expected)
+
     def test_fixed_views(self):
         self.check_package('fixed-views',
-                           '[1, 2, 9]\n[2, 9]\n[1, 2, 9]\n[1, 2, 3]\n'
+                           '[1, 2, 3]\n[2, 9]\n[1, 2, 9]\n[1, 2, 3]\n'
                            '[5, 6]\n[4, 8]\n[6, 8, 4]\n[6, 8, 4]\n',
                            ('safe', 'undetermined'))
 
@@ -3939,7 +4004,7 @@ main :: proc() {
 
     def test_fixed_transport(self):
         self.check_package('fixed-transport',
-                           '[1, 2]\n[9, 2]\n42\n[42, 2, 3]\n[42, 2, 3]\n'
+                           '[1, 2]\n[9, 2]\n1\n[1, 2, 3]\n[42, 2, 3]\n'
                            '4\n[4, 5, 6]\n[1, 2, 3]\n',
                            ('safe', 'undetermined'))
 
@@ -3968,7 +4033,7 @@ main :: proc() {
     def test_constant_text(self):
         self.check_package('constant-text',
                            '6\nababab\nθ!θ!\n\n["A", "B", "C"]\n'
-                           '["a\\nb", "\\t\\"\\\\"]\n["\\u03b2", "\\u03bb"]\n'
+                           '["a\\nb", "\\t\\"\\\\"]\n["β", "λ"]\n'
                            '2\n["", ""]\n1\ntrue\n', ('safe', 'undetermined'))
         path = self.directory / 'main.thor'
         for body, column, reason in (
@@ -5357,7 +5422,7 @@ main :: proc() {
     def test_caption_profiles(self):
         base = self.directory
         for key, expected in {
-            'alias': "Row{caption = \"\\u03c0\", age = 9}\ntrue 2\n",
+            'alias': "Row{caption = \"π\", age = 9}\ntrue 2\n",
             'default': "Note{message = \"\", number = 0}\ntrue 0\nhello\n",
             'dynamic': "Entry{title = \"new\", n = 7}\nEntry{title = \"entry 7\", n = 7}\ntrue 7\n",
             'escapes': "Envelope{label = \"one\\ntwo\"}\n7\n",
@@ -5378,7 +5443,7 @@ main :: proc() {
             'repeat': "b\na\nb\n",
             'sixteen': "Box{label = \"0123456789abcdef\"}\n16\n",
             'timing': "R\nL\nPair{left = \"L\", right = \"R\"}\n",
-            'unicode': "Record{tag = \"a\\u03c0b\"}\n4\n",
+            'unicode': "Record{tag = \"aπb\"}\n4\n",
         }.items():
             with self.subTest(fixture=key):
                 self.directory = base / key
@@ -5697,7 +5762,7 @@ main :: proc() {
     def test_stopping_errors(self):
         self.check_slice_edits('static-', (
             ('before', "unreachable()", "unreachable(1)",
-             "'unreachable' requires that its results must be handled", "unreachable(1)"),
+             "Too many arguments for 'unreachable', expected 0, got 1", ")"),
             ('before', "n+2", "unreachable()",
              "A switch expression with only nonreturning arms requires an ex", "switch n {case 1:unreachable()\ncase: unreachable()}"),
             ('returnpack', "panic(\"no\")", "panic()",
@@ -5707,7 +5772,7 @@ main :: proc() {
             ('shadowed', "->int{return 7}", "{}",
              "'unreachable()' call does not return a value and cannot be use", "unreachable()"),
             ('capture', "panic(\"wrong order\")", "unreachable(n)",
-             "'unreachable' requires that its results must be handled", "unreachable("),
+             "Too many arguments for 'unreachable', expected 0, got 1", ")"),
         ))
 
     def test_stopping_arms(self):
@@ -6095,7 +6160,7 @@ main :: proc() { _ = Both{} }
             ('pointer', "fmt.println(p)", "p^.x=1; fmt.println(p)",
              "Cannot dereference 'p' of type 'Pair'", "p"),
             ('compound', "r.angle-=2", "r.angle-=r.side",
-             "Mismatched types", "-"),
+             "Mismatched types", "-="),
             ('compound', "r.kind+=Kind.special", "r.kind+=.missing",
              "Undeclared name 'missing' for type 'Kind'", "missing"),
         ))
@@ -6446,10 +6511,10 @@ main :: proc() {
         base = self.directory
         for key, expected in (
             ('small', "1 [9, 2]\n"),
-            ('large', "9 [9, 2, 3]\n"),
+            ('large', "1 [9, 2, 3]\n"),
             ('largecopy', "5 [9, 2, 3]\n"),
-            ('indirect', "2 9\n"),
-            ('relay', "9 [9, 2, 3]\n"),
+            ('indirect', "1 1\n"),
+            ('relay', "1 [9, 2, 3]\n"),
             ('buf', "[42] 3\n"),
             ('varbuf', "5 9\n"),
             ('dtype', "3 true\n"),
@@ -7093,7 +7158,7 @@ main :: proc() {
             ('roundtrip', "1.6666666 0.6666667 true 2"),
             ('changed', "false true true true"),
             ('strings', "true true"),
-            ('moment', "false [4, 8]"),
+            ('moment', "true [4, 8]"),
             ('late', "4 2"),
             ('lazy', "true false"),
             ('small', "9.999973e-21 1e-150"),
@@ -7101,13 +7166,13 @@ main :: proc() {
             ('hostequal', "true false"),
             ('saved', "true [4, 8] [4, 5]"),
             ('expr', "true [4, 8]"),
-            ('diff', "true [4, 8]"),
+            ('diff', "false [4, 8]"),
             ('item', "true [4, 8]"),
-            ('shortArray', "false [8]"),
-            ('indirect', "false [4, 8, 6]"),
+            ('shortArray', "true [8]"),
+            ('indirect', "true [4, 8, 6]"),
             ('direct', "true [4, 8]"),
             ('two', "false [4, 8]"),
-            ('comparehost', "false false"),
+            ('comparehost', "true true"),
         ):
             with self.subTest(case=key):
                 self.directory = base / key
@@ -7433,7 +7498,7 @@ main :: proc() {
                            ('safe', 'undetermined'))
 
     def test_growing_snaps(self):
-        self.check_package('growing-snaps', "[0, 2] 1 [0, 2]\n",
+        self.check_package('growing-snaps', "[0] 1 [0, 2]\n",
                            ('safe', 'undetermined'))
 
     def test_growing_sing(self):
@@ -7468,7 +7533,7 @@ main :: proc() {
                            ('safe', 'undetermined'))
 
     def test_growing_named(self):
-        self.check_package('growing-named', "[0, 2] 1 [0, 2]\n",
+        self.check_package('growing-named', "[0] 1 [0, 2]\n",
                            ('safe', 'undetermined'))
 
     def test_growing_kinds(self):
@@ -8997,6 +9062,33 @@ main :: proc() {
                            '[3]\n[1, 2, 3]\n[1, 2, 3]\n2\n',
                            ('safe', 'undetermined'))
 
+    def test_constant_surrogate_bytes_and_repetition(self):
+        source = r'''package main
+import "core:fmt"
+piece :: "\uD800\U0000DFFF"
+repeated :: piece * 2
+main :: proc() {
+    fmt.println(len(repeated), int(repeated[0]), int(repeated[1]), int(repeated[2]))
+    values := [5]string{"\uD7FF", "\uE000", "\uD83D\uDE80", "\U0010FFFF", repeated}
+    for s in values {
+        for c in s { fmt.printf("%d ", int(c)) }
+        fmt.println()
+    }
+}
+'''
+        expected = ('12 239 191 189\n55295 \n57344 \n65533 65533 \n'
+                    '1114111 \n65533 65533 65533 65533 \n')
+        (self.directory/'main.thor').write_text(source)
+        ref = self.directory/'reference.odin'
+        ref.write_text(source.replace('piece * 2', 'piece + piece'))
+        for flags in PROFILES:
+            with self.subTest(flags=flags):
+                native = self.run_command('odin', 'run', ref, '-file', *flags)
+                actual = self.run_command(THOR, 'run', 'main.thor', *flags)
+                for result in (native, actual):
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, expected)
+
     def test_constant_sequences_imports(self):
         shutil.copytree(FIXTURES / 'modules', self.directory, dirs_exist_ok=True)
         main = self.directory / 'main.thor'
@@ -9079,7 +9171,6 @@ main :: proc() {
         # Match the configuration prefix recorded in P3VetConfiguration.
         # This covers only invocations that made it through CLI validation.
         path = self.directory / 'main.thor'
-        path.write_bytes(b'package main\nmain :: proc() {}\n')
         bounds = '-no-bounds-check: dynamic indices can access storage without a checked bounds trap.'
         tests = ('The native test runner chooses entry points and can run tests concurrently. '
                  'Its scheduling and shared storage are outside the single-threaded proof.')
@@ -9097,6 +9188,16 @@ main :: proc() {
             (['-build-mode:test', '-no-bounds-check'], [tests, bounds]),
         ]
         for args, reasons in cases:
+            testing = '-build-mode:test' in args
+            path.write_bytes(b'package main\nmain :: proc() {}\n')
+            if testing:
+                # December Odin rejects an empty test package before vet.
+                empty = self.run_command(THOR, 'vet', '--diagnostic-format=json', *args)
+                self.assertEqual(empty.returncode, 1, empty.stderr)
+                self.assertIn('no procedures with @(test)', empty.stderr)
+                path.write_text('package main\nimport "core:testing"\n'
+                                '@(test)\nprobe :: proc(t: ^testing.T) { _ = t }\n'
+                                'main :: proc() {}\n')
             for details in (True, False):
                 with self.subTest(args=args, details=details):
                     scope = '--unverified=show' if details else '--unverified=summary'
@@ -9105,9 +9206,19 @@ main :: proc() {
                     report = json.loads(result.stderr)['memory_safety']
                     self.assertEqual(report['verdict'], 'undetermined' if reasons else 'safe')
                     self.assertEqual(report['trace'], [])
-                    self.assertEqual(report['undetermined_count'], len(reasons))
+                    # The required testing import also has a separate, located
+                    # source-identity obligation, after the configuration prefix.
+                    self.assertEqual(report['undetermined_count'], len(reasons) + int(testing))
                     expected = [(why, None) for why in reasons] if details else []
-                    self.assertEqual([(e['message'], e['pos']) for e in report['undetermined']], expected)
+                    rows = report['undetermined']
+                    if testing and details:
+                        entry = rows[-1]
+                        self.assertEqual(entry['message'],
+                                         'Standard package source identities are checked once the other '
+                                         'entry and execution obligations are resolved.')
+                        self.assertEqual(diagnostic_span(path.read_text(), entry), 'import "core:testing"')
+                        rows = rows[:-1]
+                    self.assertEqual([(e['message'], e['pos']) for e in rows], expected)
 
     def test_vet_configuration_before_witness(self):
         src = ('package main\nimport "core:fmt"\nmain :: proc() { '
@@ -9432,7 +9543,7 @@ main :: proc() {
     def test_format_helper_calls(self):
         self.check_package('format_calls',
                            'n=42\n4\nn=123\n5\n4\n"n=42"|n=|6e3d3432\n'
-                           '"A\\u754cé\\U0001f525"|41E7958C\n',
+                           '"A界é🔥"|41E7958C\n',
                            ('safe', 'undetermined'))
 
     def test_format_helper_contract(self):

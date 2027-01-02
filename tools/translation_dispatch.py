@@ -6,16 +6,16 @@ obligations. Never discard a candidate because its signature was unreadable.
 """
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 if __package__:
-    from .translation_identity import fields, primitive, shape
+    from .translation_identity import checked_length, fields, primitive, shape
     from .translation_names import array
     from .translation_program import quote
     from .translation_sites import Outside, require, match
     from .translation_structure import span
 else:
-    from translation_identity import fields, primitive, shape
+    from translation_identity import checked_length, fields, primitive, shape
     from translation_names import array
     from translation_program import quote
     from translation_sites import Outside, require, match
@@ -51,10 +51,15 @@ def unify(pattern, actual, env):
     if pattern.kind == 'sized':
         require(actual.kind == 'fixed', 'symbolic length needs a fixed array argument')
         key, elem = pattern.args
-        bound = shape('ordinal', actual.args[0])
+        bound = shape('ordinal', checked_length(actual.args[0]))
         require(key not in env or env[key] == bound, 'inconsistent generic array length')
         env[key] = bound
         unify(elem, actual.args[1], env)
+    elif pattern.kind == 'computed':
+        # Infer the element here. Compare the extent only after every
+        # actual has had the chance to supply its own [$N] binder.
+        require(actual.kind == 'fixed', 'dependent length needs a fixed array argument')
+        unify(pattern.args[1], actual.args[1], env)
     elif pattern.kind == 'variable':
         key = pattern.args[0]
         require(key not in env or env[key] == actual, 'inconsistent generic substitution')
@@ -123,7 +128,7 @@ def positional(actual):
 
 
 def closed(ty):
-    return ty.kind not in ('variable', 'sized') and all(closed(t) for t in ty.args if hasattr(t, 'kind'))
+    return ty.kind not in ('variable', 'sized', 'computed') and all(closed(t) for t in ty.args if hasattr(t, 'kind'))
 
 
 @dataclass(frozen=True)
@@ -135,6 +140,7 @@ class Signature:
     queries: tuple = ()
     rigid: bool = False
     filters: tuple = ()
+    bindings: tuple = field(default=(), compare=False)
 
     def lean(self):
         return f'⟨{quote(self.key)}, {array(p.lean() for p in self.params)}, {self.results.lean()}⟩'
@@ -190,7 +196,8 @@ class Signature:
             require(binder not in env or env[binder] == result, 'inconsistent dependent result')
             env[binder] = result
         specialized = Signature(
-            self.key, tuple(replace(p, ty=p.ty.subst(env)) for p in self.params), self.results.subst(env)
+            self.key, tuple(replace(p, ty=p.ty.subst(env)) for p in self.params), self.results.subst(env),
+            bindings=tuple(sorted(env.items()))
         )
         require(
             self.rigid or closed(specialized.results) and all(closed(p.ty) for p in specialized.params),
@@ -689,6 +696,11 @@ class Calls:
                 return primitive('bool', self.types.word)
             unit, owner, v = self.value(key)
             if unit.kinds[owner] == 'PolyType':
+                # A length parameter is a value in expressions. Keep the
+                # original parameter identity in type and dispatch witnesses.
+                parent = unit.ns[owner]['parent']
+                if unit.kinds[parent] == 'ArrayType' and unit.role(parent, 'len') == owner:
+                    return primitive('int', self.types.word)
                 return self.types.read(unit, owner)
             if unit.kinds[owner] == 'Range':
                 return self.range_type(unit, owner, self.work.definitions[key].ordinal)
@@ -799,14 +811,16 @@ class Calls:
                 require(idx.subst({}) == t.args[0].subst({}), 'wrong enum index type')
                 return t.args[1]
             idx = idx.body()
-            require(idx == primitive('int', self.types.word), 'index needs a checked integer')
-            if t.kind in ('fixed', 'inlineBuffer', 'sized'):
+            if idx != primitive('int', self.types.word):
+                site = u.location(u.role(i, 'index'))
+                raise Outside(f'{site} the verifier requires a checked integer subscript of native type int here')
+            if t.kind in ('fixed', 'inlineBuffer', 'sized', 'computed'):
                 return t.args[1]
             require(t.kind == 'header' and t.args[0] in ('DynamicArrayType', 'slice'), 'index receiver type')
             return t.args[2]
         if k == 'Slice':
             t = self.collection_type(u, u.role(i, 'expr'))
-            if t.kind in ('fixed', 'inlineBuffer', 'indexed', 'sized'):
+            if t.kind in ('fixed', 'inlineBuffer', 'indexed', 'sized', 'computed'):
                 return shape('header', 'slice', 2, t.args[1])
             require(t.kind == 'header' and t.args[0] in ('DynamicArrayType', 'slice'), 'slice receiver type')
             return shape('header', 'slice', 2, t.args[2])

@@ -114,6 +114,9 @@ struct Value {
     opaque: Option<(Ref, usize, Vec<String>)>,
     length: Option<usize>,
     capacity: Option<usize>,
+    // Only meaningful for a joined header with known capacity but
+    // no exact length. Never use this bound as an element index.
+    spare: usize,
     big_empty: bool,
 }
 impl Value {
@@ -123,6 +126,14 @@ impl Value {
         }
         self.refs.first().filter(|origin| !matches!(origin,
             Origin::Input(_, path) | Origin::Opaque(_, _, path) if path.iter().any(|step| step == "[]" || step == "@?")))
+    }
+
+    fn guaranteed_spare(&self) -> usize {
+        match (self.capacity, self.length) {
+            (Some(cap), Some(len)) => cap.saturating_sub(len),
+            (Some(_), None) => self.spare,
+            _ => 0,
+        }
     }
 
     fn join(&mut self, other: &Self) {
@@ -138,11 +149,15 @@ impl Value {
                 self.opaque = other.opaque.clone();
             }
         }
+        if self.length != other.length || self.length.is_none() {
+            self.spare = self.guaranteed_spare().min(other.guaranteed_spare());
+        }
         if self.length != other.length {
             self.length = None;
         }
         if self.capacity != other.capacity {
             self.capacity = None;
+            self.spare = 0;
         }
         self.refs.extend(other.refs.iter().cloned());
         self.conditional.extend(other.conditional.iter().cloned());
@@ -571,6 +586,7 @@ struct Frame {
     bindings: Substitutions,
     steps: usize,
     initial_generation: usize,
+    truncated: bool,
     uncertain: usize,
     reads: BTreeSet<Origin>,
     conflicts: BTreeSet<(Origin, Origin)>,
@@ -585,6 +601,7 @@ type SummaryKey = (Ref, Substitutions, EntryFacts);
 
 struct Check<'a, 'r> {
     r: &'r mut Resolver<'a>,
+    mode: Mode,
     summaries: HashMap<SummaryKey, Summary>,
     scalar_proofs: HashMap<(Ref, Substitutions), bool>,
     callback_guards: BTreeMap<usize, HashSet<NodeId>>,
@@ -944,6 +961,7 @@ pub(crate) fn analyze(
     entries.dedup();
     let mut check = Check {
         r,
+        mode,
         summaries: HashMap::new(),
         scalar_proofs: HashMap::new(),
         callback_guards: BTreeMap::new(),
@@ -1479,6 +1497,7 @@ impl Check<'_, '_> {
     fn step(&mut self, at: Ref, frame: &mut Frame, state: &State, depth: usize) -> bool {
         frame.steps += 1;
         if self.generation.saturating_sub(frame.initial_generation) >= 16 {
+            frame.truncated = true;
             return false;
         }
         if frame.steps > MAX_STEPS
@@ -1489,6 +1508,7 @@ impl Check<'_, '_> {
                 frame.procedure,
                 "the bounded flow-analysis budget was reached",
             );
+            frame.truncated = true;
             false
         } else {
             crate::profile::count("fn_safety.nodes", 1);

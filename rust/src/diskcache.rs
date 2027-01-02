@@ -174,6 +174,16 @@ fn charge(bytes: u64) -> u64 {
     bytes.max(1).div_ceil(4096) * 4096
 }
 
+fn helper_record(path: &Path) -> bool {
+    matches!(
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.rsplit_once('-'))
+            .map(|(namespace, _)| namespace),
+        Some("eval-v1" | "prepared-v1" | "request-v1" | "scalar-v1")
+    )
+}
+
 pub fn write(root: &Path, namespace: &str, key: &str, bytes: &[u8], sync: bool) -> bool {
     write_budget(root, namespace, key, bytes, sync, BUDGET / BUCKETS, ENTRIES)
 }
@@ -255,13 +265,14 @@ fn write_budget(
                 metadata.modified().unwrap_or(UNIX_EPOCH),
                 entry.path(),
                 size,
+                false,
             ));
         }
     }
     // Remove the old version before reserving replacement space. A reader that
     // already opened it can finish; any other reader simply recomputes.
-    if let Some(index) = stored.iter().position(|(_, p, _)| p == &path) {
-        let (_, _, size) = stored.swap_remove(index);
+    if let Some(index) = stored.iter().position(|(_, p, ..)| p == &path) {
+        let (_, _, size, _) = stored.swap_remove(index);
         if fs::remove_file(&path).is_err() {
             return false;
         }
@@ -269,9 +280,27 @@ fn write_budget(
     }
     if used + charge(bytes.len() as u64) > budget || stored.len() >= entries {
         stored.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        // A single SDK syntax packet can displace dozens of cheap-to-store
+        // results and their lookup records. Evict a bounded recent subset
+        // last. Both classes still share the original byte and entry limits.
+        let (mut slots, mut space) = (entries / 4, budget / 16);
+        for (_, path, size, keep) in stored.iter_mut().rev() {
+            if slots == 0 || space < 4096 {
+                break;
+            }
+            if *size <= space && helper_record(path) {
+                *keep = true;
+                slots -= 1;
+                space -= *size;
+            }
+        }
     }
     let mut count = stored.len();
-    for (_, old, size) in stored {
+    let evict = stored
+        .iter()
+        .filter(|s| !s.3)
+        .chain(stored.iter().filter(|s| s.3));
+    for (_, old, size, _) in evict {
         if used + charge(bytes.len() as u64) <= budget && count < entries {
             break;
         }
@@ -358,6 +387,126 @@ mod tests {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
+    fn same_bucket(root: &Path, namespace: &str, count: usize) -> Vec<String> {
+        let keys = (0..10000)
+            .map(|n| crate::digest::sha256(n.to_string().as_bytes()))
+            .filter(|key| {
+                let path = location(root, namespace, key).unwrap();
+                path.parent().unwrap().ends_with("0")
+            })
+            .take(count)
+            .collect::<Vec<_>>();
+        if keys.len() != count {
+            panic!("insufficient test keys");
+        }
+        keys
+    }
+
+    #[test]
+    fn parser_churn_preserves_small_helper_records_within_both_limits() {
+        let root = Temp::new();
+        let helper_names = ["request-v1", "eval-v1", "prepared-v1", "scalar-v1"];
+        let budget = 64 * 4096;
+        let entries = 16;
+        let mut records = Vec::new();
+        for name in helper_names {
+            let key = same_bucket(&root.0, name, 1).pop().unwrap();
+            let saved = write_budget(&root.0, name, &key, b"helper", false, budget, entries);
+            if !saved {
+                panic!("could not write helper");
+            }
+            let path = location(&root.0, name, &key).unwrap();
+            let file = fs::OpenOptions::new().write(true).open(path).unwrap();
+            file.set_times(fs::FileTimes::new().set_modified(UNIX_EPOCH + Duration::from_secs(1)))
+                .unwrap();
+            records.push((name, key));
+        }
+        let keys = same_bucket(&root.0, "syntax-test", 32);
+        for (i, key) in keys.iter().enumerate() {
+            let bytes = if i < 16 { 1 } else { 8 * 4096 };
+            let saved = write_budget(
+                &root.0,
+                "syntax-test",
+                key,
+                &vec![0; bytes],
+                false,
+                budget,
+                entries,
+            );
+            if !saved {
+                panic!("parser packet rejected");
+            }
+            let files = fs::read_dir(root.0.join(DIRECTORY).join("0"))
+                .unwrap()
+                .flatten()
+                .filter(|entry| entry.file_name().to_string_lossy().ends_with(".bin"))
+                .collect::<Vec<_>>();
+            let used: u64 = files
+                .iter()
+                .map(|entry| charge(entry.metadata().unwrap().len()))
+                .sum();
+            if used > budget || files.len() > entries {
+                panic!("shared quota exceeded");
+            }
+        }
+        for (name, key) in records {
+            let value = read(&root.0, name, &key);
+            if value.as_deref() != Some(b"helper".as_slice()) {
+                panic!("lost {name}");
+            }
+        }
+        // A full-size entry can still reclaim the entire bucket.
+        let saved = write_budget(
+            &root.0,
+            "syntax-test",
+            &keys[0],
+            &vec![0; budget as usize],
+            false,
+            budget,
+            entries,
+        );
+        let slots = fs::read_dir(root.0.join(DIRECTORY).join("0"))
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".bin"))
+            .count();
+        if !saved || slots != 1 {
+            panic!("soft reserve prevented eviction");
+        }
+    }
+
+    #[test]
+    fn helper_only_pressure_keeps_newest_without_starving_parser() {
+        let root = Temp::new();
+        let keys = same_bucket(&root.0, "eval-v1", 5);
+        for (i, key) in keys.iter().enumerate() {
+            let saved = write_budget(&root.0, "eval-v1", key, b"result", false, 65536, 4);
+            if !saved {
+                panic!("helper write failed");
+            }
+            let path = location(&root.0, "eval-v1", key).unwrap();
+            let file = fs::OpenOptions::new().write(true).open(path).unwrap();
+            file.set_times(
+                fs::FileTimes::new().set_modified(UNIX_EPOCH + Duration::from_secs(i as u64 + 1)),
+            )
+            .unwrap();
+        }
+        let syntax = same_bucket(&root.0, "syntax-test", 4);
+        for key in syntax {
+            let saved = write_budget(&root.0, "syntax-test", &key, b"syntax", false, 65536, 4);
+            if !saved {
+                panic!("new parser entry lost");
+            }
+        }
+        let hits = keys
+            .iter()
+            .map(|key| read(&root.0, "eval-v1", key).is_some())
+            .collect::<Vec<_>>();
+        if hits != [false, false, false, false, true] {
+            panic!("unexpected hits: {hits:?}");
+        }
+    }
+
     #[test]
     fn bounded_bucket_evicts_old_records_and_replacement_is_atomic() {
         let root = Temp::new();

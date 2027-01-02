@@ -21,6 +21,17 @@ import zipfile
 MAX_DOWNLOAD = 2 * 1024 * 1024 * 1024
 
 
+def tls_wasm_alignment_flag(report):
+    """Match dev-2026-12a TargetMetrics to the backend linked into Odin."""
+    match = re.search(r'(?m)^[ \t]*Backend:[ \t]+LLVM[ \t]+([0-9]+)\b', report)
+    if not match:
+        raise ValueError('Cannot determine the LLVM backend from odin report')
+    # The previous pinned compiler used 8 even on LLVM 20+.
+    previous = re.search(r'(?m)^[ \t]*Odin:[ \t]+dev-2026-10\b', report)
+    alignment = 16 if int(match.group(1)) >= 20 and not previous else 8
+    return f'-define:THOR_WASM_MAX_ALIGNMENT={alignment}'
+
+
 def sha256(path):
     digest = hashlib.sha256()
     with Path(path).open('rb') as stream:

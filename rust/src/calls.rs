@@ -79,10 +79,11 @@ impl Resolver<'_> {
             crate::profile::count("resolver.call_plan_hits", 1);
             return plans.clone();
         }
-        let tracking = self.track_import_demands.get();
-        let local_key = (context.clone(), tracking);
-        if let Some(plans) = self.metadata.as_ref().and_then(|m|m.local_calls.get(&call)?.get(&local_key))
-            .or_else(||self.base_metadata.as_ref()?.local_calls.get(&call)?.get(&local_key)) {
+        // Group by call and discovery mode so an exact lookup can borrow
+        // the substitution map, including for unresolved overload sets.
+        let local_key = (call, self.track_import_demands.get());
+        if let Some(plans) = self.metadata.as_ref().and_then(|m|m.local_calls.get(&local_key)?.get(context))
+            .or_else(||self.base_metadata.as_ref()?.local_calls.get(&local_key)?.get(context)) {
             crate::profile::count("resolver.local_call_plan_hits", 1);
             return plans.clone();
         }
@@ -125,7 +126,7 @@ impl Resolver<'_> {
             // when the permission-discovery pass enables that observation.
             if let Some(memo) = &mut self.metadata {
                 if memo.local_call_count < 65_536 {
-                    let previous = memo.local_calls.entry(call).or_default().insert(local_key, plans.clone());
+                    let previous = memo.local_calls.entry(local_key).or_default().insert(context.clone(), plans.clone());
                     if previous.is_none() { memo.local_call_count += 1; }
                     crate::profile::count("resolver.local_call_plans_cached", 1);
                 }

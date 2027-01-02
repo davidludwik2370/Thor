@@ -255,7 +255,11 @@ main :: proc() { fmt.println(get([]int{VALUES}, INDEX)) }
         route = '''if index && !pointer && matches!(shape, Type::Slice(_)) {
                     if let Some(bound) = bounds[0] {
                         let len = this.native("len");
-                        return index_read::slice_read(this, id, base, bound, &p, &module, &len);
+                        let body = index_read::slice_read(this, id, base, bound, &p, &module, &len)?;
+                        return Ok(match this.transfer_tail(id) {
+                            Some(ok) => Code::concat([body, ok]),
+                            None => body,
+                        });
                     }
                 }'''
         self.assertEqual(src.count('index_read::slice_read('), 1)

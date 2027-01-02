@@ -317,7 +317,7 @@ def Check.endpoint (c : Check) (xs : List Node) : Option Int := do
   let .integer n ← c.constant xs | none
   return n
 
-def Check.indexPolicy (c : Check) (p : Site) (low : List Node) (high : List Node := []) :
+def Check.indexPolicy (c : Check) (_p : Site) (low : List Node) (high : List Node := []) :
     IndexPolicy :=
   let a := c.endpoint low
   let b := c.endpoint high
@@ -330,7 +330,7 @@ def Check.indexPolicy (c : Check) (p : Site) (low : List Node) (high : List Node
     let i ← a
     let j ← b
     guard (0 ≤ j && j < i)
-    return (p.1,p.2.2-1,p.2.2)
+    region high
   ⟨native,failure.map fun s => ⟨"check","index-sequence",s,[]⟩⟩
 
 def Header.arrow (f : Header) : Option Arrow := do

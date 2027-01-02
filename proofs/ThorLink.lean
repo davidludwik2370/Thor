@@ -161,7 +161,7 @@ def File.locations (f : File) := f.procs.any fun p => (p.code.render true).any f
   (a.role == "library-call" && a.words.contains "__source_runtime")
 def File.subscript (f : File) := f.procs.any (fun p => (p.code.helpers ++ p.code.render true).any (fun x => x.role == "index-helper" || x.role == "cell-helper" || x.role == "path-helper"))
 def File.high (f : File) := f.procs.any (fun p => p.code.helpers.any (·.role == "high-helper"))
-def File.array (f : File) := f.procs.any (fun p => (p.code.render false).any (fun a => a.role == "infer-array" || a.role == "iteration-array"))
+def File.array (f : File) := f.procs.any (fun p => (p.code.render false).any (fun a => a.role == "infer-array" || a.role == "iteration-array" || a.role == "indexed-slice"))
 
 def File.textSupport (f : File) : Ledger := f.procs.flatMap fun p =>
   if p.declaration then match p.code with
@@ -170,6 +170,33 @@ def File.textSupport (f : File) : Ledger := f.procs.flatMap fun p =>
   else []
 
 def File.genericMul (f : File) := f.procs.any (fun p => match p.code with | .genericScalar s => s.squares | _ => false)
+
+-- These helpers occur only for the dynamic generic array path, including
+-- when a length from the same declaration appears in the subscript.
+def File.instanceHelper (f : File) (word : String) := f.procs.any fun p =>
+  p.code.helpers.any fun h => h.role == "path-helper" && h.words.contains word
+
+-- The aggregate branch is unreachable for an array extent, but still
+-- account for all its tokens in the probe-free implementation. Folded
+-- calls and pure declarations use the pinned core field-probe version.
+def extentSubtraction : Part :=
+  let numeric := fun ty =>
+    ((["integer","float","complex","quaternion","enum","matrix","simd_vector","bit_set"].map
+      (fun k => ["__meta",".","type_is_" ++ k,"("] ++ ty ++ [")"])).intersperse ["||"]).flatten
+  let sub := ["return","(","(","a",")","-","(","b",")",")",";"]
+  let panic := ["{","#","panic","(","Site",")",";","}"]
+  ⟨.generated,"aggregate-library",
+    ["__struct_generic_sub","::","#","force_inline","proc","\"contextless\"","(","a",":","$","T",",","b",":","$","U",",","$","Site",":","string",")","->","T","{"] ++
+    ["when","T","!=","U"] ++ panic ++ ["else","when","__meta",".","type_is_struct","(","T",")","{","when","(","0",")",">","1"] ++
+    panic ++ ["else","{","when","__meta",".","type_struct_field_count","(","T",")","!=","(","0",")","{"] ++
+    ["when","__meta",".","type_struct_field_count","(","T",")","!=","(","0",")","+","0"] ++ panic ++
+    [";","}",";","result",":","T",";","return","result",";","}",";","}","else","when"] ++
+    ["__meta",".","type_is_array","(","T",")","||","__meta",".","type_is_enumerated_array","(","T",")","{","when"] ++
+    numeric ["__meta",".","type_elem_type","(","T",")"] ++ ["{"] ++ sub ++
+    ["}","else","{","result",":","T",";","when","__builtin",".","len","(","T","{","}",")","==","0","{","return","result",";","}",";"] ++
+    ["for","_",",","i","in","result","{","result","[","i","]","=","__struct_generic_sub","(","a","[","i","]",",","b","[","i","]",",","Site",")",";","}",";"] ++
+    ["return","result",";","}",";","}","else","when"] ++ numeric ["T"] ++ ["{"] ++ sub ++
+    ["}","else"] ++ panic ++ [";","}",";"]⟩
 
 -- A using parameter enables the same native feature as a using
 -- statement. A promoted field inside a record alone does not.
@@ -191,14 +218,17 @@ def File.render (dst : Bool) (f : File) : Ledger :=
       if f.deps.any (·.path == "core:fmt") then "<generic-library>" else "<generic-core-library>",";"]⟩]
    else []) ++
   (if dst && f.procs.any (fun p => p.checks.any (fun c => !c.generic)) then [⟨.trusted,"type-library",[if f.numberTypes then "<number-library>" else "<pure-library>",";"]⟩] else []) ++
+  (if dst && f.instanceHelper "__struct_generic_sub" then
+    if f.pureFns || f.folded then [⟨.trusted,"aggregate-library",["<struct-sub-library>",";"]⟩]
+    else [extentSubtraction] else []) ++
   (if dst && f.genericMul then [⟨.trusted,"aggregate-library",["<struct-mul-library>",";"]⟩] else []) ++
   (if dst then f.textSupport else []) ++
-  (if dst && (f.genericMul || f.procs.any (fun p => p.code.helpers.any (·.role == "fields-helper")) || f.powerCasts || f.high || f.array || f.builder || f.procs.any (fun p => p.code.helpers.any (fun part => part.role == "range-helper" || part.role == "repetition-helper")))
+  (if dst && (f.instanceHelper "type_is_enumerated_array" || f.genericMul || f.procs.any (fun p => p.code.helpers.any (·.role == "fields-helper")) || f.powerCasts || f.high || f.array || f.builder || f.procs.any (fun p => p.code.helpers.any (fun part => part.role == "range-helper" || part.role == "repetition-helper")))
    then defaultHelper else []) ++
   (if dst then f.procs.flatMap (fun p => match p.code with
     | .choice c => c.support | _ => []) else []) ++
   (if dst && f.useMeta then [⟨.trusted,"meta",["import","__meta","\"base:intrinsics\"",";"]⟩] else []) ++
-  (if dst && (f.pureFns || f.ownedRun || f.folded || f.high || f.spareBuiltin || f.deps.any (·.alias == "*")) then pureImports.take 1 else []) ++
+  (if dst && (f.pureFns || f.ownedRun || f.folded || f.high || f.instanceHelper "__struct_generic_sub" || f.spareBuiltin || f.deps.any (·.alias == "*")) then pureImports.take 1 else []) ++
   (if dst then match f.basic with
     | some k => [⟨.generated,"checked-package",["import",ThorLibrary.checkedName k,
         ThorLibrary.quoted ("__thor_project:" ++ f.runtime ++ "/basic"),";"]⟩]

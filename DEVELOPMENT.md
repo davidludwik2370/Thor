@@ -63,6 +63,11 @@ Pass a previous run directory or `tests.json` to `--timings` for scheduling. A t
 changes the order of work only. The runner checks the exact set of outcomes,
 records skips separately and fails on missing or duplicate methods.
 
+On Unix a captured Odin compiler signal fails the test run even if Thor's
+serial retry succeeds. See `odin_failures` in the report and the
+[backend review](verification/practical/odin-reliability.md) for the
+first-attempt logs, direct replay tests and optional private build.
+
 Release runs all three TLS profiles in sequence while Lean prepares its
 imports. By default, the generated campaign and project checks start after
 the verification pilots and Lean audit. With nine or ten workers, two run

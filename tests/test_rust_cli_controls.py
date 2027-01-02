@@ -375,6 +375,26 @@ raise SystemExit(status)
         wrapper.chmod(0o755)
         return wrapper
 
+    def invoke_with_signal(self,engine,wrapper,mode,detail,*,vet=False):
+        # These fixtures intentionally terminate the wrapper. Require exactly
+        # that one fault locally, without mixing it into real compiler reports.
+        import signal
+        from tools.odin_failures import JOURNAL
+        folder=self.root/'simulated-signals'/engine
+        env={**os.environ,JOURNAL:str(folder),'THOR_TEST_TOOLCHAIN_MODE':mode}
+        flags=['--odin',str(wrapper),'-json-errors']
+        if vet:flags.insert(0,'--apply')
+        result=self.invoke(engine,'vet' if vet else 'check',flags=flags,env=env)
+        logs=list(folder.glob('odin-*.jsonl'))
+        self.assertEqual(len(logs),1,(logs,result.stderr))
+        record=json.loads(logs[0].read_text())
+        self.assertEqual(record['compiler'],str(wrapper))
+        self.assertEqual((record['phase'],record['action'],record['attempt']),('native','check',1))
+        self.assertEqual(record['signal'],signal.SIGTERM)
+        self.assertIs(record['retry_planned'],False)
+        self.assertIn(detail,record['stderr'])
+        return result
+
     def test_vet_validation_preserves_native_warning_policy(self):
         import shutil
         from tests.native_paths import native_test_compiler
@@ -424,8 +444,7 @@ raise SystemExit(status)
         wrapper=self.toolchain_wrapper()
         packets=[]
         for engine in compiler_engines():
-            result=self.invoke(engine,'check',flags=['--odin',str(wrapper),'-json-errors'],
-                env={**os.environ,'THOR_TEST_TOOLCHAIN_MODE':'source-signal'})
+            result=self.invoke_with_signal(engine,wrapper,'source-signal','Simulated source failure')
             self.assertEqual(result.returncode,143,result.stderr)
             packet=json.loads(result.stderr)
             self.assertEqual(len(packet['errors']),2,packet)
@@ -458,7 +477,7 @@ raise SystemExit(status)
             ' os.kill(os.getpid(),signal.SIGTERM)\n'+
             f'os.execv({actual!r},[{actual!r},*args])\n')
         wrapper.chmod(0o755)
-        result=self.invoke('rust','vet',flags=['--apply','--odin',str(wrapper),'-json-errors'])
+        result=self.invoke_with_signal('rust',wrapper,'signal','Invalid proposed correction',vet=True)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         self.assertEqual(self.source.read_bytes(),original)
         self.assertNotIn('Applied',result.stdout)
@@ -488,8 +507,7 @@ raise SystemExit(status)
         wrapper=self.toolchain_wrapper()
         packets=[]
         for engine in compiler_engines():
-            result=self.invoke(engine,'check',flags=['--odin',str(wrapper),'-json-errors'],
-                env={**os.environ,'THOR_TEST_TOOLCHAIN_MODE':'signal'})
+            result=self.invoke_with_signal(engine,wrapper,'signal','native tool detail')
             self.assertEqual(result.returncode,143,result.stderr)
             packet=json.loads(result.stderr)
             self.assertIn('SIGTERM (signal 15)',packet['errors'][0]['msgs'][0])

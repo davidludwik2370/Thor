@@ -137,13 +137,35 @@ theorem ordered_tail (p : Formal) (as : List (Actual × Nat)) (h : p.variadic = 
 -- Reinstantiate a proposed candidate from its original declaration. A
 -- result-only binder needs a checked query, it cannot be chosen by the
 -- producer. Only supplied arguments can fix a polymorphic input.
-def variables : TypeTerm → List String
+-- A length expression can depend on a binding without introducing it.
+-- Keep it in the dependency check, but never infer a key by solving the
+-- expression backwards (even when it happens to have just one solution).
+def typeKeys (bindersOnly : Bool) : TypeTerm → List String
   | .variable k => [k]
-  | .sized k t => k :: variables t
+  | .sized k t => k :: typeKeys bindersOnly t
+  | .computed x t => (if bindersOnly then [] else x.keys) ++ typeKeys bindersOnly t
   | .alias _ t | .promoted t | .named _ _ t | .fixed _ t | .header _ _ t
-  | .structureOf t | .tagged t | .inlineBuffer _ t => variables t
-  | .represented _ _ a b | .indexed a b | .bits a b | .specialization a b | .field _ a b | .enumeration a b => variables a ++ variables b
+  | .structureOf t | .tagged t | .inlineBuffer _ t => typeKeys bindersOnly t
+  | .represented _ _ a b | .indexed a b | .bits a b | .specialization a b
+  | .field _ a b | .enumeration a b => typeKeys bindersOnly a ++ typeKeys bindersOnly b
   | _ => []
+
+def variables := typeKeys false
+
+-- After canonicalization a remaining expression is either open or
+-- invalid. A negative closed constant has no free keys but is still invalid.
+def instantiated : TypeTerm → Bool
+  | .variable _ | .sized .. | .computed .. => false
+  | .fixed n t => fitsLength n && instantiated t
+  | .alias _ t | .promoted t | .named _ _ t | .header _ _ t
+  | .structureOf t | .tagged t | .inlineBuffer _ t => instantiated t
+  | .represented _ _ a b | .indexed a b | .bits a b | .specialization a b
+  | .field _ a b | .enumeration a b => instantiated a && instantiated b
+  | _ => true
+
+theorem instantiated_closed (t : TypeTerm) (ok : instantiated t = true) :
+    variables t = [] := by
+  induction t <;> simp_all [instantiated, variables, typeKeys]
 
 structure Query where
   binder : String
@@ -241,13 +263,13 @@ theorem determined (s : Instance) (as : List Actual) (h : driven s as) (free : s
 def Instance.valid (s : Instance) (args : List Actual) : Bool :=
   let keys := s.substitutions.map Prod.fst
   let inputs := s.template.parameters.zipIdx.flatMap fun (p,i) =>
-    if (supplied args s.template i).isEmpty then [] else variables p.ty
-  let allowed := inputs ++ s.queries.map Query.binder ++ s.constraints.flatMap (variables ∘ Prod.snd)
+    if (supplied args s.template i).isEmpty then [] else typeKeys true p.ty
+  let allowed := inputs ++ s.queries.map Query.binder ++ s.constraints.flatMap (typeKeys true ∘ Prod.snd)
   driven s args && decide keys.Nodup && s.substitutions.all (fun (k,t) =>
-    allowed.contains k && (variables t).isEmpty) &&
+    allowed.contains k && instantiated t) &&
   (if s.rigid then keys.isEmpty else
-    (variables s.derive.results).isEmpty &&
-      s.derive.parameters.all fun p => (variables p.ty).isEmpty) &&
+    instantiated s.derive.results &&
+      s.derive.parameters.all fun p => instantiated p.ty) &&
   s.constraints.all (fun (i,t) => decide (supplied args s.template i = [canonical s.env t])) &&
   s.queries.all (fun q => queryResult s q args)
 
@@ -282,16 +304,16 @@ structure Callback where
   substitutions : List (String × TypeTerm)
 
 def callbackInputs : TypeTerm → List String
-  | .header _ 1 (.field "params" ps _) => variables ps
+  | .header _ 1 (.field "params" ps _) => typeKeys true ps
   | _ => []
 
 def Callback.valid (c : Callback) (actual : Actual) : Bool :=
   let env := fun k => c.substitutions.lookup k
   let keys := c.substitutions.map Prod.fst
   decide keys.Nodup &&
-    c.substitutions.all (fun (k,t) => (callbackInputs c.formal).contains k && (variables t).isEmpty) &&
+    c.substitutions.all (fun (k,t) => (callbackInputs c.formal).contains k && instantiated t) &&
     decide (canonical env c.formal = actual.ty) &&
-    (if keys.isEmpty then true else (variables actual.ty).isEmpty)
+    (if keys.isEmpty then true else instantiated actual.ty)
 
 def instances (as : List Actual) (cs : List Callback) : Bool :=
   decide (as.length = cs.length) && (cs.zip as).all (fun (c,a) => c.valid a)
@@ -305,7 +327,8 @@ theorem callback_bound (c : Callback) (a : Actual) (ok : c.valid a)
     (k : String) (t : TypeTerm) (bound : (k,t) ∈ c.substitutions) :
     k ∈ callbackInputs c.formal ∧ variables t = [] := by
   simp only [Callback.valid,Bool.and_eq_true,List.all_eq_true] at ok
-  simpa using ok.1.1.2 (k,t) bound
+  have both := ok.1.1.2 (k,t) bound
+  exact ⟨by simpa using both.1, instantiated_closed t both.2⟩
 
 def call (a b : List Actual) (xs ys : List Callback) (ls rs : List Instance)
     (cs ds : List Candidate) : Bool :=

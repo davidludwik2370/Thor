@@ -412,6 +412,7 @@ impl Check<'_, '_> {
             result_names: vec![],
             steps: 0,
             initial_generation: self.generation,
+            truncated: false,
             uncertain: 0,
             reads: BTreeSet::new(),
             conflicts: BTreeSet::new(),
@@ -640,7 +641,13 @@ impl Check<'_, '_> {
             for (owner, name) in &exit.state.named_owners {
                 if exit.state.life.get(owner).is_some_and(|life| life & LIVE != 0)
                     && !transferred.contains(owner) {
-                    self.missing_cleanup(*name, owner, exit.at, single_exit_body);
+                    // A skipped step can be the owner's deferred cleanup. In
+                    // strict mode the stop already has a fatal issue or gap.
+                    // Other modes can filter that diagnostic, so retain the
+                    // independent requirement to establish named cleanup.
+                    if !frame.truncated || self.mode != Mode::Strict {
+                        self.missing_cleanup(*name, owner, exit.at, single_exit_body, frame.truncated);
+                    }
                 }
             }
             for origin in &inputs {
@@ -793,8 +800,12 @@ impl Check<'_, '_> {
         }
     }
 
-    fn missing_cleanup(&mut self, name: Ref, owner: &Origin, exit: Ref, single_exit_body: Option<Ref>) {
-        let message = format!("fn ownership: named allocation '{}' must be released or transferred on every normal exit. Use explicit cleanup, a scoped owner (~:= or ~:>), or return the owner.", self.text(name));
+    fn missing_cleanup(&mut self, name: Ref, owner: &Origin, exit: Ref, single_exit_body: Option<Ref>, truncated: bool) {
+        let message = if truncated {
+            format!("fn ownership: analysis stopped before cleanup of named allocation '{}' could be verified. Check the function with --fn-safety=strict.", self.text(name))
+        } else {
+            format!("fn ownership: named allocation '{}' must be released or transferred on every normal exit. Use explicit cleanup, a scoped owner (~:= or ~:>), or return the owner.", self.text(name))
+        };
         let key = (name, false, message.clone());
         if self.issues.contains_key(&key) { return; }
         let source = &self.r.sources[name.file];
@@ -827,7 +838,7 @@ impl Check<'_, '_> {
                 && matches!(source.node(exit.node).kind.as_str(), "Return" | "ExpressionStatement")
                 && source.position(source.node(exit.node).span.start).0 <= name_line + 1
         });
-        if !adjacent_tail {
+        if !truncated && !adjacent_tail {
             notes.push(crate::purediagnostics::note(self.r.sources, exit, "This exit can leave the named allocation outstanding."));
         }
         diagnostic["related"] = json!(notes);

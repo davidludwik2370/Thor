@@ -15,7 +15,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools import storage, translation_gate as gate
+from tools import odin_failures, storage, translation_gate as gate
 from verification import lean_build, tier_tests as tests
 from verification.practical import batch
 
@@ -33,6 +33,9 @@ class Run:
         self.tier, self.jobs, self.output = args.tier, args.jobs, output
         self.env = dict(os.environ, THOR_TEST_PREBUILT='1', THOR_TEST_TLS_PREBUILT='1')
         self.env.pop('THOR_TEST_LEAN_IMPORTS', None)
+        self.journal = output.resolve()/'odin-failures'
+        self.env[odin_failures.JOURNAL] = str(self.journal)
+        odin_failures.prefer_private(ROOT, self.env)
         self.started = time.monotonic()
         self.summary = dict(tier=args.tier, jobs=args.jobs, status='running', steps={}, results={})
         self.times = tests.history(args.timings)
@@ -148,11 +151,33 @@ class Run:
         self.command('coverage/modes',PY,'-m','verification.practical.modes',out/'matrix.json')
         self.command('closure',PY,'-m','verification.practical.closure','recorded')
         self.independent_checks()
+        self.safety_evidence()
         self.command('coverage/projects',PY,'-m','verification.tier_tests','projects',out,self.local)
         self.command('coverage/capture',PY,'-m','verification.practical.measure','capture',
                      '--raw',out,'--local-projects',self.local,'--output',out/'view')
         self.command('coverage/check',PY,'-m','verification.practical.measure','check',
                      '--output',out/'view')
+
+    def safety_evidence(self):
+        from verification.practical import evidence
+        directory = self.output/'coverage'/'safety-evidence'
+        self.command('coverage/safety-evidence', PY, '-u', '-m', 'verification.practical.evidence',
+                     'run', directory)
+        binary = ROOT/gate.COMPILER
+        result = evidence.check(directory, binary)
+        gate.require(gate.load(directory/'inputs.json')['compiler'] == self.summary['compiler'],
+                     'wrong release compiler in safety evidence')
+        with self.lock:
+            self.summary['safety_evidence'] = result
+        branches = result['branches']
+        aliases = result['aliases']
+        dispatch = result['dispatch']
+        compose = result['compose']
+        limits = result['limits']
+        controls = sum(len(panel['refused']) for panel in (result, branches, aliases, dispatch, compose, limits))
+        self.log(f"Safety evidence {result['routes']}, {branches['programs']} branch programs, "
+                 f"{aliases['programs']} alias programs, {dispatch['programs']} dispatch programs, "
+                 f"{compose['programs']} composition programs, {limits['programs']} limit programs, {controls} controls rejected")
 
     def independent_checks(self):
         from verification.practical import independent
@@ -180,8 +205,19 @@ class Run:
         with self.lock:
             self.summary['compositions'] = result
         self.log(f'Compositions {result}')
+        self.deep_ownership_checks(jobs)
         self.execution_checks()
         self.continuous_checks()
+
+    def deep_ownership_checks(self, jobs):
+        from verification.practical import deep_run
+        path = self.output/'deep-ownership.json'
+        self.command('deep-ownership', PY, '-u', '-m', 'verification.practical.deep_run',
+                     'run', path, '--jobs', str(min(3, jobs)))
+        result = deep_run.audit(gate.load(path), self.summary['compiler'])
+        with self.lock:
+            self.summary['deep_ownership'] = result
+        self.log(f'Nested ownership {result}')
 
     def continuous_checks(self):
         from verification.practical import continuous
@@ -292,6 +328,7 @@ class Run:
     def full(self, scratch, roster):
         self.summary['lean'] = lean_build.resolve_lean(scratch)
         self.env['PATH'] = os.environ['PATH']
+        odin_failures.prefer_private(ROOT, self.env)
         lib = scratch/'imports'
         lib.mkdir()
         release = self.tier == 'release'
@@ -333,6 +370,14 @@ class Run:
         self.log(f'{self.tier} results in {self.output}')
         self.save()
         try:
+            if self.tier == 'release':
+                # The safety record checks its entire chain back to selected
+                # proofs. Catch stale inputs before compiling, and still replay
+                # every proof against fresh Lean output in verification().
+                from verification.practical import hardening_proof, safety_proof
+                self.log('Checking recorded proof inputs before building')
+                safety_proof.recorded()
+                hardening_proof.recorded()
             self.prepare()
             if self.tier == 'release':
                 self.live_editor()
@@ -344,6 +389,8 @@ class Run:
                 self.full(scratch,roster)
             gate.require(gate.digest((ROOT/gate.COMPILER).read_bytes())==self.summary['compiler'],
                          'compiler changed during tests')
+            gate.require(odin_failures.clean(self.summary, self.journal),
+                         'abnormal Odin exit during tests (including recovered retries)')
             self.summary['status'] = 'passed'
         finally:
             try:
@@ -352,6 +399,8 @@ class Run:
                 self.summary['status'] = 'failed'
                 raise
             finally:
+                if 'odin_failures' not in self.summary:
+                    odin_failures.clean(self.summary, self.journal)
                 if self.summary['status']=='running':
                     self.summary['status']='failed'
                 self.save()

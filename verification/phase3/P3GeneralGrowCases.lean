@@ -137,7 +137,7 @@ theorem growLocations :
 theorem growObservations :
     Obligations gr_capture (printed ["[0, 4] 1 [0, 4]","[0] [0, 4]"]) ∧
     Obligations gr_lens (printed ["2 [0] [0, 2] 1 [0, 2] 2"]) ∧
-    Obligations gr_named (printed ["[0, 2] 1 [0, 2]"]) ∧
+    Obligations gr_named (printed ["[0] 1 [0, 2]"]) ∧
     Obligations gr_fixed (printed ["[33, 2] 33 7 [33, 2]"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,
     fromFiles (n := 4800) ?_ ?_ ?_,
@@ -145,7 +145,7 @@ theorem growObservations :
     fromFiles (n := 4800) ?_ ?_ ?_⟩ <;> decide +kernel
 
 theorem growPassing :
-    Obligations gr_snaps (printed ["[0, 2] 1 [0, 2]"]) ∧
+    Obligations gr_snaps (printed ["[0] 1 [0, 2]"]) ∧
     Obligations gr_snapshotCall (printed ["112"]) ∧
     Obligations gr_pre (printed ["2 22 19"]) ∧
     Obligations gr_after (printed ["2 22 19"]) := by

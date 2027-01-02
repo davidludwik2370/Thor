@@ -13,7 +13,7 @@ from tools.translation_gate import digest, fingerprint, load, require, save
 HERE = Path(__file__).resolve().parent / 'cleanup'
 RECORD = HERE.parent / 'cleanup.json'
 DOC = phase.HERE / 'cleanup-proof.md'
-PIN = '2176dd2228db48364ef2c5f385ea6527311ac37637768f61b0bcffcbbb348b58'
+PIN = 'bf22258a8311f72a191f2507fb349843e10a9de15d07c88095a0ba374503c569'
 MODULES = tuple('Cleanup' + name for name in """
     Order Pairs Paths Frame Publication Review Checked Invariant Slots Machine Selection Emit
     Once Fate Settlement Witness Custody Rows Retained Values Handoff

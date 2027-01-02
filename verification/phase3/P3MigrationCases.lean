@@ -48,7 +48,9 @@ example : Calibration.refusal (constant "a[1 - 2] = 1") 100 = some (causeAt 71 7
   by decide +kernel
 example : Calibration.refusal (constant "n := len(a[:-1])") 100 = some (causeAt 81 83) :=
   by decide +kernel
-example : Calibration.refusal (constant "n := len(a[1:0])") 100 = some (causeAt 83 84) :=
+example : Calibration.refusal (constant "n := len(a[1:0])") 100 = some (causeAt 82 83) :=
+  by decide +kernel
+example : Calibration.refusal (constant "n := len(a[12 : 1 + 1  ])") 100 = some (causeAt 85 90) :=
   by decide +kernel
 example : Calibration.trial (substitute (constant "a[-1] = 1") tag "") 100 150 =
     some [] := by decide +kernel

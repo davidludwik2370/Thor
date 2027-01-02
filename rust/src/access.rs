@@ -479,7 +479,11 @@ impl Lower<'_, '_> {
                 if index && !pointer && matches!(shape, Type::Slice(_)) {
                     if let Some(bound) = bounds[0] {
                         let len = this.native("len");
-                        return index_read::slice_read(this, id, base, bound, &p, &module, &len);
+                        let body = index_read::slice_read(this, id, base, bound, &p, &module, &len)?;
+                        return Ok(match this.transfer_tail(id) {
+                            Some(ok) => Code::concat([body, ok]),
+                            None => body,
+                        });
                     }
                 }
                 let known_array = match shape {
@@ -561,13 +565,16 @@ impl Lower<'_, '_> {
                             if trait_ == "true" { Code::concat(normalized) } else { Code::concat(native) },
                             this.g("]", id),
                         ]);
-                    } else { code.extend([
-                        this.g(format!("when {trait_} {{return {op}({v})["), id),
-                        Code::concat(normalized),
-                        this.g(format!("]}} else {{return {op}({v})["), id),
-                        Code::concat(native),
-                        this.g("]}", id),
-                    ]); }
+                        code.extend(this.transfer_tail(id));
+                    } else {
+                        code.extend([this.g(format!("when {trait_} {{return {op}({v})["), id),
+                            Code::concat(normalized), this.g("]", id)]);
+                        code.extend(this.transfer_tail(id));
+                        code.extend([this.g(format!("}} else {{return {op}({v})["), id),
+                            Code::concat(native), this.g("]", id)]);
+                        code.extend(this.transfer_tail(id));
+                        code.push(this.g("}", id));
+                    }
                     Ok(Code::concat(code))
                 };
                 let value = branch(false, false)?;

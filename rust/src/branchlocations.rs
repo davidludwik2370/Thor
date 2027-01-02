@@ -10,6 +10,7 @@ struct LocationRow {
     source_line: i32,
     source_column: i32,
     exact: bool,
+    forwarded: bool,
 }
 
 impl Lower<'_, '_> {
@@ -46,10 +47,13 @@ impl Lower<'_, '_> {
             self.native(name);
         }
         let body = self.source.role(owner, "body")?;
+        let forwarded = if self.exit_locations(owner) {
+            format!(", {}exit_location", self.prefix)
+        } else { String::new() };
         let procedure = self.source_string(&location_procedure(self.source, body), "P");
         Some(self.g(
             format!(
-                "{}map_branch_location({value}, {})",
+                "{}map_branch_location({value}, {}{forwarded})",
                 self.prefix,
                 json!(procedure)
             ),
@@ -125,6 +129,7 @@ impl Lower<'_, '_> {
             end_column: if point { 0 } else { end_column },
             source_line: self.source_number(source_line),
             source_column: self.source_number(source_column),
+            forwarded: origin.kind == "forwarded-branch" && source_offset.is_none(),
             exact: origin.exact && !point && source_offset.is_none(),
         })
     }
@@ -230,7 +235,7 @@ impl Lower<'_, '_> {
 {row_type} :: struct {{
     generated_line, generated_column, end_column: {integer},
     source_line, source_column: {i32_type},
-    exact: {boolean},
+    exact, forwarded: {boolean},
 }}
 @(private="file", rodata)
 {table} := []{row_type}{{
@@ -238,13 +243,13 @@ impl Lower<'_, '_> {
         );
         for row in rows {
             footer.push_str(&format!(
-                "{{{}, {}, {}, {}, {}, {}}},\n",
-                row.line, row.column, row.end_column, row.source_line, row.source_column, row.exact
+                "{{{}, {}, {}, {}, {}, {}, {}}},\n",
+                row.line, row.column, row.end_column, row.source_line, row.source_column, row.exact, row.forwarded
             ));
         }
         footer.push_str(&format!(r#"}}
 @(private="file")
-{mapper} :: #force_inline proc "contextless"(loc: {runtime}.Source_Code_Location, procedure: {string}) -> {runtime}.Source_Code_Location {{
+{mapper} :: #force_inline proc "contextless"(loc: {runtime}.Source_Code_Location, procedure: {string}, forwarded: {runtime}.Source_Code_Location = {{}}) -> {runtime}.Source_Code_Location {{
     low, high := 0, {length}({table})
     for low < high {{
         middle := low + (high-low)/2
@@ -258,6 +263,11 @@ impl Lower<'_, '_> {
         row := {table}[index]
         if row.generated_line == {integer}(loc.line) && row.generated_column <= {integer}(loc.column) &&
             (row.end_column == 0 && row.generated_column == {integer}(loc.column) || {integer}(loc.column) < row.end_column) {{
+            if row.forwarded && forwarded.line != 0 {{
+                actual := forwarded
+                actual.procedure = procedure
+                return actual
+            }}
             result := loc
             result.file_path = {file}
             result.line = row.source_line
@@ -361,4 +371,458 @@ fn original_end_token(source: &Source, id: NodeId) -> usize {
         .last()
         .map(|token| token.as_ptr() as usize - source.raw.as_ptr() as usize)
         .unwrap_or(node.span.start)
+}
+
+// An Odin or_return exits the nearest procedure. A compiler-created procedure
+// must therefore return the status to its caller, which performs the original
+// transfer. Keep the extra result out of helpers that have no such operand.
+#[derive(Clone)]
+pub(super) struct Transfer {
+    root: NodeId,
+    pub(super) site: NodeId,
+    owner: NodeId,
+    // A destination includes its label. The return channel, if present,
+    // is first. Nested helpers use the outermost expression's numbering.
+    routes: Vec<(String, NodeId)>,
+    decoder: Option<String>,
+    pub(super) optional: Option<String>,
+}
+
+impl Transfer {
+    fn mixed(&self) -> bool {
+        self.routes.len() > 1
+    }
+
+    fn success(&self, p: &str) -> String {
+        if self.mixed() {
+            "nil".into()
+        } else {
+            format!("(true when {p}meta.type_is_boolean({p}ExitStatus) else nil)")
+        }
+    }
+
+    fn returns(&self) -> bool {
+        self.routes[0].0 == "or_return"
+    }
+
+    pub(super) fn status_type(&self, p: &str) -> String {
+        if self.mixed() {
+            format!("{p}Exit({p}ExitStatus)")
+        } else {
+            format!("{p}ExitStatus")
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Transfers {
+    pub(super) active: Vec<Option<Transfer>>,
+    pub(super) calls: HashMap<String, Transfer>,
+    locations: HashMap<NodeId, bool>,
+}
+
+impl Lower<'_, '_> {
+    // Multiple native exits may share a single generated call. Preserve the
+    // innermost failing operand for an enclosing defer. No runtime tracking
+    // is needed without a branch directive or with a single exit site.
+    fn exit_locations(&mut self, owner: NodeId) -> bool {
+        if self.source_mode() == "none" || !self.source.raw.contains("#branch_location") {
+            return false;
+        }
+        let Some(body) = self.source.role(owner, "body") else {
+            return false;
+        };
+        let s = self.source;
+        let needed = *self.transfers.locations.entry(owner).or_insert_with(|| {
+            let mut count = 0;
+            let mut directive = false;
+            for child in s.descendants(body) {
+                let node = s.node(child);
+                match node.kind.as_str() {
+                    "Directive" if s.names.get(node.name) == "branch_location" => {
+                        directive |= active_procedure(s, child) == Some(owner);
+                    }
+                    "OrReturn" | "OrBranch" if active_procedure(s, child) == Some(owner) => count += 1,
+                    _ => {}
+                }
+                if directive && count > 1 {
+                    return true;
+                }
+            }
+            false
+        });
+        if needed {
+            let p = &self.prefix;
+            let key = (body, p.clone(), format!("{p}exit_location"));
+            if !self.helpers.contains_key(&key) {
+                let runtime = format!("{p}source_runtime");
+                self.modules.insert(runtime.clone(), "base:runtime".into());
+                let decl = self.g(
+                    format!("\n{p}exit_location: {runtime}.Source_Code_Location\n"),
+                    body,
+                );
+                self.helpers.insert(key, decl);
+            }
+        }
+        needed
+    }
+
+    pub(super) fn forward_location(
+        &mut self,
+        t: &Transfer,
+        params: &mut Vec<String>,
+        args: &mut Vec<Code>,
+    ) -> Option<Code> {
+        if !self.exit_locations(t.owner) {
+            return None;
+        }
+        let p = &self.prefix;
+        let nested = self.parent_transfer(t.owner).is_some();
+        let slot = format!("{p}exit_pointer");
+        params.insert(1, format!("{slot}: ^{p}source_runtime.Source_Code_Location"));
+        args.insert(
+            1,
+            self.g(
+                if nested {
+                    slot.clone()
+                } else {
+                    format!("&{p}exit_location")
+                },
+                t.site,
+            ),
+        );
+        // A loop transfer must not leak its site into the next iteration.
+        // Only a failed helper contributes, and the deepest one writes first.
+        let clear = if nested {
+            String::new()
+        } else {
+            format!("{slot}^ = {{}}\n")
+        };
+        let success = t.success(p);
+        Some(self.g(format!("{clear}defer {{ if {slot}.line == 0 && {p}exit_status != {success} {{ {slot}^ = {p}map_branch_location(#branch_location, \"\") }} }}\n"), t.site))
+    }
+
+    fn action(&self, site: NodeId) -> Option<String> {
+        let s = self.source;
+        if s.node(site).kind == "OrReturn" {
+            return Some("or_return".to_owned());
+        }
+        let from = s.node(s.role(site, "expr")?).span.end;
+        let text = s.slice(Span::new(from, s.node(site).span.end));
+        Some(crate::diagnosticcleanup::tokens(text).join(" "))
+    }
+
+    pub(super) fn collect_transfer(&self, plan: &mut Option<Transfer>, root: NodeId, site: NodeId) {
+        let Some(owner) = active_procedure(self.source, site) else {
+            return;
+        };
+        if self.source.node(root).kind == "Procedure" || active_procedure(self.source, root) != Some(owner)
+        {
+            return;
+        }
+        let Some(action) = self.action(site) else { return };
+        let t = plan.get_or_insert_with(|| Transfer {
+            root,
+            site,
+            owner,
+            routes: Vec::new(),
+            decoder: None,
+            optional: None,
+        });
+        if !t.routes.iter().any(|(r, _)| *r == action) {
+            if action == "or_return" {
+                t.routes.insert(0, (action, site));
+            } else {
+                t.routes.push((action, site));
+            }
+        }
+    }
+
+    fn parent_transfer(&self, owner: NodeId) -> Option<&Transfer> {
+        self.transfers
+            .active
+            .last()?
+            .as_ref()
+            .filter(|x| x.owner == owner)
+    }
+
+    // Only mixed expressions need an envelope. nil is success. A non-nil
+    // union carries one destination and, for or_return, the original error.
+    // Keep the ordinary native status ABI on the single-destination path.
+    pub(super) fn prepare_routes(&mut self, t: &mut Transfer, name: &str, arity: usize) {
+        if let Some(parent) = self.parent_transfer(t.owner) {
+            t.routes.clone_from(&parent.routes);
+            return;
+        }
+        if !t.mixed() {
+            return;
+        }
+
+        let boolean = self.native("bool");
+        let integer = self.native("int");
+        let p = &self.prefix;
+        let key = (NodeId(0), p.clone(), format!("{p}Exit"));
+        if !self.helpers.contains_key(&key) {
+            let defs = format!(
+                r#"
+@(private="file")
+{p}ExitData :: struct($R: typeid) {{ dest: {integer}, status: R }}
+@(private="file")
+{p}Exit :: union($R: typeid) {{ {p}ExitData(R) }}
+"#
+            );
+            self.helpers.insert(key, self.g(defs, t.site));
+        }
+        // Flatten back to the original tuple plus one status per distinct
+        // destination. Odin consumes the statuses from right to left.
+        let decoder = format!("{name}_dispatch");
+        let mut args = Vec::new();
+        let mut results = Vec::new();
+        let mut values = Vec::new();
+        for i in 0..arity {
+            args.push(format!("v{i}: $T{i}"));
+            results.push(format!("T{i}"));
+            values.push(format!("v{i}"));
+        }
+        args.push(format!("s: {p}Exit($R)"));
+        let mut setup = format!("\tdata, failed := s.({p}ExitData(R))\n\tdest := failed ? data.dest : 0\n");
+        for (i, (action, _)) in t.routes.iter().enumerate() {
+            if action == "or_return" {
+                setup.push_str(&format!("\tstatus: R\n\twhen {p}meta.type_is_boolean(R) {{ status = true }}\n\tif dest == 1 {{ status = data.status }}\n"));
+                results.push("R".into());
+                values.push("status".into());
+            } else {
+                results.push(boolean.clone());
+                values.push(format!("dest != {}", i + 1));
+            }
+        }
+        let code = format!("\n@(private=\"file\")\n{decoder} :: #force_inline proc \"contextless\"({}) -> ({}) {{\n{setup}\treturn {}\n}}\n",
+            args.join(", "), results.join(", "), values.join(", "));
+        self.helpers
+            .insert((NodeId(0), p.clone(), decoder.clone()), self.g(code, t.site));
+        t.decoder = Some(decoder);
+    }
+
+    pub(super) fn transfer_type(&mut self, t: &Transfer) -> Result<Code> {
+        if self.parent_transfer(t.owner).is_some() {
+            return Ok(self.g(format!("{}ExitStatus", self.prefix), t.site));
+        }
+        if t.returns() {
+            let sig = self.role(t.owner, "type")?;
+            if let Some((name, ty)) = self.resolver.fields(self.reference(sig), "results").last() {
+                if let Some(ty) = ty {
+                    return self.render(ty.node, None, false);
+                }
+                if !name.is_empty() && name != "_" {
+                    let query = self.native("type_of");
+                    return Ok(self.g(format!("{query}({name})"), t.site));
+                }
+            }
+        }
+        let boolean = self.native("bool");
+        Ok(self.g(boolean, t.site))
+    }
+
+    pub(super) fn transfer_operand(
+        &mut self,
+        id: NodeId,
+        hint: Option<Hint>,
+        constant: bool,
+    ) -> Result<Option<Code>> {
+        let Some(Some(t)) = self.transfers.active.last() else {
+            return Ok(None);
+        };
+        if active_procedure(self.source, id) != Some(t.owner) {
+            return Ok(None);
+        }
+        if t.mixed() {
+            let action = self
+                .action(id)
+                .ok_or_else(|| Error::new("Missing branch destination"))?;
+            let route = t
+                .routes
+                .iter()
+                .position(|(r, _)| *r == action)
+                .ok_or_else(|| Error::new("Missing expression exit route"))?;
+            return self
+                .tagged_operand(id, route + 1, action == "or_return", hint, constant)
+                .map(Some);
+        }
+        if self.source.node(id).kind == "OrReturn" {
+            return Ok(None);
+        }
+        let expr = self.role(id, "expr")?;
+        let call = self.unparen(expr);
+        let mut operand = self.render(expr, hint, constant)?;
+        // A loop needs a yes/no decision, irrespective of the status type
+        // of each operand. Consume the call once, including an enum error
+        // result, before forwarding a boolean through the helper stack.
+        if self.source.node(call).kind == "Call" {
+            if let Some(signature) = self.resolver.call_signature(self.reference(call)) {
+                let n = self.resolver.fields(signature, "results").len();
+                if n >= 2 {
+                    let name = format!("{}loop_status_{n}", self.prefix);
+                    let key = (self.helper_scope(id), self.prefix.clone(), name.clone());
+                    if !self.helpers.contains_key(&key) {
+                        let boolean = self.native("bool");
+                        let names = (0..n - 1).map(|i| format!("v{i}")).collect::<Vec<_>>();
+                        let types = (0..n - 1).map(|i| format!("T{i}")).collect::<Vec<_>>();
+                        let args = names
+                            .iter()
+                            .zip(&types)
+                            .map(|(v, ty)| format!("{v}: ${ty}"))
+                            .collect::<Vec<_>>();
+                        let code = self.g(format!(
+                            "\n{name} :: #force_inline proc \"contextless\"({}, status: $E) -> ({}, {boolean}) {{\n\twhen {}meta.type_is_boolean(E) {{ return {}, {boolean}(status) }} else {{ return {}, status == nil }}\n}}\n",
+                            args.join(", "), types.join(", "), self.prefix, names.join(", "), names.join(", "),
+                        ), id);
+                        self.helpers.insert(key, code);
+                    }
+                    operand = Code::concat([self.g(format!("{name}("), id), operand, self.g(")", id)]);
+                }
+            }
+        }
+        Ok(Some(Code::concat([operand, self.g(" or_return", id)])))
+    }
+
+    // Assignment context is important. Passing an operand as an argument
+    // loses the optional status of map reads, assertions and #optional_ok
+    // calls. Evaluate exactly once in a private frame and preserve its arity.
+    fn tagged_operand(
+        &mut self,
+        id: NodeId,
+        dest: usize,
+        returning: bool,
+        hint: Option<Hint>,
+        constant: bool,
+    ) -> Result<Code> {
+        let operand = self.unparen(self.role(id, "expr")?);
+        let count = (self.source.node(operand).kind == "Call")
+            .then(|| self.resolver.call_signature(self.reference(operand)))
+            .flatten()
+            .map(|sig| {
+                self.resolver
+                    .fields(sig, "results")
+                    .len()
+                    .saturating_sub(1)
+                    .max(1)
+            })
+            .unwrap_or(1);
+        let mut types = Vec::new();
+        let module = self.module("optional");
+        if count == 1 {
+            let query = self.native("type_of");
+            self.querying += 1;
+            let witness = self.render(operand, None, false);
+            self.querying -= 1;
+            types.push(Code::concat([
+                self.g(format!("{query}("), id),
+                witness?,
+                self.g(
+                    format!(" or_else {module}.failure_contextless(false,\"\",{{}}))"),
+                    id,
+                ),
+            ]));
+        } else {
+            let sig = self.call_type_query(operand)?;
+            for i in 0..count {
+                types.push(Code::concat([
+                    self.g(format!("{}meta.type_proc_return_type(", self.prefix), id),
+                    sig.clone(),
+                    self.g(format!(", {i})"), id),
+                ]));
+            }
+        }
+        let kind = format!("tuple:{count}");
+        let (name, mut args) = self.closed(id, "exit_operand", Some(&kind), |this| {
+            let expr = this.render(operand, hint, constant)?;
+            let p = &this.prefix;
+            let values = (0..count)
+                .map(|i| format!("{p}part_{i}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            // A failed optional may leave its ordinary results unspecified.
+            // Use the helper's zeroed named results on this path.
+            let empty = (0..count)
+                .map(|i| format!("{p}exit_value_{i}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let payload = if returning {
+                format!(", status={p}flag")
+            } else {
+                String::new()
+            };
+            let check = format!(
+                r#"
+if {module}.succeeded({p}flag) {{ return {values}, nil }}
+return {empty}, {p}ExitData({p}ExitStatus){{dest={dest}{payload}}}"#
+            );
+            Ok(Code::concat([
+                this.g(format!("{values}, {p}flag := "), id),
+                expr,
+                this.g(check, id),
+            ]))
+        })?;
+        args.extend(types);
+        Ok(self.helper_call(id, &name, args))
+    }
+
+    pub(super) fn has_transfer(&self, root: NodeId) -> bool {
+        self.transfers
+            .active
+            .last()
+            .and_then(Option::as_ref)
+            .is_some_and(|t| t.root == root)
+    }
+
+    pub(super) fn transfer_success(&self, root: NodeId) -> Option<Code> {
+        let t = self.transfers.active.last()?.as_ref()?;
+        if t.root != root {
+            return None;
+        }
+        let value = if t.mixed() {
+            "nil".to_owned()
+        } else {
+            let p = &self.prefix;
+            format!("(true when {p}meta.type_is_boolean({p}ExitStatus) else {p}exit_status)")
+        };
+        Some(self.g(value, t.site))
+    }
+
+    pub(super) fn transfer_tail(&self, id: NodeId) -> Option<Code> {
+        self.transfer_success(id)
+            .map(|s| Code::concat([self.g(", ", id), s]))
+    }
+
+    pub(super) fn forward_transfer(&self, name: &str, call: Code) -> Code {
+        let Some(t) = self.transfers.calls.get(name) else {
+            return call;
+        };
+        let value = if let Some(decoder) = &t.decoder {
+            let forward =
+                |text: String, site| self.gen(text, self.source.node(site).span, "forwarded-branch");
+            let mut code =
+                Code::concat([forward(format!("{decoder}("), t.site), call, self.g(")", t.site)]);
+            for (action, site) in t.routes.iter().rev() {
+                code = Code::concat([
+                    forward("(".into(), *site),
+                    code,
+                    self.g(format!(" {action})"), *site),
+                ]);
+            }
+            code
+        } else {
+            let action = if self.parent_transfer(t.owner).is_some() {
+                "or_return"
+            } else {
+                &t.routes[0].0
+            };
+            Code::concat([self.g("(", t.site), call, self.g(format!(" {action})"), t.site)])
+        };
+        if let Some(wrapper) = &t.optional {
+            Code::concat([self.g(format!("{wrapper}("), t.root), value, self.g(")", t.root)])
+        } else {
+            value
+        }
+    }
 }

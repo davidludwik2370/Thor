@@ -6,6 +6,24 @@ The atom table and reflected spellings come from the reader.
 -/
 namespace ThorIdentity
 
+-- Only [$N] introduces a length. A reference in [N] or [N+1] uses
+-- the resolved key of that binder. Compile-time arithmetic is exact.
+inductive LengthExpr where
+  | number (value : Int)
+  | lookup (key : String)
+  | pos (x : LengthExpr)
+  | neg (x : LengthExpr)
+  | add (x y : LengthExpr)
+  | sub (x y : LengthExpr)
+  | mul (x y : LengthExpr)
+  deriving DecidableEq
+
+def LengthExpr.keys : LengthExpr → List String
+  | .number _ => []
+  | .lookup k => [k]
+  | .pos x | .neg x => x.keys
+  | .add x y | .sub x y | .mul x y => x.keys ++ y.keys
+
 inductive TypeTerm where
   | atom (spelling : String) (bytes alignment : Nat)
   | external (identity : String)
@@ -24,6 +42,7 @@ inductive TypeTerm where
   | represented (mode : String) (alignment : Nat) (info members : TypeTerm)
   | tagged (members : TypeTerm)
   | sized (binder : String) (element : TypeTerm)
+  | computed (length : LengthExpr) (element : TypeTerm)
   | fixed (count : Nat) (element : TypeTerm)
   | header (kind : String) (words : Nat) (args : TypeTerm)
   | structureOf (fields : TypeTerm)
@@ -46,6 +65,26 @@ def finish (cursor : Size) : Size :=
 
 abbrev Env := String → Option TypeTerm
 
+-- The reviewed project targets use a signed 64-bit native int.
+def fitsLength (n : Nat) : Bool := decide (n < 2^63)
+
+def LengthExpr.eval (env : Env) : LengthExpr → Option Int
+  | .number n => some n
+  | .lookup k => do
+    let .ordinal (.ofNat n) ← env k | none
+    guard (fitsLength n)
+    return n
+  | .pos x => x.eval env
+  | .neg x => do return -(← x.eval env)
+  | .add x y => do return (← x.eval env) + (← y.eval env)
+  | .sub x y => do return (← x.eval env) - (← y.eval env)
+  | .mul x y => do return (← x.eval env) * (← y.eval env)
+
+def LengthExpr.count (env : Env) (x : LengthExpr) : Option Nat :=
+  match x.eval env with
+  | some (.ofNat n) => if fitsLength n then some n else none
+  | _ => none
+
 def canonical (env : Env) : TypeTerm → TypeTerm
   | .variable k => (env k).getD (.variable k)
   | .alias _ t => canonical env t
@@ -59,8 +98,13 @@ def canonical (env : Env) : TypeTerm → TypeTerm
   | .tagged fs => .tagged (canonical env fs)
   | .sized k t =>
     match env k with
-    | some (.ordinal (.ofNat n)) => .fixed n (canonical env t)
+    | some (.ordinal (.ofNat n)) =>
+      if fitsLength n then .fixed n (canonical env t) else .sized k (canonical env t)
     | _ => .sized k (canonical env t)
+  | .computed x t =>
+    match x.count env with
+    | some n => .fixed n (canonical env t)
+    | none => .computed x (canonical env t)
   | .fixed n t => .fixed n (canonical env t)
   | .header k n a => .header k n (canonical env a)
   | .enumeration b ms => .enumeration (canonical env b) (canonical env ms)
@@ -121,7 +165,7 @@ def measureCanonical (word : Nat) : TypeTerm → Size → Option Size
   | .atom _ w a, cursor => if a = 0 then none else some (place cursor ⟨w,a⟩)
   | .promoted t, c | .enumeration t _, c | .alias _ t, c | .named _ _ t, c | .specialization _ t, c => measureCanonical word t c
   | .header _ n _, c => some (place c ⟨n*word,word⟩)
-  | .ordinal _, _ | .interval .., _ | .sized .., _ => none
+  | .ordinal _, _ | .interval .., _ | .sized .., _ | .computed .., _ => none
   | .indexed domain t, c => do
     let n ← extent domain
     let cell ← measureCanonical word t ⟨0,1⟩
@@ -156,6 +200,7 @@ def measureCanonical (word : Nat) : TypeTerm → Size → Option Size
     return place c (if noTag then sz else tagSize count sz)
   | .fixed n t, c => do
     let cell ← measureCanonical word t ⟨0,1⟩
+    guard (fitsLength n && fitsLength (n*cell.bytes))
     return place c ⟨n*cell.bytes,cell.alignment⟩
   | .structureOf fs, c => do
     let fields ← measureCanonical word fs ⟨0,1⟩
@@ -190,15 +235,69 @@ def measure (word : Nat) (t : TypeTerm) := measureCanonical word (canonical (fun
 -- array type) or a negative ordinal must never supply a fixed extent.
 theorem sized_actual (env : Env) (k : String) (elem t : TypeTerm) (n : Nat) :
     canonical env (.sized k elem) = .fixed n t ↔
-      env k = some (.ordinal (.ofNat n)) ∧ canonical env elem = t := by
+      env k = some (.ordinal (.ofNat n)) ∧ fitsLength n = true ∧ canonical env elem = t := by
   simp only [canonical]
-  split <;> simp_all <;> omega
+  split
+  · split <;> simp_all <;> grind
+  · simp_all
+
+theorem computed_actual (env : Env) (x : LengthExpr) (elem t : TypeTerm) (n : Nat) :
+    canonical env (.computed x elem) = .fixed n t ↔
+      x.count env = some n ∧ canonical env elem = t := by
+  simp only [canonical]
+  cases h : x.count env <;> simp
+
+theorem count_exact (env : Env) (x : LengthExpr) (n : Nat) :
+    x.count env = some n ↔ x.eval env = some (.ofNat n) ∧ fitsLength n = true := by
+  cases h : x.eval env with
+  | none => simp [LengthExpr.count,h]
+  | some i =>
+    cases i with
+    | negSucc k => simp [LengthExpr.count,h]
+    | ofNat k =>
+      by_cases hk : k = n
+      · subst k; simp [LengthExpr.count,h]
+      · simp [LengthExpr.count,h,hk]; omega
+
+-- Changing unrelated bindings, including a different procedure's
+-- same-spelled length, cannot affect an instantiation.
+theorem length_local (a b : Env) (x : LengthExpr)
+    (h : ∀ k ∈ x.keys, a k = b k) : x.eval a = x.eval b := by
+  induction x with
+  | number => rfl
+  | lookup k => simp only [LengthExpr.eval, h k (by simp [LengthExpr.keys])]
+  | pos _ ih | neg _ ih => simp only [LengthExpr.eval, ih h]
+  | add _ _ l r | sub _ _ l r | mul _ _ l r =>
+    have left := l (fun k m => h k (List.mem_append_left _ m))
+    have right := r (fun k m => h k (List.mem_append_right _ m))
+    simp only [LengthExpr.eval,left,right]
+
+-- An unavailable operand stays unavailable even when multiplied by zero.
+theorem length_needs_binding (env : Env) (x : LengthExpr) (k : String)
+    (used : k ∈ x.keys) (missing : env k = none) : x.eval env = none := by
+  induction x with
+  | number => simp [LengthExpr.keys] at used
+  | lookup key =>
+    simp [LengthExpr.keys] at used
+    subst key
+    simp [LengthExpr.eval,missing]
+  | pos _ ih | neg _ ih => simp [LengthExpr.eval,ih used]
+  | add x _ l r | sub x _ l r | mul x _ l r =>
+    rcases List.mem_append.mp used with m | m
+    · simp [LengthExpr.eval,l m]
+    · cases h : x.eval env <;> simp [LengthExpr.eval,h,r m]
 
 theorem canonical_once (t : TypeTerm) :
     canonical (fun _ => none) (canonical (fun _ => none) t) = canonical (fun _ => none) t := by
   induction t <;> simp_all [canonical]
+  split <;> simp_all [canonical]
 
 def layout (word : Nat) (t : TypeTerm) := measure word t ⟨0,1⟩
+
+theorem no_open_layout (word : Nat) (x : LengthExpr) (elem : TypeTerm)
+    (h : x.count (fun _ => none) = none) :
+    layout word (.computed x elem) = none := by
+  simp [layout,measure,canonical,h,measureCanonical]
 
 def equal (envL envR : Env) (l r : TypeTerm) : Bool :=
   decide (canonical envL l = canonical envR r)

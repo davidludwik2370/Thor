@@ -519,6 +519,19 @@ def issue(p, row):
             return "wrong rejection or location"
         return ""
     if answer == "undetermined":
+        if label in ("entry", "ambiguous"):
+            # Every generated source here is ASCII. Match the argument or
+            # binary expression independently of the compiler's range.
+            if label == "entry":
+                site = re.search(r"(?<=[(=])old(?=\))", p.source)
+                evidence = ("released storage at call entry", "trap before the read")
+            else:
+                site = re.search(r"gate\[i\]\+old\[0\]|old\[0\]\+gate\[i\]", p.source)
+                evidence = ("bounds trap", "released storage", "which happens first")
+            if not site or not any((start, end) == site.span()
+                                   and all(part in message for part in evidence)
+                                   for start, end, message in row.get("stops", [])):
+                return "missing stop reason or wrong location"
         return ""
     if label in ("ambiguous", "entry"):
         return "unjustified decision"

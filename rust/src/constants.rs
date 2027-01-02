@@ -263,35 +263,32 @@ impl Resolver<'_> {
                 if args.len() != 2 {
                     return None;
                 }
-                if let Some(value) = self.build_define(s.text(args[0])) {
-                    if value.eq_ignore_ascii_case("true") || value.eq_ignore_ascii_case("t") {
-                        return Some(Constant::Boolean(true));
+                let default = self.constant_value_seen(
+                    Ref { file: r.file, node: args[1] }, bindings, expected, seen,
+                )?;
+                let Some(value) = self.build_define(s.text(args[0])) else {
+                    return Some(default);
+                };
+                // Since dev-2026-12a, #config interprets the raw flag in
+                // the default's type. Quotes in a string flag are data.
+                match default {
+                    Constant::Text(_) => Some(Constant::Text(value.into())),
+                    Constant::Boolean(_) => value.parse().ok().map(Constant::Boolean),
+                    Constant::Enum(owner, _) => self.enum_ordinal(owner, value, bindings)
+                        .map(|v| Constant::Enum(owner, v)),
+                    Constant::Integer(_) => {
+                        let raw = value.strip_prefix(['-', '+']).unwrap_or(value);
+                        let text = raw.replace('_', "");
+                        let (radix, digits) = integer_digits(&text);
+                        if !digits.starts_with(|c: char| c.is_digit(radix)) { return None; }
+                        let number = if value.starts_with('-') {
+                            i128::from_str_radix(&format!("-{digits}"), radix)
+                        } else {
+                            i128::from_str_radix(digits, radix)
+                        };
+                        number.ok().map(Constant::Integer)
                     }
-                    if value.eq_ignore_ascii_case("false") || value.eq_ignore_ascii_case("f") {
-                        return Some(Constant::Boolean(false));
-                    }
-                    if value.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '+' | '-')) {
-                        // Leave floats and integers outside this resolver's
-                        // range to Odin. Neither is a known text value.
-                        return value.replace('_', "").parse().ok().map(Constant::Integer);
-                    }
-                    // Odin accepts raw text and optionally strips single
-                    // quotes. Double quotes are themselves part of the value.
-                    let text = value
-                        .strip_prefix('\'')
-                        .and_then(|rest| rest.strip_suffix('\''))
-                        .unwrap_or(value);
-                    return Some(Constant::Text(text.into()));
                 }
-                self.constant_value_seen(
-                    Ref {
-                        file: r.file,
-                        node: args[1],
-                    },
-                    bindings,
-                    expected,
-                    seen,
-                )
             }
             "Call"
                 if role("callee").is_some_and(|callee| self.native_builtin(callee, "size_of")) =>

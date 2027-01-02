@@ -423,6 +423,20 @@ particular numeric result. Tracked addresses carried through integer fields,
 borrowed slices, and owned results still require the usual lifetime analysis.
 Disabling bounds checks disables this proof reuse.
 
+For a declaration like `left, count, right := split(xs)` in a procedure,
+the project checker can also use a checked function's ownership guarantee.
+If the results are flat slices of reference-free elements mixed with inline
+values, it tracks each slice separately in result order. Release or transfer
+each owner. You can discard an inline value with `_`. Discarding an owner
+prevents this check from establishing cleanup. A missing cleanup can produce
+a leak finding even when all accesses are safe.
+
+This check requires the exact checked specialization and valid arguments.
+It handles positional arguments and reordered named arguments that refer
+directly to locals. For more complex named arguments, compute them into
+locals first, in evaluation order. A guarantee about ownership on return
+does not establish that the call returns, or how long the slices are.
+
 Pure callback inputs retain their borrowed ownership. Supported opaque result
 types receive independently owned result graphs, including flat slices, strings,
 dynamic arrays, ordinary records and small fixed arrays. More complex unresolved

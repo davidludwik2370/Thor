@@ -59,6 +59,8 @@ const regions=[];for(const unit of maps.files.values())for(const row of [...unit
         source='package main\nmain::proc(){text:=f"value {7}";defer delete(text);if text!="value 7"{panic("format")}}\n'
         manifest,data,binary=self.build(source)
         self.assertIn('debug_aliases',data)
+        self.assertTrue(any(Path(alias['original']).name=='buffer.odin' and
+                            alias['generated']!=alias['original'] for alias in data['debug_aliases']))
         for alias in data['debug_aliases']:
             with self.subTest(generated=alias['generated']):
                 original=Path(alias['original']).read_bytes();generated=Path(alias['generated']).read_bytes()

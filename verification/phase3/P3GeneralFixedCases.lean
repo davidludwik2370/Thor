@@ -9,10 +9,10 @@ set_option maxHeartbeats 42000000
 namespace Resolved.Core
 open Control
 
--- Neither the size rule nor parameter forwarding grants the callee
--- a transfer, write or deallocation right on an addressable argument.
+-- Passing addressable storage has the same effect as reading its value.
+-- A separately protected view still denotes the original storage.
 theorem aliases (p : Site) (w : Window) :
-    operations.prim p .passArray [.backing w] = values [.backing (Fixed.protect w)] ∧
+    operations.prim p .passArray [.backing w] = operations.prim p .load [.backing w] ∧
     operations.prim p .receiveArray [.backing (Fixed.protect w)] =
       Fixed.snapshot p (Fixed.protect w) (fun x => values [x]) ∧
     (Fixed.protect w).base = w.base ∧ (Fixed.protect w).owner = none ∧
@@ -63,15 +63,15 @@ theorem constantArrays :
     completed (withBody "fmt.println([1, 2] ++ [3, 4])") =
       some (printed ["[1, 2, 3, 4]"]) := by decide +kernel
 
-def afterWrites := printed ["[1, 2, 9]","[2, 9]","[1, 2, 9]","[1, 2, 3]",
+def afterWrites := printed ["[1, 2, 3]","[2, 9]","[1, 2, 9]","[1, 2, 3]",
                             "[5, 6]","[4, 8]","[6, 8, 4]","[6, 8, 4]"]
 
 theorem backing : completed slices = some afterWrites ∧
-    completed slices ≠ some (printed ["[1, 2, 3]","[2, 9]","[1, 2, 9]","[1, 2, 3]",
+    completed slices ≠ some (printed ["[1, 2, 9]","[2, 9]","[1, 2, 9]","[1, 2, 3]",
       "[5, 6]","[4, 8]","[6, 8, 4]","[6, 8, 4]"]) := by decide +kernel
 
-theorem forwarded : completed relay = some (printed ["[1, 2]","[9, 2]","42",
-    "[42, 2, 3]","[42, 2, 3]","4","[4, 5, 6]","[1, 2, 3]"]) := by decide +kernel
+theorem forwarded : completed relay = some (printed ["[1, 2]","[9, 2]","1",
+    "[1, 2, 3]","[42, 2, 3]","4","[4, 5, 6]","[1, 2, 3]"]) := by decide +kernel
 
 theorem onceInOrder : completed writes = some (printed ["2","99","5","6","-1","6","0",
     "1","7","8","[7, 8]","0","2","[7, 8]"]) := by decide +kernel

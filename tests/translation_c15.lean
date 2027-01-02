@@ -41,7 +41,9 @@ open ThorC15Escape ThorC15Digits
 #guard match execute installed 23 (ThorInput.word "U0000000") with
   | .error (31,.short) => true
   | _ => false
-#guard match execute installed 23 (ThorInput.word "uD800") with
+#guard (read (source.replace "scalar_only && " "")).isNone
+#guard (execute installed 23 (ThorInput.word "uD800")).toOption == some 5
+#guard match executeIn true installed 23 (ThorInput.word "uD800") with
   | .error (23,.codepoint) => true
   | _ => false
 -- Count a two-byte scalar and two escapes (one escaped slash).

@@ -23,7 +23,7 @@ It relies on the caller supplying valid inputs. Vet checks the caller too.
 | Clones a slice or copies a range | A clone has its own outer storage. A copied pointer or slice still refers to the original child. Vet tracks header replacement, offsets and overlapping copies. [Allocator and copy tests](../tests/test_vet_allocator_copies.py) | A custom allocator needs its own contract. Use the current allocator or a known live arena. Keep each shared child live through the last read, even if you drop the original outer slice. |
 | Combines a checked bounds trap with another read | An earlier guaranteed trap ends the path. Vet can distinguish simple indexed operands in assignments on a reviewed backend. | If the evaluation order is unclear, bind the operands in separate statements. A memory-safe verdict still allows a bounds trap. |
 | Passes a slice to a helper | The caller owns the backing storage. A `proc` can return a view of an input. [View tests](../tests/test_project_returned_views.py) | A deferred operation, helper or later iteration could invalidate the view. An unresolved specialization or a slice of references needs more evidence. |
-| Returns allocated results from a checked `fn` | Vet reuses a matching specialization and checks its actual inputs. The caller takes responsibility for owned results. [Entry tests](../tests/test_project_memory_verdict.py) | A generic specialization, nested result or input lifetime cannot be matched. A `fn` cannot return a borrowed input slice. |
+| Returns allocated results from a checked `fn` | Vet checks the specialization and actual inputs. In `left, n, right := split(xs)`, it can track two independent flat slice owners and an inline value. [Entry tests](../tests/test_project_memory_verdict.py) and [forwarding tests](../tests/test_compose_coverage.py) | A generic specialization, nested result or input lifetime cannot be matched. A `fn` cannot return a borrowed input slice. |
 | Stores rows or keys in a container | Vet distinguishes the table, its slots and separately owned payloads. [Map tests](../tests/test_project_map_ownership.py) and [set tests](../tests/test_vet_set_ownership.py) | A retained address may move, or it is unclear who owns a row after replacement or failed insertion. A shallow copy of a set still borrows its keys. |
 | Walks linked structures or calls through a table | Vet can track distinct nodes, cycles, saved aliases and known callback targets. [Graph tests](../tests/test_project_cyclic_nodes.py) and [callback tests](../tests/test_project_callback_tables.py) | An unknown target, unbounded changes to links or a recursive call with different storage needs a stronger argument. |
 | Formats text, reads a file or uses an arena | Reviewed operations specify what they retain, return or invalidate. [Library tests](../tests/test_vet_more_contracts.py) | A borrowed string outlives its bytes, an arena can reset, or a call or allocator lacks a contract. A reviewed import alone does not cover every call. |
@@ -737,6 +737,14 @@ structural proof has 4,096 shared steps. Both have a nesting limit of 80.
 When path enumeration runs out of room, an independent proof can start
 again at `main`. Only a complete proof can close the gap. An unsuccessful
 attempt cannot turn a checked prefix into a safe verdict.
+
+For example, a `continue` in a switch skips the rest of the enclosing
+loop body. A `break` that exits only the switch can still reach the next
+statement. In `main`, an exhaustive search can clear an unverified lifetime
+warning on the expression immediately after an `if` or `switch` when every
+observed visit jumps past that expression. There must be at least one such
+visit. A missing trace, a truncated search or an uncalled helper provides
+no such evidence. Cleanup budget stops and possible leaks remain separate.
 
 ## Keeping the minimum useful
 

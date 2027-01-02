@@ -1,5 +1,5 @@
 This is a modified copy of Odin's tooling parser from
-`odin-lang/Odin`, version `dev-2026-10:8169255b9`.
+`odin-lang/Odin`, version `dev-2026-12:0cb00f889`.
 
 Thor additions are marked by `p.thor` and the `Edit` / `Selection` metadata.
 They add selective imports, newline continuation before a

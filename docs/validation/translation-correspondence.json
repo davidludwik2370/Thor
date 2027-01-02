@@ -3682,6 +3682,26 @@
     ]
   },
   "fields": {
+    "ThorFlow.IndexTerm.Monitor": {
+      "scope": "propositions",
+      "links": {
+        "load": [
+          "binding.names",
+          "types.storage",
+          "dispatch.expressions"
+        ],
+        "call": [
+          "binding.calls",
+          "dispatch.calls",
+          "static.effects"
+        ],
+        "invoke": [
+          "binding.callbacks",
+          "dispatch.calls",
+          "static.effects"
+        ]
+      }
+    },
     "VetSource.Code": {
       "scope": "propositions",
       "links": {

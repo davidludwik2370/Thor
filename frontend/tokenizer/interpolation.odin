@@ -59,11 +59,12 @@ scan_interpolated :: proc(t: ^Tokenizer) -> (string, []Interpolation_Part) {
             if depth == 0 && token.kind == .Colon {
                 field.end = token.pos.offset
                 field.format_start = t.offset
-                // The fill is an ordinary rune literal. Its contents may
+                // A fill must be a Unicode scalar, even though ordinary Odin
+                // literals allow escaped surrogate halves. Its contents may
                 // include braces, the outer delimiter, or escaped quotes.
                 if t.ch == '\'' {
                     advance_rune(t)
-                    _ = scan_rune(t)
+                    _ = scan_rune(t, scalar_only=true)
                 }
                 expressions:=make([dynamic][2]int)
                 for t.ch >= 0 && t.ch != '}' && t.ch != quote {

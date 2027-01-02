@@ -757,9 +757,8 @@ def assembleHeaders (host : Platform) (families : List (List Row)) (g : Globals)
       f.head.outputs.all fun r => r.binder.all fun b => !names.contains b.1))
   return hs.map fun f => (f.symbol,{f with globals := g.values,platform := host.host})
 
--- The default Odin convention makes a local copy up to 16 bytes.
--- For larger aligned integer arrays a direct reference to a local may
--- survive into the callee. Only apply that layout on modeled targets.
+-- The 16-byte boundary selects the ABI transport on modeled targets.
+-- Both forms preserve the value at argument evaluation.
 def transport (platform : String × String) (ty : Abi) : Option Abi := do
   if let .dynamicInts _ := ty then
     guard (["linux","darwin","macos"].contains platform.1 &&

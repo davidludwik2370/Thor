@@ -2079,11 +2079,11 @@ includes f16 and f32.
 [Fixed arrays](P3GeneralValues.lean) distinguish materializing a copy,
 access through a borrowed window and overwriting storage in place.
 [Operands](P3GeneralOperands.lean) apply the element type at each level.
-For the default 64-bit Odin convention, an aligned local integer array
-of up to 16 bytes travels as a copy. Larger integer array arguments can
-use a protected reference to the original slot. Borrowing the slot
-confers no right to free or modify it. A separate mutable slice argument
-can still change what the callee later reads. The rule concerns ordinary
+For the default 64-bit Odin convention, a fixed array passed by value
+captures its contents when its argument is evaluated. This applies on
+both sides of the 16-byte ABI boundary. A separate mutable slice argument
+can change the original array while the captured value stays unchanged.
+The rule concerns ordinary
 addressable locals on the modeled targets. It does not cover packed
 fields, alternate conventions or a forced by-value flag.
 [Examples and proofs](P3GeneralFixedCases.lean) distinguish computed
@@ -2134,7 +2134,12 @@ require failures to occur at the affected reads, writes or releases.
 compile-time values only. A `::` binding preserves the constant
 through subsequent operations. A `:>` variable is still a runtime
 value. Direct output preserves the original bytes, while strings in
-arrays are quoted. The checks include zero repetitions, invalid counts,
+arrays are quoted. Quoting uses the December SDK's printable Unicode
+categories for strings, record fields and formatted output. The
+[generator](unicode_print.py) reads Unicode data from the SDK. The
+[pilot](test_pilot.py) checks every change in membership against the
+native classifier, including the supplementary planes. The checks include
+zero repetitions, invalid counts,
 the 16 MiB bound, byte and Unicode escapes and a string argument.
 
 [Result packs](P3GeneralPackCases.lean) use a single producer for a
@@ -2714,12 +2719,10 @@ call outside the scope of a `#run`, invalid comparisons, exceptional
 values on reached and skipped paths, and altered outputs.
 
 [Fixed-array equality](P3GeneralSearch.lean) evaluates its operands
-once, then compares corresponding elements. When the left operand is
-a stored array, Odin takes its address for comparison. The right operand
-can therefore change the elements before comparison. In the modeled
-native ABI this applies also to indirectly passed fixed integer arrays.
-A computed array, an earlier independent copy or a by-value parameter
-retains its own contents. The [source tests](P3GeneralFloatCases.lean)
+once in written order, then compares corresponding elements. Evaluating
+the left operand captures its contents. A call on the right can change
+the original storage without changing that value. Reversing the operands
+can therefore change the result. The [source tests](P3GeneralFloatCases.lean)
 distinguish these outcomes at runtime and during host evaluation,
 including an element read that must keep the earlier scalar value.
 
@@ -2761,9 +2764,11 @@ cover header round trips, sufficient capacity, retention, shrinking and
 revocation of views after replacement. Single and variadic appends
 use different growth rules, even for a spread of one element.
 
-[Argument cases](P3GeneralGrowCases.lean) distinguish an evaluated
-scalar or slice from a location retained by Odin's calling convention.
-For example, a dynamic header passed as `any` can show the new length
+[Argument cases](P3GeneralGrowCases.lean) distinguish typed values from
+locations retained by Odin's calling convention. A typed dynamic array
+parameter captures its header in written order, including for named
+arguments. Element storage stays shared. A dynamic header passed as
+`any` can show the new length
 after a later argument appends. A previously evaluated slice retains
 its own length. Indices that require normalization at runtime are
 evaluated once. [Controls](P3GeneralGrowLimits.lean) distinguish an
@@ -4609,7 +4614,10 @@ promotion and propagation through calls still need source rules.
 elements. The two orders of string multiplication have the same result.
 An empty operand permits every nonnegative count. The 16 MiB limit
 applies to the resulting byte length, with equality allowed. For example,
-`"\xff"` contributes one byte and `"\u00ff"` contributes two. The
+`"\xff"` contributes one byte and `"\u00ff"` contributes two. Each
+escaped surrogate in an ordinary string contributes the three UTF-8 bytes
+of U+FFFD, even when two escapes form a surrogate pair in JSON. A format
+fill must itself denote a Unicode scalar. The
 [proofs](P3ConstantProofs.lean) relate the mathematical product to the
 division guard and show that a successful result retains its nominal type.
 

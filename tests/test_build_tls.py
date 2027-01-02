@@ -21,6 +21,12 @@ class TLSBuildTests(unittest.TestCase):
 from pathlib import Path
 import sys,time
 root=Path(__file__).parent
+if sys.argv[1:] == ['report']:
+    print('Odin: dev-2026-10:8169255b9+3c6fe188d+c4ce84ed9')
+    print('Backend: LLVM 22.1.7')
+    raise SystemExit(0)
+if '-define:THOR_WASM_MAX_ALIGNMENT=8' not in sys.argv:
+    raise SystemExit('TLS build missed backend alignment')
 output=Path(next(flag[5:] for flag in sys.argv if flag.startswith('-out:')))
 output.unlink(missing_ok=True)
 output.write_text('new server')

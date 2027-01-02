@@ -9,6 +9,306 @@ validation scope is this Mac and its local Ubuntu ARM64 VM. Leave the Windows PC
 
 ## Current checkpoint
 
+<!-- post-odin -->
+### Post-upgrade regression review · 100% · 2027-01-02 07:31 UTC
+
+Estimated remaining time — none. Local Mac only. Leave the Windows PC offline.
+
+| Step | Work | Status |
+| --- | --- | --- |
+| 1 | Full Mac test suite on the optimized compiler | Passed |
+| 2 | Generated fn and vet differential tests, including expected rejections | Passed |
+| 3 | Compare Odin output and behavior for 30 examples and 22 local projects in checked and optimized unchecked builds | Passed |
+| 4 | Cache invalidation across imports, overloads, generic specializations and compile-time dependencies | Passed |
+| 5 | Live VS Code and debugger checks in temporary profiles | Passed |
+| 6 | Complete release tier, Lean checks and the verification inventory | Passed |
+
+Local evidence and restart notes are in `dist/validation/post-odin`. Percentages are estimates weighted by elapsed work.
+
+* 1. Full Mac tier passed in 56m05s. 8,127 native passes and 18 platform skips, 196 Rust, 16 installer, 76 runtime, 1,182 TLS and 206 editor passes. Zero Odin incidents and retries. Peak 4,765 MiB. Compiler, Odin and TLS hashes matched.
+* 2. Passed in 14m32s. All 33,246 generated programs, 43,352 static commands, 5,268 native or staged observations, 100 cache observations, 136 required regressions and 79 live requests matched. No false-safe verdicts. 20 deliberately unresolved vet cases stayed undetermined.
+* 3. Fixed a reproducible optimized Odin loop failure affecting both poker projects. The rebuilt private backend passed all 130 pre-optimization vs current Thor pairs with identical generated files and executable bytes in the same environment, zero retries, and identical output from 104 run pairs. Compared unmodified builds for all projects. Nine graphics runs used three hidden frames, four simulations used 4,096 seeded trials. Old vs new SDK output differences were working paths and generated identifiers. Evidence in panel2 and sdkdiff logs.
+* 4. 48 cache, overload and assertion hygiene tests passed. The six-revision fixture also passed with assertions disabled and in unchecked release mode. A first local driver passed the build-only -o:speed option to vet. Corrected the driver and retained all applicable flags.
+* 5. Passed 71 live extension checks, seven standalone Run checks and 16 debugger checks. Fixed an actual missed breakpoint by preserving the generated path spelling recorded in DWARF while keeping canonical lookup for frames. Added a directory-alias regression and early-exit reporting. All 16 adapter unit tests passed.
+* 6. The full Mac release tier passed in 3h18m58s with 8,131 native passes, 18 skips and all 1,085 verification tests passing. The fish PATH test passed separately with fish 4.9.3. The 16 Windows cases and one Linux layout case remain unverified in this pass. The isolated Lean audit checked 40,066 theorem declarations and 375 statement modules. All 94 rules have linked passing tests. All 43,352 generated memory commands matched and 79 live requests passed. Peak test footprint was 8,133 MiB with zero swap and no Odin failures or retries. See release3 for reports.
+
+All six steps complete on this Mac. The ordinary `~/Thor/thor` uses the tested compiler and private range1 backend. Both poker projects passed optimized unchecked builds and plain vet. All 52 projects returned safe with identical vet JSON to the prior December baseline in 82.68s from an empty cache. After the Odin update we corrected the Lean models and expectations for array argument snapshots, Unicode, source locations and diagnostics. The independent checker covered 129 fixtures and explicitly excluded four. Saved and fresh linked project results agree on 17 certified and 35 unsupported projects. This still leaves 189 of 626 model obligations, 28 production proofs and the external binding open.
+
+<!-- vet-dec -->
+### December vet performance · 100% · 2027-01-01 21:36 UTC
+
+Finished on the Mac. No remaining work scheduled for this pass.
+
+* The disk cache evicts a bounded selection of recent helper results and lookup records last. Parser records can still reclaim all space. The 512 MiB limit, per-bucket limits, cache keys, validation and search budgets are unchanged.
+* Vet checks portability before specializing proposed pure procedures. Overload lookup borrows exact substitutions and keeps import discovery modes separate. A direct native `copy` destination is a write. The test covers aliases, reversed named arguments, configuration changes and shadowing.
+* All 52 projects reported safe on each of four runs per compiler with `vet --unverified -json-errors` on the December SDK. Each binary started with an isolated empty cache, then reused it across fresh output directories. The repeat baseline took 82.89 s cold and 31.78 s warm (median of three). The candidate took 81.45 s cold and 23.96 s warm, down 24.6% warm. Cold timing varied across runs. The earlier baseline took 93.28 s cold and 33.78 s warm.
+* Cold helper compilations stayed at 61. Repeat compilations fell from six to zero per pass. Warm call-plan queries fell from 173,294 to 89,969 (median). Only default_callbacks changed diagnostics. Seven incomplete corrections became six compiler-checked immutable suggestions with the copy destination left writable.
+* Passed 196 Rust tests, 207 targeted integration tests, six assertion checks and 45 audit tests. Ran the scope, translation inventory, proof input status and recorded closure checks. No new proof claims or full release run. Updated the ordinary `~/Thor/thor` binary without changing PATH or local source edits. Checked the shell command in poker and temporary projects, including cold and warm helper reuse.
+
+Local evidence in `dist/validation/vet-dec` includes `repeatold`, `final`, `watch.log`, `result.log`, `timings.csv`, `cargo2.log`, `targeted.log`, `activation.log` and shell profiles. All benchmark caches were temporary.
+
+<!-- odin-12a -->
+### Odin dev-2026-12a upgrade · 100% · 2027-01-01 12:24 UTC
+
+Finished. No remaining time for this upgrade on the Mac.
+
+1. Build the pinned release in isolation and measure the baseline.
+2. Adapt the shared parser, tokenizer, frontend and TLS.
+3. Check generated code, runtime, execution and caching.
+4. Recheck checked functions, vet, allocation contracts and proof inputs.
+5. Update installation, packaging, documentation and regression coverage.
+6. Run the project and test suites, compare performance and verify the ordinary shell command.
+
+All six stages complete on this Mac. The private backend uses dev-2026-12a at `0cb00f88951f916d16aa08739f4550b7a975e555` and reports `dev-2026-12:0cb00f889`. It includes both upstream reliability changes and two local debug fixes. The SDK is unchanged. See [the build, compatibility notes and measurements](../../verification/practical/odin-reliability.md).
+
+Updated shared parsing, counted loops and SOA columns, constant handling, optional exits, native documentation, CLI scopes, paths and debug mapping. Reviewed the SDK inputs for checked functions and vet. Fixed excessive traversal of formatting overloads in checked I/O and corrected TLS WebAssembly alignment. Added positive and negative regressions, cross-target layout cases and paired Lean lexer checks. The three fixtures that deliberately terminate a test compiler now check the expected event in a private journal. No search limits were raised.
+
+The final full tier passed in 45m22s at 4,958 MiB peak with zero Odin incidents or retries. It covered 8,122 native passes, 194 Rust, 16 installer, 76 runtime, 1,182 TLS and 206 editor tests. Sixteen native Windows cases, one Linux and one fish case were skipped. Runtime and TLS also passed with assertions disabled and in unchecked optimized builds. The 23 targeted debugger checks passed. No Windows PC access, live editor reinstall or full release campaign.
+
+All 52 projects built. All received safe verdicts on all four runs per version. Median repeat vet time rose from 27.15s to 32.64s. Direct panels passed 576 of 576 per version. Cold and warm timings varied by fixture. Perf follow-up candidates are helper reuse in demo, purity in poker, and resolution and permissions in default_callbacks. The standalone counted-loop smoke test ran correctly in all three configurations. Vet still reports undetermined for #type_assert and #unroll there.
+
+Activated via existing `~/Thor/thor` with seven supporting source files, the tested compiler, TLS and private SDK links. Verified ordinary build, run and vet from projects, including a safe verdict for ascending_primes. PATH and standalone Odin are unchanged. Retained October for rollback. Local evidence in `dist/validation/odin12` includes complete5/summary.json, compare23.log, compare24.log, totals24.log, stages24.log, activate.log and regular24.log. Earlier runs and their failure records remain available.
+
+<!-- backend-6 -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Priority 6 · Odin reliability
+
+2027-01-01 07:31 UTC · **100% of priority 6** · Complete · no time remaining
+
+All six steps of the [Odin reliability investigation](../../verification/practical/odin-reliability.md) are complete on this Mac. Recovered the historical inputs, compared scheduling, checked the available November version, built a private Odin with two upstream fixes and unchanged reviewed SDK inputs, added first-attempt reporting and permanent direct regression coverage, and benchmarked the change. The original Git patch attempt skipped edits. Discarded that candidate and its results. The corrected builder checks all four source hashes and all 1,336 reviewed SDK digests.
+
+Passed 194 Rust library tests, 85 related compiler tests, 42 translation tests, reporting and hygiene checks, two historical pilots, the reference inventory and the memory audit. Both native and tier runners passed the 7 new tests with 36 direct builds each. The four-job panel passed all 288 cases on both tools in 39.49 and 40.01 seconds. Across 18 alternating pairs per workload, cold and warm Thor median times changed by −3.0% to −0.2%. No fresh backend signal was observed. The publication fix matches historical LLVM failures. The separate escape worker cause is still unconfirmed. Keep the targeted certificate preflight workaround. These are targeted results, with no change to search limits or proof claims.
+
+Updated the ordinary ~/Thor compiler with the tested release build and verified private SDK selection via the debug manifest. Checked regular build, run, assertion-disabled and unchecked runs, and vet. The shell's original Odin and PATH are unchanged. The slice_access example ran and reported safe. Local evidence is in dist/validation/backend6/final. Removed disposable toolchains. No Windows access.
+
+<!-- mixed-6 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Mixed early exits
+
+2027-01-01 06:35 UTC · **100% of mixed early exits** · Complete · no time remaining
+
+[Mixed early exits](../../verification/practical/hardening.md#mixed-early-exits) now share one destination table across nested helpers. The caller applies the first failure to the correct return or labeled loop and preserves the original error, named results and source location. Existing restrictions on expression forms that do not support early exits still apply.
+
+Lean replayed 198 general theorems and 239 controls, adding 13 theorems and 15 controls with the prior statements and dependencies preserved. All 11,082 model observations matched. The independent mixed grid passed 2,592 compiler comparisons across runtime, #run, direct and nested expressions and three build profiles. All 278 targeted tests passed, including allocation tracking, assertion hygiene, Unicode and CRLF locations. No search limits changed. The separate 437/626 rule inventory and 28 open production proofs are unchanged.
+
+The original score/limit program went from a separate-statements error to passing check, build and run through `~/Thor/thor`. Only the tested release executable was replaced. The ordinary zsh command also matched all 216 staged observations. Evidence is in `dist/validation/mixed6/final`. Local Mac only, no Windows access or full release run.
+
+<!-- paired-6 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Stage 6
+
+2027-01-01 03:12 UTC · **100% of Stage 6** · Complete · no time remaining
+
+Finished the six paired stages at their stated scope. [Stage 6](../../verification/practical/hardening.md#stage-6--evaluation-order-and-early-exits) adds 14 general theorems and 24 controls. Lean replayed 409 declarations and agreed with 10,866 independent predictions. All 6,912 native and staged grid checks passed in three build profiles. The 337 targeted tests passed, including assertion hygiene, diagnostic ranges, the updated source checks and index handoff.
+
+Fixed early exits swallowed by generated expression helpers, restored optional result arity and loop decisions, preserved the actual failing source site, and checked temporary cleanup. At this checkpoint, mixed destinations still required separate statements. The follow-up above removes that limitation. The ordinary zsh command now uses the tested release binary. The failed range operand changed from log 129 and success to log 12 and failure, with all 384 staged rows matching from a project directory. Earlier proof statements, search limits, PATH and local sources were preserved. The separate model inventory remains at 437/626 and 28 production proofs remain open. Local evidence is in `dist/validation/order6/final`. No full release run or Windows access.
+
+<!-- paired-5 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Stage 5
+
+2027-01-01 02:04 UTC · **100% of Stage 5** · Complete · no time remaining
+
+[Stage 5 review](../../verification/phase3/paired-proof-roadmap.md#stage-5-review) · [Proofs](../../verification/practical/hardening/HLimits.lean) · [Independent replay](../../verification/practical/limit_replay.py) · [Regressions](../../tests/test_limit_coverage.py)
+
+Vet now clears the redundant lifetime finding on the Stage 1 loop only with positive, unanimous evidence from a complete path check. A third iteration makes the cleanup reachable and still yields unsafe. Unknown operations, missing siblings, incomplete startup and cleanup limits were tested without changing search limits.
+
+* Lean replayed 171 general theorems and 200 concrete checks, up by 17 and 24. All 10,482 independent model comparisons passed. Earlier statements and dependencies are unchanged.
+* The new 76 programs matched 32 safe, 11 unsafe and 33 undetermined predictions. All six groups and offline replay passed on 2,048 programs with 6,496 compiler invocations. All 148 deliberately altered records were rejected.
+* All 489 targeted Python tests and five Rust tests passed, including assertion hygiene and native checks under three configurations. The semantic, translation, closure and memory review gates passed. Wider counts remain 437/626 scoped model obligations and 28 outstanding production proofs.
+* Reproduced the original diagnostic in the installed compiler. Updated only the release executable behind `~/Thor/thor`. Verified ordinary vet, detailed diagnostics, exit codes, build and run from a temporary project. Results are in `dist/validation/limits5/final`. Local Mac only. No full release run.
+
+Next is Stage 6, evaluation order across more transformations. The original estimate is 6–15 active hours.
+
+<!-- paired-4 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Stage 4
+
+2027-01-01 01:33 UTC · **100% of Stage 4** · Complete · no time remaining
+
+[Stage 4 review](../../verification/phase3/paired-proof-roadmap.md#stage-4-review) · Completed on the Mac in about 31 minutes. Added 13 general Lean results and 31 concrete checks for nested function calls. The 286 prior declarations retained their statements and axiom lists. All 9,466 model comparisons matched. The new [compiler panel](../../verification/practical/safety-evidence.md#composition-comparisons) matched 480 checked functions and 96 procedure callers. All five panels and report replay passed with 1,972 programs, 6,344 invocations and 120 altered records rejected. All 476 distinct targeted tests passed, including native checks in three modes, assertion hygiene and the memory audit. Reports and logs are in `dist/validation/compose4/final/`.
+
+Vet now tracks mixed slice and scalar returns from checked functions at a procedure call. The named generic example went from undetermined to safe using the ordinary Mac command. The command retained the lifetime finding for an early release and reported a missing cleanup separately. A checked call with an expired required input failed at the call. Both build and run passed on the live example. Only the tested compiler binary behind `~/Thor/thor` changed in the installation. PATH and local source edits were preserved.
+
+The proof covers finite modeled call chains given resolved argument maps, specialized bodies and ordered continuations. Source correspondence remains bounded. The language-wide counts and search limits are unchanged. No Windows or full release-suite run. Next is Stage 5, incomplete information and vet limits.
+
+<!-- paired-3 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Stage 3
+
+2027-01-01 01:01 UTC · **100% of Stage 3** · Complete · no time remaining
+
+[Stage 3 review](../../verification/phase3/paired-proof-roadmap.md#stage-3-review) · Completed locally on the Mac in about 34 minutes including recovery. Added 13 general Lean results and 22 concrete checks. All 8,986 model comparisons passed. The [callback panel](../../verification/practical/safety-evidence.md#callback-comparisons) matched on 180 accepted and 180 rejected programs. All four panels passed with 1,396 programs, 4,712 compiler invocations and 84 deliberately altered records rejected. The 438 distinct targeted tests passed, including native checks in all three configurations and assertion hygiene. Evidence and logs are under `dist/validation/dispatch3/final/`.
+
+Fixed a missed generic callback read and incorrect runtime selection of parenthesized generic functions. Updated the tested compiler binary behind `~/Thor/thor` without changing PATH or local sources. The login shell reproduced the former incorrect safe verdict before the update. Afterward, the invalid call failed at its source span, the saved copy was safe and both `thor build` and `thor run` passed for compile-time and runtime choices.
+
+The proof assumes resolved cells, structural types and the specialized body mapping. The independent comparisons are bounded. Language-wide and production proof counts and search limits are unchanged. No Windows or full release-suite run. Next is Stage 4, composing checked function guarantees at calls.
+
+<!-- paired-2 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Stage 2
+
+2026-12-31 22:49 UTC · **100% of Stage 2** · Complete · no time remaining
+
+[Stage 2 review](../../verification/phase3/paired-proof-roadmap.md#stage-2-review) · Completed on the local Mac in about 35 minutes. The [formal model](../../verification/practical/hardening.md#stage-2--nested-aliases-and-growth) added 36 general results and 25 checks. All 8,626 independent grid comparisons passed. The [compiler comparison](../../verification/practical/safety-evidence.md#nested-alias-comparisons) matched on all 594 new programs and rejected all 20 changed records. The earlier 442 programs and 43 controls passed as well. Local evidence is in `dist/validation/alias2/report`. The 313 distinct targeted tests passed. No production search limits changed.
+
+Updated the regular `~/Thor/thor` compiler binary and checked it from a project using the login shell. A safe branch build and three safe vet runs succeeded. Two invalid functions failed at the read, and the unsafe procedure returned 3. No Windows or full release run. The source-to-model correspondence remains sampled. There are still 437 of 626 scoped obligations proved and 28 production proofs open. Next is Stage 3, callback targets and generic specialization.
+
+<!-- paired-1 -->
+### [Paired proofs and compiler checks](../../verification/phase3/paired-proof-roadmap.md) · Stage 1
+
+2026-12-31 22:13 UTC · **100% of Stage 1** · Complete · no time remaining
+
+* [Stage 1 results and remaining boundary](../../verification/phase3/paired-proof-roadmap.md#stage-1-review). Lean replayed 92 general results and 98 concrete controls, up by 23 and 15. All 8,032 model comparisons agreed. The new structured model derives normal paths and stops, accounts for nested cleanup, identifies incomplete exploration and composes with cache replay.
+* The compiler comparison checked 342 new programs and all 100 earlier ones. All 43 altered records were rejected. Native checks exercised 192 inputs and the scope trace in each of three modes. The targeted suites passed 201 distinct tests, including assertion hygiene and the memory audit. Translation, review and closure checks passed. Local logs are under `dist/validation/control1/`.
+* Fixed switch fallthrough in both vet passes. Updated the ordinary Mac compiler with the tested binary and verified clean and erroneous cases from a disposable project. Search limits unchanged. No Windows access. A conservative loop/default warning remains for Stage 5. The next stage covers nested aliases and resizing.
+
+<!-- evidence-five -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 5
+
+2026-12-31 21:40 UTC · **100% of Stage 5** · Complete · no time remaining
+
+[Review and exact remaining premises](../../verification/practical/obligation-review.md) · [Lean replay](../../verification/practical/hardening.md)
+
+* Derived release and forwarding from finite resolved traces through deferred cleanup, aliasing, replacement and caller continuation. Added 15 general theorems and 40 controls. All 69 general theorems and 83 controls in this family replayed. All 7,696 finite observations matched, including 1,024 new handoffs.
+* Reconciled 94 rules, 573 field assignments and the production duties. Corrected seven stale source links and registered three indexing monitor premises. The release measurement now checks the exported assignments and obligations. Four deliberate changes to the real export were rejected.
+* Clean and shared-import results agreed for 4,314 named theorems and 613 constructors. All 134 targeted tests, 15 boundary examples, generated tables and guards, translation floor, recorded closure and whitespace checks passed. No full release run. Local Mac only. Compiler, runtime and search limits unchanged.
+* Still 437/626 scoped results, 189 broader obligations, one observer and 28 production proofs open. Independent deployment, Rust and Odin meanings and complete source-to-trace correspondence remain necessary. Priority 6 is next.
+
+<!-- evidence-four-consolidation -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.8
+
+2026-12-31 20:15 UTC · **100% of Stage 4.8** · Complete · 0 minutes remaining
+
+[Release audit](../../verification/practical/independent.md#release-audit) · [4.1 comparison](../../verification/practical/indexing-audit.md#48-comparison) · [Release expectations](../../verification/practical/indexing_cases.py) · [Native comparisons](../../tests/test_indexing_audit.py)
+
+* The fresh 64-program survey and consolidated replay agreed on both live and saved translations. All 21 earlier successes held, 38 former stops verified and both original mismatches cleared. The three unsupported sources are an unsigned index and two ordinary equality arms. All 64 instrumented programs produced their predicted observations in checked, assertion-disabled and optimized unchecked profiles.
+* The panel reused ten exact matches and added 54 inputs. All 79 previous sources and 118 previous edits were retained. The run verified 129 of 133 programs, located the three survey stops and the generic record stop, and rejected all 184 changed outputs in Lean. The survey accounts for 87 of those edits. All 44 local pairs replayed across 28 variants. The independent panel took 19m34s and passed its offline audit. It exercises 17 of 94 rule IDs, 40 rule pairs and all 21 area pairs. These are bounded results.
+* Strengthened release checks for incomplete site counts, lost families, duplicated edits and changed stop locations or reasons. The maintained runner passed 107 targeted tests in 6m17s with no skips, including diagnostics, TLS, certificates and assertion hygiene. The 94-rule review and 1,125-test translation floor passed. Compiler and vet code, search limits and proof assumptions were unchanged. No full release suite or Windows access.
+* Evidence is in `dist/validation/evidence4/consolidation/` under `independent.json`, `recheck.json`, `comparison.json`, `offline.log` and `targeted.json`. Priority 4 is complete. Priority 5 remains planned at 8–20 active hours for the model and production obligation review.
+
+<!-- evidence-four-diagnostics -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.7
+
+2026-12-31 19:49 UTC · **100% of Stage 4.7** · Complete · 0 minutes remaining
+
+[Diagnostics and command consistency](../../verification/practical/independent.md#diagnostics-and-command-consistency) · [Command tests](../../tests/test_index_diagnostics.py) · [Live TLS tests](../../tests/test_index_diagnostics_tls.py) · [Replay tests](../../tests/test_translation_certificate.py)
+
+* Reversed constant slices now select the upper endpoint. Required `#run` failures select the call and the full computed bound in its original file. TLS reads both related-note formats. Tests cover CRLF, non-BMP text, same-width revisions, unsaved edits and recovery.
+* Check, build, run, vet and failed vet edits agree on the tested compiler errors. Transpilation alone can still emit intermediate Odin before native checks. Checked runtime traps remain distinct. Native traps can report Odin positions, which the debug maps resolve. Odin may omit caller locations with assertions disabled.
+* Live and saved verification both identified all 13 deliberate edits with matching ranges. Two ordinary switches, an unsigned subscript, a division and a compound specialization produced located unsupported results. The unchanged generic subtraction still verified. No change to admission, proof assumptions, search limits or historical outcomes.
+* 281 distinct targeted Python tests passed. All 1,180 native TLS tests passed per profile in checked, no-assert and optimized unchecked builds. Four live TLS regressions passed against each server. The 94-rule review and 1,125-test translation floor passed. The only two production input changes in the 381-file review were diagnostic handling. The existing proofs and recorded evidence were checked at their stated boundaries. No full release run or Windows access.
+* The ordinary zsh command resolved to `~/Thor/thor`. Updated the installed compiler and TLS binaries without changing PATH or the installed checkout's source. Verified four rejection commands, the staged note and recovery from a temporary project. Use this worktree's `./thor verify-translation` for the updated development readers. Logs and review comparisons are in `dist/validation/evidence4/diagnostics/`.
+* Next is 4.8, estimated 1–2 active hours for consolidation and the complete audit comparison. Start from 4.6's 61 of 64 survey and 78 of 79 panel results. The targeted checks here do not replace that rerun.
+
+<!-- evidence-four-symbols -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.6
+
+2026-12-31 19:23 UTC · **100% of Stage 4.6** · Complete · 0 minutes remaining
+
+[Symbolic lengths in generic reads](../../verification/practical/independent.md#symbolic-lengths-in-generic-reads) · [Native regressions](../../tests/test_symbolic_lengths.py) · [Roadmap](../../verification/phase3/evidence-roadmap.md)
+
+* Both verification paths gained the generic body reads `a[i]` and `a[N-1]`. They verified 61 of the original 64 inputs, including every previous success. Two ordinary switch cases and unsigned subscripts remain unsupported. Keep them visible for 4.8.
+* The expanded release panel verified 78 of 79 inputs, covering 15 of 94 rule IDs, 36 rule pairs and 21 area pairs. It promoted the original generic-body fixture and stopped as required on the new record result. Lean rejected all 118 altered bundles. Separate saved-certificate checks rejected all 22 new edits with refreshed hashes and offsets.
+* The generic body proof uses the supplied extent and logical element slots. The paired pass checks concrete lengths and scalar element types per selected call, including across aliases and staged constants. Three supporting lemmas and nine new Lean examples leave the global count at 437 of 626 scoped obligations proved, 189 open. The production theorem remains open.
+* All 102 distinct targeted tests passed. Five native tests compare 50 predicted output lines and a scope/effect trace in checked, assertion-disabled and optimized unchecked builds, and cover six same-width cache edits, six invalid inputs and three bounds failures in three checked configurations. Grouping staged calls reduced this test run from 138.6 to 44.5 seconds with the same predictions. The documented example also passed via the ordinary `~/Thor/thor` command in all three profiles.
+* Repeated all 64 audit observations and 11 specialization cases. Matching temporary path lengths reproduced the ledger fingerprints. Changing that length shifted nine diagnostic locations in the generated files by exactly the predicted nine bytes. No other token differences remained after path and private namespace normalization.
+* This Mac only. All 381 production inputs stayed unchanged. No compiler, vet, PATH, search-limit or Windows changes. No full release run. Evidence in `dist/validation/evidence4/symbols/` includes `reviewed-survey.json`, `final-panel.json`, `matched.json`, `comparison.log`, `path.log`, `passed-tests.txt`, `batch.log`, `ordinary.log`, `inventory.log` and `links.log`. Next is 4.7 for command and TLS diagnostics, estimated at 1–2 active hours.
+
+<!-- evidence-four-combined -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.5
+
+2026-12-31 18:49 UTC · **100% of Stage 4.5** · Complete · 0 minutes remaining
+
+[Combined indexing checks](../../verification/practical/independent.md#combined-indexing-operations) · [Native regressions](../../tests/test_index_combinations.py) · [Roadmap](../../verification/phase3/evidence-roadmap.md)
+
+* Both readers verified 59 of the original 64 inputs, up from 53. All earlier successes held. The six gains were a nested read in a guard, a computed write, two compound stores and two slices. Neither original mismatch remains. The five unsupported inputs are two ordinary switch cases, an unsigned index and two reads in generic bodies.
+* The reader now models saved destinations, deferred reads of the old value in a compound assignment, overlapping writes, nested helper captures and signed slices. A saved-certificate test caught a new reader regression for native range indices. The corrected rule follows the binding and passes the named-array and same-name tests. Folded inner reads use their own array length.
+* Six supporting Lean theorems and 15 new checked examples cover the model. The inventory remains at 437 of 626 scoped obligations proved and 189 open. The production theorem remains open. The release panel verified 68 of 69 programs on both paths, with only the expected generic-body read unsupported. Lean rejected all 96 altered outputs. Independent saved replay also rejected the 21 new edits with updated hashes and offsets.
+* 110 distinct targeted tests passed. The new native tests compared 480 lines per profile including the five unsupported shapes. The documentation example also passed in checked, assertion-disabled and optimized unchecked builds. All nine first-stop paths passed in three bounds-checked configurations. Assertion hygiene, translation coverage, floor and review checks passed.
+* This Mac only. All 381 production inputs stayed unchanged. No compiler, vet, PATH, search-limit or Windows changes. No full release run. Evidence in `dist/validation/evidence4/combined/` includes `final-survey.json`, `final-panel.json`, `comparison.log`, `final-tests.log`, `native-final.log`, `final-saved.log`, `doc.log`, `inventory.log`, `links.log` and `records.log`. Next is 4.6, estimated at 1–3 active hours for symbolic lengths, aliases, specializations and compile-time evaluation.
+
+<!-- evidence-four-order -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.4
+
+2026-12-31 18:13 UTC · **100% of Stage 4.4** · Complete · 0 minutes remaining
+
+[Scope and limits](../../verification/practical/independent.md#evaluation-order-and-exactly-once-execution) · [Native traces](../../tests/test_index_order.py) · [Roadmap](../../verification/phase3/evidence-roadmap.md)
+
+* Seven supporting Lean theorems cover trace order under the monitor assumptions, silent constant folding, fixed-array failure order and short-circuiting. The inventory still records 437 of 626 scoped obligations proved and 189 open. No new claim about the universal production theorem.
+* Fixed the independent model and readers for by-value rows, mixed address and value captures, and explicit indexed returns in saved certificates. Both paths verified all five additional receiver probes, including a three-dimensional array. The generated Odin already selected the correct rows.
+* The original 64 inputs matched 4.3 on both paths, with 53 verified, 10 unsupported and the known verification mismatch at `a[i] += 1`. The unchanged cases include the still-generic body reads. Carry the compound assignment to 4.5.
+* Live and saved checks verified 52 of 53 panel inputs. The expected stop is `generic-body-read`. All 75 changed outputs were rejected in Lean. Four additional saved-output checks also rejected edited helpers after updating hashes and offsets.
+* 97 distinct targeted tests passed. Each native profile matched 478 expected lines for 135 combinations plus discards and type witnesses. Additional tests covered earlier mutations, skipped operands, eight early failures and one successful skip. Invalid bounds were exercised only in bounds-checked builds. Assertion hygiene, inventory, review and floor checks passed. All 381 production inputs were unchanged.
+* This Mac only. No compiler, vet, PATH or search limit changes. No full release run. Local evidence in `dist/validation/evidence4/order/` includes `checked.json`, `replay.json`, `comparison.log`, `targeted.log`, `readers.log`, `model.log`, `returns.log` and `records.log`. Next is 4.5, an estimated 1–3 active hours for combined reads, slices and assignment destinations.
+
+<!-- evidence-four-extents -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.3
+
+2026-12-31 17:10 UTC · **100% of Stage 4.3** · Complete · 0 minutes remaining
+
+[Scope and limits](../../verification/practical/independent.md#computed-array-lengths) · [Original inputs](../../verification/practical/indexing-audit.jsonl) · [Roadmap](../../verification/phase3/evidence-roadmap.md#priority-4--independent-indexing-checks)
+
+* The model and readers distinguish `[$N]` binders from references in `[N]` and `[N+1]`. The selected call supplies the length environment for parameter, local and result types. Missing, wrong-kind, conflicting, negative and oversized lengths cannot supply a checked fixed layout. Six new Lean support lemmas leave the 189 broader model obligations open.
+* Two full comparisons on the 64 original inputs agreed. Both live and saved paths verified 53, preserving all 46 earlier successes and adding three local array types and four result types. Ten remain unsupported, including two reads in a still-generic body. The known mismatch at `a[i] += 1` remains assigned to 4.5.
+* The independent panel verified 43 of 44 programs on each path in both runs. The expected stop is `generic-body-read`. Lean rejected all 58 changed outputs. Saved evidence, source accounting, dispatch and length checks passed on repeat.
+* 81 distinct targeted tests passed. Native checks covered 12 sizes or lengths and five original diagnostic sites in each of the checked, assertion-disabled and optimized unchecked profiles. Assertion hygiene, Lean reductions, release floor, rule inventory and proof record checks passed. Existing production proof results were preserved, with all 381 production inputs unchanged. No full release run.
+* Mac only. No compiler, vet, shell or search limit changes. Evidence in `dist/validation/evidence4/extents/` includes `final-panel.json`, `final-survey.json`, `final-comparison.log`, `targeted.log`, `records.log` and `final-local.log`. Next is 4.4, an estimated 1–3 active hours for evaluation order, exactly-once effects, early traps and skipped operands.
+
+<!-- evidence-four-scalar -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.2
+
+2026-12-31 13:17 UTC · **100% of Stage 4.2** · Complete · 0 minutes remaining
+
+[Scope and limits](../../verification/practical/independent.md#computed-scalar-reads) · [Original inputs](../../verification/practical/indexing-audit.jsonl) · [Roadmap](../../verification/phase3/evidence-roadmap.md#priority-4--independent-indexing-checks)
+
+* The two readers compare typed arithmetic, calls, captures, grouping and precedence. Fixed the direct named-constant mismatch, checked negative folds against the declarations visible at the emitted site and preserved the effects of discarded reads. Five new supporting lemmas cover capture tables, closed expressions and fixed-array normalization. The 189 open model obligations remain open.
+* All 64 original sources passed compiler preflight. Both replays went from 21 to 46 verified, preserving all earlier successes. Seventeen are unsupported. The remaining mismatch is the address helper for `a[i] += 1`, assigned to 4.5.
+* The separate independent panel verified 36 of 37 programs on both paths. Computed generic extent `[N+1]T` remains an expected stop. All 46 changed outputs were rejected. The saved report passed its audit.
+* 65 targeted tests passed, including 401 native scalar results per profile across checked, assertion-disabled and optimized unchecked builds. Lean checked the read-path examples. Inventory, release floor, proof record consistency and assertion hygiene checks passed. The full release suite was outside this targeted run.
+* Mac only. No changes to the compiler, vet, search limits or ordinary shell command. Evidence in `dist/validation/evidence4/scalar/` includes `panel.json`, `survey.json`, `targeted.log` and `inventory.log`. Next is 4.3, roughly 2–4 active hours for symbolic lengths and specialization.
+
+<!-- evidence-four -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 4.1
+
+2026-12-31 12:49 UTC · **100% of Stage 4.1** · Complete · 0 minutes remaining
+
+[Audit](../../verification/practical/indexing-audit.md) · [64 exact inputs and first stops](../../verification/practical/indexing-audit.jsonl) · [Steps 4.1–4.8](../../verification/phase3/evidence-roadmap.md)
+
+* Fixed panel replay and archive check passed. Both paths verified 26 fixtures and reported the two expected stops. Lean rejected all 30 changed bundles.
+* All 64 survey programs passed compiler preflight, including those two boundary fixtures. Live and saved checks agreed on 21 verified, 41 unsupported and 2 mismatches. The compound update emits an address helper missing from the plan. A direct named-constant read lacks the helper the plan expects. Preserve these as mismatches for 4.5 and 4.2 respectively.
+* Lean accepted 44 local site pairs across 28 variants and the read-path examples. All 22 reader and evidence tests and 12 native indexing tests passed. Eight observed programs matched predictions across three profiles (24 comparisons). The per-site proof treats an operand as an action. Whole-project arithmetic recovery remains open.
+* Mac only. Local logs and replay records in `dist/validation/evidence4/audit/`. No compiler, reader, proof, release gate or search-limit changes. Next is 4.2, estimated at 2–4 active hours. Allow roughly 8–20 active hours for 4.2–4.8 together, with most uncertainty in effects and composed writes. The estimates cover implementation and targeted validation.
+
+<!-- evidence-three -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 3
+
+2026-12-31 12:16 UTC · **100% of Stage 3** · Complete · 0 minutes remaining
+
+[Scope and replay](../../verification/practical/deep-ownership.md) · [Generated cases](../../verification/practical/deep_cases.py) · [Controls](../../tests/test_deep_ownership.py)
+
+* The new targeted release check and offline replay agreed on 344 commands over 52 generated histories in 158 seconds with three workers. Sixteen function configurations cross generic callback selection, owned record and array results, repeated and independent rows, nested exits, deferred mutations and package boundaries. All 360 staged/runtime pairs matched the independent model. Equal-length edits preserved timestamps. Clean and warm histories agreed.
+* All 48 invalid function variants were rejected by both static commands. In 36 pairs of caller programs, all 72 observations of the unsafe member identified the right allocation, release and read. Every safe member verified. No false safe verdict appeared. The panel is finite and adds no universal proof.
+* Reduced and fixed two discrepancies. Fixed array types containing slice headers no longer block startup verification. Actual storage still requires a proof. A truncated analysis can no longer misreport a skipped defer as absent on a checked path. Unchecked modes retain the separate named-owner requirement. Search limits are unchanged.
+* 212 targeted tests passed, including TLS edit recovery and assertion hygiene. All 1,512 earlier static results were byte-identical. The 211 existing live comparisons and the Stage 1 replay of 500 checks passed, with all 26 altered records rejected. The translation gate and reviewed model inventories passed. Proof counts are unchanged.
+* The ordinary shell command used the installed, hash-matched binary in a temporary project. Verified the array declaration, safe/unsafe/repair edits, three native configurations and build rejection followed by repair. Local evidence in `dist/validation/evidence3/`. No Windows or full suite run. Priority 4 is next, estimated at 8–20 active hours for computed subscripts and symbolic lengths.
+
+<!-- evidence-two -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 2
+
+2026-12-31 11:54 UTC · **100% of Stage 2** · Complete · 0 minutes remaining
+
+[Scope and reproduction](../../verification/practical/memory-differential.md#sliced-callbacks-and-bounds-traps) · [Callback regressions](../../tests/test_project_callback_windows.py)
+
+* Vet resolved 892 of 912 procedure cases (97.8%, up from 836). All 48 sliced callback cases gained a definite decision, split evenly between safe and unsafe. Eight arithmetic traps gained a safe verdict. The 616 safe and 276 unsafe results include every previous definite result unchanged. The remaining 12 stale inputs before traps and eight unordered competing stops require specific reasons and source locations. Search limits are unchanged.
+* Native controls exposed a wrong assumption during development. Rebinding a slice in a loop can change the next callback despite a fixed iteration count. Vet now stops when this needs a separate proof. Ordinary updates to the callback slots remain visible through aliases.
+* All 1,512 static checks over 1,212 programs agreed. An isolated repeat was byte-identical in 39.03 seconds against the previous 38.35 seconds (one run each, three jobs). All 780 native controls, 307 targeted tests and 211 live command comparisons passed. Stage 1 replay passed all 500 checks and rejected all 26 altered records. Translation, recorded closure and correspondence checks passed. These are bounded results. Lean proof counts are unchanged.
+* The ordinary shell command in a temporary project used the installed, hash-matched compiler and passed seven vet cases plus checked, assertion-disabled and optimized unchecked runs. Local reports in `dist/validation/evidence2/`. Targeted Mac checks only. No Windows or full suite run. Priority 3 is next, estimated at 5–12 active hours.
+
+<!-- evidence-one -->
+### [Compiler verification priorities](../../verification/phase3/evidence-roadmap.md) · Stage 1
+
+2026-12-31 11:33 UTC · **100% of Stage 1** · Complete · 0 minutes remaining
+
+[Replay scope and reproduction](../../verification/practical/safety-evidence.md) · [Controls](../../tests/test_safety_evidence.py)
+
+* The new release check passed on this Mac in 149.7 seconds. All 500 static invocations over 100 distinct programs agreed. The 78 safe cases used 59 complete searches and 19 structural proofs. The checker independently replayed all 124 terminal paths behind the structural cases. The other programs had 18 expected function rejections and four unsafe caller witnesses. All 26 deliberately altered records failed replay.
+* 87 targeted tests passed. The translation gate, recorded closure, recorded correspondence and offline evidence replay passed. Six ordinary shell checks agreed, including a four-revision edit sequence. The installed and tested release executables matched. The test-only observer leaves the shipped compiler, search limits and application runtime unchanged. No new production discrepancy was found in this panel.
+* Local report in `dist/validation/evidence1/integration/coverage/safety-evidence/`. This was a targeted release check, with no full suite or Windows run. The result adds bounded evidence without changing the Lean proof counts. Priority 2 starts with the 48 sliced callback table cases.
+
 <!-- stage-eight-continuous -->
 ### [Compiler hardening](../../verification/phase3/hardening-roadmap.md) · Stage 8
 

@@ -222,7 +222,7 @@ main :: proc() {
             result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_soa_column_multipointers_keep_native_indexing(self):
+    def test_soa_column_slices_keep_native_indexing(self):
         self.write('''package main
 Row :: struct {number: int}
 main :: proc() {
@@ -338,7 +338,7 @@ update :: proc(values: $T, key: int) -> bool {
 }
 check_rows :: proc(rows: #soa[]Row, first: int) {
     column := rows.value[first:]
-    pointer := cast(^f32)column
+    pointer := &column[0]
     if pointer^ != 9 { panic("SOA column shape") }
 }
 main :: proc() {

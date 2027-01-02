@@ -19,6 +19,9 @@ SHARED = {'control', 'record', 'enum-base', 'soa', 'simd', 'by-ptr', 'type-asser
           'reverse', 'label', 'fallthrough', 'unroll', 'union', 'named-return', 'variadic',
           'type-assert', 'matrix'}
 COMBINATIONS = {
+    "lane": 'outer: #unroll(2, tail=.Unrolled) for v,i,l in values { _ = i }',
+    "counted": '#unroll(1) for i := 0; i < 2; i+=1 { _=i }',
+    "named_count": '#unroll(width) for x in values { _=x }',
     "nested": 's := f"{(proc() -> int { z :> 1; z = 2; return z })()}"\ndefer delete(s)',
     "width": 's := f"{2:{(proc() -> int { z :> 3; return z })()}d}"\ndefer delete(s)',
     "innerdo": 's := f"{(proc() -> int { if true do return 1; return 0 })()}"\ndefer delete(s)',
@@ -138,7 +141,7 @@ class Syntax(unittest.TestCase):
         for key, pair in {**cases, **COMBINATIONS}.items():
             head, body = ('', pair) if isinstance(pair, str) else pair
             raw = f'package main\n{head}\nmain :: proc() {{\n{body}\n}}\n'.encode()
-            for odin in ([False, True] if key in SHARED else [False]):
+            for odin in ([False, True] if key in SHARED or key in ("lane", "counted", "named_count") else [False]):
                 yield key, odin, raw
 
     def test_raw_and_normalized_native_reuse(self):

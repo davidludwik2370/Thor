@@ -1057,6 +1057,34 @@ impl<'a, 's> Shapes<'a, 's> {
             }
         }
     }
+    // A fixed array *type* can contain slice headers without initializing any
+    // storage. Never use this for an array value or to classify it as plain.
+    fn slice_array_type(&mut self, mut at: Ref) -> bool {
+        let mut depth = 0;
+        let mut fixed = false;
+        loop {
+            let s = &self.r.sources[at.file];
+            let n = s.node(at.node);
+            if n.kind == "ArrayType" && n.op.is_empty() {
+                let Some(len) = s.role(at.node, "len") else {
+                    return fixed && slice_rows(self.r, at).is_some();
+                };
+                let Some(elem) = s.role(at.node, "elem") else { return false };
+                if !matches!(self.untyped_integer(Ref { node: len, ..at }, depth + 1), Some(0..)) {
+                    return false;
+                }
+                fixed = true;
+                at.node = elem;
+            } else if let Some(next) = constant(self.r, at) {
+                at = next;
+            } else {
+                return false;
+            }
+            depth += 1;
+            if !self.step(at, depth) { return false; }
+        }
+    }
+
     fn callback_constant(&mut self, value: Ref) -> bool {
         let s=&self.r.sources[value.file];
         let literal=s.node(value.node).kind=="Compound";
@@ -1178,7 +1206,8 @@ impl<'a, 's> Shapes<'a, 's> {
                         || self.slice_type(value,0).is_some_and(|t| {
                             self.r.sources[t.file].role(t.node,"elem")
                                 .is_some_and(|node| self.plain(Ref{node,..t},1))
-                        })));
+                        })
+                        || ann.is_none() && self.slice_array_type(value)));
             if allowed {
                 Ok(())
             } else {

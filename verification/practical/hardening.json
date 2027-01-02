@@ -8,8 +8,32 @@
     "HCache": "30c7f4d7ccf9ab7b6c0031f47699d95ffe26d7026af0b3c2f2e501eac2837670",
     "HEdit": "a02b4664297e8a76458392ea0122a39839c0b44c965b80aa61e742f8b7a05df9",
     "HBridge": "00437475fcfd906f5cbde4a61b4cbf16d937c56e09b605f29f3cc6943be8ddcc",
+    "HExecution": "9f98c6b0db44951510b6ad881c300e86b5139637c03a1984bbb36dc294a8556e",
+    "HReturn": "bb3da1403f716fdbd9c023dee577c328dd602d7a4efc0bcfa2998b1e33d9645d",
+    "HLinked": "6f9c26d77c24d1a7fc3270d4ad0bb82611f0ec8434c07f443da3c72718179518",
     "HChecks": "d60c9d239e6ca90cc3645de9253bb48913847a931e66d08b4aedcbcde5d47897",
-    "HGrid": "3daffbf984384f9ec0c38a1ce0a8c39e0282d130623a75cb68c4eb1d07d248c7"
+    "HReturnChecks": "11f8bf40055ee1ebf07925813d8fa455f603ac2603d6c8422f07b066752480db",
+    "HControl": "1634a393a648a77d4efb399e3b63ac2a0c8bfd369e0126a9001aec7561aa4bf0",
+    "HExplore": "1a50d4bf2e964f0204c136087668cab643a1aea2595491f1708758e7b7c7a7c6",
+    "HRoute": "dd585b7aaa2d7ab08ba63e11947872044ff2a132c5294e11752e59a57f06eb6a",
+    "HBranchChecks": "4cb0899c43684a27d9c443c9f454292709577e51b84686e2efcce6dff8a2c9bd",
+    "HProjection": "5f5f3bf21980b2d4906b4dd9c361007d1d5316d1678027e63a4ab0e2d28ad2ac",
+    "HGrowth": "c07d49b72e37f64645938a18c72ab27a348455def5afc423091999a05a773c9e",
+    "HAlias": "ee5cb23d4e4d27e0aaf4658946a51fe7ef2da12281191c8427bd26460871324d",
+    "HAliasChecks": "9ef755b4d9b92798c409516878650729d428a2334aa333183acab2a3bb892ae0",
+    "HSpecialize": "edc3d4b9452bf74b6bfd3642d64ffe8c4ccf8b0ce6e6ae58f389107da3595aaa",
+    "HSelection": "0be6dfbfb4547b7dedfc4932785646f9c4630f2419156931bd550ee024632e9e",
+    "HSelectionChecks": "957652924bed8f1aea6ad2336be0daffd3052b46000cbfd2aed95e8ab67bf5eb",
+    "HCallFrame": "61d711a1408ea6756111d97db21a40f3d39c208a09859420400ee26eb974eed0",
+    "HCompose": "bf2d51a37ce12794d45c965b979cce44097c65e25b37a7a94710505ffd017c63",
+    "HComposeChecks": "c1f57d6d36950cb239575a30e68eb8b2ec420e6f6e3b1ee2de56f9492787f93c",
+    "HLimits": "5776536394c8b959ac72a4fc3996f084738d28ef79b9e48aa55445ca4fb3fe00",
+    "HLimitsChecks": "0b1572290f50aa56cf06d361d6a1880e46c1ae8dd739bd431412f2e0e94322e2",
+    "HOrder": "23633582cd9a61a45d6d23415be14048f37f36279a3e0263552a05f5e72d0d3e",
+    "HOrderChecks": "a950887c1ac75cdd7b9313c5334fdbbc81597c9a32d88ca36dc1dbad541c66e6",
+    "HMixed": "f69f41fd001b21c2ba4b5e22770d7857d4652b98d91ddb42d726b74b68bf533e",
+    "HMixedChecks": "0bf725f32f9d34c4450c3429623c1ed63b9c0273a188734f95073fbe12822037",
+    "HGrid": "0168ae23d288b358d35bbefcf714d6a9b6873eb1c257293104f74b60561eb8a5"
   },
   "imports": {
     "CallTargets": "f9a05262293be6fc3eb658343b521a76922b63625ab0f96e25121d2a2a753d3d",
@@ -18,7 +42,7 @@
     "OwnIteration": "5607c265024db2d5fd4bd917c720beb66ec69842b327ce3422b5293db653c213",
     "OwnJoin": "89a82f3d07d5d524da6e792a1a67884f0890822cbed2e084e5accd2d41307c2e",
     "ThorFrontAlphabet": "ff9c08a858e8d56ac2e768438071529047c48a341d329fd41f559bd8121a3af9",
-    "ThorFrontLex": "2183e1a50a0465642189dafa6788a093e21a523bab9a22da84f1c4604f1a1c51",
+    "ThorFrontLex": "8c379a67cacf38d589d0ec96c2e2a48fb56d3d18b61796829343fa372451cbc5",
     "ThorInput": "7fa7a8ffc072761d469b24a8ff9870bc9e39e0da4465166a0be16f1770f6e4cd",
     "ThorPrintCuts": "710a923aee32808e0c924c67051e64f87da01915900288a61f7c0963a9e445bd",
     "ThorPrintOrigins": "215a0fdb25d54d7f1888fbdca0cdef8c9afc3cdd6dea21020ef349bdc6125fb0",
@@ -26,7 +50,8 @@
     "ThorPrintSplice": "2f8c7e7cb789e7b76596cb5a9cdcd993a6d45de58cd8358599b7e1a320059022",
     "ThorShipReads": "222aae7191f945ef81211cac8a7982ca9ce6c9b4fdaa4ada97a5440e23a7ae75",
     "ThorShipStore": "f7cde15a098317ef39a15ed41feb2eb8c150913aeb671935095eab64f9509dda",
-    "ThorTokens": "79a5e0692894a24fedcfdcc52aa26e6187e523d5c501711a0221262211f6d2f7"
+    "ThorTokens": "79a5e0692894a24fedcfdcc52aa26e6187e523d5c501711a0221262211f6d2f7",
+    "VetVerdict": "4c5aac1157f0ac98b415f155bb0acd2e9bde49edcfe78cfd0c585232a0d4af63"
   },
   "claims": {
     "Practical.Hardening.Join.includes": "HJoin",
@@ -83,6 +108,21 @@
     "Practical.Hardening.Edit.invalidated": "HEdit",
     "Practical.Hardening.Bridge.chosen": "HBridge",
     "Practical.Hardening.Bridge.afterEdit": "HBridge",
+    "Practical.Hardening.Execution.trans": "HExecution",
+    "Practical.Hardening.Execution.frozen": "HExecution",
+    "Practical.Hardening.Execution.frame": "HExecution",
+    "Practical.Hardening.Execution.split": "HExecution",
+    "Practical.Hardening.Execution.safePrefix": "HExecution",
+    "Practical.Hardening.Execution.actionRun": "HExecution",
+    "Practical.Hardening.Execution.death": "HExecution",
+    "Practical.Hardening.Execution.retirements": "HExecution",
+    "Practical.Hardening.Returns.survivors": "HReturn",
+    "Practical.Hardening.Returns.restore": "HReturn",
+    "Practical.Hardening.Returns.balance": "HReturn",
+    "Practical.Hardening.Returns.derive": "HReturn",
+    "Practical.Hardening.Returns.sound": "HReturn",
+    "Practical.Hardening.Linked.selectedPaths": "HLinked",
+    "Practical.Hardening.Linked.replay": "HLinked",
     "Practical.Hardening.Controls.correlated": "HChecks",
     "Practical.Hardening.Controls.crossed": "HChecks",
     "Practical.Hardening.Controls.copied": "HChecks",
@@ -125,9 +165,405 @@
     "Practical.Hardening.Controls.helperOnly": "HChecks",
     "Practical.Hardening.Controls.addedEdge": "HChecks",
     "Practical.Hardening.Controls.changedTarget": "HChecks",
-    "Practical.Hardening.Controls.failedRead": "HChecks"
+    "Practical.Hardening.Controls.failedRead": "HChecks",
+    "Practical.Hardening.ReturnChecks.forwardAlias": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.releaseAlias": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lateRebind": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lateDeath": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lateRead": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lostLocal": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lostDuringDrop": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lostBeforeReturn": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.copiedBorrow": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.retainedBorrow": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.readBorrow": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.staleCaller": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.renewed": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lostSuccessor": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.oldAlias": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.twice": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.releasedTwice": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.borrowedSend": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.wrongShape": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.inventedReceipt": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.splitExits": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.splitLeak": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.stop": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.staleStop": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.missingNormal": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.missingArm": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.nilArm": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.order": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.bothForwarded": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.bothReleased": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.duplicateSource": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.lostSecond": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.staleSecond": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.scalarBorrow": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.reusedCell": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.validEntry": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.verifiedSplit": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.cachedSplit": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.changedExit": "HReturnChecks",
+    "Practical.Hardening.ReturnChecks.missingRead": "HReturnChecks",
+    "Practical.Hardening.Control.returnOrder": "HControl",
+    "Practical.Hardening.Control.ordinaryOrder": "HControl",
+    "Practical.Hardening.Control.noSuffix": "HControl",
+    "Practical.Hardening.Control.stopped": "HControl",
+    "Practical.Hardening.Control.goIff": "HControl",
+    "Practical.Hardening.Control.returnSnapshot": "HControl",
+    "Practical.Hardening.Explore.consistent": "HExplore",
+    "Practical.Hardening.Explore.refinement": "HExplore",
+    "Practical.Hardening.Explore.choices": "HExplore",
+    "Practical.Hardening.Explore.enabled": "HExplore",
+    "Practical.Hardening.Explore.advance": "HExplore",
+    "Practical.Hardening.Explore.terminal": "HExplore",
+    "Practical.Hardening.Explore.exactRows": "HExplore",
+    "Practical.Hardening.Explore.withinDone": "HExplore",
+    "Practical.Hardening.Explore.withinOrCut": "HExplore",
+    "Practical.Hardening.Explore.represented": "HExplore",
+    "Practical.Hardening.Explore.frontier": "HExplore",
+    "Practical.Hardening.Explore.completePaths": "HExplore",
+    "Practical.Hardening.Route.exact": "HRoute",
+    "Practical.Hardening.Route.refusal": "HRoute",
+    "Practical.Hardening.Route.coverage": "HRoute",
+    "Practical.Hardening.Route.accepted": "HRoute",
+    "Practical.Hardening.Route.replay": "HRoute",
+    "Practical.Hardening.BranchChecks.incompleteSibling": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.invalidSibling": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.unreachableSibling": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.dynamicSibling": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.abrupt": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.abruptPrefix": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.noReturnSuffix": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.skipPost": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.takePost": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.unwindBreak": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.unwindContinue": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.unwindFall": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.unwindReturn": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.unwindOrdinary": "HBranchChecks",
+    "Practical.Hardening.BranchChecks.nestedOuter": "HBranchChecks",
+    "Practical.Hardening.Projection.intervals": "HProjection",
+    "Practical.Hardening.Projection.exact": "HProjection",
+    "Practical.Hardening.Projection.leafLive": "HProjection",
+    "Practical.Hardening.Projection.deadPrefix": "HProjection",
+    "Practical.Hardening.Projection.windowRead": "HProjection",
+    "Practical.Hardening.Projection.written": "HProjection",
+    "Practical.Hardening.Projection.validWrite": "HProjection",
+    "Practical.Hardening.Projection.frame": "HProjection",
+    "Practical.Hardening.Projection.unmodified": "HProjection",
+    "Practical.Hardening.Growth.within": "HGrowth",
+    "Practical.Hardening.Growth.failed": "HGrowth",
+    "Practical.Hardening.Growth.owner": "HGrowth",
+    "Practical.Hardening.Growth.indexed": "HGrowth",
+    "Practical.Hardening.Growth.prefixKept": "HGrowth",
+    "Practical.Hardening.Growth.appendAtEnd": "HGrowth",
+    "Practical.Hardening.Growth.cleared": "HGrowth",
+    "Practical.Hardening.Growth.shrink": "HGrowth",
+    "Practical.Hardening.Growth.resized": "HGrowth",
+    "Practical.Hardening.Growth.savedAlias": "HGrowth",
+    "Practical.Hardening.Growth.staleForever": "HGrowth",
+    "Practical.Hardening.Alias.independent": "HAlias",
+    "Practical.Hardening.Alias.shared": "HAlias",
+    "Practical.Hardening.Alias.retained": "HAlias",
+    "Practical.Hardening.Alias.expired": "HAlias",
+    "Practical.Hardening.Alias.reloaded": "HAlias",
+    "Practical.Hardening.Alias.choices": "HAlias",
+    "Practical.Hardening.Alias.commonRoom": "HAlias",
+    "Practical.Hardening.Alias.consumed": "HAlias",
+    "Practical.Hardening.Alias.batch": "HAlias",
+    "Practical.Hardening.Alias.reserveLength": "HAlias",
+    "Practical.Hardening.Alias.histories": "HAlias",
+    "Practical.Hardening.Alias.inhabited": "HAlias",
+    "Practical.Hardening.Alias.storageTrace": "HAlias",
+    "Practical.Hardening.Alias.stillExpired": "HAlias",
+    "Practical.Hardening.Alias.permitsRead": "HAlias",
+    "Practical.Hardening.Alias.coverage": "HAlias",
+    "Practical.Hardening.AliasChecks.offset": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.nestedOffset": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.endEmpty": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.reversed": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.clipped": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.outerBound": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.innerBound": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.sharedChild": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.deadChild": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.noRevive": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.detached": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.keptTail": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.newBound": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.regrown": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.failedClear": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.failedReserve": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.replaced": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.noAppend": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.branchBad": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.branchGood": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.incomplete": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.reusedTail": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.clearedTail": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.failedThenMoved": "HAliasChecks",
+    "Practical.Hardening.AliasChecks.alwaysDetached": "HAliasChecks",
+    "Practical.Hardening.Specialize.collected": "HSpecialize",
+    "Practical.Hardening.Specialize.attainable": "HSpecialize",
+    "Practical.Hardening.Specialize.forced": "HSpecialize",
+    "Practical.Hardening.Specialize.solve": "HSpecialize",
+    "Practical.Hardening.Specialize.unique": "HSpecialize",
+    "Practical.Hardening.Selection.preserved": "HSelection",
+    "Practical.Hardening.Selection.saved": "HSelection",
+    "Practical.Hardening.Selection.replaced": "HSelection",
+    "Practical.Hardening.Selection.normal": "HSelection",
+    "Practical.Hardening.Selection.total": "HSelection",
+    "Practical.Hardening.Selection.collected": "HSelection",
+    "Practical.Hardening.Selection.refusal": "HSelection",
+    "Practical.Hardening.Selection.coverage": "HSelection",
+    "Practical.Hardening.SelectionChecks.sharedParameter": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.conflict": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.ordered": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.binding": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.missing": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.outside": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.tag": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.short": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.captureOnly": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.droppedGeneric": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.droppedConcrete": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.bothLive": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.nilArm": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.opaqueArm": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.oneMismatch": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.limited": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.noBody": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.trap": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.prior": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.newest": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.retiredSlot": "HSelectionChecks",
+    "Practical.Hardening.SelectionChecks.distinctKeys": "HSelectionChecks",
+    "Practical.Hardening.CallFrame.actualRead": "HCallFrame",
+    "Practical.Hardening.CallFrame.entry": "HCallFrame",
+    "Practical.Hardening.CallFrame.position": "HCallFrame",
+    "Practical.Hardening.CallFrame.untouched": "HCallFrame",
+    "Practical.Hardening.CallFrame.restored": "HCallFrame",
+    "Practical.Hardening.CallFrame.discharge": "HCallFrame",
+    "Practical.Hardening.CallFrame.composed": "HCallFrame",
+    "Practical.Hardening.Compose.descent": "HCompose",
+    "Practical.Hardening.Compose.chain": "HCompose",
+    "Practical.Hardening.Compose.result": "HCompose",
+    "Practical.Hardening.Compose.coverage": "HCompose",
+    "Practical.Hardening.Compose.demand": "HCompose",
+    "Practical.Hardening.Compose.scalarExit": "HCompose",
+    "Practical.Hardening.ComposeChecks.nested": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.oneSwap": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.twoSwaps": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.named": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.alias": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.dropOther": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.wrongLayout": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.missingSlot": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.scalarHole": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.reused": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.returnedDead": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.lost": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.leak": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.expired": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.duplicateDrop": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.priorCell": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.replacement": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.staleAfterMove": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.oldBorrow": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.aliasArgs": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.passBorrow": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.longChain": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.both": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.secondRequired": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.absent": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.tooShort": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.stopped": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.badStop": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.badReturn": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.narrowCall": "HComposeChecks",
+    "Practical.Hardening.ComposeChecks.wrongInstance": "HComposeChecks",
+    "Practical.Hardening.Limits.schedule": "HLimits",
+    "Practical.Hardening.Limits.full": "HLimits",
+    "Practical.Hardening.Limits.seen": "HLimits",
+    "Practical.Hardening.Limits.lengthCost": "HLimits",
+    "Practical.Hardening.Limits.firstWitness": "HLimits",
+    "Practical.Hardening.Limits.witness": "HLimits",
+    "Practical.Hardening.Limits.exactCover": "HLimits",
+    "Practical.Hardening.Limits.complete": "HLimits",
+    "Practical.Hardening.Limits.safe": "HLimits",
+    "Practical.Hardening.Limits.noStitch": "HLimits",
+    "Practical.Hardening.Limits.witnessWindow": "HLimits",
+    "Practical.Hardening.Limits.violation": "HLimits",
+    "Practical.Hardening.Limits.cutoff": "HLimits",
+    "Practical.Hardening.Limits.bypassExact": "HLimits",
+    "Practical.Hardening.Limits.continued": "HLimits",
+    "Practical.Hardening.Limits.validity": "HLimits",
+    "Practical.Hardening.Limits.ownership": "HLimits",
+    "Practical.Hardening.LimitsChecks.exactBudget": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.noWork": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.pending": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.remainingDepth": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.partials": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.freshStart": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.hypothetical": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.lateProof": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.firstHit": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.laterHit": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.hidden": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.openEntry": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.unconfirmed": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.correlated": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.unbounded": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.closedOwner": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.missingOwner": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.beforeCleanup": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.absent": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.partialProof": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.differentContext": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.everyVisit": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.earlierVisit": "HLimitsChecks",
+    "Practical.Hardening.LimitsChecks.laterVisit": "HLimitsChecks",
+    "Practical.Hardening.Order.sameRule": "HOrder",
+    "Practical.Hardening.Order.preserve": "HOrder",
+    "Practical.Hardening.Order.exactResult": "HOrder",
+    "Practical.Hardening.Order.stop": "HOrder",
+    "Practical.Hardening.Order.call": "HOrder",
+    "Practical.Hardening.Order.order": "HOrder",
+    "Practical.Hardening.Order.afterFirst": "HOrder",
+    "Practical.Hardening.Order.branch": "HOrder",
+    "Practical.Hardening.Order.erased": "HOrder",
+    "Practical.Hardening.Order.once": "HOrder",
+    "Practical.Hardening.Order.borrowed": "HOrder",
+    "Practical.Hardening.Order.returned": "HOrder",
+    "Practical.Hardening.Order.unwound": "HOrder",
+    "Practical.Hardening.Order.nesting": "HOrder",
+    "Practical.Hardening.OrderChecks.lazyArm": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.lowMiss": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.lowMissStillStops": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.openEnd": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.closedEnd": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.negate": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.firstHitStillStops": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.rightPower": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.minSnapshot": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.minBorrow": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.maxSnapshot": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.maxBorrow": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.beforeWrite": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.afterWrite": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.lateExit": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.normal": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.repeatedSite": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.lostEffect": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.reordered": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.duplicated": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.swallowed": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.wrongSite": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.afterStop": "HOrderChecks",
+    "Practical.Hardening.OrderChecks.witnessOnly": "HOrderChecks",
+    "Practical.Hardening.Mixed.success": "HMixed",
+    "Practical.Hardening.Mixed.destination": "HMixed",
+    "Practical.Hardening.Mixed.roundTrip": "HMixed",
+    "Practical.Hardening.Mixed.simulation": "HMixed",
+    "Practical.Hardening.Mixed.normal": "HMixed",
+    "Practical.Hardening.Mixed.bypass": "HMixed",
+    "Practical.Hardening.Mixed.nesting": "HMixed",
+    "Practical.Hardening.Mixed.lifo": "HMixed",
+    "Practical.Hardening.Mixed.scopes": "HMixed",
+    "Practical.Hardening.Mixed.delivered": "HMixed",
+    "Practical.Hardening.Mixed.reachable": "HMixed",
+    "Practical.Hardening.Mixed.exactTable": "HMixed",
+    "Practical.Hardening.Mixed.fromExpression": "HMixed",
+    "Practical.Hardening.MixedChecks.skipped": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.completed": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.returned": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.broke": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.continued": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.sameChannel": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.outer": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.payload": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.wrongLabel": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.wrongTable": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.missingTag": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.lostError": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.wrongSource": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.wrongScope": "HMixedChecks",
+    "Practical.Hardening.MixedChecks.wrongOrder": "HMixedChecks"
   },
   "controls": [
+    "AliasChecks.alwaysDetached",
+    "AliasChecks.branchBad",
+    "AliasChecks.branchGood",
+    "AliasChecks.clearedTail",
+    "AliasChecks.clipped",
+    "AliasChecks.deadChild",
+    "AliasChecks.detached",
+    "AliasChecks.endEmpty",
+    "AliasChecks.failedClear",
+    "AliasChecks.failedReserve",
+    "AliasChecks.failedThenMoved",
+    "AliasChecks.incomplete",
+    "AliasChecks.innerBound",
+    "AliasChecks.keptTail",
+    "AliasChecks.nestedOffset",
+    "AliasChecks.newBound",
+    "AliasChecks.noAppend",
+    "AliasChecks.noRevive",
+    "AliasChecks.offset",
+    "AliasChecks.outerBound",
+    "AliasChecks.regrown",
+    "AliasChecks.replaced",
+    "AliasChecks.reusedTail",
+    "AliasChecks.reversed",
+    "AliasChecks.sharedChild",
+    "BranchChecks.abrupt",
+    "BranchChecks.abruptPrefix",
+    "BranchChecks.dynamicSibling",
+    "BranchChecks.incompleteSibling",
+    "BranchChecks.invalidSibling",
+    "BranchChecks.nestedOuter",
+    "BranchChecks.noReturnSuffix",
+    "BranchChecks.skipPost",
+    "BranchChecks.takePost",
+    "BranchChecks.unreachableSibling",
+    "BranchChecks.unwindBreak",
+    "BranchChecks.unwindContinue",
+    "BranchChecks.unwindFall",
+    "BranchChecks.unwindOrdinary",
+    "BranchChecks.unwindReturn",
+    "ComposeChecks.absent",
+    "ComposeChecks.alias",
+    "ComposeChecks.aliasArgs",
+    "ComposeChecks.badReturn",
+    "ComposeChecks.badStop",
+    "ComposeChecks.both",
+    "ComposeChecks.dropOther",
+    "ComposeChecks.duplicateDrop",
+    "ComposeChecks.expired",
+    "ComposeChecks.leak",
+    "ComposeChecks.longChain",
+    "ComposeChecks.lost",
+    "ComposeChecks.missingSlot",
+    "ComposeChecks.named",
+    "ComposeChecks.narrowCall",
+    "ComposeChecks.nested",
+    "ComposeChecks.oldBorrow",
+    "ComposeChecks.oneSwap",
+    "ComposeChecks.passBorrow",
+    "ComposeChecks.priorCell",
+    "ComposeChecks.replacement",
+    "ComposeChecks.returnedDead",
+    "ComposeChecks.reused",
+    "ComposeChecks.scalarHole",
+    "ComposeChecks.secondRequired",
+    "ComposeChecks.staleAfterMove",
+    "ComposeChecks.stopped",
+    "ComposeChecks.tooShort",
+    "ComposeChecks.twoSwaps",
+    "ComposeChecks.wrongInstance",
+    "ComposeChecks.wrongLayout",
     "Controls.absent",
     "Controls.addedEdge",
     "Controls.afterCleanup",
@@ -170,7 +606,132 @@
     "Controls.unaccounted",
     "Controls.unknown",
     "Controls.unseenRoot",
-    "Controls.wrongRevision"
+    "Controls.wrongRevision",
+    "LimitsChecks.absent",
+    "LimitsChecks.beforeCleanup",
+    "LimitsChecks.closedOwner",
+    "LimitsChecks.correlated",
+    "LimitsChecks.differentContext",
+    "LimitsChecks.earlierVisit",
+    "LimitsChecks.everyVisit",
+    "LimitsChecks.exactBudget",
+    "LimitsChecks.firstHit",
+    "LimitsChecks.freshStart",
+    "LimitsChecks.hidden",
+    "LimitsChecks.hypothetical",
+    "LimitsChecks.lateProof",
+    "LimitsChecks.laterHit",
+    "LimitsChecks.laterVisit",
+    "LimitsChecks.missingOwner",
+    "LimitsChecks.noWork",
+    "LimitsChecks.openEntry",
+    "LimitsChecks.partialProof",
+    "LimitsChecks.partials",
+    "LimitsChecks.pending",
+    "LimitsChecks.remainingDepth",
+    "LimitsChecks.unbounded",
+    "LimitsChecks.unconfirmed",
+    "MixedChecks.broke",
+    "MixedChecks.completed",
+    "MixedChecks.continued",
+    "MixedChecks.lostError",
+    "MixedChecks.missingTag",
+    "MixedChecks.outer",
+    "MixedChecks.payload",
+    "MixedChecks.returned",
+    "MixedChecks.sameChannel",
+    "MixedChecks.skipped",
+    "MixedChecks.wrongLabel",
+    "MixedChecks.wrongOrder",
+    "MixedChecks.wrongScope",
+    "MixedChecks.wrongSource",
+    "MixedChecks.wrongTable",
+    "OrderChecks.afterStop",
+    "OrderChecks.afterWrite",
+    "OrderChecks.beforeWrite",
+    "OrderChecks.closedEnd",
+    "OrderChecks.duplicated",
+    "OrderChecks.firstHitStillStops",
+    "OrderChecks.lateExit",
+    "OrderChecks.lazyArm",
+    "OrderChecks.lostEffect",
+    "OrderChecks.lowMiss",
+    "OrderChecks.lowMissStillStops",
+    "OrderChecks.maxBorrow",
+    "OrderChecks.maxSnapshot",
+    "OrderChecks.minBorrow",
+    "OrderChecks.minSnapshot",
+    "OrderChecks.negate",
+    "OrderChecks.normal",
+    "OrderChecks.openEnd",
+    "OrderChecks.reordered",
+    "OrderChecks.repeatedSite",
+    "OrderChecks.rightPower",
+    "OrderChecks.swallowed",
+    "OrderChecks.witnessOnly",
+    "OrderChecks.wrongSite",
+    "ReturnChecks.borrowedSend",
+    "ReturnChecks.bothForwarded",
+    "ReturnChecks.bothReleased",
+    "ReturnChecks.cachedSplit",
+    "ReturnChecks.changedExit",
+    "ReturnChecks.copiedBorrow",
+    "ReturnChecks.duplicateSource",
+    "ReturnChecks.forwardAlias",
+    "ReturnChecks.inventedReceipt",
+    "ReturnChecks.lateDeath",
+    "ReturnChecks.lateRead",
+    "ReturnChecks.lateRebind",
+    "ReturnChecks.lostBeforeReturn",
+    "ReturnChecks.lostDuringDrop",
+    "ReturnChecks.lostLocal",
+    "ReturnChecks.lostSecond",
+    "ReturnChecks.lostSuccessor",
+    "ReturnChecks.missingArm",
+    "ReturnChecks.missingNormal",
+    "ReturnChecks.missingRead",
+    "ReturnChecks.nilArm",
+    "ReturnChecks.oldAlias",
+    "ReturnChecks.order",
+    "ReturnChecks.readBorrow",
+    "ReturnChecks.releaseAlias",
+    "ReturnChecks.releasedTwice",
+    "ReturnChecks.renewed",
+    "ReturnChecks.retainedBorrow",
+    "ReturnChecks.reusedCell",
+    "ReturnChecks.scalarBorrow",
+    "ReturnChecks.splitExits",
+    "ReturnChecks.splitLeak",
+    "ReturnChecks.staleCaller",
+    "ReturnChecks.staleSecond",
+    "ReturnChecks.staleStop",
+    "ReturnChecks.stop",
+    "ReturnChecks.twice",
+    "ReturnChecks.validEntry",
+    "ReturnChecks.verifiedSplit",
+    "ReturnChecks.wrongShape",
+    "SelectionChecks.binding",
+    "SelectionChecks.bothLive",
+    "SelectionChecks.captureOnly",
+    "SelectionChecks.conflict",
+    "SelectionChecks.distinctKeys",
+    "SelectionChecks.droppedConcrete",
+    "SelectionChecks.droppedGeneric",
+    "SelectionChecks.limited",
+    "SelectionChecks.missing",
+    "SelectionChecks.newest",
+    "SelectionChecks.nilArm",
+    "SelectionChecks.noBody",
+    "SelectionChecks.oneMismatch",
+    "SelectionChecks.opaqueArm",
+    "SelectionChecks.ordered",
+    "SelectionChecks.outside",
+    "SelectionChecks.prior",
+    "SelectionChecks.retiredSlot",
+    "SelectionChecks.sharedParameter",
+    "SelectionChecks.short",
+    "SelectionChecks.tag",
+    "SelectionChecks.trap"
   ],
   "dependencies": {
     "Practical.Hardening.Join.includes": [
@@ -417,6 +978,71 @@
       "Quot.sound",
       "propext"
     ],
+    "Practical.Hardening.Execution.trans": [],
+    "Practical.Hardening.Execution.frozen": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Execution.frame": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Execution.split": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Execution.safePrefix": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Execution.actionRun": [],
+    "Practical.Hardening.Execution.death": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Execution.retirements": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Returns.survivors": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Returns.restore": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Returns.balance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Returns.derive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Returns.sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Linked.selectedPaths": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Linked.replay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
     "Practical.Hardening.Controls.correlated": [],
     "Practical.Hardening.Controls.crossed": [],
     "Practical.Hardening.Controls.copied": [],
@@ -551,7 +1177,1353 @@
       "Classical.choice",
       "Quot.sound",
       "propext"
-    ]
+    ],
+    "Practical.Hardening.ReturnChecks.forwardAlias": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.releaseAlias": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lateRebind": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lateDeath": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lateRead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lostLocal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lostDuringDrop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lostBeforeReturn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.copiedBorrow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.retainedBorrow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.readBorrow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.staleCaller": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.renewed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lostSuccessor": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.oldAlias": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.twice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.releasedTwice": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.borrowedSend": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.wrongShape": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.inventedReceipt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.splitExits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.splitLeak": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.stop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.staleStop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.missingNormal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.missingArm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.nilArm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.order": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.bothForwarded": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.bothReleased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.duplicateSource": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.lostSecond": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.staleSecond": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.scalarBorrow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.reusedCell": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.validEntry": [],
+    "Practical.Hardening.ReturnChecks.verifiedSplit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.cachedSplit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.changedExit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ReturnChecks.missingRead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Control.returnOrder": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Control.ordinaryOrder": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Control.noSuffix": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Control.stopped": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Control.goIff": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Control.returnSnapshot": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.consistent": [
+      "propext"
+    ],
+    "Practical.Hardening.Explore.refinement": [
+      "propext"
+    ],
+    "Practical.Hardening.Explore.choices": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.enabled": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.advance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.terminal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.exactRows": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.withinDone": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.withinOrCut": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.represented": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.frontier": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Explore.completePaths": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Route.exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Route.refusal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Route.coverage": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Route.accepted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Route.replay": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.incompleteSibling": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.invalidSibling": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.unreachableSibling": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.dynamicSibling": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.abrupt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.abruptPrefix": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.noReturnSuffix": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.skipPost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.takePost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.unwindBreak": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.unwindContinue": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.unwindFall": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.unwindReturn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.unwindOrdinary": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.BranchChecks.nestedOuter": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Projection.intervals": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Projection.exact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Projection.leafLive": [],
+    "Practical.Hardening.Projection.deadPrefix": [
+      "propext"
+    ],
+    "Practical.Hardening.Projection.windowRead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Projection.written": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Projection.validWrite": [],
+    "Practical.Hardening.Projection.frame": [
+      "propext"
+    ],
+    "Practical.Hardening.Projection.unmodified": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.within": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.failed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.owner": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.indexed": [
+      "propext"
+    ],
+    "Practical.Hardening.Growth.prefixKept": [
+      "propext"
+    ],
+    "Practical.Hardening.Growth.appendAtEnd": [
+      "propext"
+    ],
+    "Practical.Hardening.Growth.cleared": [
+      "propext"
+    ],
+    "Practical.Hardening.Growth.shrink": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.resized": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.savedAlias": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Growth.staleForever": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.independent": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.shared": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.retained": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.expired": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.reloaded": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.choices": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.commonRoom": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.consumed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.batch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.reserveLength": [
+      "propext"
+    ],
+    "Practical.Hardening.Alias.histories": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.inhabited": [],
+    "Practical.Hardening.Alias.storageTrace": [
+      "propext"
+    ],
+    "Practical.Hardening.Alias.stillExpired": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.permitsRead": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Alias.coverage": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.AliasChecks.offset": [],
+    "Practical.Hardening.AliasChecks.nestedOffset": [],
+    "Practical.Hardening.AliasChecks.endEmpty": [],
+    "Practical.Hardening.AliasChecks.reversed": [],
+    "Practical.Hardening.AliasChecks.clipped": [],
+    "Practical.Hardening.AliasChecks.outerBound": [],
+    "Practical.Hardening.AliasChecks.innerBound": [],
+    "Practical.Hardening.AliasChecks.sharedChild": [],
+    "Practical.Hardening.AliasChecks.deadChild": [],
+    "Practical.Hardening.AliasChecks.noRevive": [],
+    "Practical.Hardening.AliasChecks.detached": [],
+    "Practical.Hardening.AliasChecks.keptTail": [],
+    "Practical.Hardening.AliasChecks.newBound": [],
+    "Practical.Hardening.AliasChecks.regrown": [],
+    "Practical.Hardening.AliasChecks.failedClear": [],
+    "Practical.Hardening.AliasChecks.failedReserve": [],
+    "Practical.Hardening.AliasChecks.replaced": [],
+    "Practical.Hardening.AliasChecks.noAppend": [],
+    "Practical.Hardening.AliasChecks.branchBad": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.AliasChecks.branchGood": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.AliasChecks.incomplete": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.AliasChecks.reusedTail": [],
+    "Practical.Hardening.AliasChecks.clearedTail": [],
+    "Practical.Hardening.AliasChecks.failedThenMoved": [],
+    "Practical.Hardening.AliasChecks.alwaysDetached": [],
+    "Practical.Hardening.Specialize.collected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Specialize.attainable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Specialize.forced": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Specialize.solve": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Specialize.unique": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.preserved": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.saved": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.replaced": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.normal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.total": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.collected": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.refusal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Selection.coverage": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.sharedParameter": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.conflict": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.ordered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.binding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.missing": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.outside": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.tag": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.short": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.captureOnly": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.droppedGeneric": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.droppedConcrete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.bothLive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.nilArm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.opaqueArm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.oneMismatch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.limited": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.noBody": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.trap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.prior": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.newest": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.retiredSlot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.SelectionChecks.distinctKeys": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.actualRead": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.entry": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.position": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.untouched": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.restored": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.discharge": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.CallFrame.composed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Compose.descent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Compose.chain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Compose.result": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Compose.coverage": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Compose.demand": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Compose.scalarExit": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.nested": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.oneSwap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.twoSwaps": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.named": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.alias": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.dropOther": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.wrongLayout": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.missingSlot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.scalarHole": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.reused": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.returnedDead": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.lost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.leak": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.expired": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.duplicateDrop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.priorCell": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.replacement": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.staleAfterMove": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.oldBorrow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.aliasArgs": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.passBorrow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.longChain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.both": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.secondRequired": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.absent": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.tooShort": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.stopped": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.badStop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.badReturn": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.narrowCall": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.ComposeChecks.wrongInstance": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.schedule": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.full": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.seen": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.lengthCost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.firstWitness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.witness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.exactCover": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.complete": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.noStitch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.witnessWindow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.violation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.cutoff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.bypassExact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.continued": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.validity": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Limits.ownership": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.exactBudget": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.noWork": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.pending": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.remainingDepth": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.partials": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.freshStart": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.hypothetical": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.lateProof": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.firstHit": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.laterHit": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.hidden": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.openEntry": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.unconfirmed": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.correlated": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.unbounded": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.closedOwner": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.missingOwner": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.beforeCleanup": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.LimitsChecks.absent": [],
+    "Practical.Hardening.LimitsChecks.partialProof": [],
+    "Practical.Hardening.LimitsChecks.differentContext": [],
+    "Practical.Hardening.LimitsChecks.everyVisit": [],
+    "Practical.Hardening.LimitsChecks.earlierVisit": [],
+    "Practical.Hardening.LimitsChecks.laterVisit": [],
+    "Practical.Hardening.Order.sameRule": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.preserve": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.exactResult": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.stop": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.call": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.order": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.afterFirst": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.branch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.erased": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Order.once": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.borrowed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.returned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.unwound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Order.nesting": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.lazyArm": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.lowMiss": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.lowMissStillStops": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.openEnd": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.closedEnd": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.negate": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.firstHitStillStops": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.rightPower": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.minSnapshot": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.minBorrow": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.maxSnapshot": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.maxBorrow": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.beforeWrite": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.afterWrite": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.lateExit": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.normal": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.repeatedSite": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.lostEffect": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.reordered": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.duplicated": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.swallowed": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.wrongSite": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.afterStop": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.OrderChecks.witnessOnly": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.success": [
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.destination": [
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.roundTrip": [
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.simulation": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.normal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.bypass": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.nesting": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.lifo": [
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.scopes": [
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.delivered": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.reachable": [
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.exactTable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.Mixed.fromExpression": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.skipped": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.completed": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.returned": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.broke": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.continued": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.sameChannel": [
+      "Classical.choice",
+      "propext"
+    ],
+    "Practical.Hardening.MixedChecks.outer": [],
+    "Practical.Hardening.MixedChecks.payload": [],
+    "Practical.Hardening.MixedChecks.wrongLabel": [],
+    "Practical.Hardening.MixedChecks.wrongTable": [],
+    "Practical.Hardening.MixedChecks.missingTag": [],
+    "Practical.Hardening.MixedChecks.lostError": [],
+    "Practical.Hardening.MixedChecks.wrongSource": [],
+    "Practical.Hardening.MixedChecks.wrongScope": [],
+    "Practical.Hardening.MixedChecks.wrongOrder": []
   },
   "statements": {
     "Practical.Hardening.Join.includes": "∀ {p : Practical.Own.Path} {ps : List Practical.Own.Path} (issue : Practical.Own.Owner → Bool), Practical.Hardening.Join.formed p → p ∈ ps → Practical.Own.Covers (Practical.Hardening.Join.merge issue ps) p",
@@ -608,6 +2580,21 @@
     "Practical.Hardening.Edit.invalidated": "∀ {α : Type} {s : ThorShipStore.Store α} {i : Nat} {k : ThorShipStore.Key} {x : α} {rs : ThorShipReads.Trace} {dir name : String} {old : ThorInput.Bytes} {xs : Practical.Hardening.Edit.Batch} {before now : ThorShipReads.World}, List.lookup i s = Option.some (k, x, rs) → (ThorShipReads.Query.file dir name, ThorShipReads.Value.data old) ∈ rs → Practical.Hardening.Edit.publish before dir name old xs = Option.some now → ThorPrintCuts.sorted 0 (List.length old) (ThorPrintSplice.plan xs) → Practical.Hardening.Edit.descending old xs ≠ old → ThorShipStore.probe s i k now = Option.none",
     "Practical.Hardening.Bridge.chosen": "∀ {c : Practical.Hardening.Cache.Site}, Practical.Hardening.Cache.siteOK c = Bool.true → (∃ k, Practical.Calls.Targets.Eval c.env c.target (Option.some k)) ∧ ¬Practical.Calls.Targets.Eval c.env c.target Option.none ∧ Practical.Hardening.Bridge.Certified c",
     "Practical.Hardening.Bridge.afterEdit": "∀ {p : Practical.Hardening.Cache.Inputs} {init : ThorShipStore.Store (Bool × Bool)} {events : List ThorShipStore.Event} {slot : Nat} {key : ThorShipStore.Key} {reply : Bool × Bool} {before : ThorShipReads.World} {dir name : String} {old : ThorInput.Bytes} {xs : Practical.Hardening.Edit.Batch} {now : ThorShipReads.World}, Practical.Hardening.Edit.publish before dir name old xs = Option.some now → ThorPrintCuts.sorted 0 (List.length old) (ThorPrintSplice.plan xs) → ThorShipStore.Sound (Practical.Hardening.Cache.program p) init → Practical.Hardening.Cache.resume (Practical.Hardening.Cache.program p) init events slot key now = Option.some reply → now (ThorShipReads.Query.file dir name) = Option.some (ThorShipReads.Value.data (Practical.Hardening.Edit.descending old xs)) ∧ ∃ graph sites, ThorShipReads.run now (p.graph key) = Option.some graph ∧ ThorShipReads.run now (p.sites key graph) = Option.some sites ∧ ∀ (a : Nat), reply.fst = Bool.true ∧ Practical.Hardening.Stage.Reach graph.deps graph.roots a ∨ reply.snd = Bool.true ∧ (a ∈ graph.nodes ∨ Practical.Hardening.Stage.Reach graph.deps graph.roots a) → (∃ k, Practical.Calls.Targets.Eval (sites a).env (sites a).target (Option.some k)) ∧ ¬Practical.Calls.Targets.Eval (sites a).env (sites a).target Option.none ∧ Practical.Hardening.Bridge.Certified (sites a)",
+    "Practical.Hardening.Execution.trans": "∀ {n : Nat} {s t u : Practical.Hardening.Storage.State}, Practical.Hardening.Execution.protects n s t → Practical.Hardening.Execution.protects n t u → Practical.Hardening.Execution.protects n s u",
+    "Practical.Hardening.Execution.frozen": "∀ {s : Practical.Hardening.Storage.State} {n : Nat}, n ≤ s.next → Practical.Hardening.Storage.Valid s → ∀ {a : Practical.Hardening.Execution.Op}, Practical.Hardening.Execution.allowed n s a = Bool.true → Practical.Hardening.Execution.protects n s (Practical.Hardening.Execution.advance s a)",
+    "Practical.Hardening.Execution.frame": "∀ {s : Practical.Hardening.Storage.State} {n : Nat}, n ≤ s.next → Practical.Hardening.Storage.Valid s → ∀ {ops : List Practical.Hardening.Execution.Op}, Practical.Hardening.Execution.scan n s ops = Bool.true → Practical.Hardening.Execution.protects n s (Practical.Hardening.Execution.run s ops)",
+    "Practical.Hardening.Execution.split": "∀ {n : Nat} {s : Practical.Hardening.Storage.State} {xs ys : List Practical.Hardening.Execution.Op}, Practical.Hardening.Execution.scan n s (xs ++ ys) = Bool.true ↔ Practical.Hardening.Execution.scan n s xs = Bool.true ∧ Practical.Hardening.Execution.scan n (Practical.Hardening.Execution.run s xs) ys = Bool.true",
+    "Practical.Hardening.Execution.safePrefix": "∀ {n : Nat} {s : Practical.Hardening.Storage.State} {ops : List Practical.Hardening.Execution.Op}, Practical.Hardening.Execution.scan n s ops = Bool.true → Practical.Hardening.Execution.Safe n s ops",
+    "Practical.Hardening.Execution.actionRun": "∀ (s : Practical.Hardening.Storage.State) (xs : List Practical.Hardening.Storage.Action), Practical.Hardening.Execution.run s (List.map Practical.Hardening.Execution.Op.use xs) = List.foldl Practical.Hardening.Storage.step s xs",
+    "Practical.Hardening.Execution.death": "∀ {s : Practical.Hardening.Storage.State} {o : Nat}, o < s.next → s.live o = Bool.true → ∀ (xs : List Practical.Hardening.Storage.Action), o ∈ Practical.Hardening.Execution.retiredBy s xs ↔ (List.foldl Practical.Hardening.Storage.step s xs).live o = Bool.false",
+    "Practical.Hardening.Execution.retirements": "∀ {s : Practical.Hardening.Storage.State} {n : Nat} {xs : List Practical.Hardening.Storage.Action}, Practical.Hardening.Storage.Valid s → n ≤ s.next → Practical.Hardening.Execution.scan n s (List.map Practical.Hardening.Execution.Op.use xs) = Bool.true → (Practical.Hardening.Execution.retiredBy s xs).Nodup ∧ ∀ (o : Nat), o ∈ Practical.Hardening.Execution.retiredBy s xs → n ≤ o ∧ (o < s.next → s.live o = Bool.true)",
+    "Practical.Hardening.Returns.survivors": "∀ {n : Nat} {t : Practical.Hardening.Storage.State} {xs : Practical.Hardening.Summary.Slots} {shape : List Bool}, Practical.Hardening.Storage.Valid t → Practical.Hardening.Summary.valid n shape xs = Bool.true → (Practical.Hardening.Summary.owners xs).all t.live = Bool.true → Practical.Hardening.Returns.covered n t xs = Bool.true → Practical.Hardening.Returns.Exact n t xs",
+    "Practical.Hardening.Returns.restore": "∀ {s : Practical.Hardening.Storage.State} {p : Practical.Hardening.Returns.Path}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Execution.protects s.next s (Practical.Hardening.Returns.unwound s p) → (∀ (o : Nat), o ∈ Practical.Hardening.Summary.owners (Practical.Hardening.Returns.saved s p) → (Practical.Hardening.Returns.unwound s p).live o = Bool.true) → Practical.Hardening.Execution.protects s.next s (Practical.Hardening.Returns.resumed s p)",
+    "Practical.Hardening.Returns.balance": "∀ {s : Practical.Hardening.Storage.State} {p : Practical.Hardening.Returns.Path}, Practical.Hardening.Execution.protects s.next s (Practical.Hardening.Returns.resumed s p) → Practical.Hardening.Execution.scan s.next (Practical.Hardening.Returns.resumed s p) (List.map Practical.Hardening.Execution.Op.use p.caller) = Bool.true → Practical.Hardening.Returns.Exact s.next (Practical.Hardening.Returns.unwound s p) (Practical.Hardening.Returns.saved s p) → Practical.Hardening.Returns.Exact s.next (Practical.Hardening.Returns.last s p) (Practical.Hardening.Returns.sent s p) → Practical.Hardening.Summary.paid (Practical.Hardening.Returns.saved s p) (Practical.Hardening.Returns.record s p).released (Practical.Hardening.Returns.record s p).forwarded = Bool.true",
+    "Practical.Hardening.Returns.derive": "∀ {s : Practical.Hardening.Storage.State} {p : Practical.Hardening.Returns.Path} {shape : List Bool}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Returns.inspect s p = Bool.true → Practical.Hardening.Summary.valid s.next shape (Practical.Hardening.Returns.saved s p) = Bool.true → (∀ (o : Nat), o ∈ Practical.Hardening.Summary.owners (Practical.Hardening.Returns.saved s p) → (Practical.Hardening.Returns.unwound s p).live o = Bool.true) → Practical.Hardening.Returns.Sound s p shape ∧ Practical.Hardening.Summary.paid (Practical.Hardening.Returns.saved s p) (Practical.Hardening.Returns.record s p).released (Practical.Hardening.Returns.record s p).forwarded = Bool.true",
+    "Practical.Hardening.Returns.sound": "∀ {s : Practical.Hardening.Storage.State} {p : Practical.Hardening.Returns.Path} {shape : List Bool}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Returns.inspect s p = Bool.true → Practical.Hardening.Dispatch.acceptable shape (Practical.Hardening.Returns.record s p) = Bool.true → Practical.Hardening.Returns.Sound s p shape",
+    "Practical.Hardening.Linked.selectedPaths": "∀ {c : Practical.Hardening.Linked.Call}, Practical.Hardening.Storage.Valid c.entry → Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site c) = Bool.true → Practical.Hardening.Linked.Verified c",
+    "Practical.Hardening.Linked.replay": "∀ {q : Practical.Hardening.Linked.Request} {init : ThorShipStore.Store (Bool × Bool)} {events : List ThorShipStore.Event} {slot : Nat} {key : ThorShipStore.Key} {w : ThorShipReads.World} {reply : Bool × Bool}, ThorShipStore.Sound (Practical.Hardening.Cache.program (Practical.Hardening.Linked.lower q)) init → Practical.Hardening.Cache.resume (Practical.Hardening.Cache.program (Practical.Hardening.Linked.lower q)) init events slot key w = Option.some reply → ∃ g cs, ThorShipReads.run w (q.graph key) = Option.some g ∧ ThorShipReads.run w (q.calls key g) = Option.some cs ∧ ∀ (a : Nat), reply.fst = Bool.true ∧ Practical.Hardening.Stage.Reach g.deps g.roots a ∨ reply.snd = Bool.true ∧ (a ∈ g.nodes ∨ Practical.Hardening.Stage.Reach g.deps g.roots a) → Practical.Hardening.Storage.Valid (cs a).entry → Practical.Hardening.Linked.Verified (cs a)",
     "Practical.Hardening.Controls.correlated": "Practical.Hardening.Storage.reads [Practical.Hardening.Controls.left, Practical.Hardening.Controls.right] 2 = Bool.true",
     "Practical.Hardening.Controls.crossed": "Practical.Hardening.Storage.reads [Practical.Hardening.Controls.left, Practical.Hardening.Storage.step Practical.Hardening.Controls.initial (Practical.Hardening.Storage.Action.drop 0)] 2 = Bool.false",
     "Practical.Hardening.Controls.copied": "Practical.Hardening.Storage.check [Practical.Hardening.Storage.Action.copy 3 2, Practical.Hardening.Storage.Action.drop 0, Practical.Hardening.Storage.Action.inspect 3] [Practical.Hardening.Controls.initial] = Bool.false",
@@ -650,10 +2637,345 @@
     "Practical.Hardening.Controls.helperOnly": "Practical.Hardening.Controls.replay Practical.Hardening.Controls.before [] = Option.some (Bool.true, Bool.false)",
     "Practical.Hardening.Controls.addedEdge": "Practical.Hardening.Controls.replay Practical.Hardening.Controls.before [(1, 2, [3])] = Option.some (Bool.false, Bool.false)",
     "Practical.Hardening.Controls.changedTarget": "Practical.Hardening.Controls.replay Practical.Hardening.Controls.after [(1, 2, [3])] = Option.some (Bool.true, Bool.true)",
-    "Practical.Hardening.Controls.failedRead": "Practical.Hardening.Controls.replay (fun q => if q = Practical.Hardening.Controls.dep then Option.none else Practical.Hardening.Controls.before q) [] = Option.none"
+    "Practical.Hardening.Controls.failedRead": "Practical.Hardening.Controls.replay (fun q => if q = Practical.Hardening.Controls.dep then Option.none else Practical.Hardening.Controls.before q) [] = Option.none",
+    "Practical.Hardening.ReturnChecks.forwardAlias": "Practical.Hardening.ReturnChecks.ok Practical.Hardening.ReturnChecks.clean = Bool.true",
+    "Practical.Hardening.ReturnChecks.releaseAlias": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.copy 2 0, Practical.Hardening.Storage.Action.drop 2], send := [] }) = Bool.true",
+    "Practical.Hardening.ReturnChecks.lateRebind": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := [Practical.Hardening.Storage.Action.drop 5, Practical.Hardening.Storage.Action.copy 6 1], output := __src.output, caller := __src.caller, send := __src.send }) = Bool.true",
+    "Practical.Hardening.ReturnChecks.lateDeath": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := [Practical.Hardening.Storage.Action.drop 4, Practical.Hardening.Storage.Action.drop 5], output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.lateRead": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := [Practical.Hardening.Storage.Action.inspect 5, Practical.Hardening.Storage.Action.drop 5], output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.lostLocal": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := [], output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.lostDuringDrop": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := [Practical.Hardening.Storage.Action.grow 5 Bool.true], output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.lostBeforeReturn": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := Practical.Hardening.Execution.Op.create 4 :: Practical.Hardening.ReturnChecks.clean.body, pending := __src.pending, output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.copiedBorrow": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.copy 3 1) :: Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.drop 3) :: Practical.Hardening.ReturnChecks.clean.body, pending := __src.pending, output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.retainedBorrow": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := Practical.Hardening.Storage.Action.grow 1 Bool.false :: Practical.Hardening.ReturnChecks.clean.pending, output := __src.output, caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.readBorrow": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.inspect 1, Practical.Hardening.Storage.Action.copy 2 0], send := __src.send }) = Bool.true",
+    "Practical.Hardening.ReturnChecks.staleCaller": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.copy 2 0, Practical.Hardening.Storage.Action.drop 0, Practical.Hardening.Storage.Action.inspect 2], send := [] }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.renewed": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.grow 0 Bool.true, Practical.Hardening.Storage.Action.copy 2 0], send := __src.send }) = Bool.true",
+    "Practical.Hardening.ReturnChecks.lostSuccessor": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.grow 0 Bool.true], send := [] }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.oldAlias": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.copy 2 0, Practical.Hardening.Storage.Action.grow 0 Bool.true], send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.twice": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := __src.caller, send := [Option.some 0, Option.some 2] }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.releasedTwice": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.copy 2 0, Practical.Hardening.Storage.Action.drop 0, Practical.Hardening.Storage.Action.drop 2], send := [] }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.borrowedSend": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := __src.output, caller := __src.caller, send := [Option.some 1, Option.some 2] }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.wrongShape": "Practical.Hardening.ReturnChecks.ok (have __src := Practical.Hardening.ReturnChecks.clean; { body := __src.body, pending := __src.pending, output := [Option.none, Option.some 6], caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.inventedReceipt": "Practical.Hardening.Dispatch.acceptable [Bool.true, Bool.false] (have __src := Practical.Hardening.Returns.record Practical.Hardening.Controls.initial Practical.Hardening.ReturnChecks.lost; { firstFresh := __src.firstFresh, start := __src.start, pending := __src.pending, result := __src.result, released := [2], forwarded := __src.forwarded }) = Bool.true ∧ Practical.Hardening.ReturnChecks.ok Practical.Hardening.ReturnChecks.lost = Bool.false",
+    "Practical.Hardening.ReturnChecks.splitExits": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean, Practical.Hardening.ReturnChecks.opposite])) = Bool.true",
+    "Practical.Hardening.ReturnChecks.splitLeak": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean, Practical.Hardening.ReturnChecks.lost])) = Bool.false",
+    "Practical.Hardening.ReturnChecks.stop": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean] [[Practical.Hardening.Execution.Op.create 4, Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.inspect 4)]])) = Bool.true",
+    "Practical.Hardening.ReturnChecks.staleStop": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean] [[Practical.Hardening.Execution.Op.create 4, Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.drop 4), Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.inspect 4)]])) = Bool.false",
+    "Practical.Hardening.ReturnChecks.missingNormal": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (Practical.Hardening.ReturnChecks.siteWith [] [[]])) = Bool.false",
+    "Practical.Hardening.ReturnChecks.missingArm": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (have __src := Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean]; { entry := __src.entry, env := __src.env, target := (Practical.Calls.Targets.Expr.literal (Option.some 0)).choose (Practical.Calls.Targets.Expr.literal (Option.some 1)), shape := __src.shape, targets := __src.targets })) = Bool.false",
+    "Practical.Hardening.ReturnChecks.nilArm": "Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (have __src := Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean]; { entry := __src.entry, env := __src.env, target := (Practical.Calls.Targets.Expr.literal (Option.some 0)).choose (Practical.Calls.Targets.Expr.literal Option.none), shape := __src.shape, targets := __src.targets })) = Bool.false",
+    "Practical.Hardening.ReturnChecks.order": "Practical.Hardening.Returns.saved Practical.Hardening.Controls.initial Practical.Hardening.ReturnChecks.pair = [Option.some 3, Option.none, Option.some 2] ∧ (Practical.Hardening.Returns.record Practical.Hardening.Controls.initial Practical.Hardening.ReturnChecks.pair).released = [2] ∧ (Practical.Hardening.Returns.record Practical.Hardening.Controls.initial Practical.Hardening.ReturnChecks.pair).forwarded = [3] ∧ Practical.Hardening.ReturnChecks.mixed Practical.Hardening.ReturnChecks.pair = Bool.true",
+    "Practical.Hardening.ReturnChecks.bothForwarded": "Practical.Hardening.ReturnChecks.mixed (have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := __src.pending, output := __src.output, caller := [], send := [Option.some 2, Option.some 0] }) = Bool.true",
+    "Practical.Hardening.ReturnChecks.bothReleased": "Practical.Hardening.ReturnChecks.mixed (have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.drop 0, Practical.Hardening.Storage.Action.drop 2], send := [] }) = Bool.true",
+    "Practical.Hardening.ReturnChecks.duplicateSource": "Practical.Hardening.ReturnChecks.mixed (have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := [Practical.Hardening.Storage.Action.drop 5], output := [Option.some 4, Option.none, Option.some 4], caller := __src.caller, send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.lostSecond": "Practical.Hardening.ReturnChecks.mixed (have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.copy 3 0], send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.staleSecond": "Practical.Hardening.ReturnChecks.mixed (have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := __src.pending, output := __src.output, caller := __src.caller, send := [Option.some 2, Option.some 3] }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.scalarBorrow": "Practical.Hardening.ReturnChecks.mixed (have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.drop 1, Practical.Hardening.Storage.Action.drop 2, Practical.Hardening.Storage.Action.copy 3 0], send := __src.send }) = Bool.false",
+    "Practical.Hardening.ReturnChecks.reusedCell": "have p := have __src := Practical.Hardening.ReturnChecks.pair; { body := __src.body, pending := __src.pending, output := __src.output, caller := [Practical.Hardening.Storage.Action.drop 2, Practical.Hardening.Storage.Action.grow 0 Bool.true, Practical.Hardening.Storage.Action.copy 3 0], send := __src.send }; (Practical.Hardening.Returns.record Practical.Hardening.Controls.initial p).released = [2, 3] ∧ (Practical.Hardening.Returns.record Practical.Hardening.Controls.initial p).forwarded = [] ∧ Practical.Hardening.Returns.sent Practical.Hardening.Controls.initial p = [Option.none, Option.some 4] ∧ Practical.Hardening.ReturnChecks.mixed p = Bool.true",
+    "Practical.Hardening.ReturnChecks.validEntry": "Practical.Hardening.Storage.Valid Practical.Hardening.Controls.initial",
+    "Practical.Hardening.ReturnChecks.verifiedSplit": "Practical.Hardening.Linked.Verified (Practical.Hardening.ReturnChecks.siteWith [Practical.Hardening.ReturnChecks.clean, Practical.Hardening.ReturnChecks.opposite])",
+    "Practical.Hardening.ReturnChecks.cachedSplit": "Practical.Hardening.ReturnChecks.replayPaths Practical.Hardening.Controls.before = Option.some (Bool.true, Bool.true)",
+    "Practical.Hardening.ReturnChecks.changedExit": "Practical.Hardening.ReturnChecks.replayPaths Practical.Hardening.Controls.after = Option.some (Bool.false, Bool.false)",
+    "Practical.Hardening.ReturnChecks.missingRead": "(Practical.Hardening.ReturnChecks.replayPaths fun q => if q = Practical.Hardening.Controls.dep then Option.none else Practical.Hardening.Controls.before q) = Option.none",
+    "Practical.Hardening.Control.returnOrder": "∀ (s : Practical.Hardening.Control.State) (outer : List Practical.Hardening.Storage.Action) (xs : Practical.Hardening.Summary.Slots), s.signal = Practical.Hardening.Control.Signal.ret xs → Practical.Hardening.Control.resume s (Practical.Hardening.Control.Frame.close outer) = Practical.Hardening.Control.Turn.go { todo := s.todo, signal := s.signal, ops := s.ops, pending := outer ++ s.pending } ∧ (outer ++ s.pending).reverse = s.pending.reverse ++ outer.reverse",
+    "Practical.Hardening.Control.ordinaryOrder": "∀ (s : Practical.Hardening.Control.State) (outer : List Practical.Hardening.Storage.Action), s.signal = Practical.Hardening.Control.Signal.next ∨ (∃ j, s.signal = Practical.Hardening.Control.Signal.leave j ∨ s.signal = Practical.Hardening.Control.Signal.again j) ∨ s.signal = Practical.Hardening.Control.Signal.fall → Practical.Hardening.Control.resume s (Practical.Hardening.Control.Frame.close outer) = Practical.Hardening.Control.Turn.go (Practical.Hardening.Control.unwind s outer)",
+    "Practical.Hardening.Control.noSuffix": "∀ (s : Practical.Hardening.Control.State) (c : Practical.Hardening.Control.Code), s.signal ≠ Practical.Hardening.Control.Signal.next → Practical.Hardening.Control.resume s (Practical.Hardening.Control.Frame.todo c) = Practical.Hardening.Control.Turn.go s",
+    "Practical.Hardening.Control.stopped": "∀ (s : Practical.Hardening.Control.State), s.signal = Practical.Hardening.Control.Signal.stop → Practical.Hardening.Control.turn s = Practical.Hardening.Control.Turn.done (Practical.Hardening.Control.Outcome.stopped s.ops)",
+    "Practical.Hardening.Control.goIff": "∀ {env : Practical.Hardening.Control.Env} {s t : Practical.Hardening.Control.State} {o : Practical.Hardening.Control.Outcome}, Practical.Hardening.Control.turn s = Practical.Hardening.Control.Turn.go t → (Practical.Hardening.Control.Finishes env s o ↔ Practical.Hardening.Control.Finishes env t o)",
+    "Practical.Hardening.Control.returnSnapshot": "∀ (env : Practical.Hardening.Control.Env) (ops : List Practical.Hardening.Execution.Op) (pending : List Practical.Hardening.Storage.Action) (out : Practical.Hardening.Summary.Slots) (stack : List Practical.Hardening.Control.Frame) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env { todo := stack, signal := Practical.Hardening.Control.Signal.ret out, ops := ops, pending := pending } o ↔ o = Practical.Hardening.Control.Outcome.normal ops ((Practical.Hardening.Control.onReturn stack).reverse ++ pending) out",
+    "Practical.Hardening.Explore.consistent": "∀ (fs : Practical.Hardening.Explore.Facts), Practical.Hardening.Explore.Fits (Practical.Hardening.Explore.complete fs) fs",
+    "Practical.Hardening.Explore.refinement": "∀ {env : Practical.Hardening.Control.Env} {fs : Practical.Hardening.Explore.Facts} {k : Nat} {b : Bool}, fs k = Option.none → (Practical.Hardening.Explore.Fits env (Practical.Hardening.Explore.add fs k b) ↔ Practical.Hardening.Explore.Fits env fs ∧ env k = b)",
+    "Practical.Hardening.Explore.choices": "∀ (s t : Practical.Hardening.Control.State) (fs : Practical.Hardening.Explore.Facts) (env : Practical.Hardening.Control.Env), Practical.Hardening.Explore.Contains env (Practical.Hardening.Explore.children fs (Practical.Hardening.Control.turn s)) t ↔ Practical.Hardening.Explore.Fits env fs ∧ Practical.Hardening.Control.Step env s t",
+    "Practical.Hardening.Explore.enabled": "∀ (env : Practical.Hardening.Control.Env) {s : Practical.Hardening.Control.State}, (∀ (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.turn s ≠ Practical.Hardening.Control.Turn.done o) → ∃ t, Practical.Hardening.Control.Step env s t",
+    "Practical.Hardening.Explore.advance": "∀ (env : Practical.Hardening.Control.Env) (n : Nat) (s : Practical.Hardening.Control.State) (fs : Practical.Hardening.Explore.Facts) (o : Option Practical.Hardening.Control.Outcome), (∀ (x : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.turn s ≠ Practical.Hardening.Control.Turn.done x) → (Practical.Hardening.Explore.Contains env (Practical.Hardening.Explore.survey (n + 1) s fs) o ↔ ∃ t facts, (t, facts) ∈ Practical.Hardening.Explore.children fs (Practical.Hardening.Control.turn s) ∧ Practical.Hardening.Explore.Contains env (Practical.Hardening.Explore.survey n t facts) o)",
+    "Practical.Hardening.Explore.terminal": "∀ {s : Practical.Hardening.Control.State} {o : Practical.Hardening.Control.Outcome}, Practical.Hardening.Control.turn s = Practical.Hardening.Control.Turn.done o → ∀ (env : Practical.Hardening.Control.Env) (n : Nat) (v : Option Practical.Hardening.Control.Outcome), Practical.Hardening.Explore.Real env n s v ↔ v = Option.some o",
+    "Practical.Hardening.Explore.exactRows": "∀ (env : Practical.Hardening.Control.Env) (n : Nat) (s : Practical.Hardening.Control.State) (fs : Practical.Hardening.Explore.Facts) (v : Option Practical.Hardening.Control.Outcome), Practical.Hardening.Explore.Contains env (Practical.Hardening.Explore.survey n s fs) v ↔ Practical.Hardening.Explore.Fits env fs ∧ Practical.Hardening.Explore.Real env n s v",
+    "Practical.Hardening.Explore.withinDone": "∀ {env : Practical.Hardening.Control.Env} {n : Nat} {s : Practical.Hardening.Control.State} {o : Practical.Hardening.Control.Outcome}, Practical.Hardening.Explore.Within env n s o → Practical.Hardening.Control.Finishes env s o",
+    "Practical.Hardening.Explore.withinOrCut": "∀ {env : Practical.Hardening.Control.Env} {s : Practical.Hardening.Control.State} {o : Practical.Hardening.Control.Outcome}, Practical.Hardening.Control.Finishes env s o → ∀ (n : Nat), Practical.Hardening.Explore.Within env n s o ∨ Practical.Hardening.Control.Beyond env n s",
+    "Practical.Hardening.Explore.represented": "∀ {n : Nat} {s : Practical.Hardening.Control.State} {v : Option Practical.Hardening.Control.Outcome}, v ∈ Practical.Hardening.Explore.rows n s ↔ ∃ env, Practical.Hardening.Explore.Real env n s v",
+    "Practical.Hardening.Explore.frontier": "∀ {n : Nat} {s : Practical.Hardening.Control.State}, Option.none ∈ Practical.Hardening.Explore.rows n s ↔ ∃ env, Practical.Hardening.Control.Beyond env n s",
+    "Practical.Hardening.Explore.completePaths": "∀ {n : Nat} {s : Practical.Hardening.Control.State}, ¬Option.none ∈ Practical.Hardening.Explore.rows n s → ∀ (o : Practical.Hardening.Control.Outcome), Option.some o ∈ Practical.Hardening.Explore.rows n s ↔ ∃ env, Practical.Hardening.Control.Finishes env s o",
+    "Practical.Hardening.Route.exact": "∀ {r : Practical.Hardening.Route.Routine} {fuel : Nat} {paths : Practical.Hardening.Linked.Paths}, Practical.Hardening.Route.derive fuel r = Option.some paths → (∀ (env : Practical.Hardening.Control.Env), ¬Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt r.body)) ∧ ¬Practical.Hardening.Route.possible r Practical.Hardening.Control.Outcome.invalid ∧ (∀ (p : Practical.Hardening.Returns.Path), p ∈ paths.normal ↔ ∃ o, Practical.Hardening.Route.possible r o ∧ Practical.Hardening.Route.project r (Option.some o) = Option.some p) ∧ ∀ (ops : List Practical.Hardening.Execution.Op), ops ∈ paths.stopping ↔ Practical.Hardening.Route.possible r (Practical.Hardening.Control.Outcome.stopped ops)",
+    "Practical.Hardening.Route.refusal": "∀ (r : Practical.Hardening.Route.Routine) (fuel : Nat), Practical.Hardening.Route.derive fuel r = Option.none ↔ (∃ env, Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt r.body)) ∨ Practical.Hardening.Route.possible r Practical.Hardening.Control.Outcome.invalid",
+    "Practical.Hardening.Route.coverage": "∀ {c : Practical.Hardening.Route.Call} {fuel : Nat}, Practical.Hardening.Linked.Verified (Practical.Hardening.Route.lower c fuel) → (∃ k, Practical.Calls.Targets.Eval c.env c.target (Option.some k)) ∧ ¬Practical.Calls.Targets.Eval c.env c.target Option.none ∧ ∀ (k : Nat), Practical.Calls.Targets.Eval c.env c.target (Option.some k) → ∃ r, c.targets k = Option.some r ∧ (∀ (env : Practical.Hardening.Control.Env), ¬Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt r.body)) ∧ ∀ (env : Practical.Hardening.Control.Env) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt r.body) o → Practical.Hardening.Route.Checked c.entry r c.shape o",
+    "Practical.Hardening.Route.accepted": "∀ {c : Practical.Hardening.Route.Call} {fuel : Nat}, Practical.Hardening.Storage.Valid c.entry → Practical.Hardening.Cache.siteOK (Practical.Hardening.Linked.site (Practical.Hardening.Route.lower c fuel)) = Bool.true → ∀ {k : Nat}, Practical.Calls.Targets.Eval c.env c.target (Option.some k) → ∃ r, c.targets k = Option.some r ∧ (∀ (env : Practical.Hardening.Control.Env), ¬Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt r.body)) ∧ ∀ (env : Practical.Hardening.Control.Env) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt r.body) o → Practical.Hardening.Route.Checked c.entry r c.shape o",
+    "Practical.Hardening.Route.replay": "∀ {q : Practical.Hardening.Route.Request} {fuel : Nat} {init : ThorShipStore.Store (Bool × Bool)} {events : List ThorShipStore.Event} {slot : Nat} {key : ThorShipStore.Key} {w : ThorShipReads.World} {reply : Bool × Bool}, ThorShipStore.Sound (Practical.Hardening.Cache.program (Practical.Hardening.Linked.lower (Practical.Hardening.Route.link q fuel))) init → Practical.Hardening.Cache.resume (Practical.Hardening.Cache.program (Practical.Hardening.Linked.lower (Practical.Hardening.Route.link q fuel))) init events slot key w = Option.some reply → ∃ g cs, ThorShipReads.run w (q.graph key) = Option.some g ∧ ThorShipReads.run w (q.calls key g) = Option.some cs ∧ ∀ (a : Nat), reply.fst = Bool.true ∧ Practical.Hardening.Stage.Reach g.deps g.roots a ∨ reply.snd = Bool.true ∧ (a ∈ g.nodes ∨ Practical.Hardening.Stage.Reach g.deps g.roots a) → Practical.Hardening.Storage.Valid (cs a).entry → ∀ (k : Nat), Practical.Calls.Targets.Eval (cs a).env (cs a).target (Option.some k) → ∃ r, (cs a).targets k = Option.some r ∧ (∀ (env : Practical.Hardening.Control.Env), ¬Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt r.body)) ∧ ∀ (env : Practical.Hardening.Control.Env) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt r.body) o → Practical.Hardening.Route.Checked (cs a).entry r (cs a).shape o",
+    "Practical.Hardening.BranchChecks.incompleteSibling": "Practical.Hardening.BranchChecks.check (Practical.Hardening.Control.Code.choose Practical.Hardening.BranchChecks.p Practical.Hardening.BranchChecks.good Practical.Hardening.BranchChecks.loopForever) 12 = Bool.false",
+    "Practical.Hardening.BranchChecks.invalidSibling": "Practical.Hardening.BranchChecks.check (Practical.Hardening.Control.Code.choose Practical.Hardening.BranchChecks.p Practical.Hardening.BranchChecks.good (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.fall)) = Bool.false",
+    "Practical.Hardening.BranchChecks.unreachableSibling": "Practical.Hardening.BranchChecks.check (Practical.Hardening.Control.Code.choose Practical.Hardening.BranchChecks.p Practical.Hardening.BranchChecks.good (Practical.Hardening.Control.Code.choose Practical.Hardening.BranchChecks.p Practical.Hardening.BranchChecks.loopForever Practical.Hardening.BranchChecks.good)) = Bool.true",
+    "Practical.Hardening.BranchChecks.dynamicSibling": "Practical.Hardening.BranchChecks.check (Practical.Hardening.Control.Code.choose Practical.Hardening.Control.Guard.dynamic Practical.Hardening.BranchChecks.good (Practical.Hardening.Control.Code.choose Practical.Hardening.Control.Guard.dynamic (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.fall) Practical.Hardening.BranchChecks.good)) = Bool.false",
+    "Practical.Hardening.BranchChecks.abrupt": "Practical.Hardening.BranchChecks.check (Practical.Hardening.Control.Code.choose Practical.Hardening.BranchChecks.q Practical.Hardening.BranchChecks.good ((Practical.Hardening.Control.Code.later (Practical.Hardening.Storage.Action.drop 1)).seq (Practical.Hardening.BranchChecks.halt.seq Practical.Hardening.BranchChecks.invalidRead))) = Bool.true",
+    "Practical.Hardening.BranchChecks.abruptPrefix": "Practical.Hardening.BranchChecks.check (Practical.Hardening.Control.Code.choose Practical.Hardening.BranchChecks.q Practical.Hardening.BranchChecks.good (Practical.Hardening.BranchChecks.invalidRead.seq Practical.Hardening.BranchChecks.halt)) = Bool.false",
+    "Practical.Hardening.BranchChecks.noReturnSuffix": "Practical.Hardening.BranchChecks.check (Practical.Hardening.BranchChecks.good.seq Practical.Hardening.BranchChecks.invalidRead) = Bool.true",
+    "Practical.Hardening.BranchChecks.skipPost": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.once (Practical.Hardening.Control.Code.jump (Practical.Hardening.Control.Signal.leave 7)) Practical.Hardening.BranchChecks.invalidRead).seq Practical.Hardening.BranchChecks.good) = Bool.true",
+    "Practical.Hardening.BranchChecks.takePost": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.once (Practical.Hardening.Control.Code.jump (Practical.Hardening.Control.Signal.again 7)) Practical.Hardening.BranchChecks.invalidRead).seq Practical.Hardening.BranchChecks.good) = Bool.false",
+    "Practical.Hardening.BranchChecks.unwindBreak": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.once (Practical.Hardening.BranchChecks.ordered (Practical.Hardening.Storage.Action.drop 5) (Practical.Hardening.Storage.Action.inspect 5) (Practical.Hardening.Control.Signal.leave 7))).seq Practical.Hardening.BranchChecks.good) = Bool.true",
+    "Practical.Hardening.BranchChecks.unwindContinue": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.once (Practical.Hardening.BranchChecks.ordered (Practical.Hardening.Storage.Action.inspect 5) (Practical.Hardening.Storage.Action.drop 5) (Practical.Hardening.Control.Signal.again 7))).seq Practical.Hardening.BranchChecks.good) = Bool.false",
+    "Practical.Hardening.BranchChecks.unwindFall": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.ordered (Practical.Hardening.Storage.Action.inspect 5) (Practical.Hardening.Storage.Action.drop 5) Practical.Hardening.Control.Signal.fall).block.arm Practical.Hardening.BranchChecks.good) = Bool.false",
+    "Practical.Hardening.BranchChecks.unwindReturn": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.Control.Code.act (Practical.Hardening.Execution.Op.create 4)).seq (Practical.Hardening.BranchChecks.ordered (Practical.Hardening.Storage.Action.drop 5) (Practical.Hardening.Storage.Action.inspect 5) (Practical.Hardening.Control.Signal.ret [Option.some 4]))) = Bool.true",
+    "Practical.Hardening.BranchChecks.unwindOrdinary": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.ordered (Practical.Hardening.Storage.Action.drop 5) (Practical.Hardening.Storage.Action.inspect 5) Practical.Hardening.Control.Signal.next).block.seq Practical.Hardening.BranchChecks.good) = Bool.true",
+    "Practical.Hardening.BranchChecks.nestedOuter": "Practical.Hardening.BranchChecks.check ((Practical.Hardening.BranchChecks.once (Practical.Hardening.Control.Code.loop 8 (Practical.Hardening.Control.Code.jump (Practical.Hardening.Control.Signal.leave 7)) Practical.Hardening.BranchChecks.invalidRead) Practical.Hardening.BranchChecks.invalidRead).seq Practical.Hardening.BranchChecks.good) = Bool.true",
+    "Practical.Hardening.Projection.intervals": "∀ (v : Practical.Hardening.Projection.View) {lo hi i j : Nat}, lo ≤ hi → hi ≤ v.size → i ≤ j → j ≤ hi - lo → ((Practical.Hardening.Projection.window v lo hi).bind fun w => Practical.Hardening.Projection.window w i j) = Practical.Hardening.Projection.window v (lo + i) (lo + j)",
+    "Practical.Hardening.Projection.exact": "∀ (h : Practical.Hardening.Projection.Heap) (last : Nat) (v : Practical.Hardening.Projection.View) (is : List Nat) (a : Nat × Nat), Practical.Hardening.Projection.probe h last v is = Option.some a ↔ Practical.Hardening.Projection.Access h last v is a",
+    "Practical.Hardening.Projection.leafLive": "∀ {h : Practical.Hardening.Projection.Heap} {last : Nat} {v : Practical.Hardening.Projection.View} {is : List Nat} {a : Nat × Nat}, Practical.Hardening.Projection.Access h last v is a → h.state.live a.fst = Bool.true",
+    "Practical.Hardening.Projection.deadPrefix": "∀ (h : Practical.Hardening.Projection.Heap) (v : Practical.Hardening.Projection.View), h.state.live v.gen = Bool.false → ∀ (last : Nat) (is : List Nat), Practical.Hardening.Projection.probe h last v is = Option.none",
+    "Practical.Hardening.Projection.windowRead": "∀ (h : Practical.Hardening.Projection.Heap) (v : Practical.Hardening.Projection.View) {lo hi i : Nat}, lo ≤ hi → hi ≤ v.size → i < hi - lo → ∀ (rest : List Nat) (last : Nat), ((Practical.Hardening.Projection.window v lo hi).bind fun w => Practical.Hardening.Projection.probe h last w (i :: rest)) = Practical.Hardening.Projection.probe h last v ((lo + i) :: rest)",
+    "Practical.Hardening.Projection.written": "∀ (h : Practical.Hardening.Projection.Heap) (g i : Nat) (child : Option Practical.Hardening.Projection.View), (Practical.Hardening.Projection.write h g i child).cell g i = child ∧ (Practical.Hardening.Projection.write h g i child).state = h.state ∧ ∀ (k j : Nat), k ≠ g ∨ j ≠ i → (Practical.Hardening.Projection.write h g i child).cell k j = h.cell k j",
+    "Practical.Hardening.Projection.validWrite": "∀ {h : Practical.Hardening.Projection.Heap}, Practical.Hardening.Projection.Valid h → ∀ (g i : Nat) (child : Option Practical.Hardening.Projection.View), (∀ (v : Practical.Hardening.Projection.View), child = Option.some v → v.gen < h.state.next) → Practical.Hardening.Projection.Valid (Practical.Hardening.Projection.write h g i child)",
+    "Practical.Hardening.Projection.frame": "∀ {h t : Practical.Hardening.Projection.Heap} {v : Practical.Hardening.Projection.View} {is : List Nat}, Practical.Hardening.Projection.SameOn h t v is → ∀ (last : Nat), Practical.Hardening.Projection.probe t last v is = Practical.Hardening.Projection.probe h last v is",
+    "Practical.Hardening.Projection.unmodified": "∀ {h : Practical.Hardening.Projection.Heap} {g i : Nat} {v : Practical.Hardening.Projection.View} {is : List Nat}, Practical.Hardening.Projection.untouched h g i v is → ∀ (child : Option Practical.Hardening.Projection.View) (last : Nat), Practical.Hardening.Projection.probe (Practical.Hardening.Projection.write h g i child) last v is = Practical.Hardening.Projection.probe h last v is",
+    "Practical.Hardening.Growth.within": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request}, Practical.Hardening.Growth.need b r ≤ b.cap → ∀ (c : Practical.Hardening.Growth.Choice), (Practical.Hardening.Growth.grow b r c).heap.state = b.heap.state ∧ (Practical.Hardening.Growth.grow b r c).len = Practical.Hardening.Growth.wants b r ∧ (Practical.Hardening.Growth.grow b r c).cap = b.cap",
+    "Practical.Hardening.Growth.failed": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request}, b.cap < Practical.Hardening.Growth.need b r → (Practical.Hardening.Growth.grow b r Practical.Hardening.Growth.Choice.fail).heap.state = b.heap.state ∧ Practical.Hardening.Growth.head (Practical.Hardening.Growth.grow b r Practical.Hardening.Growth.Choice.fail) = Practical.Hardening.Growth.head b ∧ (Practical.Hardening.Growth.grow b r Practical.Hardening.Growth.Choice.fail).cap = b.cap",
+    "Practical.Hardening.Growth.owner": "∀ (b : Practical.Hardening.Growth.Buffer) (r : Practical.Hardening.Growth.Request) (c : Practical.Hardening.Growth.Choice), (Practical.Hardening.Growth.head (Practical.Hardening.Growth.grow b r c)).gen = if Practical.Hardening.Growth.outcome b r c = Practical.Hardening.Growth.Choice.move then b.heap.state.next else (Practical.Hardening.Growth.head b).gen",
+    "Practical.Hardening.Growth.indexed": "∀ (b : Practical.Hardening.Growth.Buffer) (r : Practical.Hardening.Growth.Request) (c : Practical.Hardening.Growth.Choice) (i : Nat), (Practical.Hardening.Growth.grow b r c).heap.cell (Practical.Hardening.Growth.head (Practical.Hardening.Growth.grow b r c)).gen i = Practical.Hardening.Growth.contents b r (Practical.Hardening.Growth.outcome b r c) i",
+    "Practical.Hardening.Growth.prefixKept": "∀ (b : Practical.Hardening.Growth.Buffer) (r : Practical.Hardening.Growth.Request) (c : Practical.Hardening.Growth.Choice) {i : Nat}, i < b.len → (Practical.Hardening.Growth.grow b r c).heap.cell (Practical.Hardening.Growth.head (Practical.Hardening.Growth.grow b r c)).gen i = b.heap.cell (Practical.Hardening.Growth.head b).gen i",
+    "Practical.Hardening.Growth.appendAtEnd": "∀ (b : Practical.Hardening.Growth.Buffer) (v : Option Practical.Hardening.Projection.View) (c : Practical.Hardening.Growth.Choice), have t := Practical.Hardening.Growth.grow b (Practical.Hardening.Growth.Request.append v) c; t.heap.cell (Practical.Hardening.Growth.head t).gen b.len = if Practical.Hardening.Growth.outcome b (Practical.Hardening.Growth.Request.append v) c = Practical.Hardening.Growth.Choice.fail then b.heap.cell (Practical.Hardening.Growth.head b).gen b.len else v",
+    "Practical.Hardening.Growth.cleared": "∀ {b : Practical.Hardening.Growth.Buffer} {n i : Nat} (c : Practical.Hardening.Growth.Choice), b.len ≤ i → i < n → i < b.cap ∨ Practical.Hardening.Growth.outcome b (Practical.Hardening.Growth.Request.resize n) c ≠ Practical.Hardening.Growth.Choice.fail → have t := Practical.Hardening.Growth.grow b (Practical.Hardening.Growth.Request.resize n) c; t.heap.cell (Practical.Hardening.Growth.head t).gen i = Option.none",
+    "Practical.Hardening.Growth.shrink": "∀ {b : Practical.Hardening.Growth.Buffer} {n : Nat}, n ≤ b.len → Practical.Hardening.Growth.Ready b → ∀ (c : Practical.Hardening.Growth.Choice), (Practical.Hardening.Growth.grow b (Practical.Hardening.Growth.Request.resize n) c).heap = b.heap",
+    "Practical.Hardening.Growth.resized": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request} {c : Practical.Hardening.Growth.Choice}, Practical.Hardening.Growth.Ready b → Practical.Hardening.Growth.Formed b r → Practical.Hardening.Growth.Ready (Practical.Hardening.Growth.grow b r c)",
+    "Practical.Hardening.Growth.savedAlias": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request} {c : Practical.Hardening.Growth.Choice}, Practical.Hardening.Growth.Ready b → ∀ (v : Practical.Hardening.Projection.View), v.gen = (Practical.Hardening.Growth.head b).gen → ((Practical.Hardening.Growth.grow b r c).heap.state.live v.gen = Bool.true ↔ Practical.Hardening.Growth.outcome b r c ≠ Practical.Hardening.Growth.Choice.move)",
+    "Practical.Hardening.Growth.staleForever": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request} {c : Practical.Hardening.Growth.Choice}, Practical.Hardening.Growth.Ready b → Practical.Hardening.Growth.outcome b r c = Practical.Hardening.Growth.Choice.move → ∀ (v : Practical.Hardening.Projection.View), v.gen = (Practical.Hardening.Growth.head b).gen → ∀ (ops : List Practical.Hardening.Storage.Action), (List.foldl Practical.Hardening.Storage.step (Practical.Hardening.Growth.grow b r c).heap.state ops).live v.gen = Bool.false",
+    "Practical.Hardening.Alias.independent": "∀ {b : Practical.Hardening.Growth.Buffer} {v : Practical.Hardening.Projection.View}, Practical.Hardening.Alias.Apart b v → ∀ (r : Practical.Hardening.Growth.Request) (c : Practical.Hardening.Growth.Choice), (Practical.Hardening.Growth.grow b r c).heap.state.live v.gen = b.heap.state.live v.gen ∧ ∀ (i : Nat), (Practical.Hardening.Growth.grow b r c).heap.cell v.gen i = b.heap.cell v.gen i",
+    "Practical.Hardening.Alias.shared": "∀ {b : Practical.Hardening.Growth.Buffer} {v : Practical.Hardening.Projection.View} {is : List Nat}, Practical.Hardening.Alias.Detached b v is → ∀ (r : Practical.Hardening.Growth.Request) (c : Practical.Hardening.Growth.Choice), Practical.Hardening.Projection.SameOn b.heap (Practical.Hardening.Growth.grow b r c).heap v is",
+    "Practical.Hardening.Alias.retained": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request} {c : Practical.Hardening.Growth.Choice} {i : Nat} {v : Practical.Hardening.Projection.View} {is : List Nat}, Practical.Hardening.Growth.Ready b → Practical.Hardening.Growth.Formed b r → i < b.len → i < (Practical.Hardening.Growth.grow b r c).len → b.heap.cell (Practical.Hardening.Growth.head b).gen i = Option.some v → Practical.Hardening.Alias.Detached b v is → ∀ (last : Nat), Practical.Hardening.Projection.probe (Practical.Hardening.Growth.grow b r c).heap last (Practical.Hardening.Growth.head (Practical.Hardening.Growth.grow b r c)) (i :: is) = Practical.Hardening.Projection.probe b.heap last (Practical.Hardening.Growth.head b) (i :: is)",
+    "Practical.Hardening.Alias.expired": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request} {c : Practical.Hardening.Growth.Choice} {v : Practical.Hardening.Projection.View}, Practical.Hardening.Growth.Ready b → v.gen = (Practical.Hardening.Growth.head b).gen → Practical.Hardening.Growth.outcome b r c = Practical.Hardening.Growth.Choice.move → ∀ (is : List Nat) (last : Nat), Practical.Hardening.Projection.probe (Practical.Hardening.Growth.grow b r c).heap last v is = Option.none",
+    "Practical.Hardening.Alias.reloaded": "∀ (h : Practical.Hardening.Projection.Heap) (parent v : Practical.Hardening.Projection.View) (i : Nat) (is : List Nat), h.state.live parent.gen = Bool.true → i < parent.size → Practical.Hardening.Projection.untouched h parent.gen (parent.start + i) v is → ∀ (last : Nat), Practical.Hardening.Projection.probe (Practical.Hardening.Projection.write h parent.gen (parent.start + i) (Option.some v)) last parent (i :: is) = Practical.Hardening.Projection.probe h last v is",
+    "Practical.Hardening.Alias.choices": "∀ (b : Practical.Hardening.Growth.Buffer) (r : Practical.Hardening.Growth.Request) (check : Practical.Hardening.Growth.Buffer → Bool), ((Practical.Hardening.Alias.options b r).all fun c => check (Practical.Hardening.Growth.grow b r c)) = Bool.true ↔ ∀ (c : Practical.Hardening.Growth.Choice), check (Practical.Hardening.Growth.grow b r c) = Bool.true",
+    "Practical.Hardening.Alias.commonRoom": "∀ (b c : Practical.Hardening.Growth.Buffer), Practical.Hardening.Growth.Ready b → Practical.Hardening.Growth.Ready c → ∀ (n : Nat), n ≤ Min.min (b.cap - b.len) (c.cap - c.len) ↔ Practical.Hardening.Alias.Room b n ∧ Practical.Hardening.Alias.Room c n",
+    "Practical.Hardening.Alias.consumed": "∀ {b : Practical.Hardening.Growth.Buffer} {n : Nat}, Practical.Hardening.Alias.Room b n → 0 < n → ∀ (item : Option Practical.Hardening.Projection.View) (c : Practical.Hardening.Growth.Choice), have t := Practical.Hardening.Growth.grow b (Practical.Hardening.Growth.Request.append item) c; t.heap.state = b.heap.state ∧ t.len = b.len + 1 ∧ Practical.Hardening.Alias.Room t (n - 1)",
+    "Practical.Hardening.Alias.batch": "∀ {b : Practical.Hardening.Growth.Buffer} {n : Nat}, Practical.Hardening.Alias.Room b n → ∀ (items : List (Option Practical.Hardening.Projection.View)), items.length ≤ n → ∀ (c : Practical.Hardening.Growth.Choice), have t := List.foldl (fun x v => Practical.Hardening.Growth.grow x (Practical.Hardening.Growth.Request.append v) c) b items; t.heap.state = b.heap.state ∧ t.len = b.len + items.length ∧ Practical.Hardening.Alias.Room t (n - items.length)",
+    "Practical.Hardening.Alias.reserveLength": "∀ (b : Practical.Hardening.Growth.Buffer) (amount : Nat) (c : Practical.Hardening.Growth.Choice), (Practical.Hardening.Growth.grow b (Practical.Hardening.Growth.Request.reserve amount) c).len = b.len",
+    "Practical.Hardening.Alias.histories": "∀ (test : Practical.Hardening.Growth.Buffer → Bool) (b : Practical.Hardening.Growth.Buffer) (rs : List Practical.Hardening.Growth.Request), Practical.Hardening.Alias.every test b rs = Bool.true ↔ ∀ (t : Practical.Hardening.Growth.Buffer), Practical.Hardening.Alias.After b rs t → test t = Bool.true",
+    "Practical.Hardening.Alias.inhabited": "∀ (b : Practical.Hardening.Growth.Buffer) (rs : List Practical.Hardening.Growth.Request), ∃ t, Practical.Hardening.Alias.After b rs t",
+    "Practical.Hardening.Alias.storageTrace": "∀ {b : Practical.Hardening.Growth.Buffer} {rs : List Practical.Hardening.Growth.Request} {t : Practical.Hardening.Growth.Buffer}, Practical.Hardening.Alias.After b rs t → ∃ actions, actions.length = rs.length ∧ List.foldl Practical.Hardening.Storage.step b.heap.state actions = t.heap.state",
+    "Practical.Hardening.Alias.stillExpired": "∀ {b : Practical.Hardening.Growth.Buffer} {r : Practical.Hardening.Growth.Request} {c : Practical.Hardening.Growth.Choice} {rs : List Practical.Hardening.Growth.Request} {t : Practical.Hardening.Growth.Buffer} {v : Practical.Hardening.Projection.View}, Practical.Hardening.Growth.Ready b → v.gen = (Practical.Hardening.Growth.head b).gen → Practical.Hardening.Growth.outcome b r c = Practical.Hardening.Growth.Choice.move → Practical.Hardening.Alias.After (Practical.Hardening.Growth.grow b r c) rs t → ∀ (is : List Nat) (last : Nat), Practical.Hardening.Projection.probe t.heap last v is = Option.none",
+    "Practical.Hardening.Alias.permitsRead": "∀ (q : Practical.Hardening.Alias.Query) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Alias.permits q o = Bool.true ↔ Practical.Hardening.Alias.Legal q o",
+    "Practical.Hardening.Alias.coverage": "∀ (fuel : Nat) (body : Practical.Hardening.Control.Code) (q : Practical.Hardening.Alias.Query), Practical.Hardening.Alias.checked fuel body q = Bool.true ↔ (∀ (env : Practical.Hardening.Control.Env), ¬Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt body)) ∧ ∀ (env : Practical.Hardening.Control.Env) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt body) o → Practical.Hardening.Alias.Legal q o",
+    "Practical.Hardening.AliasChecks.offset": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.base.heap 1 Practical.Hardening.AliasChecks.tailView [0] = Option.some (2, 1)",
+    "Practical.Hardening.AliasChecks.nestedOffset": "((Practical.Hardening.Projection.window { gen := 0, start := 0, size := 2 } 1 2).bind fun v => Practical.Hardening.Projection.window v 0 1) = Option.some Practical.Hardening.AliasChecks.tailView",
+    "Practical.Hardening.AliasChecks.endEmpty": "Practical.Hardening.Projection.window Practical.Hardening.AliasChecks.tailView 1 1 = Option.some { gen := 0, start := 2, size := 0 }",
+    "Practical.Hardening.AliasChecks.reversed": "Practical.Hardening.Projection.window Practical.Hardening.AliasChecks.tailView 1 0 = Option.none",
+    "Practical.Hardening.AliasChecks.clipped": "Practical.Hardening.Projection.window Practical.Hardening.AliasChecks.tailView 0 2 = Option.none",
+    "Practical.Hardening.AliasChecks.outerBound": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.base.heap 1 { gen := 0, start := 0, size := 1 } [1] = Option.none",
+    "Practical.Hardening.AliasChecks.innerBound": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.base.heap 2 Practical.Hardening.AliasChecks.tailView [0] = Option.none",
+    "Practical.Hardening.AliasChecks.sharedChild": "Practical.Hardening.Projection.probe (Practical.Hardening.Projection.write Practical.Hardening.AliasChecks.base.heap 0 1 (Option.some Practical.Hardening.AliasChecks.child)) 1 Practical.Hardening.AliasChecks.tailView [0] = Option.some (1, 1)",
+    "Practical.Hardening.AliasChecks.deadChild": "Practical.Hardening.Projection.probe (have __src := Practical.Hardening.AliasChecks.base.heap; { state := Practical.Hardening.Storage.step Practical.Hardening.AliasChecks.base.heap.state (Practical.Hardening.Storage.Action.drop 1), cell := __src.cell }) 0 (Practical.Hardening.Growth.head Practical.Hardening.AliasChecks.base) [0] = Option.none",
+    "Practical.Hardening.AliasChecks.noRevive": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.moved.heap 1 (Practical.Hardening.Growth.head Practical.Hardening.AliasChecks.base) [0] = Option.none",
+    "Practical.Hardening.AliasChecks.detached": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.moved.heap 1 Practical.Hardening.AliasChecks.child [] = Option.some (1, 1)",
+    "Practical.Hardening.AliasChecks.keptTail": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.small.heap 1 Practical.Hardening.AliasChecks.tailView [0] = Option.some (2, 1)",
+    "Practical.Hardening.AliasChecks.newBound": "Practical.Hardening.Projection.probe Practical.Hardening.AliasChecks.small.heap 1 (Practical.Hardening.Growth.head Practical.Hardening.AliasChecks.small) [1] = Option.none",
+    "Practical.Hardening.AliasChecks.regrown": "Practical.Hardening.Projection.probe (Practical.Hardening.Growth.grow Practical.Hardening.AliasChecks.small (Practical.Hardening.Growth.Request.resize 2) Practical.Hardening.Growth.Choice.move).heap 1 Practical.Hardening.AliasChecks.tailView [0] = Option.none",
+    "Practical.Hardening.AliasChecks.failedClear": "Practical.Hardening.Projection.probe (Practical.Hardening.Growth.grow Practical.Hardening.AliasChecks.small (Practical.Hardening.Growth.Request.resize 3) Practical.Hardening.Growth.Choice.fail).heap 1 Practical.Hardening.AliasChecks.tailView [0] = Option.none",
+    "Practical.Hardening.AliasChecks.failedReserve": "Practical.Hardening.Projection.probe (Practical.Hardening.Growth.grow Practical.Hardening.AliasChecks.small (Practical.Hardening.Growth.Request.reserve 3) Practical.Hardening.Growth.Choice.fail).heap 1 Practical.Hardening.AliasChecks.tailView [0] = Option.some (2, 1)",
+    "Practical.Hardening.AliasChecks.replaced": "Practical.Hardening.Projection.probe (Practical.Hardening.Growth.grow Practical.Hardening.AliasChecks.small (Practical.Hardening.Growth.Request.append (Option.some Practical.Hardening.AliasChecks.child)) Practical.Hardening.Growth.Choice.fail).heap 1 Practical.Hardening.AliasChecks.tailView [0] = Option.some (1, 1)",
+    "Practical.Hardening.AliasChecks.noAppend": "(Practical.Hardening.Growth.grow Practical.Hardening.AliasChecks.base (Practical.Hardening.Growth.Request.append (Option.some Practical.Hardening.AliasChecks.child)) Practical.Hardening.Growth.Choice.fail).heap.cell 0 2 = Option.none",
+    "Practical.Hardening.AliasChecks.branchBad": "Practical.Hardening.Alias.checked 12 Practical.Hardening.AliasChecks.either Practical.Hardening.AliasChecks.follow = Bool.false",
+    "Practical.Hardening.AliasChecks.branchGood": "Practical.Hardening.Alias.checked 12 (Practical.Hardening.Control.Code.jump (Practical.Hardening.Control.Signal.ret [])) Practical.Hardening.AliasChecks.follow = Bool.true",
+    "Practical.Hardening.AliasChecks.incomplete": "Practical.Hardening.Alias.checked 0 (Practical.Hardening.Control.Code.jump (Practical.Hardening.Control.Signal.ret [])) Practical.Hardening.AliasChecks.follow = Bool.false",
+    "Practical.Hardening.AliasChecks.reusedTail": "Practical.Hardening.Alias.every (fun t => (Practical.Hardening.Projection.probe t.heap 1 Practical.Hardening.AliasChecks.tailView [0]).isSome) Practical.Hardening.AliasChecks.base [Practical.Hardening.Growth.Request.reserve 2, Practical.Hardening.Growth.Request.resize 1] = Bool.true",
+    "Practical.Hardening.AliasChecks.clearedTail": "Practical.Hardening.Alias.every (fun t => (Practical.Hardening.Projection.probe t.heap 1 Practical.Hardening.AliasChecks.tailView [0]).isSome) Practical.Hardening.AliasChecks.base [Practical.Hardening.Growth.Request.reserve 2, Practical.Hardening.Growth.Request.resize 1, Practical.Hardening.Growth.Request.resize 2] = Bool.false",
+    "Practical.Hardening.AliasChecks.failedThenMoved": "Practical.Hardening.Alias.every (fun t => (Practical.Hardening.Projection.probe t.heap 1 (Practical.Hardening.Growth.head Practical.Hardening.AliasChecks.base) [0]).isSome) Practical.Hardening.AliasChecks.base [Practical.Hardening.Growth.Request.reserve 2, Practical.Hardening.Growth.Request.reserve 3] = Bool.false",
+    "Practical.Hardening.AliasChecks.alwaysDetached": "Practical.Hardening.Alias.every (fun t => (Practical.Hardening.Projection.probe t.heap 1 Practical.Hardening.AliasChecks.child []).isSome) Practical.Hardening.AliasChecks.base [Practical.Hardening.Growth.Request.resize 1, Practical.Hardening.Growth.Request.reserve 3, Practical.Hardening.Growth.Request.resize 5] = Bool.true",
+    "Practical.Hardening.Specialize.collected": "∀ {p : Practical.Hardening.Specialize.Pattern} {t : Practical.Hardening.Specialize.Ty} {f : Practical.Hardening.Specialize.Facts}, Practical.Hardening.Specialize.gather p t = Option.some f → List.map Prod.fst f = Practical.Hardening.Specialize.vars p ∧ ∀ (s : Practical.Hardening.Specialize.Sub), Practical.Hardening.Specialize.agrees f s ↔ Practical.Hardening.Specialize.subst s p = t",
+    "Practical.Hardening.Specialize.attainable": "∀ (s : Practical.Hardening.Specialize.Sub) (p : Practical.Hardening.Specialize.Pattern), ∃ f, Practical.Hardening.Specialize.gather p (Practical.Hardening.Specialize.subst s p) = Option.some f",
+    "Practical.Hardening.Specialize.forced": "∀ {s : Practical.Hardening.Specialize.Sub} {f : Practical.Hardening.Specialize.Facts} {i : Nat}, Practical.Hardening.Specialize.agrees f s → i ∈ List.map Prod.fst f → Practical.Hardening.Specialize.pick f i = s i",
+    "Practical.Hardening.Specialize.solve": "∀ {d : Practical.Hardening.Specialize.Target} {t : Practical.Hardening.Specialize.Ty} {k : Practical.Hardening.Specialize.Key}, Practical.Hardening.Specialize.resolve d t = Option.some k ↔ Practical.Hardening.Specialize.solves d t k",
+    "Practical.Hardening.Specialize.unique": "∀ {d : Practical.Hardening.Specialize.Target} {t : Practical.Hardening.Specialize.Ty} {a b : Practical.Hardening.Specialize.Key}, Practical.Hardening.Specialize.solves d t a → Practical.Hardening.Specialize.solves d t b → a = b",
+    "Practical.Hardening.Selection.preserved": "∀ {l : Practical.Hardening.Selection.Labels} {ops : List Practical.Hardening.Execution.Op} {i : Nat}, (∀ (op : Practical.Hardening.Execution.Op), op ∈ ops → Practical.Hardening.Selection.dst l op ≠ Option.some i) → ∀ (s : Practical.Hardening.Selection.Store), Practical.Hardening.Selection.run l s ops i = s i",
+    "Practical.Hardening.Selection.saved": "∀ {l : Practical.Hardening.Selection.Labels} {ops : List Practical.Hardening.Execution.Op} {dest : Nat}, (∀ (op : Practical.Hardening.Execution.Op), op ∈ ops → Practical.Hardening.Selection.dst l op ≠ Option.some dest) → ∀ (s : Practical.Hardening.Selection.Store) (src : Nat) (before : List Practical.Hardening.Execution.Op), Practical.Hardening.Selection.run l s (before ++ Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.copy dest src) :: ops) dest = Practical.Hardening.Selection.run l s before src",
+    "Practical.Hardening.Selection.replaced": "∀ {l : Practical.Hardening.Selection.Labels} {ops : List Practical.Hardening.Execution.Op} {n : Nat}, (∀ (op : Practical.Hardening.Execution.Op), op ∈ ops → Practical.Hardening.Selection.dst l op ≠ Option.some (l n).fst) → ∀ (s : Practical.Hardening.Selection.Store), Practical.Hardening.Selection.run l s (Practical.Hardening.Execution.Op.create n :: ops) (l n).fst = (l n).snd",
+    "Practical.Hardening.Selection.normal": "∀ (q : Practical.Hardening.Selection.Site) (ops : List Practical.Hardening.Execution.Op) (late : List Practical.Hardening.Storage.Action) (out : Practical.Hardening.Summary.Slots) (k : Practical.Hardening.Specialize.Key), Practical.Hardening.Selection.key q (Option.some (Practical.Hardening.Control.Outcome.normal ops late out)) = Option.some k ↔ ∃ d, Practical.Hardening.Selection.run q.labels q.start ops q.slot = Practical.Hardening.Selection.Cell.known d ∧ Practical.Hardening.Specialize.solves d q.actual k",
+    "Practical.Hardening.Selection.total": "∀ (q : Practical.Hardening.Selection.Site) (fuel : Nat), (Practical.Hardening.Explore.rows fuel (Practical.Hardening.Control.beginAt q.body)).all (Practical.Hardening.Selection.ready q) = Bool.true ↔ Practical.Hardening.Selection.Complete q fuel",
+    "Practical.Hardening.Selection.collected": "∀ {q : Practical.Hardening.Selection.Site} {fuel : Nat} {ks : List Practical.Hardening.Specialize.Key}, Practical.Hardening.Selection.collect q fuel = Option.some ks → Practical.Hardening.Selection.Complete q fuel ∧ ∀ (k : Practical.Hardening.Specialize.Key), k ∈ ks ↔ Practical.Hardening.Selection.Chooses q k",
+    "Practical.Hardening.Selection.refusal": "∀ (q : Practical.Hardening.Selection.Site) (fuel : Nat), Practical.Hardening.Selection.collect q fuel = Option.none ↔ ¬Practical.Hardening.Selection.Complete q fuel",
+    "Practical.Hardening.Selection.coverage": "∀ {q : Practical.Hardening.Selection.Site} {b : Practical.Hardening.Selection.Library} {fuel : Nat}, Practical.Hardening.Storage.Valid b.entry → Practical.Hardening.Selection.check q b fuel = Bool.true → Practical.Hardening.Selection.Complete q fuel ∧ ∀ (k : Practical.Hardening.Specialize.Key), Practical.Hardening.Selection.Chooses q k → ∃ r, b.body k = Option.some r ∧ (∀ (env : Practical.Hardening.Control.Env), ¬Practical.Hardening.Control.Beyond env fuel (Practical.Hardening.Control.beginAt r.body)) ∧ ∀ (env : Practical.Hardening.Control.Env) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt r.body) o → Practical.Hardening.Route.Checked b.entry r b.shape o",
+    "Practical.Hardening.SelectionChecks.sharedParameter": "Practical.Hardening.Specialize.resolve (Practical.Hardening.SelectionChecks.generic 0) (Practical.Hardening.SelectionChecks.both Practical.Hardening.SelectionChecks.int Practical.Hardening.SelectionChecks.int) = Option.some (0, [Practical.Hardening.SelectionChecks.int])",
+    "Practical.Hardening.SelectionChecks.conflict": "Practical.Hardening.Specialize.resolve (Practical.Hardening.SelectionChecks.generic 0) (Practical.Hardening.SelectionChecks.both Practical.Hardening.SelectionChecks.int Practical.Hardening.SelectionChecks.narrow) = Option.none",
+    "Practical.Hardening.SelectionChecks.ordered": "Practical.Hardening.Specialize.resolve Practical.Hardening.SelectionChecks.distinctArgs (Practical.Hardening.SelectionChecks.both Practical.Hardening.SelectionChecks.narrow Practical.Hardening.SelectionChecks.int) = Option.some (1, [Practical.Hardening.SelectionChecks.narrow, Practical.Hardening.SelectionChecks.int])",
+    "Practical.Hardening.SelectionChecks.binding": "Practical.Hardening.Specialize.resolve (Practical.Hardening.SelectionChecks.closed Practical.Hardening.SelectionChecks.int) (Practical.Hardening.SelectionChecks.both Practical.Hardening.SelectionChecks.narrow Practical.Hardening.SelectionChecks.narrow) = Option.none",
+    "Practical.Hardening.SelectionChecks.missing": "Practical.Hardening.Specialize.resolve (have __src := Practical.Hardening.SelectionChecks.distinctArgs; { decl := __src.decl, arity := 3, captured := __src.captured, signature := __src.signature }) (Practical.Hardening.SelectionChecks.both Practical.Hardening.SelectionChecks.int Practical.Hardening.SelectionChecks.int) = Option.none",
+    "Practical.Hardening.SelectionChecks.outside": "Practical.Hardening.Specialize.resolve (have __src := Practical.Hardening.SelectionChecks.distinctArgs; { decl := __src.decl, arity := 1, captured := __src.captured, signature := __src.signature }) (Practical.Hardening.SelectionChecks.both Practical.Hardening.SelectionChecks.int Practical.Hardening.SelectionChecks.int) = Option.none",
+    "Practical.Hardening.SelectionChecks.tag": "Practical.Hardening.Specialize.resolve (Practical.Hardening.SelectionChecks.generic 0) ((Practical.Hardening.Specialize.Ty.wrap 1 Practical.Hardening.SelectionChecks.int).pair (Practical.Hardening.Specialize.Ty.wrap 0 Practical.Hardening.SelectionChecks.int)) = Option.none",
+    "Practical.Hardening.SelectionChecks.short": "Practical.Hardening.Specialize.resolve Practical.Hardening.SelectionChecks.distinctArgs (Practical.Hardening.Specialize.Ty.wrap 0 Practical.Hardening.SelectionChecks.int) = Option.none",
+    "Practical.Hardening.SelectionChecks.captureOnly": "Practical.Hardening.Specialize.resolve { decl := 5, arity := 1, captured := [(0, Practical.Hardening.SelectionChecks.narrow)], signature := Practical.Hardening.Specialize.Pattern.fixed Practical.Hardening.SelectionChecks.int } Practical.Hardening.SelectionChecks.int = Option.some (5, [Practical.Hardening.SelectionChecks.narrow])",
+    "Practical.Hardening.SelectionChecks.droppedGeneric": "Practical.Hardening.Selection.check Practical.Hardening.SelectionChecks.mixed (Practical.Hardening.SelectionChecks.library 2 Bool.false) 32 = Bool.false",
+    "Practical.Hardening.SelectionChecks.droppedConcrete": "Practical.Hardening.Selection.check Practical.Hardening.SelectionChecks.mixed (Practical.Hardening.SelectionChecks.library 1 Bool.true) 32 = Bool.false",
+    "Practical.Hardening.SelectionChecks.bothLive": "Practical.Hardening.Selection.check Practical.Hardening.SelectionChecks.mixed (Practical.Hardening.SelectionChecks.library 0 Bool.true) 32 = Bool.true",
+    "Practical.Hardening.SelectionChecks.nilArm": "Practical.Hardening.Selection.collect (Practical.Hardening.SelectionChecks.sample Practical.Hardening.Selection.Cell.nil) 32 = Option.none",
+    "Practical.Hardening.SelectionChecks.opaqueArm": "Practical.Hardening.Selection.collect (Practical.Hardening.SelectionChecks.sample Practical.Hardening.Selection.Cell.unknown) 32 = Option.none",
+    "Practical.Hardening.SelectionChecks.oneMismatch": "Practical.Hardening.Selection.collect (Practical.Hardening.SelectionChecks.sample (Practical.Hardening.Selection.Cell.known (Practical.Hardening.SelectionChecks.closed Practical.Hardening.SelectionChecks.narrow))) 32 = Option.none",
+    "Practical.Hardening.SelectionChecks.limited": "Practical.Hardening.Selection.collect Practical.Hardening.SelectionChecks.mixed 1 = Option.none",
+    "Practical.Hardening.SelectionChecks.noBody": "Practical.Hardening.Selection.check Practical.Hardening.SelectionChecks.mixed (have __src := Practical.Hardening.SelectionChecks.library 0 Bool.false; { entry := __src.entry, shape := __src.shape, body := fun k => if k = (1, [Practical.Hardening.SelectionChecks.int]) then Option.none else Option.some (Practical.Hardening.SelectionChecks.reader 0) }) 32 = Bool.false",
+    "Practical.Hardening.SelectionChecks.trap": "Practical.Hardening.Selection.collect (have __src := Practical.Hardening.SelectionChecks.sample Practical.Hardening.Selection.Cell.nil; { body := Practical.Hardening.SelectionChecks.branch (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.stop) (Practical.Hardening.SelectionChecks.put 0), start := __src.start, labels := __src.labels, slot := __src.slot, actual := __src.actual }) 32 = Option.some [(0, [])]",
+    "Practical.Hardening.SelectionChecks.prior": "Practical.Hardening.Selection.collect (have __src := Practical.Hardening.SelectionChecks.mixed; { body := (Practical.Hardening.SelectionChecks.put 0).seq (Practical.Hardening.SelectionChecks.save.seq (Practical.Hardening.SelectionChecks.put 1)), start := __src.start, labels := __src.labels, slot := 2, actual := __src.actual }) 32 = Option.some [(0, [])]",
+    "Practical.Hardening.SelectionChecks.newest": "Practical.Hardening.Selection.collect (have __src := Practical.Hardening.SelectionChecks.mixed; { body := (Practical.Hardening.SelectionChecks.put 0).seq (Practical.Hardening.SelectionChecks.put 1), start := __src.start, labels := __src.labels, slot := __src.slot, actual := __src.actual }) 32 = Option.some [(1, [Practical.Hardening.SelectionChecks.int])]",
+    "Practical.Hardening.SelectionChecks.retiredSlot": "Practical.Hardening.Selection.collect (have __src := Practical.Hardening.SelectionChecks.mixed; { body := Practical.Hardening.SelectionChecks.change.seq (Practical.Hardening.Control.Code.act (Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.drop 1))), start := __src.start, labels := __src.labels, slot := __src.slot, actual := __src.actual }) 32 = Option.none",
+    "Practical.Hardening.SelectionChecks.distinctKeys": "Practical.Hardening.Selection.check Practical.Hardening.SelectionChecks.specializeTwice (have __src := Practical.Hardening.SelectionChecks.library 2 Bool.false; { entry := __src.entry, shape := __src.shape, body := fun k => Option.some (Practical.Hardening.SelectionChecks.reader (if k.snd = [Practical.Hardening.SelectionChecks.narrow] then 1 else 0)) }) 32 = Bool.false",
+    "Practical.Hardening.CallFrame.actualRead": "∀ (f : Practical.Hardening.CallFrame.Frame) (s : Practical.Hardening.Storage.State) (i : Nat), Practical.Hardening.Execution.allowed (Practical.Hardening.CallFrame.enter f s).next (Practical.Hardening.CallFrame.enter f s) (Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.inspect i)) = (Practical.Hardening.CallFrame.localState f s).live ((Practical.Hardening.CallFrame.localState f s).slot (f.actual i))",
+    "Practical.Hardening.CallFrame.entry": "∀ {f : Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Execution.scan s.next s f.before = Bool.true → Practical.Hardening.Execution.Safe s.next s f.before ∧ Practical.Hardening.Execution.protects s.next s (Practical.Hardening.CallFrame.enter f s)",
+    "Practical.Hardening.CallFrame.position": "∀ {r : Practical.Hardening.CallFrame.Packet} {i o : Nat}, r.values[i]? = Option.some (Option.some o) → ∀ (f : Practical.Hardening.CallFrame.Frame) (s : Practical.Hardening.Storage.State), (Practical.Hardening.CallFrame.resume f s r).slot i = o",
+    "Practical.Hardening.CallFrame.untouched": "∀ {r : Practical.Hardening.CallFrame.Packet} {i : Nat}, r.values[i]?.join = Option.none → ∀ (f : Practical.Hardening.CallFrame.Frame) (s : Practical.Hardening.Storage.State), (Practical.Hardening.CallFrame.resume f s r).slot i = (Practical.Hardening.CallFrame.localState f s).slot i",
+    "Practical.Hardening.CallFrame.restored": "∀ {f : Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State} {r : Practical.Hardening.CallFrame.Packet}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Execution.scan s.next s f.before = Bool.true → Practical.Hardening.CallFrame.Good (Practical.Hardening.CallFrame.enter f s) r → Practical.Hardening.Execution.protects s.next s (Practical.Hardening.CallFrame.resume f s r)",
+    "Practical.Hardening.CallFrame.discharge": "∀ {f : Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State} {r : Practical.Hardening.CallFrame.Packet}, s.next ≤ (Practical.Hardening.CallFrame.enter f s).next → Practical.Hardening.Execution.protects s.next s (Practical.Hardening.CallFrame.resume f s r) → Practical.Hardening.CallFrame.Good (Practical.Hardening.CallFrame.enter f s) r → Practical.Hardening.Execution.scan s.next (Practical.Hardening.CallFrame.resume f s r) (List.map Practical.Hardening.Execution.Op.use f.after) = Bool.true → Practical.Hardening.CallFrame.Good s (Practical.Hardening.CallFrame.finish f s r) → Practical.Hardening.CallFrame.Accounted f s r",
+    "Practical.Hardening.CallFrame.composed": "∀ {f : Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State} {r : Practical.Hardening.CallFrame.Packet}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Execution.scan s.next s f.before = Bool.true → Practical.Hardening.CallFrame.Good (Practical.Hardening.CallFrame.enter f s) r → Practical.Hardening.CallFrame.accepts f s r = Bool.true → List.map Option.isSome r.values = f.expects ∧ Practical.Hardening.Execution.Safe s.next (Practical.Hardening.CallFrame.resume f s r) (List.map Practical.Hardening.Execution.Op.use f.after) ∧ Practical.Hardening.CallFrame.Good s (Practical.Hardening.CallFrame.finish f s r) ∧ List.map Option.isSome (Practical.Hardening.CallFrame.finish f s r).values = f.shape ∧ Practical.Hardening.CallFrame.Accounted f s r",
+    "Practical.Hardening.Compose.descent": "∀ {fs : List Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Compose.prepared fs s = Bool.true → Practical.Hardening.Compose.Prefixes fs s ∧ Practical.Hardening.Storage.Valid (Practical.Hardening.Compose.descend fs s)",
+    "Practical.Hardening.Compose.chain": "∀ {fs : List Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State} {r t : Practical.Hardening.CallFrame.Packet}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Compose.prepared fs s = Bool.true → Practical.Hardening.CallFrame.Good (Practical.Hardening.Compose.descend fs s) r → Practical.Hardening.Compose.unwind fs s r = Option.some t → Practical.Hardening.Compose.LinkedFrames fs s r t ∧ Practical.Hardening.CallFrame.Good s t",
+    "Practical.Hardening.Compose.result": "∀ {s : Practical.Hardening.Storage.State} {p : Practical.Hardening.Returns.Path} {shape : List Bool}, Practical.Hardening.Returns.Sound s p shape → Practical.Hardening.CallFrame.Good s (Practical.Hardening.Compose.returned s p) ∧ List.map Option.isSome (Practical.Hardening.Compose.returned s p).values = shape",
+    "Practical.Hardening.Compose.coverage": "∀ {p : Practical.Hardening.Compose.Program} {s : Practical.Hardening.Storage.State} {fuel : Nat}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Compose.check p s fuel = Bool.true → Practical.Hardening.Compose.Verified p s fuel",
+    "Practical.Hardening.Compose.demand": "∀ {p : Practical.Hardening.Compose.Program} {s : Practical.Hardening.Storage.State} {fuel : Nat}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Compose.check p s fuel = Bool.true → ∀ {k : Practical.Hardening.Specialize.Key} {body : Practical.Hardening.Control.Code} {env : Practical.Hardening.Control.Env} {i : Nat} {rest : List Practical.Hardening.Execution.Op} {pending : List Practical.Hardening.Storage.Action} {out : Practical.Hardening.Summary.Slots}, Practical.Hardening.Selection.Chooses p.target k → p.body k = Option.some body → Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt body) (Practical.Hardening.Control.Outcome.normal (Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.inspect i) :: rest) pending out) → have t := Practical.Hardening.Compose.descend p.callers s; t.live (t.slot i) = Bool.true",
+    "Practical.Hardening.Compose.scalarExit": "∀ {f : Practical.Hardening.CallFrame.Frame} {fs : List Practical.Hardening.CallFrame.Frame} {s : Practical.Hardening.Storage.State} {r t : Practical.Hardening.CallFrame.Packet}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Compose.prepared (f :: fs) s = Bool.true → Practical.Hardening.CallFrame.Good (Practical.Hardening.Compose.descend (f :: fs) s) r → Practical.Hardening.Compose.unwind (f :: fs) s r = Option.some t → ¬Bool.true ∈ f.shape → ∀ (o : Practical.Own.Owner), t.heap.live o = s.live o",
+    "Practical.Hardening.ComposeChecks.nested": "Practical.Hardening.ComposeChecks.score Practical.Hardening.ComposeChecks.exampleCall = Bool.true",
+    "Practical.Hardening.ComposeChecks.oneSwap": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 1 Bool.true Bool.false 0 2) = Bool.false",
+    "Practical.Hardening.ComposeChecks.twoSwaps": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 1 Bool.true Bool.true 0 2) = Bool.true",
+    "Practical.Hardening.ComposeChecks.named": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 3 Bool.true Bool.false 1 1) = Bool.false",
+    "Practical.Hardening.ComposeChecks.alias": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 2 Bool.false Bool.false 0 0) = Bool.true",
+    "Practical.Hardening.ComposeChecks.dropOther": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 4 Bool.true Bool.true 1 1) = Bool.true",
+    "Practical.Hardening.ComposeChecks.wrongLayout": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := [Bool.true, Bool.true, Bool.false], after := __src.after, output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.missingSlot": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := [Bool.true, Bool.false], after := __src.after, output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.scalarHole": "Practical.Hardening.ComposeChecks.rootWith (have __src := Practical.Hardening.ComposeChecks.root; { before := __src.before, actual := __src.actual, expects := [Bool.true, Bool.true], after := __src.after, output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.reused": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := __src.expects, after := __src.after, output := [Option.some 0, Option.none, Option.some 0], shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.returnedDead": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := __src.expects, after := [Practical.Hardening.Storage.Action.drop 2], output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.lost": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := __src.expects, after := [Practical.Hardening.Storage.Action.copy 0 2], output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.leak": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 5 Bool.false Bool.false 0 4) = Bool.false",
+    "Practical.Hardening.ComposeChecks.expired": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.chainAt 4 Bool.false Bool.false 0 3) = Bool.false",
+    "Practical.Hardening.ComposeChecks.duplicateDrop": "Practical.Hardening.ComposeChecks.rootWith (have __src := Practical.Hardening.ComposeChecks.root; { before := __src.before, actual := __src.actual, expects := __src.expects, after := Practical.Hardening.Storage.Action.drop 0 :: Practical.Hardening.ComposeChecks.root.after, output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.priorCell": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := __src.expects, after := [Practical.Hardening.Storage.Action.copy 6 0, Practical.Hardening.Storage.Action.drop 0, Practical.Hardening.Storage.Action.inspect 6], output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.replacement": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := __src.expects, after := [Practical.Hardening.Storage.Action.grow 0 Bool.true], output := __src.output, shape := __src.shape }) = Bool.true",
+    "Practical.Hardening.ComposeChecks.staleAfterMove": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := __src.before, actual := __src.actual, expects := __src.expects, after := [Practical.Hardening.Storage.Action.copy 6 0, Practical.Hardening.Storage.Action.grow 0 Bool.true, Practical.Hardening.Storage.Action.inspect 6], output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.oldBorrow": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := [Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.drop 1)], actual := __src.actual, expects := __src.expects, after := __src.after, output := __src.output, shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.aliasArgs": "Practical.Hardening.ComposeChecks.rootWith (have __src := Practical.Hardening.ComposeChecks.root; { before := __src.before, actual := fun x => 4, expects := __src.expects, after := __src.after, output := __src.output, shape := __src.shape }) = Bool.true",
+    "Practical.Hardening.ComposeChecks.passBorrow": "Practical.Hardening.ComposeChecks.relayWith (have __src := Practical.Hardening.ComposeChecks.plain; { before := [Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.copy 6 0)], actual := __src.actual, expects := __src.expects, after := [Practical.Hardening.Storage.Action.drop 0], output := [Option.some 6, Option.none, Option.some 2], shape := __src.shape }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.longChain": "Practical.Hardening.ComposeChecks.score (have __src := Practical.Hardening.ComposeChecks.exampleCall; { callers := Practical.Hardening.ComposeChecks.root :: List.replicate 6 Practical.Hardening.ComposeChecks.plain, target := __src.target, shape := __src.shape, body := __src.body }) = Bool.true",
+    "Practical.Hardening.ComposeChecks.both": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.twoReaders 0) = Bool.true",
+    "Practical.Hardening.ComposeChecks.secondRequired": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.twoReaders 2) = Bool.false",
+    "Practical.Hardening.ComposeChecks.absent": "Practical.Hardening.ComposeChecks.score (have __src := Practical.Hardening.ComposeChecks.twoReaders 0; { callers := __src.callers, target := __src.target, shape := __src.shape, body := fun k => if k.fst = 1 then Option.none else Option.some (Practical.Hardening.ComposeChecks.produce 0) }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.tooShort": "Practical.Hardening.Compose.check Practical.Hardening.ComposeChecks.exampleCall Practical.Hardening.Controls.initial 1 = Bool.false",
+    "Practical.Hardening.ComposeChecks.stopped": "Practical.Hardening.ComposeChecks.score (have __src := Practical.Hardening.ComposeChecks.chainAt 0 Bool.false Bool.false 0 2; { callers := __src.callers, target := __src.target, shape := __src.shape, body := fun x => Option.some (Practical.Hardening.Control.Code.choose (Practical.Hardening.Control.Guard.input 0 Bool.true) (Practical.Hardening.ComposeChecks.produce 0) (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.stop)) }) = Bool.true",
+    "Practical.Hardening.ComposeChecks.badStop": "Practical.Hardening.ComposeChecks.score (have __src := Practical.Hardening.ComposeChecks.chainAt 0 Bool.false Bool.false 0 2; { callers := __src.callers, target := __src.target, shape := __src.shape, body := fun x => Option.some (Practical.Hardening.Control.Code.choose (Practical.Hardening.Control.Guard.input 0 Bool.true) (Practical.Hardening.ComposeChecks.produce 0) ((Practical.Hardening.Control.Code.act (Practical.Hardening.Execution.Op.use (Practical.Hardening.Storage.Action.inspect 1))).seq (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.stop))) }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.badReturn": "Practical.Hardening.ComposeChecks.score (have __src := Practical.Hardening.ComposeChecks.exampleCall; { callers := __src.callers, target := __src.target, shape := __src.shape, body := fun x => Option.some (Practical.Hardening.Control.Code.choose (Practical.Hardening.Control.Guard.input 0 Bool.true) (Practical.Hardening.ComposeChecks.produce 0) (Practical.Hardening.Control.Code.jump (Practical.Hardening.Control.Signal.ret [Option.some 0, Option.none, Option.some 1]))) }) = Bool.false",
+    "Practical.Hardening.ComposeChecks.narrowCall": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.specialized Practical.Hardening.ComposeChecks.exampleCall Practical.Hardening.SelectionChecks.narrow Practical.Hardening.SelectionChecks.narrow) = Bool.true",
+    "Practical.Hardening.ComposeChecks.wrongInstance": "Practical.Hardening.ComposeChecks.score (Practical.Hardening.ComposeChecks.specialized Practical.Hardening.ComposeChecks.exampleCall Practical.Hardening.SelectionChecks.narrow Practical.Hardening.SelectionChecks.int) = Bool.false",
+    "Practical.Hardening.Limits.schedule": "∀ (n : Nat) (s : Practical.Hardening.Control.State) (fs : Practical.Hardening.Explore.Facts), (Practical.Hardening.Limits.plan n s fs).rows = List.map Prod.fst (Practical.Hardening.Explore.survey n s fs)",
+    "Practical.Hardening.Limits.full": "∀ (inspect : Practical.Hardening.Control.Outcome → Practical.Hardening.Limits.Finding) (n : Nat) (t : Practical.Hardening.Limits.Tree), (Practical.Hardening.Limits.visit inspect n t).closed = Bool.true ↔ Practical.Hardening.Limits.cost t ≤ n ∧ Practical.Hardening.Limits.Clear inspect t",
+    "Practical.Hardening.Limits.seen": "∀ {inspect : Practical.Hardening.Control.Outcome → Practical.Hardening.Limits.Finding} {n : Nat} {t : Practical.Hardening.Limits.Tree}, (Practical.Hardening.Limits.visit inspect n t).witness = Bool.true → ∃ o, Option.some o ∈ t.rows ∧ inspect o = Practical.Hardening.Limits.Finding.candidate Bool.true",
+    "Practical.Hardening.Limits.lengthCost": "∀ (inspect : Practical.Hardening.Control.Outcome → Practical.Hardening.Limits.Finding) (t : Practical.Hardening.Limits.Tree), (Practical.Hardening.Limits.visits inspect t).length = Practical.Hardening.Limits.cost t",
+    "Practical.Hardening.Limits.firstWitness": "∀ (inspect : Practical.Hardening.Control.Outcome → Practical.Hardening.Limits.Finding) (fuel : Nat) (t : Practical.Hardening.Limits.Tree), (Practical.Hardening.Limits.visit inspect fuel t).witness = Bool.true ↔ Bool.true ∈ List.take fuel (Practical.Hardening.Limits.visits inspect t)",
+    "Practical.Hardening.Limits.witness": "∀ {inspect : Practical.Hardening.Control.Outcome → Practical.Hardening.Limits.Finding} {fuel budget : Nat} {s : Practical.Hardening.Control.State}, (Practical.Hardening.Limits.visit inspect budget (Practical.Hardening.Limits.plan fuel s fun x => Option.none)).witness = Bool.true → ∃ env o, Practical.Hardening.Control.Finishes env s o ∧ inspect o = Practical.Hardening.Limits.Finding.candidate Bool.true",
+    "Practical.Hardening.Limits.exactCover": "∀ (fuel : Nat) (s : Practical.Hardening.Control.State) (inspect : Practical.Hardening.Control.Outcome → Practical.Hardening.Limits.Finding), Practical.Hardening.Limits.Clear inspect (Practical.Hardening.Limits.plan fuel s fun x => Option.none) ↔ Practical.Hardening.Limits.Covers fuel s inspect",
+    "Practical.Hardening.Limits.complete": "∀ (a : Practical.Hardening.Limits.Attempt) (s : Practical.Hardening.Control.State), (Practical.Hardening.Limits.run a s).closed = Bool.true ↔ Practical.Hardening.Limits.Whole a s",
+    "Practical.Hardening.Limits.safe": "∀ (start : Bool) (s : Practical.Hardening.Control.State) (a b : Practical.Hardening.Limits.Attempt), Practical.Hardening.Limits.decide start s a b = VetVerdict.Verdict.proved ↔ start = Bool.true ∧ (Practical.Hardening.Limits.run a s).witness = Bool.false ∧ (Practical.Hardening.Limits.Whole a s ∨ Practical.Hardening.Limits.Whole b s)",
+    "Practical.Hardening.Limits.noStitch": "∀ {s : Practical.Hardening.Control.State} {a b : Practical.Hardening.Limits.Attempt}, ¬Practical.Hardening.Limits.Whole a s → ¬Practical.Hardening.Limits.Whole b s → ∀ (start : Bool), Practical.Hardening.Limits.decide start s a b ≠ VetVerdict.Verdict.proved",
+    "Practical.Hardening.Limits.witnessWindow": "∀ (start : Bool) (s : Practical.Hardening.Control.State) (a b : Practical.Hardening.Limits.Attempt), Practical.Hardening.Limits.decide start s a b = VetVerdict.Verdict.violation ↔ start = Bool.true ∧ Bool.true ∈ List.take a.budget (Practical.Hardening.Limits.visits a.inspect (Practical.Hardening.Limits.plan a.depth s fun x => Option.none))",
+    "Practical.Hardening.Limits.violation": "∀ {start : Bool} {s : Practical.Hardening.Control.State} {a b : Practical.Hardening.Limits.Attempt}, Practical.Hardening.Limits.decide start s a b = VetVerdict.Verdict.violation → start = Bool.true ∧ ∃ env o, Practical.Hardening.Control.Finishes env s o ∧ a.inspect o = Practical.Hardening.Limits.Finding.candidate Bool.true",
+    "Practical.Hardening.Limits.cutoff": "∀ {s : Practical.Hardening.Control.State} {a b : Practical.Hardening.Limits.Attempt}, Practical.Hardening.Limits.cost (Practical.Hardening.Limits.plan a.depth s fun x => Option.none) > a.budget → (Practical.Hardening.Limits.run a s).witness = Bool.false → ¬Practical.Hardening.Limits.Whole b s → Practical.Hardening.Limits.decide Bool.true s a b = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.Limits.bypassExact": "∀ (paths single pending : Bool) (visits : List Bool), Practical.Hardening.Limits.bypass paths single pending visits = Bool.true ↔ paths = Bool.true ∧ single = Bool.true ∧ pending = Bool.true ∧ visits ≠ [] ∧ ∀ (b : Bool), b ∈ visits → b = Bool.true",
+    "Practical.Hardening.Limits.continued": "∀ {paths single pending : Bool} {visits : List Bool}, Bool.false ∈ visits → Practical.Hardening.Limits.bypass paths single pending visits = Bool.false",
+    "Practical.Hardening.Limits.validity": "∀ {s : Practical.Hardening.Storage.State} {r : Practical.Hardening.Route.Routine} {shape : List Bool} {o : Practical.Hardening.Control.Outcome}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Limits.checked s r shape o = Bool.true → Practical.Hardening.Route.Checked s r shape o",
+    "Practical.Hardening.Limits.ownership": "∀ {s : Practical.Hardening.Storage.State} {r : Practical.Hardening.Route.Routine} {shape : List Bool} {a b : Practical.Hardening.Limits.Method} {start : Bool}, Practical.Hardening.Storage.Valid s → Practical.Hardening.Limits.decide start (Practical.Hardening.Control.beginAt r.body) (Practical.Hardening.Limits.attempt s r shape a) (Practical.Hardening.Limits.attempt s r shape b) = VetVerdict.Verdict.proved → ∀ (env : Practical.Hardening.Control.Env) (o : Practical.Hardening.Control.Outcome), Practical.Hardening.Control.Finishes env (Practical.Hardening.Control.beginAt r.body) o → Practical.Hardening.Route.Checked s r shape o",
+    "Practical.Hardening.LimitsChecks.exactBudget": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.allClear Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.proved",
+    "Practical.Hardening.LimitsChecks.noWork": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split (have __src := Practical.Hardening.LimitsChecks.allClear; { depth := __src.depth, budget := 0, inspect := __src.inspect }) Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.pending": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split (have __src := Practical.Hardening.LimitsChecks.allClear; { depth := __src.depth, budget := 2, inspect := __src.inspect }) Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.remainingDepth": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split (have __src := Practical.Hardening.LimitsChecks.allClear; { depth := 1, budget := __src.budget, inspect := __src.inspect }) Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.partials": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.left Practical.Hardening.LimitsChecks.right = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.freshStart": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.left Practical.Hardening.LimitsChecks.allClear = VetVerdict.Verdict.proved",
+    "Practical.Hardening.LimitsChecks.hypothetical": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.suspect Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.lateProof": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.suspect Practical.Hardening.LimitsChecks.allClear = VetVerdict.Verdict.proved",
+    "Practical.Hardening.LimitsChecks.firstHit": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.fastHit Practical.Hardening.LimitsChecks.allClear = VetVerdict.Verdict.violation",
+    "Practical.Hardening.LimitsChecks.laterHit": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.lastHit Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.violation",
+    "Practical.Hardening.LimitsChecks.hidden": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.split (have __src := Practical.Hardening.LimitsChecks.lastHit; { depth := __src.depth, budget := 2, inspect := __src.inspect }) Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.openEntry": "Practical.Hardening.Limits.decide Bool.false Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.allClear Practical.Hardening.LimitsChecks.allClear = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.unconfirmed": "Practical.Hardening.Limits.decide Bool.false Practical.Hardening.LimitsChecks.split Practical.Hardening.LimitsChecks.fastHit Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.correlated": "Practical.Hardening.Limits.decide Bool.true Practical.Hardening.LimitsChecks.repeated (have __src := Practical.Hardening.LimitsChecks.left; { depth := 3, budget := __src.budget, inspect := __src.inspect }) Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.proved",
+    "Practical.Hardening.LimitsChecks.unbounded": "Practical.Hardening.Limits.decide Bool.true (Practical.Hardening.Control.beginAt (Practical.Hardening.Control.Code.loop 5 (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.next) (Practical.Hardening.Control.Code.jump Practical.Hardening.Control.Signal.next))) Practical.Hardening.LimitsChecks.allClear Practical.Hardening.LimitsChecks.blocked = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.closedOwner": "Practical.Hardening.LimitsChecks.trial Bool.true 8 = VetVerdict.Verdict.proved",
+    "Practical.Hardening.LimitsChecks.missingOwner": "Practical.Hardening.LimitsChecks.trial Bool.false 8 = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.beforeCleanup": "Practical.Hardening.LimitsChecks.trial Bool.true 2 = VetVerdict.Verdict.openGoal",
+    "Practical.Hardening.LimitsChecks.absent": "Practical.Hardening.Limits.bypass Bool.true Bool.true Bool.true [] = Bool.false",
+    "Practical.Hardening.LimitsChecks.partialProof": "Practical.Hardening.Limits.bypass Bool.false Bool.true Bool.true [Bool.true] = Bool.false",
+    "Practical.Hardening.LimitsChecks.differentContext": "Practical.Hardening.Limits.bypass Bool.true Bool.false Bool.true [Bool.true] = Bool.false",
+    "Practical.Hardening.LimitsChecks.everyVisit": "Practical.Hardening.Limits.bypass Bool.true Bool.true Bool.true [Bool.true, Bool.true] = Bool.true",
+    "Practical.Hardening.LimitsChecks.earlierVisit": "Practical.Hardening.Limits.bypass Bool.true Bool.true Bool.true [Bool.false, Bool.true] = Bool.false",
+    "Practical.Hardening.LimitsChecks.laterVisit": "Practical.Hardening.Limits.bypass Bool.true Bool.true Bool.true [Bool.true, Bool.false] = Bool.false",
+    "Practical.Hardening.Order.sameRule": "∀ (r : Practical.Hardening.Order.Rule) (x y z cell : Nat), Practical.Hardening.Order.combine r x y z cell = Practical.Hardening.Order.applyRule r x y z cell",
+    "Practical.Hardening.Order.preserve": "∀ (e : Practical.Hardening.Order.Expr) (k : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Order.run (Practical.Hardening.Order.lower e k) xs s = Practical.Hardening.Order.resume k xs (Practical.Hardening.Order.eval e s)",
+    "Practical.Hardening.Order.exactResult": "∀ (e : Practical.Hardening.Order.Expr) (s : Practical.Hardening.Order.State), Practical.Hardening.Order.run (Practical.Hardening.Order.lower e Practical.Hardening.Order.Code.done) [] s = match Practical.Hardening.Order.eval e s with | Practical.Hardening.Order.Answer.value x t => Practical.Hardening.Order.Result.normal [x] t | Practical.Hardening.Order.Answer.exit i t => Practical.Hardening.Order.Result.early i t",
+    "Practical.Hardening.Order.stop": "∀ {e : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {i : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.exit i t → ∀ (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Order.run (Practical.Hardening.Order.lower e k) xs s = Practical.Hardening.Order.Result.early i t",
+    "Practical.Hardening.Order.call": "∀ (e : Practical.Hardening.Order.Expr) (k : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Order.run (Practical.Hardening.Order.lower e.helper k) xs s = Practical.Hardening.Order.run (Practical.Hardening.Order.lower e k) xs s",
+    "Practical.Hardening.Order.order": "∀ {a b c : Practical.Hardening.Order.Expr} {s t u v : Practical.Hardening.Order.State} {x y z : Nat}, Practical.Hardening.Order.eval a s = Practical.Hardening.Order.Answer.value x t → Practical.Hardening.Order.eval b t = Practical.Hardening.Order.Answer.value y u → Practical.Hardening.Order.eval c u = Practical.Hardening.Order.Answer.value z v → ∀ (r : Practical.Hardening.Order.Rule) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (Practical.Hardening.Order.Expr.strict r a b c) k) xs s = Practical.Hardening.Order.run k (Practical.Hardening.Order.applyRule r x y z v.cell :: xs) v",
+    "Practical.Hardening.Order.afterFirst": "∀ {a b : Practical.Hardening.Order.Expr} {s t u : Practical.Hardening.Order.State} {x i : Nat}, Practical.Hardening.Order.eval a s = Practical.Hardening.Order.Answer.value x t → Practical.Hardening.Order.eval b t = Practical.Hardening.Order.Answer.exit i u → ∀ (r : Practical.Hardening.Order.Rule) (c : Practical.Hardening.Order.Expr) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (Practical.Hardening.Order.Expr.strict r a b c) k) xs s = Practical.Hardening.Order.Result.early i u",
+    "Practical.Hardening.Order.branch": "∀ {g : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {v : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval g s = Practical.Hardening.Order.Answer.value v t → ∀ (a b : Practical.Hardening.Order.Expr) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (g.choose a b) k) xs s = Practical.Hardening.Order.run (Practical.Hardening.Order.lower (if v = 0 then b else a) k) xs t",
+    "Practical.Hardening.Order.erased": "∀ (e : Practical.Hardening.Order.Expr) (n : Nat) (k : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (e.query n) k) xs s = Practical.Hardening.Order.run k (n :: xs) s",
+    "Practical.Hardening.Order.once": "∀ (r : Practical.Hardening.Order.Rule) (a b c x y z : Nat) (k : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (Practical.Hardening.Order.Expr.strict r (Practical.Hardening.Order.Expr.visit a (Practical.Hardening.Order.Expr.lit x)) (Practical.Hardening.Order.Expr.visit b (Practical.Hardening.Order.Expr.lit y)) (Practical.Hardening.Order.Expr.visit c (Practical.Hardening.Order.Expr.lit z))) k) xs s = Practical.Hardening.Order.run k (Practical.Hardening.Order.applyRule r x y z s.cell :: xs) (Practical.Hardening.Order.note (Practical.Hardening.Order.note (Practical.Hardening.Order.note s a) b) c)",
+    "Practical.Hardening.Order.borrowed": "∀ (largest borrow : Bool) (i j k : Nat) (s : Practical.Hardening.Order.State) (new y z : Nat), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (Practical.Hardening.Order.Expr.strict (Practical.Hardening.Order.Rule.reduce largest borrow) (Practical.Hardening.Order.Expr.visit i Practical.Hardening.Order.Expr.read) (Practical.Hardening.Order.Expr.visit j (Practical.Hardening.Order.Expr.write new (Practical.Hardening.Order.Expr.lit y))) (Practical.Hardening.Order.Expr.visit k (Practical.Hardening.Order.Expr.lit z))).helper Practical.Hardening.Order.Code.done) [] s = Practical.Hardening.Order.Result.normal [Practical.Hardening.Order.applyRule (Practical.Hardening.Order.Rule.reduce largest borrow) s.cell y z new] { cell := new, events := s.events ++ [i, j, k] }",
+    "Practical.Hardening.Order.returned": "∀ {e : Practical.Hardening.Order.Expr} {s t : Practical.Hardening.Order.State} {v : Nat}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.value v t → ∀ (saved after cleanup : Nat), Practical.Hardening.Order.finish saved after cleanup (Practical.Hardening.Order.run (Practical.Hardening.Order.lower e Practical.Hardening.Order.Code.done) [] s) = Practical.Hardening.Order.Result.normal [v, 0] (Practical.Hardening.Order.note (Practical.Hardening.Order.note t after) cleanup)",
+    "Practical.Hardening.Order.unwound": "∀ {e : Practical.Hardening.Order.Expr} {s t : Practical.Hardening.Order.State} {i : Nat}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.exit i t → ∀ (saved after cleanup : Nat), Practical.Hardening.Order.finish saved after cleanup (Practical.Hardening.Order.run (Practical.Hardening.Order.lower e Practical.Hardening.Order.Code.done) [] s) = Practical.Hardening.Order.Result.normal [saved, i] (Practical.Hardening.Order.note t cleanup)",
+    "Practical.Hardening.Order.nesting": "∀ (n : Nat) (e : Practical.Hardening.Order.Expr) (k : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Order.run (Practical.Hardening.Order.lower (Practical.Hardening.Order.nest n e) k) xs s = Practical.Hardening.Order.run (Practical.Hardening.Order.lower e k) xs s",
+    "Practical.Hardening.OrderChecks.lazyArm": "Practical.Hardening.OrderChecks.row 150 = \"6 0 1 5678\"",
+    "Practical.Hardening.OrderChecks.lowMiss": "Practical.Hardening.OrderChecks.row 192 = \"0 0 8 512378\"",
+    "Practical.Hardening.OrderChecks.lowMissStillStops": "Practical.Hardening.OrderChecks.row 336 = \"77 3 8 51238\"",
+    "Practical.Hardening.OrderChecks.openEnd": "Practical.Hardening.OrderChecks.row 216 = \"0 0 0 512378\"",
+    "Practical.Hardening.OrderChecks.closedEnd": "Practical.Hardening.OrderChecks.row 217 = \"1 0 0 512378\"",
+    "Practical.Hardening.OrderChecks.negate": "Practical.Hardening.OrderChecks.row 219 = \"0 0 0 512378\"",
+    "Practical.Hardening.OrderChecks.firstHitStillStops": "Practical.Hardening.OrderChecks.row 352 = \"77 3 0 51238\"",
+    "Practical.Hardening.OrderChecks.rightPower": "Practical.Hardening.OrderChecks.row 234 = \"512 0 9 512378\"",
+    "Practical.Hardening.OrderChecks.minSnapshot": "Practical.Hardening.OrderChecks.row 199 = \"1 0 8 512378\"",
+    "Practical.Hardening.OrderChecks.minBorrow": "Practical.Hardening.OrderChecks.row 200 = \"2 0 8 512378\"",
+    "Practical.Hardening.OrderChecks.maxSnapshot": "Practical.Hardening.OrderChecks.row 201 = \"2 0 8 512378\"",
+    "Practical.Hardening.OrderChecks.maxBorrow": "Practical.Hardening.OrderChecks.row 202 = \"8 0 8 512378\"",
+    "Practical.Hardening.OrderChecks.beforeWrite": "Practical.Hardening.OrderChecks.row 251 = \"77 1 1 518\"",
+    "Practical.Hardening.OrderChecks.afterWrite": "Practical.Hardening.OrderChecks.row 299 = \"77 2 8 5128\"",
+    "Practical.Hardening.OrderChecks.lateExit": "Practical.Hardening.OrderChecks.row 347 = \"77 3 8 51238\"",
+    "Practical.Hardening.OrderChecks.normal": "Practical.Hardening.OrderChecks.row 203 = \"122 0 8 512378\"",
+    "Practical.Hardening.OrderChecks.repeatedSite": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample = Practical.Hardening.Order.Result.normal [111] { cell := 1, events := [4, 4, 4] }",
+    "Practical.Hardening.OrderChecks.lostEffect": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample ≠ Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.lit 1) Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.OrderChecks.reordered": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.visit 3 (Practical.Hardening.Order.Expr.lit 1)) Practical.Hardening.OrderChecks.sample ≠ Practical.Hardening.OrderChecks.check (Practical.Hardening.Order.Expr.visit 3 (Practical.Hardening.Order.Expr.lit 1)) Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.OrderChecks.duplicated": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample Practical.Hardening.OrderChecks.sample ≠ Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.visit 4 Practical.Hardening.OrderChecks.sample) Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.OrderChecks.swallowed": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.leave 3).helper Practical.Hardening.OrderChecks.sample ≠ Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.lit 0).helper Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.OrderChecks.wrongSite": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.leave 3) Practical.Hardening.OrderChecks.sample ≠ Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.leave 4) Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.OrderChecks.afterStop": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.leave 3) (Practical.Hardening.Order.Expr.visit 9 Practical.Hardening.OrderChecks.sample) = Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.leave 3) Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.OrderChecks.witnessOnly": "Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample ((Practical.Hardening.Order.Expr.leave 3).query 1) Practical.Hardening.OrderChecks.sample = Practical.Hardening.OrderChecks.check Practical.Hardening.OrderChecks.sample (Practical.Hardening.Order.Expr.lit 1) Practical.Hardening.OrderChecks.sample",
+    "Practical.Hardening.Mixed.success": "∀ (ds : List Practical.Hardening.Mixed.Target), Practical.Hardening.Mixed.peel ds 0 = Option.none",
+    "Practical.Hardening.Mixed.destination": "∀ {d : Practical.Hardening.Mixed.Target} {ds : List Practical.Hardening.Mixed.Target}, d ∈ ds → Practical.Hardening.Mixed.peel ds (Practical.Hardening.Mixed.tag d ds) = Option.some d",
+    "Practical.Hardening.Mixed.roundTrip": "∀ {p : Practical.Hardening.Mixed.Plan} {i : Nat}, p.route i ∈ p.table → Practical.Hardening.Mixed.decode p.table (Practical.Hardening.Mixed.pack p i) = Option.some (Practical.Hardening.Mixed.sourceFailure p.route p.payload i)",
+    "Practical.Hardening.Mixed.simulation": "∀ (p : Practical.Hardening.Mixed.Plan) (c : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Mixed.execute p c xs s = Practical.Hardening.Mixed.encode p (Practical.Hardening.Order.run c xs s)",
+    "Practical.Hardening.Mixed.normal": "∀ {e : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {x : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.value x t → ∀ (p : Practical.Hardening.Mixed.Plan) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Mixed.execute p (Practical.Hardening.Order.lower e k) xs s = Practical.Hardening.Mixed.execute p k (x :: xs) t",
+    "Practical.Hardening.Mixed.bypass": "∀ {e : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {i : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.exit i t → ∀ (p : Practical.Hardening.Mixed.Plan) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Mixed.execute p (Practical.Hardening.Order.lower e k) xs s = Practical.Hardening.Mixed.Reply.early (Practical.Hardening.Mixed.pack p i) t",
+    "Practical.Hardening.Mixed.nesting": "∀ (depth : Nat) (e : Practical.Hardening.Order.Expr) (p : Practical.Hardening.Mixed.Plan) (k : Practical.Hardening.Order.Code) (xs : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Mixed.execute p (Practical.Hardening.Order.lower (Practical.Hardening.Order.nest depth e) k) xs s = Practical.Hardening.Mixed.execute p (Practical.Hardening.Order.lower e k) xs s",
+    "Practical.Hardening.Mixed.lifo": "∀ (is : List Nat) (s : Practical.Hardening.Order.State), (Practical.Hardening.Mixed.unwind is s).events = s.events ++ is.reverse",
+    "Practical.Hardening.Mixed.scopes": "∀ (outer inner : List Nat) (s : Practical.Hardening.Order.State), Practical.Hardening.Mixed.unwind (outer ++ inner) s = Practical.Hardening.Mixed.unwind outer (Practical.Hardening.Mixed.unwind inner s)",
+    "Practical.Hardening.Mixed.delivered": "∀ {p : Practical.Hardening.Mixed.Plan} {e : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {i : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.exit i t → p.route i ∈ p.table → ∀ (crossed : Practical.Hardening.Mixed.Target → List Nat) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Mixed.dispatch p.table crossed (Practical.Hardening.Mixed.execute p (Practical.Hardening.Order.lower e k) xs s) = Option.some (Practical.Hardening.Mixed.sourceFailure p.route p.payload i, Practical.Hardening.Mixed.unwind (crossed (p.route i)) t)",
+    "Practical.Hardening.Mixed.reachable": "∀ {e : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {i : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.exit i t → i ∈ Practical.Hardening.Mixed.sites e",
+    "Practical.Hardening.Mixed.exactTable": "∀ (d : Practical.Hardening.Mixed.Target) (ds : List Practical.Hardening.Mixed.Target), d ∈ Practical.Hardening.Mixed.tableFor ds ↔ d ∈ ds",
+    "Practical.Hardening.Mixed.fromExpression": "∀ {e : Practical.Hardening.Order.Expr} {s : Practical.Hardening.Order.State} {i : Nat} {t : Practical.Hardening.Order.State}, Practical.Hardening.Order.eval e s = Practical.Hardening.Order.Answer.exit i t → ∀ (route : Nat → Practical.Hardening.Mixed.Target) (payload : Nat → Nat) (crossed : Practical.Hardening.Mixed.Target → List Nat) (k : Practical.Hardening.Order.Code) (xs : List Nat), Practical.Hardening.Mixed.dispatch (Practical.Hardening.Mixed.collect e route payload).table crossed (Practical.Hardening.Mixed.execute (Practical.Hardening.Mixed.collect e route payload) (Practical.Hardening.Order.lower e k) xs s) = Option.some (Practical.Hardening.Mixed.sourceFailure route payload i, Practical.Hardening.Mixed.unwind (crossed (route i)) t)",
+    "Practical.Hardening.MixedChecks.skipped": "Practical.Hardening.MixedChecks.row 95 = \"4879 6 1 0\"",
+    "Practical.Hardening.MixedChecks.completed": "Practical.Hardening.MixedChecks.row 113 = \"1234879 1 1 0\"",
+    "Practical.Hardening.MixedChecks.returned": "Practical.Hardening.MixedChecks.row 140 = \"189 77 0 1\"",
+    "Practical.Hardening.MixedChecks.broke": "Practical.Hardening.MixedChecks.row 167 = \"12879 77 1 2\"",
+    "Practical.Hardening.MixedChecks.continued": "Practical.Hardening.MixedChecks.row 194 = \"1238579 77 1 3\"",
+    "Practical.Hardening.MixedChecks.sameChannel": "Practical.Hardening.MixedChecks.row 189 = \"12389 77 0 3\"",
+    "Practical.Hardening.MixedChecks.outer": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 2) = Option.some { target := Practical.Hardening.Mixed.Target.br 2, site := 2, error := 0 }",
+    "Practical.Hardening.MixedChecks.payload": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 3) = Option.some { target := Practical.Hardening.Mixed.Target.ret, site := 3, error := 17 }",
+    "Practical.Hardening.MixedChecks.wrongLabel": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 2) ≠ Option.some { target := Practical.Hardening.Mixed.Target.br 1, site := 2, error := 0 }",
+    "Practical.Hardening.MixedChecks.wrongTable": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table.reverse (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 2) ≠ Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 2)",
+    "Practical.Hardening.MixedChecks.missingTag": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table { dest := 5, origin := 3, status := 17 } = Option.none",
+    "Practical.Hardening.MixedChecks.lostError": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table { dest := 1, origin := 3, status := 0 } ≠ Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 3)",
+    "Practical.Hardening.MixedChecks.wrongSource": "Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table { dest := 1, origin := 4, status := 17 } ≠ Practical.Hardening.Mixed.decode Practical.Hardening.MixedChecks.labels.table (Practical.Hardening.Mixed.pack Practical.Hardening.MixedChecks.labels 3)",
+    "Practical.Hardening.MixedChecks.wrongScope": "Practical.Hardening.Mixed.unwind [9, 8] { cell := 77, events := [1] } ≠ Practical.Hardening.Mixed.unwind [8] { cell := 77, events := [1] }",
+    "Practical.Hardening.MixedChecks.wrongOrder": "Practical.Hardening.Mixed.unwind [9, 8] { cell := 77, events := [1] } ≠ Practical.Hardening.Mixed.unwind [8, 9] { cell := 77, events := [1] }"
   },
   "grid": {
     "counts": {
+      "mixed": 216,
+      "order": 384,
+      "limit": 512,
+      "bypass": 504,
+      "compose": 480,
+      "dispatch": 360,
+      "alias": 576,
+      "buffer": 18,
+      "branch": 336,
+      "handoff": 1024,
       "life": 256,
       "transfer": 512,
       "callback": 1024,
@@ -662,6 +2984,6 @@
       "history": 128,
       "edit": 144
     },
-    "digest": "7a2cd4d34d9a89433b312382ef6e8cc1c94845ee6849107cc963bcd7a4b98e6b"
+    "digest": "6beb10580c67cd9ebad421d1ec751dc1a113fd78e5ab870cb24a64975366d361"
   }
 }

@@ -1919,6 +1919,17 @@ impl Check<'_, '_> {
                         if (n.mutable || n.immutable) && self.checked_tuple(value,names.len(),depth+1).is_some(){
                             return names.iter().all(|&id|s.node(id).kind=="Ident" && (s.text(id)=="_"||self.bind(s.text(id),Local::Scalar)));
                         }
+                        if n.mutable || n.immutable {
+                            if let Some(layout) = self.checked_owner_tuple(value, names.len(), depth + 1) {
+                                return names.iter().zip(layout).all(|(&id,kind)| {
+                                    s.node(id).kind == "Ident" && if s.text(id) == "_" {
+                                        kind == Local::Scalar
+                                    } else {
+                                        self.bind(s.text(id),kind)
+                                    }
+                                });
+                            }
+                        }
                         if matches!(s.node(*v).kind.as_str(),"Paren"|"OrPanic") {
                             if let Some(ok) = self.optional_view(value,names,depth+1) { return ok; }
                         }

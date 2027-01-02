@@ -1074,6 +1074,10 @@ Use a `fn(...) -> ...` callback type when the callable itself must be pure; see
 This extension applies to `.thor` declarations; native `.odin` declarations retain
 their source-mapped unsupported-default check. Named generic defaults, concrete
 callbacks and callbacks using already-bound outer types retain native behavior.
+Odin `dev-2026-12a` requires an explicit type for a named default that
+declares its own generic parameters. For `less :: proc(i, j: $T) -> bool`,
+write `compare: proc(i, j: T) -> bool = less` in a procedure that already
+binds `T`. The inline callback form above still infers its type.
 Odin still selects active branches and instantiates enclosing bodies before
 checking guards or helper bodies. Computed type expressions that cannot be
 classified confidently stay with Odin's checker.

@@ -183,18 +183,279 @@ theorem element_index (n : Nat) (x : Int) : elementIndex n x true = elementIndex
   simp only [elementIndex, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, decide_eq_true_eq,
     ThorTranslation.element_guard, ite_not]
 
--- Each step consumes the previous place. A type query describes that place
--- without evaluating its bound again. Captures are deduplicated by binding,
--- but two occurrences in the expression still perform two reads.
-inductive IndexTerm where
-  | ref (var : String) (byRef : Bool) (negated : Bool) (offset : Words)
-  | call (proc : String)
-  | literal (value : Int)
+-- Parentheses are retained even when redundant. Each *use* is evaluated,
+-- although a helper only needs one formal for each captured binding.
+structure InnerIndex where
+  root : String
+  byRef : Bool
+  count : Nat
+  start : Nat
+  finish : Nat
+  location : Words
+  builtin : Bool
 
-def IndexTerm.tokens (get : String → Bool → Words) : IndexTerm → Words
-  | .ref x r neg off => (if neg then ["-"] else []) ++ get x r ++ off
-  | .call fn => [fn,"(",")"]
+inductive IndexTerm where
+  | lookup (site : InnerIndex) (index : IndexTerm)
+  | ref (var : String) (byRef : Bool) (fields : Words)
+  | constant (var : String) (value : Int)
+  | literal (value : Int)
+  | call (proc : String)
+  | invoke (proc : String) (arg : IndexTerm)
+  | group (arg : IndexTerm)
+  | sign (negative : Bool) (arg : IndexTerm)
+  | binary (op : ThorCore.Bin) (left right : IndexTerm)
+
+namespace IndexTerm
+abbrev Captures := List (String × Bool)
+
+def token : ThorCore.Bin → String
+  | .plus => "+"
+  | .minus => "-"
+  | .times => "*"
+
+def references : IndexTerm → Captures
+  | .lookup s x => (s.root,s.byRef) :: x.references
+  | .ref x r _ => [(x,r)]
+  | .invoke _ x | .group x | .sign _ x => x.references
+  | .binary _ x y => x.references ++ y.references
+  | _ => []
+
+def slots (t : IndexTerm) (prior : Captures) := (prior ++ t.references).eraseDups
+
+def calculate (op : ThorCore.Bin) (x y : Int) : Int :=
+  match op with | .plus => x+y | .minus => x-y | .times => x*y
+
+-- Closed integer expressions keep their mathematical value. In particular
+-- do not use the value of a captured initializer to fold a runtime bound.
+def closed : IndexTerm → Option Int
+  | .constant _ i | .literal i => some i
+  | .group x => x.closed
+  | .sign neg x => x.closed.map fun n => if neg then -n else n
+  | .binary op x y => do return calculate op (← x.closed) (← y.closed)
+  | _ => none
+
+def spell (inside : Bool) (get : String → Bool → Words) : IndexTerm → Words
+  | .lookup s arg =>
+    let base := get s.root s.byRef
+    if !inside then base ++ ["["] ++ arg.spell false get ++ ["]"] else
+    -- A closed inner read uses the captured array directly. Negative
+    -- fixed offsets fold against the inner length, never the outer one.
+    if let some i := arg.closed then
+      if i < 0 then ["("] ++ base ++ [")","[",toString (ThorTranslation.widen s.count i),"]"]
+      else base ++ ["["] ++ arg.spell true get ++ ["]"]
+    else
+    let args := (arg.slots [(s.root,s.byRef)]).flatMap fun (x,r) =>
+      (if r then ((get x r).drop 1).take 1 else get x r) ++ [","]
+    ["__access_" ++ toString s.start ++ "_" ++ toString s.finish,"("] ++ args ++
+      ThorLibrary.builtinPrefix s.builtin ++ ["type_of","(","__sequence",".","element","("] ++
+      base ++ [")",")",")"]
+  | .ref x r fs => get x r ++ fs.flatMap fun f => [".",f]
+  | .constant x _ => [x]
   | .literal v => ThorProgram.number v
+  | .call fn => [fn,"(",")"]
+  | .invoke fn x => [fn,"("] ++ x.spell inside get ++ [")"]
+  | .group x => ["("] ++ x.spell inside get ++ [")"]
+  | .sign neg x => (if neg then "-" else "+") :: x.spell inside get
+  | .binary op x y => x.spell inside get ++ [token op] ++ y.spell inside get
+
+def tokens := spell false
+
+def innerSites : IndexTerm → List (InnerIndex × IndexTerm)
+  | .lookup s x => (s,x) :: x.innerSites
+  | .invoke _ x | .group x | .sign _ x => x.innerSites
+  | .binary _ x y => x.innerSites ++ y.innerSites
+  | _ => []
+
+-- The paired layout check admits 64-bit targets and native int indices.
+def machine : ThorCore.Machine := ⟨63,true⟩
+
+def innerLoad (e : Context) (s : InnerIndex) (dst : Bool) (i : Int) : Action Int := fun w =>
+  match elementIndex s.count i dst with
+  | none => (.error .trap,w)
+  | some j =>
+    match w.vars.lookup (e.slot (s.root ++ "." ++ toString j)) with
+    | some (.num n) => (.ok n,w)
+    | _ => (.error .rejected,w)
+
+def eval (e : Context) (dst : Bool) (cs : Captures) : IndexTerm → Action Int
+  | .lookup s x => ThorSemantics.bind (x.eval e dst cs) (innerLoad e s dst)
+  | .ref x r fs =>
+    let loadField := fun name => e.int (name :: fs.flatMap fun f => [".",f])
+    if dst then
+      match cs[cs.idxOf (x,r)]? with
+      | some (name,_) => loadField name
+      | none => stop .rejected
+    else loadField x
+  | .constant _ i | .literal i => done i
+  | .call fn => e.int [fn,"(",")"]
+  | .invoke fn x =>
+    match e.callback fn with
+    | some f => ThorSemantics.bind (x.eval e dst cs) f
+    | none => stop .rejected
+  | .group x => x.eval e dst cs
+  | .sign neg x =>
+    match (sign neg x).closed with
+    | some i => done i
+    | none => ThorSemantics.bind (x.eval e dst cs) fun n =>
+        done (if neg then ThorCore.reprInt machine (-n) else n)
+  | .binary op x y =>
+    match (binary op x y).closed with
+    | some i => done i
+    | none =>
+      let l := x.eval e dst cs
+      let r := y.eval e dst cs
+      if dst then
+        ThorSemantics.bind (ThorTranslation.capture l (fun _ => r)) fun (a,b) =>
+          done (ThorCore.reprInt machine (calculate op a b))
+      else ThorCore.binary machine op l r
+
+theorem lowered (e : Context) (cs : Captures) (t : IndexTerm)
+    (all : ∀ c ∈ t.references, c ∈ cs) :
+    t.eval e true cs = t.eval e false [] := by
+  induction t with
+  | lookup s x ih =>
+    have hk : innerLoad e s true = innerLoad e s false := by
+      funext i w
+      simp only [innerLoad,element_index]
+    simp only [eval, hk, ih (fun c h => all c (List.mem_cons_of_mem _ h))]
+  | ref x r fs =>
+    have h := List.idxOf_lt_length_iff.mpr (all (x,r) (by simp [references]))
+    simp only [eval,List.getElem?_eq_getElem h,List.getElem_idxOf h]
+    rfl
+  | literal | constant | call => rfl
+  | group x ih => exact ih all
+  | invoke fn x ih => simp only [eval,ih all]
+  | sign neg x ih => simp only [eval,ih all]
+  | binary op x y l r =>
+    have a := l (fun c h => all c (List.mem_append_left _ h))
+    have b := r (fun c h => all c (List.mem_append_right _ h))
+    simp only [eval,a,b,ite_true,Bool.false_eq_true,ite_false,ThorTranslation.registers]
+    rfl
+
+theorem captured (e : Context) (t : IndexTerm) (prior : Captures) :
+    t.eval e true (t.slots prior) = t.eval e false [] :=
+  lowered e _ _ fun _ h => List.mem_eraseDups.mpr (List.mem_append_right _ h)
+
+-- A closed subscript can be replaced by a number without losing a read,
+-- procedure call, effect or early exit.
+theorem closed_eval (e : Context) (t : IndexTerm) (i : Int) (h : t.closed = some i) :
+    t.eval e false [] = done i := by
+  induction t with
+  | ref | call | invoke | lookup => simp [closed] at h
+  | literal | constant => simp [closed] at h; subst i; rfl
+  | group _ ih => exact ih h
+  | sign | binary => simp only [eval, h]
+
+-- A trace monitor labels completed primitive actions. On success the
+-- *entire* sequence is required, including duplicate calls. On a stop
+-- only a prefix may have run. No operand can erase an earlier event.
+def Observes (a : Action Int) (events : List Nat) : Prop :=
+  ∀ s r t, a s = (r,t) → ∃ seen rest : List Nat,
+    events = seen ++ rest ∧ t.trace = s.trace ++ seen ∧ (r.isOk → rest = [])
+
+theorem observe_bind {a : Action Int} {k : Int → Action Int} {xs ys : List Nat}
+    (first : Observes a xs) (next : ∀ v, Observes (k v) ys) :
+    Observes (ThorSemantics.bind a k) (xs ++ ys) := by
+  intro s r t run
+  unfold ThorSemantics.bind at run
+  cases initial : a s with
+  | mk result u =>
+    obtain ⟨front,remaining,hx,hu,finish⟩ := first s result u initial
+    cases result with
+    | error reason =>
+      simp [initial] at run
+      obtain ⟨rfl,rfl⟩ := run
+      exact ⟨front,remaining ++ ys, by simp [hx], hu, by intro h; cases h⟩
+    | ok v =>
+      simp [initial] at run
+      obtain ⟨later,rest,hy,ht,last⟩ := next v u r t run
+      exact ⟨front ++ later,rest, by simp [hx,finish rfl,hy], by simp [ht,hu], last⟩
+
+theorem observe_done (n : Int) : Observes (done n) [] := by
+  intro s r t run
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj run
+  exact ⟨[],[],by simp⟩
+
+def events (e : Context) : IndexTerm → List Nat
+  | .constant .. | .literal .. => []
+  | .ref x _ _ | .call x => [e.label x]
+  | .invoke f x => x.events e ++ [e.label f]
+  | .lookup _ x => x.events e
+  | .group x | .sign _ x => x.events e
+  | .binary _ l r => l.events e ++ r.events e
+
+theorem closed_silent (e : Context) (x : IndexTerm) (n : Int) (h : x.closed = some n) :
+    x.events e = [] := by
+  induction x generalizing n with
+  | ref | call | invoke | lookup => simp [closed] at h
+  | constant | literal => rfl
+  | group _ ih => exact ih _ h
+  | sign b x ih =>
+    cases hx : x.closed with
+    | none => simp [closed,hx] at h
+    | some i => exact ih i hx
+  | binary op l r il ir =>
+    cases hl : l.closed <;> cases hr : r.closed <;> simp [closed,hl,hr] at h
+    simp [events,il _ hl,ir _ hr]
+
+structure Monitor (e : Context) : Prop where
+  load : ∀ x (fs : Words), Observes (e.int (x :: fs.flatMap fun f => [".",f])) [e.label x]
+  call : ∀ f, Observes (e.int [f,"(",")"]) [e.label f]
+  invoke : ∀ f k, e.callback f = some k → ∀ v, Observes (k v) [e.label f]
+
+-- Derive order from the tree, independently of capture slots, arithmetic
+-- simplification and the values returned by the observed procedures.
+theorem ordered (e : Context) (watch : Monitor e) (x : IndexTerm) :
+    Observes (x.eval e false []) (x.events e) := by
+  induction x with
+  | literal | constant => exact observe_done _
+  | lookup s x ih =>
+    have silent (i : Int) : Observes (innerLoad e s false i) [] := by
+      intro w r t h
+      have eq : t = w := by
+        unfold innerLoad at h
+        split at h
+        · exact (Prod.mk.inj h).2.symm
+        · split at h <;> exact (Prod.mk.inj h).2.symm
+      exact ⟨[],[],rfl,by simp [eq],by simp⟩
+    simpa only [eval,events,List.append_nil] using observe_bind ih silent
+  | ref x _ fs => exact watch.load x fs
+  | call f => exact watch.call f
+  | group _ ih => exact ih
+  | invoke f x ih =>
+    cases hk : e.callback f with
+    | none =>
+      intro s r t run
+      simp [eval,hk,stop] at run
+      obtain ⟨rfl,rfl⟩ := run
+      exact ⟨[],(invoke f x).events e,rfl,by simp,by intro h; cases h⟩
+    | some k =>
+      simp only [eval,hk,events]
+      exact observe_bind ih (watch.invoke f k hk)
+  | sign b x ih =>
+    cases hx : (sign b x).closed with
+    | some i => rw [closed_eval e _ _ hx,closed_silent e _ _ hx]; exact observe_done _
+    | none =>
+      simp only [eval,hx,events]
+      simpa using observe_bind ih (fun v =>
+        observe_done (if b then ThorCore.reprInt machine (-v) else v))
+  | binary op l r il ir =>
+    cases hx : (binary op l r).closed with
+    | some i => rw [closed_eval e _ _ hx,closed_silent e _ _ hx]; exact observe_done _
+    | none =>
+      simp only [eval,hx,events,Bool.false_eq_true,ite_false]
+      unfold ThorCore.binary
+      exact observe_bind il (fun a => by
+        have steps := observe_bind ir (fun b =>
+          observe_done (ThorCore.reprInt machine (calculate op a b)))
+        cases op <;> simpa [calculate] using steps)
+
+theorem emitted_order (e : Context) (watch : Monitor e) (x : IndexTerm) (prior : Captures) :
+    Observes (x.eval e true (x.slots prior)) (x.events e) := by
+  rw [captured]
+  exact ordered e watch x
+
+end IndexTerm
 
 structure ReadStep where
   fields : Words
@@ -216,15 +477,15 @@ def selectors (fs : Words) := fs.flatMap fun f => [".",f]
 def memberName (s : String) (fs : Words) := fs.foldl (fun a f => a ++ "." ++ f) s
 def ReadStep.operand (s : ReadStep) := s.index.tokens (fun x _ => [x])
 
-def ReadStep.direct (s : ReadStep) : Option (Nat × Int) :=
-  match s.count,s.index with
-  | some n,.literal i => some (n,i)
-  | _,_ => none
+def ReadStep.direct (s : ReadStep) : Option Int := do
+  let i ← s.index.closed
+  if i ≥ 0 || s.count.isSome then some i else none
 
-def ReadStep.eval (e : Context) (s : ReadStep) : Action Int :=
-  match s.index with
-  | .literal i => done i
-  | _ => e.int s.operand
+def ReadStep.eval (e : Context) (dst : Bool) (s : ReadStep) : Action Int :=
+  if dst then s.index.eval e true (s.index.slots []) else s.index.eval e false []
+
+theorem read_bound (e : Context) (s : ReadStep) : s.eval e true = s.eval e false :=
+  s.index.captured e []
 
 def ReadPath.source (p : ReadPath) : Words :=
   [p.root] ++ p.steps.flatMap (fun s => selectors s.fields ++ ["["] ++ s.operand ++ ["]"]) ++ selectors p.fields
@@ -241,7 +502,7 @@ private def captureName (n : Nat) := "__capture_" ++ toString n
 -- The production helper takes a pointer to mutable fixed storage, a value
 -- for a fixed parameter, and a snapshot of the header for a dynamic view.
 private def ReadPath.extend (p : ReadPath) (a : Emission) (s : ReadStep)
-    (remaining : Nat) : Emission :=
+    (remaining : Nat) (write : Bool) : Emission :=
   let qual := if p.builtin then ["__builtin","."] else []
   let k := toString p.start ++ "_" ++ toString s.finish
   let fn := "__access_" ++ k
@@ -249,22 +510,23 @@ private def ReadPath.extend (p : ReadPath) (a : Emission) (s : ReadStep)
   let stem := "__access_" ++ toString p.start
   let base := stem ++ "_base"
   let index := stem ++ "_bound_0"
-  let names := a.captures.map Prod.fst
-  let captures := match s.index with
-    | .ref x r .. => if names.contains x then a.captures else a.captures ++ [(x,r)]
-    | _ => a.captures
+  let captures := s.index.slots a.captures
   let positions := List.range captures.length
   let formal := positions.flatMap fun n =>
     [captureName n,":","$","__Capture_" ++ toString n,","]
-  let bound := s.index.tokens fun x r => ThorLibrary.fetch (captureName (names.idxOf x)) r
+  let bound := s.index.spell true fun x r => ThorLibrary.fetch (captureName (captures.idxOf (x,r))) r
   let fields := selectors s.fields
   let helper := fun (label : String) (expr : Words) (address : Bool) =>
     let fixed := s.count.isSome
-    let save := !fixed || p.byRef
+    -- Only a bare fixed parameter can be read directly twice (len and
+    -- lookup). Evaluate a field or a preceding row exactly once, even
+    -- when the enclosing array was captured by value.
+    let pointer := fixed && p.byRef
+    let save := !fixed || p.byRef || expr != ThorLibrary.fetch "__capture_0" false
     let setup := if save then [base,":="] ++
-      (if fixed then ["&","("] ++ expr ++ [")"] else expr) ++ [";"] else []
+      (if pointer then ["&","("] ++ expr ++ [")"] else expr) ++ [";"] else []
     let use := if !save then ["("] ++ expr ++ [")"] else
-               if fixed then [base,"^"] else [base]
+               if pointer then [base,"^"] else [base]
     (⟨.generated,"path-helper",[label,"::","proc","\"odin\"","("] ++ formal ++
      ["$","__Result",":","typeid",")","->","__Result","{"] ++ setup ++ [index,":="] ++
      bound ++ [";","return"] ++ (if address then ["&"] else []) ++ ["("] ++ use ++
@@ -273,34 +535,55 @@ private def ReadPath.extend (p : ReadPath) (a : Emission) (s : ReadStep)
      [";","}",",","checked","=","true",")","]",";","}",";"]⟩ : Part)
   let actual := captures.flatMap fun (v,r) => ThorLibrary.capture v r ++ [","]
   let ty := fun arg => qual ++ ["type_of","(","__sequence",".","element","("] ++ arg ++ fields ++ [")",")"]
-  let outer := [if remaining == 0 then fn else fn ++ "_query","("] ++ actual ++ ty a.outer ++ [")"]
-  let place := fun label => ["(",label,"("] ++
-    positions.flatMap (fun n => [captureName n,","]) ++ ["^"] ++ ty a.query ++ [")",")","^"]
+  let key := (if write then addr else fn) ++ (if remaining == 0 then "" else "_query")
+  let outer := if write then ["(",key,"("] ++ actual ++ ["^"] ++ ty a.outer ++ [")",")","^"]
+               else [key,"("] ++ actual ++ ty a.outer ++ [")"]
+  -- Forward address slots directly, including a local index inside a
+  -- by-value row. Value slots are grouped even in an address helper.
+  let forwarded := captures.zipIdx.flatMap fun ((_,r),n) =>
+    (if r then [captureName n] else ThorLibrary.fetch (captureName n) false) ++ [","]
+  let nested := fun suffix =>
+    if p.byRef then
+      ["(",addr ++ suffix,"("] ++ forwarded ++ ["^"] ++ ty a.query ++ [")",")","^"]
+    else [fn ++ suffix,"("] ++ forwarded ++ ty a.query ++ [")"]
   let runtime := a.inner ++ fields
   let query := a.query ++ fields
-  let parts := [helper fn runtime false] ++
-    (if remaining > 0 then [helper (fn ++ "_query") query false,helper addr runtime true] else []) ++
-    (if remaining > 1 then [helper (addr ++ "_query") query true] else [])
-  ⟨captures,outer,place addr,place (addr ++ "_query"),a.parts ++ parts⟩
+  let parts := if write then [helper addr runtime true] ++
+    (if remaining > 0 then [helper (addr ++ "_query") query true] else []) else
+    [helper fn runtime false] ++
+    (if remaining > 0 then [helper (fn ++ "_query") query false] else []) ++
+    (if p.byRef && remaining > 0 then [helper addr runtime true] else []) ++
+    (if p.byRef && remaining > 1 then [helper (addr ++ "_query") query true] else [])
+  ⟨captures,outer,nested "",nested "_query",a.parts ++ parts⟩
 
-private def ReadPath.emit (p : ReadPath) : Emission :=
+private def ReadPath.emit (p : ReadPath) (write := false) : Emission :=
   let base := ThorLibrary.fetch "__capture_0" p.byRef
   let count := (p.steps.filter (·.direct.isNone)).length
   let start : Emission := ⟨[(p.root,p.byRef)],[p.root],base,base,[]⟩
   let advance := fun ((a,left) : Emission × Nat) (s : ReadStep) =>
     match s.direct with
-    | none => (p.extend a s (left-1),left-1)
-    | some (n,i) =>
+    | none => (p.extend a s (left-1) write,left-1)
+    | some i =>
       let access := fun xs =>
         let arg := xs ++ selectors s.fields
-        (if i < 0 then ["("] ++ arg ++ [")"] else arg) ++
-          ["[",toString (ThorTranslation.widen n i),"]"]
+        if i < 0 then
+          ["("] ++ arg ++ [")","[",toString (ThorTranslation.widen (s.count.getD 0) i),"]"]
+        else arg ++ ["["] ++ s.operand ++ ["]"]
       ({a with outer := access a.outer, inner := access a.inner, query := access a.query},left)
   (p.steps.foldl advance (start,count)).1
 
 def ReadPath.tokens (dst : Bool) (p : ReadPath) :=
   if dst then p.emit.outer ++ selectors p.fields else p.source
-def ReadPath.helpers (p : ReadPath) := p.emit.parts
+-- An index may itself contain array reads. Each such source site owns
+-- one helper. Its capture slots are local to that helper.
+def IndexTerm.helpers (x : IndexTerm) : Ledger :=
+  x.innerSites.flatMap fun (s,arg) =>
+    let p : ReadPath := ⟨s.start,s.root,s.byRef,[⟨[],s.finish,arg,some s.count,s.location⟩],
+                         [],false,s.builtin⟩
+    p.emit.parts
+
+def ReadPath.helpers (p : ReadPath) (write := false) :=
+  (p.emit write).parts ++ p.steps.flatMap (fun s => s.index.helpers)
 
 -- Fixed arrays and fields use the same projected places as named results.
 -- A view is terminal. Its header must be captured before the index action.
@@ -315,10 +598,10 @@ def readSteps (e : Context) (dst bit : Bool) (fields : Words) (root : String) :
     | none =>
       if rest.isEmpty && fields.isEmpty && !bit then
         ThorSemantics.bind (ThorHeap.view (e.slot base)) fun v =>
-        ThorSemantics.bind (s.eval e) (if dst then ThorLibrary.Subscript.atIndex v else readAt v)
+        ThorSemantics.bind (s.eval e dst) (if dst then ThorLibrary.Subscript.atIndex v else readAt v)
       else stop .rejected
     | some n =>
-      ThorSemantics.bind (s.eval e) fun x =>
+      ThorSemantics.bind (s.eval e dst) fun x =>
         match elementIndex n x dst with
         | none => stop .trap
         | some j => readSteps e dst bit fields (base ++ "." ++ toString j) rest
@@ -328,6 +611,13 @@ theorem folded_index (n : Nat) (i : Int) (within : -(n : Int) ≤ i ∧ i < n) :
   simp only [elementIndex, Bool.false_eq_true, ↓reduceIte, ThorTranslation.widen]
   split <;> simp_all <;> omega
 
+theorem folded_bound (e : Context) (t : IndexTerm) (n : Nat) (i : Int)
+    (h : t.closed = some i) (within : -(n : Int) ≤ i ∧ i < n) :
+    ThorSemantics.bind (t.eval e false []) (fun j => done (elementIndex n j false)) =
+      done (some (ThorTranslation.widen n i).toNat) := by
+  rw [t.closed_eval e i h, ← folded_index n i within]
+  rfl
+
 theorem read_steps (e : Context) (bit : Bool) (fields : Words) (root : String) (ss : List ReadStep) :
     readSteps e true bit fields root ss = readSteps e false bit fields root ss := by
   have loads : ThorLibrary.Subscript.atIndex = readAt := by
@@ -335,7 +625,26 @@ theorem read_steps (e : Context) (bit : Bool) (fields : Words) (root : String) (
     exact ThorLibrary.numeric_access v n
   induction ss generalizing root with
   | nil => rfl
-  | cons s rest ih => simp only [readSteps, element_index, loads, ih, ite_self]
+  | cons s rest ih => simp only [readSteps, read_bound, element_index, loads, ih, ite_self]
+
+-- Only a successful in-range step can reach another dimension. Preserve
+-- the precise world left by the bound, including effects preceding a stop.
+theorem fixed_step (e : Context) (dst bit : Bool) (fs : Words) (root : String)
+    (s : ReadStep) (rest : List ReadStep) (n : Nat) (fixed : s.count = some n)
+    (w : World) :
+    readSteps e dst bit fs root (s :: rest) w =
+      match s.eval e false w with
+      | (.error reason,u) => (.error reason,u)
+      | (.ok i,u) =>
+        match elementIndex n i false with
+        | none => (.error .trap,u)
+        | some j => readSteps e dst bit fs (memberName root s.fields ++ "." ++ toString j) rest u := by
+  cases dst <;> simp only [readSteps,fixed,read_bound,element_index,ThorSemantics.bind]
+    <;> cases s.eval e false w with
+    | mk result u =>
+      cases result with
+      | error => rfl
+      | ok i => simp only; cases elementIndex n i false <;> rfl
 
 inductive Operand where
   | plain (xs : Words)
@@ -356,6 +665,282 @@ def Operand.run (e : Context) (dst : Bool) : Operand → Action Int
 theorem operand (e : Context) : Operand.run e true = Operand.run e false := by
   funext x
   cases x <;> simp only [Operand.run,read_steps]
+
+-- Resolve each place exactly once, before evaluating any right-hand
+-- expression. Fixed arrays use the same logical slots as readSteps.
+def fixedPlace (e : Context) (dst : Bool) (root : String) : List ReadStep → Action Nat
+  | [] => done (e.slot root)
+  | s::rest =>
+    match s.count with
+    | none => stop .rejected
+    | some n => ThorSemantics.bind (s.eval e dst) fun i =>
+      match elementIndex n i dst with
+      | none => stop .trap
+      | some j => fixedPlace e dst (memberName root s.fields ++ "." ++ toString j) rest
+
+theorem fixed_place (e : Context) (root : String) (ss : List ReadStep) :
+    fixedPlace e true root ss = fixedPlace e false root ss := by
+  induction ss generalizing root with
+  | nil => rfl
+  | cons s rest ih => simp only [fixedPlace, read_bound, element_index, ih]
+
+-- An extent binder is a scalar supplied by the selected instance. It is
+-- neither an argument capture nor the length of the first observed call.
+-- Only a fixed, non-enumerated array with a scalar element reaches this rule.
+structure InstanceRead where
+  start : Nat
+  finish : Nat
+  root : String
+  extent : String
+  operand : IndexTerm
+  minusSite : Option String
+  location : Words
+  builtin : Bool
+
+namespace InstanceRead
+
+def captures (r : InstanceRead) := r.operand.slots [(r.root,false)]
+def label (r : InstanceRead) := "__access_" ++ toString r.start ++ "_" ++ toString r.finish
+
+def bound (r : InstanceRead) (dst : Bool) : Words :=
+  let x := r.operand.spell dst fun v ref =>
+    if dst then ThorLibrary.fetch (captureName (r.captures.idxOf (v,ref))) ref else [v]
+  match r.minusSite with
+  | none => x
+  | some marker =>
+    let direct := [r.extent,"-"] ++ x
+    if !dst then direct else
+    let ty := ThorLibrary.builtinPrefix r.builtin ++ ["type_of","(","__default_value","(",r.extent,")",")"]
+    ["(","__struct_generic_sub","(",r.extent,","] ++ x ++ [",",marker,")","when",
+     "__meta",".","type_is_struct","("] ++ ty ++ [")","&&","!","(","__meta",".","type_is_map","(",
+     "__meta",".","type_field_type","("] ++ ty ++ [",","\"table\"",")",")","when","__meta",".",
+     "type_has_field","("] ++ ty ++ [",","\"table\"",")","else","false",")","else"] ++ direct ++ [")"]
+
+def helper (r : InstanceRead) : Part :=
+  let base := ThorLibrary.fetch "__capture_0" false
+  let key := "__access_" ++ toString r.start ++ "_bound_0"
+  let qual := ThorLibrary.builtinPrefix r.builtin
+  let pred := fun x => ["__meta",".","type_is_" ++ x,"("] ++ qual ++
+    ["type_of","(","__default_value","("] ++ base ++ [")",")",")"]
+  let test := ["(","("] ++ pred "array" ++ ["&&","!"] ++ pred "enumerated_array" ++ [")"] ++
+    ["slice","dynamic_array","fixed_capacity_dynamic_array","string"].flatMap (fun x => ["||"] ++ pred x) ++ [")"]
+  let args := (List.range r.captures.length).flatMap fun i =>
+    [captureName i,":","$","__Capture_" ++ toString i,","]
+  let use := ["("] ++ base ++ [")"]
+  let access := ["{","return","("] ++ use ++ [")","["]
+  let endAccess := ["]",";","}"]
+  ⟨.generated,"path-helper",[r.label,"::","proc","\"odin\"","("] ++ args ++
+    ["$","__Result",":","typeid",")","->","__Result","{",key,":="] ++ r.bound true ++
+    [";","when"] ++ test ++ access ++ ["__sequence",".","normalize","("] ++ qual ++
+    ["len","("] ++ use ++ [")",",",key,",","{"] ++ r.location ++
+    [";","}",",","checked","=","true",")"] ++ endAccess ++ ["else"] ++ access ++
+    [key] ++ endAccess ++ [";","}",";"]⟩
+
+def tokens (r : InstanceRead) (dst : Bool) : Words :=
+  if !dst then [r.root,"["] ++ r.bound false ++ ["]"] else
+    [r.label,"("] ++ r.captures.flatMap (fun (v,ref) => ThorLibrary.capture v ref ++ [","]) ++
+    ThorLibrary.builtinPrefix r.builtin ++ ["type_of","(","__sequence",".","element","(",r.root,")",")",")"]
+
+-- In the selected instance the integer length cannot select aggregate
+-- subtraction. The type witnesses never evaluate the index a second time.
+def offset (r : InstanceRead) (e : Context) (dst : Bool) (n : Nat) : Action Int :=
+  ThorSemantics.bind (if dst then r.operand.eval e true r.captures else r.operand.eval e false []) fun x =>
+    let sub := ThorCore.reprInt IndexTerm.machine ((n : Int) - x)
+    if r.minusSite.isNone then done x
+    else if dst then ThorEval.mulPath false false (stop .rejected) (done sub) else done sub
+
+theorem offset_once (r : InstanceRead) (e : Context) (n : Nat) :
+    r.offset e true n = r.offset e false n := by
+  simp [offset,captures,IndexTerm.captured,ThorEval.mulPath]
+
+def atLength (r : InstanceRead) (e : Context) (dst : Bool) (n : Nat) : Cmd :=
+  ThorSemantics.bind (r.offset e dst n) fun x =>
+    match elementIndex n x dst with
+    | none => stop .trap
+    | some j => fun w =>
+      match w.vars.lookup (e.slot (r.root ++ "." ++ toString j)) with
+      | none => (.error .rejected,w)
+      | some v => (.error (.returned [v]),w)
+
+theorem specialized (r : InstanceRead) (e : Context) (n : Nat) :
+    r.atLength e true n = r.atLength e false n := by
+  simp only [atLength,offset_once,element_index]
+
+def run (r : InstanceRead) (e : Context) (dst : Bool) : Cmd :=
+  ThorSemantics.bind (load (e.slot r.extent) .integer) fun value =>
+    match value with
+    | .num n => if 0 ≤ n ∧ n < 2^63 then r.atLength e dst n.toNat else stop .rejected
+    | _ => stop .rejected
+
+theorem preserve (r : InstanceRead) (e : Context) : r.run e true = r.run e false := by
+  simp only [run,specialized]
+
+end InstanceRead
+
+structure IndexedWrite where
+  places : List ReadPath
+  op : Option ThorCore.Bin
+  values : List Operand
+
+namespace IndexedWrite
+
+def tokens (dst : Bool) (w : IndexedWrite) : Words :=
+  let lhs := w.places.map fun p => if dst then (p.emit true).outer else p.source
+  let op := match w.op with | none => "=" | some b => IndexTerm.token b ++ "="
+  (lhs.intersperse [","]).flatten ++ [op] ++
+    ((w.values.map (Operand.tokens dst)).intersperse [","]).flatten
+
+def helpers (w : IndexedWrite) : Ledger :=
+  w.places.flatMap (fun p => p.helpers true) ++ w.values.flatMap Operand.helpers
+
+-- The compound operation uses the saved address, reading its contents
+-- after the right-hand side. In a parallel store the last write wins.
+def commit (op : Option ThorCore.Bin) : List Nat → List Int → Cmd
+  | [], [] => done ()
+  | p::ps, v::vs =>
+    let value := match op with
+      | none => done v
+      | some b => ThorSemantics.bind (load p .integer) fun cell =>
+        match cell with
+        | .num prior => done (ThorCore.reprInt IndexTerm.machine (IndexTerm.calculate b prior v))
+        | _ => stop .rejected
+    ThorSemantics.bind value fun n =>
+      ThorSemantics.seq (assign p .integer (.num n)) (commit op ps vs)
+  | _, _ => stop .rejected
+
+def gather (dst : Bool) (xs : List α) (act : α → Action β) : Action (List β) :=
+  let step := fun i : Nat => match xs[i]? with
+    | none => stop .rejected
+    | some x => act x
+  if dst then ThorExpr.push step [] (List.range xs.length)
+  else ThorExpr.values step (List.range xs.length)
+
+theorem gather_once (xs : List α) (f : α → Action β) :
+    gather true xs f = gather false xs f := by simp [gather,ThorExpr.ordered]
+
+def destination (e : Context) (dst : Bool) (p : ReadPath) : Action Nat :=
+  if p.byRef && !p.bit && p.fields.isEmpty && !p.steps.isEmpty then fixedPlace e dst p.root p.steps
+  else stop .rejected
+
+def run (w : IndexedWrite) (e : Context) (dst : Bool) : Cmd :=
+  if w.places.isEmpty || w.places.length != w.values.length ||
+      (w.op.isSome && w.places.length != 1) then stop .rejected else
+  ThorSemantics.bind (gather dst w.places (destination e dst)) fun places =>
+    ThorSemantics.bind (gather dst w.values (Operand.run e dst)) (commit w.op places)
+
+theorem preserve (w : IndexedWrite) (e : Context) : w.run e true = w.run e false := by
+  have dest : destination e true = destination e false := by
+    funext p
+    simp only [destination, fixed_place]
+  simp only [run,dest,operand,gather_once]
+
+end IndexedWrite
+
+-- A slice captures the receiver once. Both supplied bounds run before
+-- normalization. A following element uses the size of the new view.
+structure Section where
+  start : Nat
+  finish : Nat
+  root : String
+  byRef : Bool
+  count : Option Nat
+  lo : Option ReadStep
+  hi : Option ReadStep
+  entry : Option ReadStep
+  builtin : Bool
+
+namespace Section
+
+def spelling (s : Option ReadStep) : Words := (s.map ReadStep.operand).getD []
+
+def source (s : Section) : Words :=
+  [s.root,"["] ++ spelling s.lo ++ [":"] ++ spelling s.hi ++ ["]"] ++
+    (match s.entry with | some k => ["["] ++ k.operand ++ ["]"] | none => [])
+
+private def emit (s : Section) : Emission :=
+  let bounds := s.lo.toList ++ s.hi.toList
+  let cs := bounds.foldl (fun prior b => b.index.slots prior) [(s.root,s.byRef)]
+  let qual := ThorLibrary.builtinPrefix s.builtin
+  let stem := "__access_" ++ toString s.start
+  let label := stem ++ "_" ++ toString s.finish
+  let base := stem ++ "_base"
+  let formals := (List.range cs.length).flatMap fun n =>
+    [captureName n,":","$","__Capture_" ++ toString n,","]
+  let pointer := s.count.isSome && s.byRef
+  let origin := ThorLibrary.fetch "__capture_0" s.byRef
+  let init := if pointer then ["&","("] ++ origin ++ [")"] else origin
+  let use := if pointer then [base,"^"] else [base]
+  let endpoint := fun (k : String) (bound : Option ReadStep) =>
+    match bound with
+    | none => ([],[])
+    | some b =>
+      let name := stem ++ "_bound_" ++ k
+      let value := b.index.spell true fun x r => ThorLibrary.fetch (captureName (cs.idxOf (x,r))) r
+      ([name,":="] ++ value ++ [";"],
+       ["__sequence",".","normalize","("] ++ qual ++ ["len","("] ++ use ++ [")",",",name,",","{"] ++
+        b.location ++ [";","}",",","checked","=","true",")"])
+  let (a,l) := endpoint "0" s.lo
+  let (b,h) := endpoint "1" s.hi
+  let helper := fun name =>
+    (⟨.generated,"path-helper",[name,"::","proc","\"odin\"","("] ++ formals ++
+      ["$","__Result",":","typeid",")","->","__Result","{",base,":="] ++ init ++ [";"] ++
+      a ++ b ++ ["return","("] ++ use ++ [")","["] ++ l ++ [":"] ++ h ++ ["]",";","}",";"]⟩ : Part)
+  let query := s.entry.any fun k => k.direct.isNone
+  let parts := [helper label] ++ (if query then [helper (label ++ "_query")] else []) ++
+    bounds.flatMap (fun k => k.index.helpers)
+  let ty := fun root => qual ++ ["type_of","(","__default_value","(","("] ++ root ++
+    [")","[",":","0","]",")",")"]
+  let outer := [if query then label ++ "_query" else label,"("] ++
+    cs.flatMap (fun (x,r) => ThorLibrary.capture x r ++ [","]) ++ ty [s.root] ++ [")"]
+  let inner := [label,"("] ++ cs.zipIdx.flatMap (fun ((_,r),n) =>
+    (if r then [captureName n] else ThorLibrary.fetch (captureName n) false) ++ [","]) ++ ty origin ++ [")"]
+  let start : Emission := ⟨cs,outer,inner,inner,parts⟩
+  match s.entry with
+  | none => start
+  | some k =>
+    if query then
+      let p : ReadPath := ⟨s.start,s.root,s.byRef,[k],[],false,s.builtin⟩
+      let more := p.extend start k 0 false
+      {more with parts := more.parts ++ k.index.helpers}
+    else {start with outer := outer ++ ["["] ++ k.operand ++ ["]"]}
+
+def helpers (s : Section) := s.emit.parts
+def tokens (s : Section) (dst : Bool) := if dst then s.emit.outer else s.source
+
+def endpoint (e : Context) (dst : Bool) (fallback : Int) : Option ReadStep → Action Int
+  | none => done fallback
+  | some b => b.eval e dst
+
+theorem endpoint_once (e : Context) (fallback : Int) (b : Option ReadStep) :
+    endpoint e true fallback b = endpoint e false fallback b := by
+  cases b <;> simp only [endpoint,read_bound]
+
+def portion (s : Section) (e : Context) (dst : Bool) (v : View) : Action View :=
+  ThorSemantics.bind (endpoint e dst 0 s.lo) fun l =>
+  ThorSemantics.bind (endpoint e dst v.size s.hi) fun h =>
+    if dst then ThorTranslation.nativeSlice v (ThorTranslation.widen v.size l)
+        (ThorTranslation.widen v.size h) else project v l h
+
+theorem saved_bounds (s : Section) (e : Context) (v : View) :
+    s.portion e true v = s.portion e false v := by
+  simp [portion,endpoint_once,ThorTranslation.slicing]
+
+def run (s : Section) (e : Context) (dst : Bool) (x : String) : Cmd :=
+  ThorSemantics.bind (ThorHeap.view (e.slot s.root)) fun original =>
+    if s.count.any (· != original.size) then stop .rejected else
+    ThorSemantics.bind (s.portion e dst original) fun v =>
+      match s.entry with
+      | none => if x == "_" then done () else ThorHeap.saveView (e.slot x) v
+      | some k =>
+        ThorSemantics.bind (k.eval e dst) fun i =>
+        ThorSemantics.bind (if dst then ThorLibrary.Subscript.atIndex v i else readAt v i) fun n =>
+          if x == "_" then done () else e.store [x,":="] [n]
+
+theorem preserve (s : Section) (e : Context) (x : String) : s.run e true x = s.run e false x := by
+  cases h : s.entry <;>
+    simp [run,h,saved_bounds,read_bound,ThorLibrary.numeric_access]
+
+end Section
 
 inductive Guard where
   | flag (value : Operand)
@@ -428,6 +1013,22 @@ theorem guard (e : Context) (g : Guard) : g.run e true = g.run e false := by
     apply Bool.eq_iff_iff.mpr
     simp [ThorTranslation.comparison]
   induction g <;> simp_all [Guard.run, ThorTranslation.endpoints, operand]
+
+-- At a short-circuit boundary the right action starts in the post-left
+-- world exactly when the left value fails to decide the guard.
+theorem guard_step (e : Context) (dst disjunction : Bool) (l r : Guard) (w : World) :
+    (if disjunction then Guard.either l r else Guard.both l r).run e dst w =
+      match l.run e false w with
+      | (.error reason,u) => (.error reason,u)
+      | (.ok b,u) => if b = disjunction then (.ok b,u) else r.run e dst u := by
+  cases disjunction <;> cases dst <;>
+    simp only [Guard.run, ThorCore.both, ThorCore.either, choose, ThorSemantics.bind,
+      Bool.false_eq_true, ite_false, ite_true, guard] <;>
+    cases l.run e false w with
+    | mk result u =>
+      cases result with
+      | error => rfl
+      | ok b => cases b <;> rfl
 
 def dispatch (e : Context) (dst : Bool) (op x : String) : Action Int :=
   match e.callback op with
@@ -901,6 +1502,8 @@ instance (n : Nat) : OfNat OwnerSite n := ⟨⟨n, false⟩⟩
 
 inductive Body where
   | checkElement (h : Element) (pat : Pattern)
+  | indexedSlice (x : String) (s : Section)
+  | indexedWrite (w : IndexedWrite)
   | putElement (h : Element) (v : String)
   | selectValue (lhs g : Words) (a b : Arm)
   | constantSwitch (name : String) (offset : Nat) (value : Int) (a : Alternatives String)
@@ -955,6 +1558,7 @@ inductive Body where
   | seq (l r : Body)
   | scoped (cleanup rest : Body)
   | guardLoop (k : String) (init : Words) (test : Guard) (post : Words) (b : Body)
+  | instanceReturn (r : InstanceRead)
   | readValue (result : String) (value : Operand)
   | doIf (g : Guard) (action : Body)
   | branch (g : Guard) (yes no : Body) (hasElse : Bool)
@@ -981,6 +1585,8 @@ def localHelpers (ps : Ledger) : Ledger :=
 
 def Body.helpers : Body → Ledger
   | .checkElement h _ => [h.helper false]
+  | .indexedSlice _ s => s.helpers
+  | .indexedWrite w => w.helpers
   | .putElement h _ => [h.helper true]
   | .selectValue _ _ a b => a.helpers ++ b.helpers
   | .numbers u => u.entries.flatMap fun (_,v) => v.helper
@@ -1002,6 +1608,7 @@ def Body.helpers : Body → Ledger
   | .owner _ _ _ rest => rest.helpers
   | .packedCall p => [dependentHelper p.id p.fn p.generic]
   | .seq a b | .scoped a b => a.helpers ++ b.helpers
+  | .instanceReturn r => [r.helper]
   | .statementSwitch _ a _ | .readValue _ a => a.helpers
   | .guardLoop _ _ g _ b => g.support ++ b.helpers.filter (fun p => !insideLoop p)
   | .doIf g b => g.support ++ b.helpers
@@ -1014,6 +1621,8 @@ def Body.run (e : Context) (fuel : Nat) (dst : Bool) : Body → Cmd
   | .checkElement h pat => if e.assertions then
       ThorSemantics.bind (h.read e dst) fun v => if pat.hit dst v then done () else stop .trap
     else done ()
+  | .indexedSlice x s => s.run e dst x
+  | .indexedWrite w => w.run e dst
   | .putElement h v => ThorSemantics.bind (h.place e dst) fun i =>
       ThorSemantics.bind (e.int [v]) fun x => assign i .integer (.num x)
   | .selectValue lhs g a b => conditional e dst lhs g a b
@@ -1093,8 +1702,10 @@ def Body.run (e : Context) (fuel : Nat) (dst : Bool) : Body → Cmd
   | .seq l r => ThorSemantics.seq (l.run e fuel dst) (r.run e fuel dst)
   | .scoped c b => if dst then ThorStorage.deferred (b.run e fuel dst) (c.run e fuel dst)
       else scope (b.run e fuel dst) (c.run e fuel dst)
+  | .instanceReturn r => r.run e dst
   | .readValue x a => ThorSemantics.bind (a.run e dst) fun v =>
-      if x == "" then stop (.returned [.num v]) else e.store [x,":="] [v]
+      if x == "" then stop (.returned [.num v])
+      else if x == "_" then done () else e.store [x,":="] [v]
   | .guardLoop k i g p b =>
     ThorSemantics.seq (if i.isEmpty then done () else e.init i)
       ((if dst then ThorCompose.loweredLoop else ThorSemantics.loop) (e.loopId k) (g.run e dst)
@@ -1133,7 +1744,7 @@ theorem break_outer (e : Context) (k : String) (h : k ≠ "") (n : Nat)
   simp [ThorCompose.resumeAt,Body.run,stop,enter_named e "" k h,Context.loopId,h]
 
 theorem body (e : Context) (n : Nat) (b : Body) : b.run e n true = b.run e n false := by
-  induction b generalizing e <;> simp_all [Body.run,operand,element_read,element_place,pattern_hit,selected_once,named_exit,first_match,ThorLibrary.snapshot_before_commit,ThorLibrary.print_order,folded_arguments,ThorCompose.compose,ThorCompose.loop_steps,ThorCompose.range_preserved,ThorFields.preserve,ThorNumeric.preserve,CallerSite.run,supplied_once,guard,ThorLibrary.format_order,ThorLibrary.acquire,ThorLibrary.fallback,ThorLibrary.high,unevaluated_witness,ThorLibrary.subscript,ThorLibrary.array_order,ThorLibrary.default_once,ThorLibrary.slice_finish,ThorLibrary.status_once,dispatch_once,ThorHeap.preserve,ThorStorage.lexical,
+  induction b generalizing e <;> simp_all [Body.run,InstanceRead.preserve,Section.preserve,IndexedWrite.preserve,operand,element_read,element_place,pattern_hit,selected_once,named_exit,first_match,ThorLibrary.snapshot_before_commit,ThorLibrary.print_order,folded_arguments,ThorCompose.compose,ThorCompose.loop_steps,ThorCompose.range_preserved,ThorFields.preserve,ThorNumeric.preserve,CallerSite.run,supplied_once,guard,ThorLibrary.format_order,ThorLibrary.acquire,ThorLibrary.fallback,ThorLibrary.high,unevaluated_witness,ThorLibrary.subscript,ThorLibrary.array_order,ThorLibrary.default_once,ThorLibrary.slice_finish,ThorLibrary.status_once,dispatch_once,ThorHeap.preserve,ThorStorage.lexical,
     ThorProgram.function_call,ThorPhase.choice,ThorEval.int_path,ThorText.preserved]
   case phase y c m x => by_cases h : x.valid m <;> simp [h,ThorEval.evaluate]
   case rebuild c => exact (ThorEval.fresh c _ {}).2.2.2
@@ -1162,6 +1773,8 @@ def classifier (dst : Bool) (f : ThorProgram.Function) (x : String)
 
 def Body.render (dst : Bool) : Body → Ledger
   | .checkElement h pat => rewrite "cell-check" (["assert","("] ++ h.tokens dst false ++ pat.source ++ [")",";"])
+  | .indexedSlice x s => rewrite "indexed-slice" ([x,if x == "_" then "=" else ":="] ++ s.tokens dst ++ [";"])
+  | .indexedWrite w => rewrite "indexed-write" (w.tokens dst ++ [";"])
   | .putElement h v => rewrite "cell-store" (h.tokens dst true ++ ["=",v,";"])
   | .selectValue lhs g a b => rewrite "select-value" (choiceWords dst lhs g a b)
   | .empty => []
@@ -1244,7 +1857,9 @@ def Body.render (dst : Bool) : Body → Ledger
   | .panic msg => same "panic" ["panic","(",msg,")",";"]
   | .seq a b => a.render dst ++ b.render dst
   | .scoped c b => same "register" ["defer"] ++ c.render dst ++ b.render dst
-  | .readValue x a => rewrite "value-read" ((if x == "" then ["return"] else [x,":="]) ++ a.tokens dst ++ [";"])
+  | .instanceReturn r => rewrite "value-read" (["return"] ++ r.tokens dst ++ [";"])
+  | .readValue x a => rewrite "value-read"
+      ((if x == "" then ["return"] else [x,if x == "_" then "=" else ":="]) ++ a.tokens dst ++ [";"])
   | .guardLoop k i g p b => rewrite "loop-test"
       ((if k == "" then [] else [k,":"]) ++ ["for"] ++ i ++ g.tokens dst ++ p ++ ["{"]) ++
       (if dst then localHelpers b.helpers else []) ++ b.render dst ++ same "end-loop" ["}",";"]

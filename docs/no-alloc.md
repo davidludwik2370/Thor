@@ -173,7 +173,7 @@ allocating paths still fail compilation.
 
 The reviewed source fingerprints are in
 [`rust/data/noalloc-io-sdk.json`](../rust/data/noalloc-io-sdk.json), for Odin SDK
-revision `8169255b97b85d6a08691d99764f51fb01f92b5a`. SDK edits or upgrades fail closed
+revision `0cb00f88951f916d16aa08739f4550b7a975e555`. SDK edits or upgrades fail closed
 with a message identifying the mismatched file; updating fingerprints requires
 reviewing the effect summaries against the changed implementation. Only code
 using these I/O or RNG summaries pays their SDK verification cost, once per analysis.

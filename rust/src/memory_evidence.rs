@@ -163,10 +163,39 @@ mod tests {
                     Callback => all && callback,
                     Budget => all && audit,
                 };
-                assert_eq!(o.project_proved(&coverage), expect);
+                let proved = o.project_proved(&coverage, true);
+                assert_eq!(proved, expect);
                 for extra in [false, true] {
                     let local = decision::discharge(kind, false, all, extra);
                     assert_eq!(local, all && (kind == Lifetime || (kind == Owner && extra)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_exhaustive_unanimous_bypasses_cover_a_local_lifetime() {
+        use Kind::*;
+        let (at, other) = (site(0), site(1));
+        for n in 0..=5 {
+            for bits in 0..(1 << n) {
+                let mut c = Coverage::default();
+                c.pending.extend([at,other]);
+                for i in 0..n {
+                    let old = c.bypassed.entry(at).or_default();
+                    *old = decision::observe(*old, bits & (1 << i) != 0);
+                }
+                for exhaustive in [false,true] {
+                    for kind in [Lifetime, Owner, Callback, Budget] {
+                        for sites in [vec![at],vec![other],vec![at,other]] {
+                            let local = sites == [at];
+                            let obligation = Obligation { kind, sites, index: 0 };
+                            let proved = obligation.project_proved(&c, exhaustive);
+                            let expected = local && kind == Lifetime && exhaustive
+                                && n > 0 && bits == (1 << n) - 1;
+                            assert_eq!(proved, expected);
+                        }
+                    }
                 }
             }
         }

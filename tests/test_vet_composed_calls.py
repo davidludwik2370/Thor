@@ -9,9 +9,13 @@ from tests import test_project_memory_verdict as project
 
 def reviewed_assignment_order():
     version = subprocess.check_output(['odin', 'version'], text=True).strip()
+    if version.endswith(' version dev-2026-10:8169255b9+3c6fe188d+c4ce84ed9'):
+        return True
     build, _, revision = version.rpartition(':')
+    pins = {'dev-2026-10': '8169255b97b85d6a08691d99764f51fb01f92b5a',
+            'dev-2026-12': '0cb00f88951f916d16aa08739f4550b7a975e555'}
     return (' version ' in build and len(revision) >= 9
-            and '8169255b97b85d6a08691d99764f51fb01f92b5a'.startswith(revision))
+            and pins.get(build.rsplit(' version ', 1)[-1], '').startswith(revision))
 
 
 class ComposedCalls(unittest.TestCase):

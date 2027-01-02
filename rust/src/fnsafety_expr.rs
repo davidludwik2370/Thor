@@ -478,7 +478,12 @@ impl Check<'_, '_> {
                 if matches!(base_type.storage_shape(), Type::Soa(_))
                     && value.refs.iter().any(|o| matches!(o, Origin::Input(..)))
                 {
-                    self.gap(at,"an SOA column borrowed from an input needs an explicit bounded slice extent");
+                    // December Odin exposes a bounded column. Retain the parent
+                    // borrow, so the view cannot be freed, returned or mutated.
+                    if matches!(typ.storage_shape(), Type::Slice(_) | Type::Soa(_)) {
+                        return Value { refs: value.refs, unknown: value.unknown, ..Value::default() };
+                    }
+                    self.gap(at,"an SOA column needs a resolved slice extent");
                     return Value {
                         unknown: true,
                         ..value
@@ -1526,21 +1531,30 @@ impl Check<'_, '_> {
         // A branch may select either a named function or a caller-supplied one.
         // Only the declared callback contract is common to every such target.
         let runtime_target = callable.opaque_callable || !callable.callbacks.is_empty();
-        let mut plans = if runtime_target { Vec::new() } else { self.r.call_plans(at, &frame.bindings) };
-        if !runtime_target && !callable.targets.is_empty()
-            && self
-                .typ(callee, frame)
-                .storage_shape()
-                .signature()
-                .is_some()
-        {
-            plans = self.r.call_plans_for_targets(
-                at,
-                &frame.bindings,
-                &callable.targets.iter().copied().collect::<Vec<_>>(),
-            );
+        let mut plans = Vec::new();
+        if !runtime_target {
+            if !callable.targets.is_empty() && self.typ(callee, frame).storage_shape().signature().is_some() {
+                // A value has already selected one of these bodies at runtime.
+                // Ranking them together as overloads can drop a generic body
+                // when another branch stores a concrete one.
+                if callable.targets.len() > 8 {
+                    self.gap(at, "more than eight callback alternatives");
+                    return vec![Value { unknown: true, ..Value::default() }];
+                }
+                for target in &callable.targets {
+                    plans.extend(self.r.call_plans_for_targets(at, &frame.bindings, std::slice::from_ref(target)));
+                }
+                plans.retain(|plan| self.kind(plan.procedure) == "Procedure");
+                if plans.len() != callable.targets.len() {
+                    // A partial set cannot justify narrower effects. Fall back
+                    // to the declared callback contract and check every input.
+                    plans.clear();
+                }
+            } else {
+                plans = self.r.call_plans(at, &frame.bindings);
+                plans.retain(|plan| self.kind(plan.procedure) == "Procedure");
+            }
         }
-        plans.retain(|plan| self.kind(plan.procedure) == "Procedure");
         if !plans.is_empty() && plans.iter().all(|p| crate::purity::io_target(self.r, p.procedure)) {
             self.issue(at, None, frame, &format!("pure code cannot call '{}' because it performs I/O", self.text(callee)));
             return vec![];

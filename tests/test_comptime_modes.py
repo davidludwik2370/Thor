@@ -354,7 +354,7 @@ main::proc(){
 
     def test_panic_during_automatic_execution_is_an_error_at_the_call(self):
         sdk=Path(subprocess.check_output([os.environ.get('THOR_ODIN','odin'),'root'],text=True).strip())
-        name='noalloc-io-sdk-windows.json' if os.name=='nt' else 'noalloc-io-sdk.json'
+        name='noalloc-io-sdk.json'
         reviewed=json.loads((native.ROOT/'rust/data'/name).read_text())['sdk']
         fatal=['base/runtime/core.odin','base/runtime/core_builtin.odin']
         if any(hashlib.sha256((sdk/name).read_bytes().replace(b'\r\n',b'\n')).hexdigest()!=reviewed[name] for name in fatal):

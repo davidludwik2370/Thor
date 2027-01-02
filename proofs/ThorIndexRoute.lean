@@ -171,13 +171,17 @@ def dispatchSource (tests : List Test) :=
   "                if " ++ String.intercalate " && " (tests.map rust) ++ " {\n" ++
   "                    if let Some(bound) = bounds[0] {\n" ++
   "                        let len = this.native(\"len\");\n" ++
-  "                        return index_read::slice_read(this, id, base, bound, &p, &module, &len);\n" ++
+  "                        let body = index_read::slice_read(this, id, base, bound, &p, &module, &len)?;\n" ++
+  "                        return Ok(match this.transfer_tail(id) {\n" ++
+  "                            Some(ok) => Code::concat([body, ok]),\n" ++
+  "                            None => body,\n" ++
+  "                        });\n" ++
   "                    }\n" ++
   "                }\n"
 
 set_option maxRecDepth 48000 in
 set_option maxHeartbeats 3000000 in
-theorem installed : excerpt 209 559 = modeSource ∧ excerpt 21600 852 = dispatchSource decision := by
+theorem installed : excerpt 209 559 = modeSource ∧ excerpt 21600 1058 = dispatchSource decision := by
   decide +kernel
 
 -- The signed guard alone would still match if the runtime exported a

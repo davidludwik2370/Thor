@@ -16,7 +16,7 @@ class ReleaseMemory(unittest.TestCase):
         required = release.load(release.REGRESSIONS)
         self.assertEqual(set(required['plans']), set(release.GROUPS))
         outcomes = dict.fromkeys(required['tests'], 'passed')
-        self.assertEqual(release.regressions(outcomes), 122)
+        self.assertEqual(release.regressions(outcomes), 136)
         for status in ('skipped', 'failed', 'not-run', None):
             changed = outcomes.copy()
             first = next(iter(changed))

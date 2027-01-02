@@ -11,6 +11,24 @@ class FixedStorageTests(unittest.TestCase):
     invoke = base.RustCompilerTests.invoke
     check = verdict.ProjectMemoryVerdictTests.check
 
+    def test_fixed_array_of_slice_types_has_no_package_initializer(self):
+        for declaration in ('Grid :: [2][]int', 'Grid :: [4][]string',
+                            'Grid :: [2][3][]rune',
+                            'N :: 1\nRow :: []u8\nGrid :: [N+1]Row\nMore :: Grid'):
+            with self.subTest(declaration=declaration):
+                self.check('', 'safe', declarations=declaration)
+                report = self.check('x:=make([]int,1); delete(x); _=x[0]', 'unsafe',
+                                    declarations=declaration)
+                self.assertIn('after its release', report['trace'][-1]['message'])
+
+    def test_slice_type_does_not_prove_storage_plain(self):
+        for statement in ('items: Grid', 'items: [2][]int', 'items :> Grid{}'):
+            with self.subTest(statement=statement):
+                report = self.check('', 'undetermined', declarations='Grid :: [2][]int\n'+statement)
+                self.assertTrue(any("declaration 'items'" in e['message'] for e in report['undetermined']))
+                self.assertFalse(any("declaration 'Grid'" in e['message'] for e in report['undetermined']))
+        self.check('', 'undetermined', declarations='Opaque :: [2][]^int')
+
     def test_array_copy_and_view_matrix(self):
         for init in ('a:=[3,4]', 'a:=[2]int{3,4}', 'a:[2]int; a[0]=3; a[1]=4'):
             for update, seen in (('', 4), ('a=b;', 5), ('a=[0,5];', 5), ('a=a;', 4)):
@@ -156,3 +174,29 @@ sum :: fn(xs: []int) -> (total:int) {
         # A competing trap or computed subscript cannot supply an ordered witness.
         for expr in ('a[i]+row[0]', 'row[0]+a[i]'):
             self.check(head+'i:=4; _=('+expr+')', 'undetermined')
+
+    def test_both_integer_operands_are_checked_before_a_trap_verdict(self):
+        # A checked trap suffices only if the other operand cannot touch dead
+        # storage first. Keep side effects and short-circuiting separate.
+        for pair in ("ta[i] + tb[0]", "tb[0] - ta[i]", "ta[i] == tb[0]", "tb[0] * ta[i]"):
+            for index in (2, -3):
+                with self.subTest(pair=pair, index=index):
+                    setup = f"ta:=[1,2]; i:={index}; tb:=make([]int,1); "
+                    self.check(setup + f"_=({pair}); delete(tb); _=tb[0]", "safe")
+                    report = self.check(setup + f"delete(tb); _=({pair})", "undetermined")
+                    issues = [event for event in report["undetermined"]
+                              if "which happens first" in event["message"]]
+                    self.assertEqual(len(issues), 1, report)
+                    self.assertEqual(issues[0]["operation"], pair)
+                    self.check(setup + f"_=({pair})", "undetermined", flags=["-no-bounds-check"])
+        for pair in ("ta[i] + tb[i]", "tb[i] + ta[i]"):
+            self.check("ta:=[1,2]; i:=3; tb:=make([]int,2); delete(tb); _=(" + pair + ")", "safe")
+        for pair in ("ta[i] + get(tb)", "get(tb) + ta[i]"):
+            self.check("ta:=[1,2]; i:=3; tb:=make([]int,1); delete(tb); _=(" + pair + ")",
+                       "undetermined", declarations="get :: proc(v:[]int)->int { return v[0] }")
+
+    def test_ordered_reads_with_a_stale_input_and_a_trap(self):
+        for op in ("&&", "||"):
+            setup = "ta:=[1,2]; i:=3; tb:=make([]int,1); delete(tb); "
+            self.check(setup + "if ta[i]>0 " + op + " tb[0]>0 {}", "safe")
+            self.check(setup + "if tb[0]>0 " + op + " ta[i]>0 {}", "unsafe")

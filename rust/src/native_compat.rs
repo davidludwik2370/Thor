@@ -43,14 +43,13 @@ pub(crate) fn artifact_path(directory:&Path,name:&str,flags:&[String])->PathBuf 
 
 pub(crate) fn default_output(entry: &Path, file: bool, flags: &[String]) -> Result<PathBuf> {
     let cwd = env::current_dir()?;
-    let source_name = if file {
+    let name = if file {
         entry.file_stem()
     } else {
         entry.file_name()
     }
     .unwrap_or_default()
     .to_string_lossy();
-    let name = source_name.trim();
     let target = flags
         .iter()
         .find_map(|flag| flag.strip_prefix("-target:"))
@@ -91,11 +90,9 @@ pub(crate) fn default_output(entry: &Path, file: bool, flags: &[String]) -> Resu
             "assembly" => "S",
             _ if windows => "exe",
             _ if flags.iter().any(|flag| flag == "-subtarget:android") => "so",
-            _ if cwd.join(source_name.as_ref()).is_dir()
-                || file && entry.with_extension("").is_dir() =>
-            {
-                "bin"
-            }
+            // Odin tests the bare output in the working directory. A directory
+            // beside the input file only matters when it occupies that path.
+            _ if cwd.join(name.as_ref()).is_dir() => "bin",
             _ => "",
         }
     };

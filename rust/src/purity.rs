@@ -17,6 +17,37 @@ pub(crate) fn intrinsic_allowed(name: &str) -> bool {
     Purity::intrinsic_allowed(name)
 }
 
+/// A read-only SDK lookup table may be needed by a #run helper. Keep the
+/// eligibility rule shared with dependency extraction. Neither a user
+/// attribute nor a runtime initializer is permission to read global state.
+pub(crate) fn sdk_literal_table(r: &Resolver<'_>, decl: Ref) -> bool {
+    let s = &r.sources[decl.file];
+    let Some(root) = s.info["odin_root"].as_str() else { return false };
+    if !s.path.starts_with(std::path::Path::new(root).join("core"))
+        || !s.node(decl.node).mutable
+        || !r.attributes(decl).iter().any(|(name, value)| name == "rodata" && value.is_none())
+    {
+        return false;
+    }
+    let [init] = s.group(decl.node, "values") else { return false };
+    if s.node(*init).kind != "Compound"
+        || !s.role(*init, "type").is_some_and(|t| s.node(t).kind == "ArrayType" && s.role(t, "len").is_some())
+    {
+        return false;
+    }
+    // Only literal data, including rows of scalar records. No calls,
+    // pointers into mutable storage, or references to other globals.
+    let mut pending = s.group(*init, "elems").to_vec();
+    while let Some(id) = pending.pop() {
+        match s.node(id).kind.as_str() {
+            "Literal" if matches!(s.node(id).op.as_str(), "integer" | "float") => {}
+            "Compound" if s.role(id, "type").is_none() => pending.extend_from_slice(s.group(id, "elems")),
+            _ => return false,
+        }
+    }
+    true
+}
+
 #[derive(Clone, Debug)]
 pub struct Fault {
     pub site: Ref,
@@ -604,7 +635,17 @@ impl<'a, 'r> Purity<'a, 'r> {
                                     || item.kind=="Range" && source.group(n,"names").iter().any(|name|source.node(*name).kind=="Unary" && source.node(*name).op=="&")
                             }))
                         };
-                        if persistent || !local && (owner.node(symbol.reference.node).mutable || symbol.immutable) {
+                        let sdk_read = !local && node.file == symbol.reference.file
+                            && source.node(node.node).parent.is_some_and(|p|
+                                source.node(p).kind == "Index" && source.role(p, "expr") == Some(node.node))
+                            && sdk_literal_table(self.r, symbol.reference)
+                            && !source.ancestors(node.node).take_while(|n|source.node(*n).kind != "Block").any(|n| {
+                                let item = source.node(n);
+                                item.kind == "Unary" && item.op == "&" || item.kind == "Slice"
+                                    || item.kind == "Assignment" && source.group(n,"lhs").iter()
+                                        .any(|lhs|source.node(*lhs).span.contains(source.node(node.node).span))
+                            });
+                        if persistent || !local && !sdk_read && (owner.node(symbol.reference.node).mutable || symbol.immutable) {
                             let message = if persistent {format!("Pure code cannot read or write persistent static storage '{}'; it survives function calls. Use proc for stateful code.",symbol.name)} else {format!("Pure code cannot read or write runtime storage '{}' outside the function.",symbol.name)};
                             let ordinary_body = !source.shared_native
                                 && !self.r.sources[proc.file].shared_native

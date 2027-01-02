@@ -156,7 +156,7 @@ theorem preserves {src} (h : supported src = true) (salt path : String) (file : 
 -- or cache-invariant hypothesis. The salt and path remain symbolic.
 theorem pilot (e : Example) (salt path : String) (file : Bytes)
     (f : Calls) (k : Int → Work α) :
-    excerpt 209 559 = modeSource ∧ excerpt 21600 852 = dispatchSource decision ∧
+    excerpt 209 559 = modeSource ∧ excerpt 21600 1058 = dispatchSource decision ∧
     ThorIndexPlan.handwritten = ThorIndexPlan.printKernel ThorIndexPlan.kernel ∧
     ThorIndexDecode.decode ThorIndexPlan.production = some ThorIndexPlan.schedule ∧
     runtimeLines sequenceModule = interfaceLines ∧

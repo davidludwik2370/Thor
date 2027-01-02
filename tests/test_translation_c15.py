@@ -59,10 +59,12 @@ main :: proc() {
         return
     }
     if len(os.args) > 1 {
-        for raw in os.args[1:] {
+        scalar_only := os.args[1] == "--fill"
+        start := 2 if scalar_only else 1
+        for raw in os.args[start:] {
             t: tok.Tokenizer
             tok.init(&t, raw, "escape", failure)
-            ok := tok.scan_escape(&t)
+            ok := tok.scan_escape(&t, scalar_only=scalar_only)
             if ok {
                 if t.error_count != 0 { panic("unexpected error") }
                 fmt.println(t.offset, "ok")
@@ -130,11 +132,11 @@ def explain (result : Outcome) : String :=
   | .error (i,.unknown) => s!"{i} unknown escape sequence"
   | .error (i,.illegal _) => s!"{i} illegal character %d in escape sequence"
   | .error (i,.codepoint) => s!"{i} escape sequence is an invalid Unicode code point"
-def run (inputs : List (List Nat)) : IO Unit := do
+def run (fill : Bool) (inputs : List (List Nat)) : IO Unit := do
   let some p := read source | throw (IO.userError "unreadable scanner")
   for bs in inputs do
-    let result := execute p 0 bs
-    if result.toOption != ThorFrontLex.escapeWidth bs then throw (IO.userError "width mismatch")
+    let result := executeIn fill p 0 bs
+    if result.toOption != ThorFrontLex.escapeWidthIn fill bs then throw (IO.userError "width mismatch")
     IO.println (explain result)
 '''
 
@@ -288,7 +290,9 @@ class NativeDecisions(unittest.TestCase):
     def test_escape_width_and_first_error(self):
         args = list(dict.fromkeys(samples()))
         values = [list(t.encode()) for t in args]
-        self.compare(ESCAPES + f'#eval run {values}\n', args, len(values))
+        for fill, prefix in [('true', ['--fill']), ('false', [])]:
+            with self.subTest(scalar_only=fill):
+                self.compare(ESCAPES + f'#eval run {fill} {values}\n', prefix + args, len(values))
 
     def test_precedence_filter_and_semicolon(self):
         kinds = ODIN.split('kinds := []tok.Token_Kind{',1)[1].split('}',1)[0]

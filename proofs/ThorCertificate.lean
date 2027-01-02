@@ -10,7 +10,7 @@ open ThorLink ThorAccounting ThorWorkspace
 
 inductive Rule where
   | pureFn | ordinary | tail | explicit | bare | cleanup
-  | liftedProc | inlineProc | textSwitch
+  | liftedProc | inlineProc | textSwitch | indexedReturn
   | barrier | choice | square | identity | forward | optional | text | clone
   deriving DecidableEq
 
@@ -48,6 +48,10 @@ def site (dst : Bool) (i : Nat) (p : Part) : Option Site :=
     some ⟨if p.words[2]? == some "fn" then .pureFn else .ordinary, i + 2, 1⟩
   | "register" => some ⟨.cleanup,i,1⟩
   | "named-return" => some ⟨.bare,i,1⟩
+  -- Only the return form exits. Its operand becomes a helper call, so
+  -- expansions checks the two complete paths against the same read plan.
+  | "value-read" =>
+    if p.words.head? == some "return" then some ⟨.indexedReturn,i,1⟩ else none
   | "return" | "implicit-return" | "formula" => some (result i p)
   | "statement" => if p.words.head? == some "return" then some (result i p) else none
   | "selector" => if dst then none else some ⟨.choice,i,1⟩

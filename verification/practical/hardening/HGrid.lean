@@ -1,4 +1,7 @@
-import HChecks
+import HMixedChecks
+import HOrderChecks
+import HLimitsChecks
+import HComposeChecks
 
 namespace Practical.Hardening.Grid
 open Practical.Hardening Practical.Hardening.Controls ThorShipReads ThorShipStore
@@ -72,10 +75,50 @@ def edits (n : Nat) :=
   let bytes := Edit.descending raw batch
   s!"{lo} {hi} {bytes}"
 
+-- Select an owner, snapshot it, unwind, then operate through an alias.
+-- Bit 9 injects an independent bad stopping prefix at the same target.
+def handoff (n : Nat) :=
+  let src := if n.testBit 0 then 5 else 4
+  let other := if n.testBit 1 then 5 else 4
+  let late : List Storage.Action := if n.testBit 2 then [.inspect other,.drop other]
+    else [.drop other,.inspect other]
+  let late := if n.testBit 3 then late ++ [.copy 6 1] else late
+  let setup : List Storage.Action := [.copy 2 0,.grow 0 (n.testBit 4)]
+  let setup := if n.testBit 5 then setup ++ [.copy 2 0] else setup
+  let mode := n / 64 % 8
+  let consume : List Storage.Action := match mode with
+    | 0 | 3 => [.drop 2]
+    | 1 | 2 => [.inspect 2]
+    | 4 => [.drop 2,.drop 0]
+    | 5 => [.drop 0]
+    | 6 => [.inspect 0]
+    | _ => []
+  let send : Summary.Slots := match mode with
+    | 1 | 3 => [some 2]
+    | 2 => [some 2,some 0]
+    | 6 => [some 0]
+    | _ => []
+  let path : Returns.Path :=
+    ⟨[.create 4,.create 5,.use (.copy 6 src)],late,[some 6,none],setup ++ consume,send⟩
+  let stop : List Execution.Op := if n.testBit 9 then [.use (.drop 1)] else [.use (.inspect 1)]
+  Cache.siteOK (Linked.site (ReturnChecks.siteWith [path] [stop]))
+
 def emit (label : String) (size : Nat) (test : Nat → Bool) : IO Unit := do
   for i in [:size] do IO.println s!"{label} {i} {(test i).toNat}"
 
 #eval show IO Unit from do
+  for i in [:216] do IO.println s!"mixed {i} {MixedChecks.row i}"
+  for i in [:384] do IO.println s!"order {i} {OrderChecks.row i}"
+  for i in [:512] do IO.println s!"limit {i} {LimitsChecks.row i}"
+  emit "bypass" 504 LimitsChecks.jumped
+  for i in [:480] do IO.println s!"compose {i} {ComposeChecks.row i}"
+  for i in [:360] do IO.println s!"dispatch {i} {SelectionChecks.row i}"
+  for i in [:576] do IO.println s!"alias {i} {AliasChecks.row i}"
+  for i in [:18] do
+    let outcomes := [Growth.Choice.fail,.stay,.move].map (AliasChecks.scalar i)
+    IO.println s!"buffer {i} {outcomes}"
+  for i in [:336] do IO.println s!"branch {i} {BranchChecks.row i}"
+  emit "handoff" 1024 handoff
   emit "life" 256 lifetime
   emit "transfer" 512 transfer
   emit "callback" 1024 callbacks

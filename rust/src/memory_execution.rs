@@ -38,6 +38,7 @@ enum Value {
     IntAddress(usize),
     Callback(Target),
     CallbackTable(usize),
+    CallbackWindow(callbacks::Window),
     Bool(bool),
     UnknownInt,
     UnknownBool,
@@ -113,9 +114,8 @@ enum Place {
     Local(String),
     Field(usize, String),
     Row(usize, usize),
-    // Tables have value semantics. Copies can share a snapshot but
-    // writing the same index in two different bindings is independent.
-    Table(String, usize, usize),
+    // A fixed binding and every view of it use the same absolute slots.
+    Table(usize, usize),
 }
 
 // Keep registrations in one stack, including implicit scope cleanup. A
@@ -136,13 +136,14 @@ enum Flow {
     Return(Value),
     Break,
     Continue,
+    Fallthrough,
 }
 impl Flow {
     fn loop_exit(self) -> Option<Self> {
         match self {
             Self::Next | Self::Continue => None,
             Self::Break => Some(Self::Next),
-            ret @ Self::Return(_) => Some(ret),
+            ret @ (Self::Return(_) | Self::Fallthrough) => Some(ret),
         }
     }
 }
@@ -429,6 +430,8 @@ impl<'a, 's> Execution<'a, 's> {
             if !allowed && graph_call {
                 if let Some(t) = annotation {
                     allowed = self.scalar_slice(t, depth + 1)?
+                        || (matches!(supplied.as_slice().first(), Some(Value::CallbackWindow(_)))
+                            && self.callback_slice_type(t, depth + 1)?)
                         || (matches!(supplied.as_slice().first(), Some(Value::LocalRecord(_)))
                             && self.record_type(t, depth + 1)?.is_some());
                 }
@@ -464,7 +467,12 @@ impl<'a, 's> Execution<'a, 's> {
                 } else {
                     return Err(self.gap(f, "Missing a proven argument binding."));
                 };
-                frame.insert(self.text(n).into(), val);
+                if let Value::CallbackTable(owner) = val {
+                    if args.iter().any(|other| matches!(other, Value::CallbackWindow(v) if v.owner == owner)) {
+                        return Err(self.gap(site, "Passing a callback array with its own slice requires an argument alias proof."));
+                    }
+                }
+                frame.insert(self.text(n).into(), self.bind_table_value(n, val)?);
             }
         }
         if supplied.next().is_some() {
@@ -683,8 +691,8 @@ impl<'a, 's> Execution<'a, 's> {
         let result = match self.block(body, &mut frame, depth + 1)? {
             Flow::Return(value) => value,
             Flow::Next => named_result.as_ref().and_then(|n| frame.get(n)).copied().unwrap_or(Value::Unit),
-            Flow::Break | Flow::Continue => {
-                return Err(self.gap(body, "A loop branch escaped its procedure."));
+            Flow::Break | Flow::Continue | Flow::Fallthrough => {
+                return Err(self.gap(body, "A control-flow branch escaped its procedure."));
             }
         };
         if matches!(result, Value::HeaderBorrow { .. }) {
@@ -708,13 +716,14 @@ impl<'a, 's> Execution<'a, 's> {
     // the binding is saved here. The heap, including changes made through
     // aliases and pointers to hidden locals, is shared across scopes.
     fn bind_local(
-        &self,
+        &mut self,
         name: Ref,
         value: Value,
         frame: &mut Frame,
         locals: &mut Vec<String>,
         pending: &mut Vec<Pending>,
     ) -> Result<()> {
+        let value = self.bind_table_value(name, value)?;
         let key = self.text(name);
         if let Some(&outer) = frame.get(key) {
             // Named returns address a particular output slot implicitly.
@@ -1041,6 +1050,7 @@ impl<'a, 's> Execution<'a, 's> {
                     flow = match (src.node(node).op.as_str(), self.text(a).trim()) {
                         ("break", "break") => Flow::Break,
                         ("continue", "continue") => Flow::Continue,
+                        ("fallthrough", "fallthrough") if self.kind(at) == "Case" => Flow::Fallthrough,
                         _ => return Err(self.gap(a, "This branch needs a verified destination.")),
                     };
                 }
@@ -1149,7 +1159,7 @@ impl<'a, 's> Execution<'a, 's> {
                     } else if self.kind(lhs[0]) == "Index" {
                         let base=self.field(lhs[0],"expr")?;
                         if let Some(id)=self.table_binding(base,frame) {
-                            self.store_callback(lhs[0],base,id,rhs[0],frame,depth+1)?;
+                            self.store_callback(lhs[0],id,rhs[0],frame,depth+1)?;
                             self.coverage.checked(a);
                             continue;
                         }
@@ -1240,6 +1250,10 @@ impl<'a, 's> Execution<'a, 's> {
                                 return Err(self.gap(a,"Replacing the backing record of an arena needs an ownership proof."));
                             }
                             *slot = match *slot {
+                                Value::CallbackTable(owner) => {
+                                    self.assign_table(a, owner, value)?;
+                                    *slot
+                                }
                                 Value::Byte(_) if value.plain_scalar() => value.stored_byte(),
                                 // An untyped literal takes the destination's
                                 // type. A scalar of unknown width cannot
@@ -1258,18 +1272,31 @@ impl<'a, 's> Execution<'a, 's> {
                     let cases=self.field(a,"body")?;
                     let mut selected=None;
                     let mut otherwise=None;
-                    'cases: for &node in &*src.node(cases.node).children {
+                    let arms = &src.node(cases.node).children;
+                    'cases: for (i, &node) in arms.iter().enumerate() {
                         if comment_group(src,node){continue;}
                         let case=Ref{node,..at};self.step(case,depth+1)?;
                         if self.kind(case)!="Case" {return Err(self.gap(case,"Unknown switch arm."));}
                         let alternatives=self.list(case,"types");
-                        if alternatives.is_empty(){otherwise=Some(case);}
+                        if alternatives.is_empty(){otherwise=Some((i,case));}
                         for cond in alternatives {
-                            if self.matches_case(tag,cond,frame,depth+1)? {selected=Some(case);break 'cases;}
+                            if self.matches_case(tag,cond,frame,depth+1)? {selected=Some((i,case));break 'cases;}
                         }
                     }
-                    if let Some(arm) = selected.or(otherwise) {
+                    if let Some((i, arm)) = selected.or(otherwise) {
                         flow = self.block(arm, frame, depth + 1)?;
+                        // Fallthrough takes the next body after cleanup, without
+                        // testing its selector. Charge every visited arm.
+                        let mut rest = arms[i + 1..].iter().copied().filter(|&n| !comment_group(src, n));
+                        while matches!(flow, Flow::Fallthrough) {
+                            let node = rest.next().ok_or_else(|| self.gap(arm, "Missing fallthrough destination."))?;
+                            let next = Ref { node, ..at };
+                            self.step(next, depth + 1)?;
+                            if self.kind(next) != "Case" {
+                                return Err(self.gap(next, "Unknown fallthrough destination."));
+                            }
+                            flow = self.block(next, frame, depth + 1)?;
+                        }
                         if matches!(flow, Flow::Break) { flow = Flow::Next; }
                     }
                 }
@@ -1367,6 +1394,23 @@ impl<'a, 's> Execution<'a, 's> {
                         a,
                         format!("{kind}: its control flow and effects on live storage have not been verified."),
                     ))
+                }
+            }
+            // A jump out of this statement list bypasses its successor.
+            // Observe both outcomes, across all iterations and paths. A
+            // break consumed by the switch has already become Next.
+            if !self.coverage.pending.is_empty() && self.calls.len() == 1 && stop.is_none()
+                && matches!(self.kind(a), "If" | "Switch")
+            {
+                let next = statements[ordinal + 1..].iter().copied().find(|&n| !comment_group(src, n));
+                if let Some(node) = next.filter(|&n| src.node(n).kind == "ExpressionStatement") {
+                    if let Some(expr) = src.role(node, "expr") {
+                        let site = Ref { node: expr, ..at };
+                        if self.coverage.pending.contains(&site) {
+                            let old = self.coverage.bypassed.entry(site).or_default();
+                            *old = decision::observe(*old, !matches!(flow, Flow::Next));
+                        }
+                    }
                 }
             }
             self.coverage.checked(a);
@@ -1475,6 +1519,7 @@ impl<'a, 's> Execution<'a, 's> {
                     self.record(at,format!("End the scope of local array '{name}' (storage {}).",id+1));
                 }
                 Some(Value::IntLocal(id))=>self.end_integer(id),
+                Some(Value::CallbackTable(owner))=>self.callbacks.expire(owner),
                 _=>{}
             }
         }
@@ -1509,7 +1554,8 @@ impl<'a, 's> Execution<'a, 's> {
                 let base = self.field(at, "expr")?;
                 let slot = self.stable_slot(at, frame).ok_or_else(|| unresolved(self))?;
                 if let Some(id) = self.table_binding(base, frame) {
-                    let place = Place::Table(self.text(base).to_owned(), id, slot);
+                    if !self.callbacks.live(id.owner) { return Err(unresolved(self)); }
+                    let place = Place::Table(id.owner, id.start + slot);
                     return Ok((place, self.read_table(at, id, frame, depth)?));
                 }
                 let (id, index) = match frame.get(self.text(base)) {
@@ -1573,17 +1619,17 @@ impl<'a, 's> Execution<'a, 's> {
                     self.require_writable(dest, id)?;
                     self.allocations[id].entries.insert(index, value);
                 }
-                Place::Table(name, id, index) => {
+                Place::Table(id, index) => {
                     let Value::Callback(target) = value else {
                         return Err(self.gap(dest, "Expected a callback table entry."));
                     };
-                    let (_, edits) = tables.entry((name, id)).or_insert_with(|| (dest, Vec::new()));
+                    let (_, edits) = tables.entry(id).or_insert_with(|| (dest, Vec::new()));
                     edits.push((index, target));
                 }
             }
         }
-        for ((name, id), (site, edits)) in tables {
-            self.replace_callbacks(site, name, id, edits, frame, depth)?;
+        for (id, (site, edits)) in tables {
+            self.replace_callbacks(site, id, edits, depth)?;
         }
         Ok(())
     }
@@ -1655,6 +1701,13 @@ impl<'a, 's> Execution<'a, 's> {
     fn live(&self, a: Ref, id: usize) -> Result<()> {
         if self.released(id) { Err(self.ended(a, id)) } else { Ok(()) }
     }
+    fn reject_local_release(&self, a: Ref, len: usize) -> Result<()> {
+        if len == 0 || self.arenas.ambient.is_some() {
+            return Err(self.gap(a,"Releasing this local view requires a separate allocator contract."));
+        }
+        Err(Stop::Violation(Event::at(self.r,a,
+            "Cannot delete a view of a local array. The array's scope owns its storage.")))
+    }
     fn release(&mut self, a: Ref, value: Value) -> Result<()> {
         if let Value::Buffer{id,cap,..}=value {
             if self.arenas.ambient.is_some() || cap!=self.allocations[id].len {
@@ -1675,6 +1728,9 @@ impl<'a, 's> Execution<'a, 's> {
         }
         if let Value::Set(id) = value { return self.release_set(a, id); }
         if matches!(value,Value::EmptyRow) {return Ok(());}
+        if let Value::CallbackWindow(view) = value {
+            return self.reject_local_release(a, view.len);
+        }
         let Value::Slice { id, start, len } = value else {
             return Err(self.gap(a, "Cannot identify the allocation passed to cleanup."));
         };
@@ -1686,11 +1742,7 @@ impl<'a, 's> Execution<'a, 's> {
                 "Cannot delete a view of static slice data. Its backing belongs to the program.")));
         }
         if self.allocations[id].local {
-            if len == 0 || self.arenas.ambient.is_some() {
-                return Err(self.gap(a,"Releasing this local view requires a separate allocator contract."));
-            }
-            return Err(Stop::Violation(Event::at(self.r,a,
-                "Cannot delete a view of a local array. The array's scope owns its storage.")));
+            return self.reject_local_release(a, len);
         }
         if self.allocations[id].region.is_some() || self.arenas.ambient.is_some() {
             return Err(self.gap(
@@ -1900,7 +1952,7 @@ impl<'a, 's> Execution<'a, 's> {
                     }
                 }
                 if let Some(body)=self.named_callback(a,depth+1)? {return Ok(Value::Callback(Target::Body(body)));}
-                if let Some(id)=self.table_source(a,frame,depth+1)? {return Ok(Value::CallbackTable(id));}
+                if let Some(id)=self.table_source(a,frame,depth+1)? {return Ok(Value::CallbackTable(id.owner));}
                 if self.r.native_builtin(a,"nil") {return Ok(Value::Pointer(None));}
                 for (name, v) in [("true", true), ("false", false)] {
                     if self.r.native_builtin(a, name) {
@@ -2029,29 +2081,29 @@ impl<'a, 's> Execution<'a, 's> {
                         return self.map_contains(a, id, lhs, frame, depth + 1);
                     }
                 }
-                if !matches!(self.s(a).node(a.node).op.as_str(), "&&" | "||")
-                    && ![lhs, rhs].iter().any(|t| self.kind(*t) == "Literal"
-                        || self.kind(*t) == "Ident" && self.inert_argument(*t, frame))
-                    && !(self.plain_integer_read(lhs, frame) && self.plain_integer_read(rhs, frame))
-                    && !(matches!(self.s(a).node(a.node).op.as_str(), "==" | "!=")
-                        && self.graph_operand(lhs,frame,depth+1)? && self.graph_operand(rhs,frame,depth+1)?)
-                {
-                    return Err(self.gap(
-                        a,
-                        "Both operands are computed; their effects and evaluation order require an independent proof.",
-                    ));
-                }
-                let left = self.expr(lhs, frame, depth + 1)?;
                 let op = self.r.sources[a.file].node(a.node).op.as_str();
-                let left = if matches!(op, "&&" | "||") {
-                    Value::Bool(self.condition(left, lhs)?)
+                let (left, right) = if matches!(op, "&&" | "||") {
+                    let left = self.expr(lhs, frame, depth + 1)?;
+                    let taken = self.condition(left, lhs)?;
+                    if taken == (op == "||") {
+                        return Ok(Value::Bool(taken));
+                    }
+                    (Value::Bool(taken), self.expr(rhs, frame, depth + 1)?)
+                } else if self.integer_slot(lhs, frame) && self.integer_slot(rhs, frame) {
+                    self.integer_reads(a, lhs, rhs, frame, depth + 1)?
                 } else {
-                    left
+                    if ![lhs, rhs].iter().any(|t| self.kind(*t) == "Literal"
+                        || self.kind(*t) == "Ident" && self.inert_argument(*t, frame))
+                        && !(matches!(op, "==" | "!=")
+                            && self.graph_operand(lhs,frame,depth+1)? && self.graph_operand(rhs,frame,depth+1)?)
+                    {
+                        return Err(self.gap(
+                            a,
+                            "Both operands are computed; their effects and evaluation order require an independent proof.",
+                        ));
+                    }
+                    (self.expr(lhs, frame, depth + 1)?, self.expr(rhs, frame, depth + 1)?)
                 };
-                if matches!((left, op), (Value::Bool(false), "&&") | (Value::Bool(true), "||")) {
-                    return Ok(left);
-                }
-                let right = self.expr(rhs, frame, depth + 1)?;
                 // A byte fixes the width of an adjacent untyped literal. Do
                 // not coerce a computed integer or reuse comparison widening.
                 if op == "+" {
@@ -2194,13 +2246,24 @@ impl<'a, 's> Execution<'a, 's> {
                         }
                     }
                 }
-                let base = self.sequence_value(self.field(a, "expr")?, frame, depth + 1)?;
+                let receiver = self.field(a, "expr")?;
+                let base = self.sequence_value(receiver, frame, depth + 1)?;
+                if matches!(base, Value::CallbackTable(_)) && (self.kind(receiver) != "Ident"
+                    || !frame.contains_key(self.text(receiver))
+                    || !self.r.symbol(receiver).is_some_and(|i| {
+                        let binding = &self.r.symbols[i];
+                        !binding.parameter && (!binding.constant || binding.immutable)
+                    })) {
+                    return Err(self.gap(a, "A callback slice needs an addressable local backing array."));
+                }
+                let table = self.callbacks.window(base);
                 if let Value::GrowingRow(id)=base {
                     if self.role(a,"low").is_none() && self.role(a,"high").is_none() {self.row_live(a,id)?;return Ok(base);}
                 }
-                let len = match base {
-                    Value::Slice {len, ..} => len,
-                    Value::EmptyRow => 0,
+                let len = match (base, table) {
+                    (Value::Slice { len, .. }, _) => len,
+                    (_, Some(view)) => view.len,
+                    (Value::EmptyRow, _) => 0,
                     _ => return Err(self.gap(a, "The sliced backing allocation is unknown.")),
                 };
                 let lo = match self.role(a, "low") {
@@ -2222,7 +2285,8 @@ impl<'a, 's> Execution<'a, 's> {
                 }
                 // Slicing a copied dynamic header projects its original identity.
                 // The first access, not the bounds/offset calculation, reads bytes.
-                let live = !matches!(&base, Value::Slice { id, .. } if self.released(*id) && !self.relocated.contains(id));
+                let live = !matches!(&base, Value::Slice { id, .. } if self.released(*id) && !self.relocated.contains(id))
+                    && table.is_none_or(|v| self.callbacks.live(v.owner));
                 match access::check(Op::Project, lo <= hi && hi <= len, live) {
                     Decision::Allow => {}
                     Decision::Trap => return Err(Stop::Trap(Some(a))),
@@ -2230,6 +2294,11 @@ impl<'a, 's> Execution<'a, 's> {
                         a,
                         "A view is formed after cleanup. Form and use all views before releasing the owner.",
                     )),
+                }
+                if let Some(v) = table {
+                    return Ok(Value::CallbackWindow(callbacks::Window {
+                        owner: v.owner, start: v.start + lo, len: hi - lo,
+                    }));
                 }
                 let Value::Slice { id, start, .. } = base else { return Ok(base) };
                 Ok(Value::Slice {
@@ -2580,9 +2649,10 @@ impl<'a, 's> Execution<'a, 's> {
             }
         }
         if self.r.native_builtin(target, "len") && args.len() == 1 {
-            if let Some(id)=self.table_source(args[0],frame,depth+1)? {return Ok(Value::Int(self.callbacks.table_len(id) as i32));}
+            if let Some(id)=self.table_source(args[0],frame,depth+1)? {return Ok(Value::Int(id.len as i32));}
             if let Some(id)=self.map_binding(args[0],frame) {return Ok(Value::Int(self.maps.len(id)));}
             return match self.sequence_value(args[0], frame, depth + 1)? {
+                Value::CallbackWindow(view) => Ok(Value::Int(view.len as i32)),
                 Value::Slice { len, .. } => Ok(Value::Int(len as i32)),
                 Value::EmptyRow => Ok(Value::Int(0)),
                 Value::Text => {

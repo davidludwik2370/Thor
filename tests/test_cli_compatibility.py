@@ -194,6 +194,7 @@ main :: proc() {
             self.call(engine,'doc','-doc-format','-out:'+str(output))
             data=output.read_bytes()
             self.assertEqual(data[:8],b'odindoc\0')
+            self.assertIn(data[12:15], (bytes((0,3,2)), bytes((0,3,3))))
             self.assertEqual(struct.unpack_from('<I',data,16)[0],len(data))
             checksum=0x811c9dc5
             for byte in data[60:]:checksum=((checksum^byte)*0x01000193)&0xffffffff

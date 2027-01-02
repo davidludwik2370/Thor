@@ -130,6 +130,20 @@
     "tests.test_memory_interactions.InteractionTests.test_every_path_and_input",
     "tests.test_memory_interactions.InteractionTests.test_false_safety_and_missing_evidence",
     "tests.test_memory_interactions.InteractionTests.test_positive_batches_preserve_declarations_and_exclude_stops",
-    "tests.test_contract_tls.ContractTLSTests.test_deferred_contract_read_after_unsaved_cleanup_reordering"
+    "tests.test_contract_tls.ContractTLSTests.test_deferred_contract_read_after_unsaved_cleanup_reordering",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_callback_storage_ownership_and_stopping_sources",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_late_lookup_including_shadow_and_callee",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_native_rebinding_observes_new_slots_with_original_trip_count",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_native_views_keep_locations_across_copy_and_assignment",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_parallel_stores_use_absolute_locations",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_range_uses_current_slot_and_relative_index",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_rebinding_a_header_and_overwriting_a_fixed_location",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_rebound_range_does_not_use_the_original_header_as_evidence",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_reslicing_copies_and_saved_values",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_unknown_index_respects_extent_and_changed_snapshot",
+    "tests.test_project_callback_windows.CallbackWindowTests.test_window_lifetime_bounds_and_nil",
+    "tests.test_memory_interactions.InteractionCompilerTests.test_all_callback_windows_and_ambiguous_stops",
+    "tests.test_project_fixed_storage.FixedStorageTests.test_both_integer_operands_are_checked_before_a_trap_verdict",
+    "tests.test_project_fixed_storage.FixedStorageTests.test_ordered_reads_with_a_stale_input_and_a_trap"
   ]
 }

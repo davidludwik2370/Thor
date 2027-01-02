@@ -272,7 +272,8 @@
         "run",
         "test",
         "publish",
-        "doc"
+        "doc",
+        "bundle"
       ],
       "kind": "String",
       "internal": false
@@ -490,7 +491,7 @@
     {
       "name": "define",
       "syntax": "-define:<name>=<value>",
-      "description": "Defines a scalar boolean, integer or string as global constant.\nExample: -define:SPAM=123\nUsage in code:\n\t#config(SPAM, default_value)",
+      "description": "Supplies text for #config(NAME, default_value). Each use parses the value using the type of its default.\nStrings retain the literal argument, including any quotes received by Odin. Booleans accept true or false.\nNumbers use Odin literal syntax. For an enum use the field name.\nExample: -define:SPAM=123",
       "commands": [
         "build",
         "check",
@@ -652,7 +653,7 @@
     {
       "name": "lifetime-markers",
       "syntax": "-lifetime-markers",
-      "description": "Emits lifetime markers for named locals, so that locals from\nnon-overlapping scopes may reuse stack.\nRequires '-o:size' or above; no effect with '-sanitize:address'.\nWarning: this applies to every package in the build; using the address\nof a local after the local's declaring scope ended can miscompile.",
+      "description": "Emits lifetime markers for named locals, so that locals from\nnon-overlapping scopes may reuse stack.\nRequires '-o:size' or above. Has no effect with '-sanitize:address' on LLVM versions before 21.\nWarning: this applies to every package in the build; using the address\nof a local after the local's declaring scope ended can miscompile.",
       "commands": [
         "build",
         "publish",
@@ -1335,13 +1336,17 @@
     {
       "name": "minimum-os-version",
       "syntax": "-minimum-os-version:<string>",
-      "description": "Sets the minimum OS version targeted by the application.\nDefault: -minimum-os-version:11.0.0\nOnly used when target is Darwin or subtarget is Android, if given, linking mismatched versions will emit a warning.\n",
+      "description": "Sets the target OS minimum and ODIN_MINIMUM_OS_VERSION. Defaults to 11.0.0 on macOS, 17.4.0 on iOS and 34 on Android (minimum 29).",
       "commands": [
         "build",
         "bundle",
+        "check",
+        "doc",
         "publish",
         "run",
-        "test"
+        "strip-semicolon",
+        "test",
+        "vet"
       ],
       "kind": "String",
       "internal": false
@@ -2230,11 +2235,13 @@
       "description": "Path to the root directory of the Windows SDK for cross-linking.\nRequires '-linker:lld' flag and 'lld-link' installation.\nExample: -windows-sdk-root:~/windows-sdk",
       "commands": [
         "build",
-        "publish"
+        "publish",
+        "run",
+        "test"
       ],
       "kind": "String",
       "internal": false
     }
   ],
-  "native_catalog_version": "dev-2026-10:8169255b9"
+  "native_catalog_version": "dev-2026-12:0cb00f889"
 }

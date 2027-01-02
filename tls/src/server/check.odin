@@ -39,6 +39,7 @@ Json_Vet_Fix :: struct {
 Json_Related_Error :: struct {
 	pos: Json_Type_Error,
 	message: string,
+	msgs: []string,
 }
 
 Json_Type_Error :: struct {
@@ -772,9 +773,14 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 				if note_path == "" { continue }
 				note_path=compiler_diagnostic_path(note_path,buffers)
 				note_uri := common.create_uri(note_path, context.temp_allocator)
+				// Thor's text renderer accepts both forms for a related note.
+				note_message := note.message
+				if note_message == "" && len(note.msgs) > 0 {
+					note_message = strings.join(note.msgs, "\n", context.temp_allocator)
+				}
 				append(&related, Diagnostic_Related_Information{
 					location = {uri = note_uri.uri, range = compiler_error_range(note.pos)},
-					message = note.message,
+					message = note_message,
 				})
 			}
 

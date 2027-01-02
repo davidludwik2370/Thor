@@ -658,8 +658,7 @@ impl View<'_, '_, '_> {
             let source = self.iteration_input(id, input)?;
             let body_id = self.s().role(id, "body").unwrap();
             let body = self.node(body_id)?;
-            if self.s().node(id).op == "unroll"
-                || source.before.is_empty()
+            if source.before.is_empty()
                     && !init.is_some_and(|i| self.statements(i))
                     && self.s().role(id, "value_type").is_none()
                     && self.s().role(id, "index_type").is_none()
@@ -686,6 +685,9 @@ impl View<'_, '_, '_> {
             code.extend(source.before);
             if let Some(label) = self.s().role(id, "label") {
                 code.extend([self.copy(label), self.g(": ", id)]);
+            }
+            if let Some(prefix) = self.s().node(id).spans.get("unroll_prefix") {
+                code.push(self.lower.copy(*prefix));
             }
             code.push(self.g("for ", id));
             let index = self.s().role(id, "index_type");

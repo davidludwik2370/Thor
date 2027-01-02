@@ -129,7 +129,7 @@ theorem unsigned_route (wide call migrated : Bool) :
 
 -- Drift check on the Rust sites that supply the policy and operand renderers.
 -- This is a source equality, not an operational semantics of Rust.
-theorem installed : ThorIndexRoute.excerpt 24381 3157 = r###"                let mut branch = |byref: bool, reuse_array: bool| -> Result<Code> {
+theorem installed : ThorIndexRoute.excerpt 24587 3403 = r###"                let mut branch = |byref: bool, reuse_array: bool| -> Result<Code> {
                     let original = if byref{this.render_address(base)?}else{this.render(base,None,false)?};
                     let value = format!("{p}base");
                     let v = if reuse_array {
@@ -178,13 +178,16 @@ theorem installed : ThorIndexRoute.excerpt 24381 3157 = r###"                let
                             if trait_ == "true" { Code::concat(normalized) } else { Code::concat(native) },
                             this.g("]", id),
                         ]);
-                    } else { code.extend([
-                        this.g(format!("when {trait_} {{return {op}({v})["), id),
-                        Code::concat(normalized),
-                        this.g(format!("]}} else {{return {op}({v})["), id),
-                        Code::concat(native),
-                        this.g("]}", id),
-                    ]); }
+                        code.extend(this.transfer_tail(id));
+                    } else {
+                        code.extend([this.g(format!("when {trait_} {{return {op}({v})["), id),
+                            Code::concat(normalized), this.g("]", id)]);
+                        code.extend(this.transfer_tail(id));
+                        code.extend([this.g(format!("}} else {{return {op}({v})["), id),
+                            Code::concat(native), this.g("]", id)]);
+                        code.extend(this.transfer_tail(id));
+                        code.push(this.g("}", id));
+                    }
                     Ok(Code::concat(code))
                 };
 "### := by

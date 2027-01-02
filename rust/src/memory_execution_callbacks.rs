@@ -9,21 +9,87 @@ pub(super) enum Target {
     Unknown(Ref),
 }
 
+// Snapshots are immutable. Each fixed binding owns a location pointing
+// at its current snapshot. Every slice, including a reslice, retains that
+// location and a range in the original array, never a frozen target list.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct Window {
+    pub(super) owner: usize,
+    pub(super) start: usize,
+    pub(super) len: usize,
+}
+
 #[derive(Default)]
 pub(super) struct Callbacks {
     tables: Vec<Box<[Target]>>,
+    locations: Vec<Option<usize>>,
     integers: Vec<Option<i32>>,
     constants: HashMap<Ref, usize>,
-    distinct_slots: HashMap<usize, Vec<usize>>,
+    distinct_slots: HashMap<(usize, usize, usize), Vec<usize>>,
 }
 
 impl Callbacks {
-    pub(super) fn table_len(&self, id: usize) -> usize {
-        self.tables[id].len()
+    fn location(&mut self, snapshot: usize) -> usize {
+        let id = self.locations.len();
+        self.locations.push(Some(snapshot));
+        id
+    }
+
+    pub(super) fn live(&self, owner: usize) -> bool {
+        self.locations[owner].is_some()
+    }
+
+    pub(super) fn expire(&mut self, owner: usize) {
+        self.locations[owner] = None;
+    }
+
+    pub(super) fn window(&self, value: Value) -> Option<Window> {
+        match value {
+            Value::CallbackTable(owner) => {
+                let id = self.locations[owner]?;
+                Some(Window { owner, start: 0, len: self.tables[id].len() })
+            }
+            Value::CallbackWindow(view) => Some(view),
+            _ => None,
+        }
     }
 }
 
 impl Execution<'_, '_> {
+    pub(super) fn bind_table_value(&mut self, at: Ref, value: Value) -> Result<Value> {
+        let Value::CallbackTable(owner) = value else { return Ok(value) };
+        let id = self.table_snapshot(at, owner)?;
+        Ok(Value::CallbackTable(self.callbacks.location(id)))
+    }
+
+    fn table_snapshot(&self, at: Ref, owner: usize) -> Result<usize> {
+        self.callbacks.locations[owner].ok_or_else(|| Stop::Violation(Event::at(
+            self.r, at, "Access through a callback slice after its backing array's scope ended.",
+        )))
+    }
+
+    pub(super) fn assign_table(&mut self, at: Ref, owner: usize, value: Value) -> Result<()> {
+        let Value::CallbackTable(source) = value else {
+            return Err(self.gap(at, "Replacing a callback array requires a fixed array value."));
+        };
+        let old = self.table_snapshot(at, owner)?;
+        let new = self.table_snapshot(at, source)?;
+        if self.callbacks.tables[old].len() != self.callbacks.tables[new].len() {
+            return Err(self.gap(at, "The callback arrays have different lengths."));
+        }
+        self.callbacks.locations[owner] = Some(new);
+        Ok(())
+    }
+
+    pub(super) fn callback_slice_type(&mut self, ty: Ref, depth: usize) -> Result<bool> {
+        let ty = self.unalias(ty, depth)?;
+        if self.kind(ty) != "ArrayType" || self.role(ty, "len").is_some()
+            || !self.s(ty).node(ty.node).op.is_empty() {
+            return Ok(false);
+        }
+        self.callback_type(self.field(ty, "elem")?, depth + 1)
+    }
+
     pub(super) fn callback_type(&mut self, ty: Ref, depth: usize) -> Result<bool> {
         Ok(matches!(
             values::callback_shape(self.r, ty, depth, |a, d| self.step(a, d))?,
@@ -84,7 +150,7 @@ impl Execution<'_, '_> {
         }
         if self.kind(at) == "Index" {
             if let Some(id) = self.table_source(self.field(at, "expr")?, frame, depth + 1)? {
-                let i = self.table_index(at, id, frame, true, depth + 1)?;
+                let (id, i) = self.table_index(at, id, frame, true, depth + 1)?;
                 self.coverage.checked(at);
                 return Ok(self.callbacks.tables[id][i]);
             }
@@ -176,6 +242,15 @@ impl Execution<'_, '_> {
         }
         let Some((_, array)) = values::callback_shape(self.r, ty, depth, |a, d| self.step(a, d))?
         else {
+            if let Some(v) = init {
+                if self.callback_slice_type(ty, depth)? {
+                    let value = self.expr(v, frame, depth + 1)?;
+                    if matches!(value, Value::CallbackWindow(_)) {
+                        return Ok(Some(value));
+                    }
+                    return Err(self.gap(v, "The callback slice needs a known backing array."));
+                }
+            }
             return Ok(None);
         };
         let value = match (array, init) {
@@ -233,17 +308,14 @@ impl Execution<'_, '_> {
         }
         let id = self.callbacks.tables.len();
         self.callbacks.tables.push(targets.into_boxed_slice());
-        Ok(Value::CallbackTable(id))
+        Ok(Value::CallbackTable(self.callbacks.location(id)))
     }
 
-    pub(super) fn table_binding(&self, expr: Ref, frame: &Frame) -> Option<usize> {
+    pub(super) fn table_binding(&self, expr: Ref, frame: &Frame) -> Option<Window> {
         if self.kind(expr) != "Ident" {
             return None;
         }
-        match frame.get(self.text(expr)) {
-            Some(Value::CallbackTable(id)) => Some(*id),
-            _ => None,
-        }
+        self.callbacks.window(*frame.get(self.text(expr))?)
     }
 
     pub(super) fn table_source(
@@ -251,7 +323,7 @@ impl Execution<'_, '_> {
         base: Ref,
         frame: &Frame,
         depth: usize,
-    ) -> Result<Option<usize>> {
+    ) -> Result<Option<Window>> {
         if self.kind(base) != "Ident" {
             return Ok(None);
         }
@@ -260,14 +332,14 @@ impl Execution<'_, '_> {
         }
         if let Some(v) = values::constant(self.r, base) {
             if let Some(&id) = self.callbacks.constants.get(&v) {
-                return Ok(Some(id));
+                return Ok(self.callbacks.window(Value::CallbackTable(id)));
             }
             if self.kind(v) == "Compound" {
                 if let Some(Value::CallbackTable(id)) =
                     self.callback_literal(v, &Frame::new(), depth + 1)?
                 {
                     self.callbacks.constants.insert(v, id);
-                    return Ok(Some(id));
+                    return Ok(self.callbacks.window(Value::CallbackTable(id)));
                 }
             }
         }
@@ -276,11 +348,11 @@ impl Execution<'_, '_> {
     fn table_index(
         &mut self,
         at: Ref,
-        id: usize,
+        view: Window,
         frame: &Frame,
         by_target: bool,
         depth: usize,
-    ) -> Result<usize> {
+    ) -> Result<(usize, usize)> {
         let sub = self.field(at, "index")?;
         // A computed subscript could replace the table or introduce another
         // effect. Require a stable lookup before selecting a target.
@@ -290,13 +362,14 @@ impl Execution<'_, '_> {
                 "This callback table index needs a stable value and evaluation-order proof.",
             ));
         }
-        let size = self.callbacks.tables[id].len();
-        match self.expr(sub, frame, depth + 1)? {
+        let size = view.len;
+        let relative = match self.expr(sub, frame, depth + 1)? {
             Value::Int(i) => {
                 let slot = self.sequence_offset(at, i, size)?;
-                if slot < size { Ok(slot) } else { Err(Stop::Trap(None)) }
+                if slot >= size { return Err(Stop::Trap(Some(at))); }
+                slot
             }
-            Value::UnknownInt if size == 0 => Err(Stop::Trap(None)),
+            Value::UnknownInt if size == 0 => return Err(Stop::Trap(Some(at))),
             Value::UnknownInt => {
                 // Checked out-of-bounds paths trap. Every continuing slot is
                 // considered, using the existing execution and branch budgets.
@@ -305,19 +378,21 @@ impl Execution<'_, '_> {
                     .with_context(self.r, self.r.sources[sub.file].text(sub.node), &self.calls, self.detailed));
                 // Selecting one value may collapse duplicate targets. A write
                 // still needs every possible destination, even for equal slots.
-                if by_target && !self.callbacks.distinct_slots.contains_key(&id) {
+                let id = self.table_snapshot(at, view.owner)?;
+                let key = (id, view.start, size);
+                if by_target && !self.callbacks.distinct_slots.contains_key(&key) {
                     let mut seen = HashSet::new();
                     let mut choices = Vec::new();
                     for i in 0..size {
                         self.step(sub, depth)?;
-                        if seen.insert(self.callbacks.tables[id][i]) {
+                        if seen.insert(self.callbacks.tables[id][view.start + i]) {
                             choices.push(i);
                         }
                     }
-                    self.callbacks.distinct_slots.insert(id, choices);
+                    self.callbacks.distinct_slots.insert(key, choices);
                 }
                 let count = if by_target {
-                    self.callbacks.distinct_slots[&id].len()
+                    self.callbacks.distinct_slots[&key].len()
                 } else {
                     size
                 };
@@ -331,56 +406,58 @@ impl Execution<'_, '_> {
                         lo = mid
                     }
                 }
-                Ok(if by_target {
-                    self.callbacks.distinct_slots[&id][lo]
+                if by_target {
+                    self.callbacks.distinct_slots[&key][lo]
                 } else {
                     lo
-                })
+                }
             }
-            _ => Err(self.gap(
+            _ => return Err(self.gap(
                 sub,
                 "The callback table index has no verified integer value.",
             )),
-        }
+        };
+        Ok((self.table_snapshot(at, view.owner)?, view.start + relative))
     }
 
     pub(super) fn read_table(
         &mut self,
         at: Ref,
-        id: usize,
+        view: Window,
         frame: &Frame,
         depth: usize,
     ) -> Result<Value> {
-        let i = self.table_index(at, id, frame, true, depth)?;
+        let (id, i) = self.table_index(at, view, frame, true, depth)?;
         Ok(Value::Callback(self.callbacks.tables[id][i]))
     }
 
     pub(super) fn store_callback(
         &mut self,
         at: Ref,
-        base: Ref,
-        id: usize,
+        view: Window,
         rhs: Ref,
-        frame: &mut Frame,
+        frame: &Frame,
         depth: usize,
     ) -> Result<()> {
-        let i = self.table_index(at, id, frame, false, depth)?;
+        if (!self.known_slot(at, frame) || !self.callbacks.live(view.owner))
+            && !matches!(self.kind(rhs), "Ident" | "Procedure") {
+            return Err(self.gap(at, "Separate the computed callback source and destination to establish which access occurs first."));
+        }
+        let (_, i) = self.table_index(at, view, frame, false, depth)?;
         let target = self.callback_value(rhs, frame, depth + 1)?;
-        self.replace_callbacks(at, self.text(base).to_owned(), id, [(i, target)], frame, depth)
+        self.replace_callbacks(at, view.owner, [(i, target)], depth)
     }
 
     pub(super) fn replace_callbacks(
         &mut self,
         at: Ref,
-        name: String,
-        id: usize,
+        owner: usize,
         edits: impl IntoIterator<Item = (usize, Target)>,
-        frame: &mut Frame,
         depth: usize,
     ) -> Result<()> {
-        // Table handles denote immutable snapshots. Copy work counts toward
-        // the same budget as visiting the original entries. Commit all edits
-        // to this binding together, copying the old table only once.
+        // All aliases of this location observe the same committed edits.
+        // Keep the original charge for taking a complete snapshot.
+        let id = self.table_snapshot(at, owner)?;
         for _ in 0..self.callbacks.tables[id].len() {
             self.step(at, depth)?;
         }
@@ -390,7 +467,7 @@ impl Execution<'_, '_> {
         }
         let updated = self.callbacks.tables.len();
         self.callbacks.tables.push(entries);
-        frame.insert(name, Value::CallbackTable(updated));
+        self.callbacks.locations[owner] = Some(updated);
         self.coverage.checked(at);
         Ok(())
     }
@@ -399,7 +476,7 @@ impl Execution<'_, '_> {
         &mut self,
         at: Ref,
         range: Ref,
-        id: usize,
+        view: Window,
         frame: &mut Frame,
         depth: usize,
     ) -> Result<Flow> {
@@ -420,7 +497,7 @@ impl Execution<'_, '_> {
             ));
         }
         let local = self.table_binding(range, frame).is_some();
-        let size = self.callbacks.tables[id].len();
+        let size = view.len;
         let body = self.field(at, "body")?;
         let mut result = Flow::Next;
         for iter in 0..size {
@@ -430,20 +507,14 @@ impl Execution<'_, '_> {
             } else {
                 iter
             };
-            let current = if local {
-                self.table_binding(range, frame).ok_or_else(|| {
-                    self.gap(
-                        range,
-                        "The iterated callback table lost its verified contents.",
-                    )
-                })?
-            } else {
-                id
-            };
-            if self.callbacks.tables[current].len() != size {
-                return Err(self.gap(range, "The iterated table changed shape."));
+            // A named slice can be rebound while its original trip count
+            // is still in force. Only use the captured extent if the header
+            // still designates that window. Slot writes remain visible.
+            if iter > 0 && local && self.table_binding(range, frame) != Some(view) {
+                return Err(self.gap(range, "The iterated callback slice changed identity or extent. Iterate over a separate copy of the slice header."));
             }
-            let val = self.callbacks.tables[current][i];
+            let current = self.table_snapshot(range, view.owner)?;
+            let val = self.callbacks.tables[current][view.start + i];
             if self.text(names[0]) != "_" {
                 frame.insert(self.text(names[0]).into(), Value::Callback(val));
             }
@@ -987,6 +1058,9 @@ impl Execution<'_, '_> {
                     ),
                 );
                 return Err(self.ended(call, id));
+            }
+            if matches!(result, Err(Stop::Trap(Some(at))) if at == access) {
+                return Err(self.gap(input, "The checked fn requires live input. This argument aliases released storage at call entry. The bounds check would trap before the read. Vet cannot prove an invalid access. Move cleanup after the call and check the index against the slice length."));
             }
             return Err(self.released_argument(input));
         }

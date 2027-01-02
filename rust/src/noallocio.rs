@@ -24,11 +24,6 @@ fn profiles() -> &'static Profiles {
             .expect("valid reviewed I/O source manifest")
     })
 }
-fn windows_profiles() -> &'static Profiles {
-    static DATA: OnceLock<Profiles> = OnceLock::new();
-    DATA.get_or_init(|| serde_json::from_str(include_str!("../data/noalloc-io-sdk-windows.json"))
-        .expect("valid reviewed Windows I/O source manifest"))
-}
 /// Source effects are unchanged by checkout line endings. Other edits must
 /// still match a reviewed snapshot; normalize CRLF only on this proof path.
 fn source_digest(bytes: &[u8]) -> String {
@@ -40,16 +35,8 @@ fn source_digest(bytes: &[u8]) -> String {
 fn source_matches(expected: &str, bytes: &[u8]) -> bool {
     expected == crate::digest::sha256(bytes) || bytes.contains(&b'\r') && expected == source_digest(bytes)
 }
-fn sdk_profiles(root: &Path) -> &'static Profiles {
-    // Choose one coherent reviewed snapshot, never a per-file union of SDKs.
-    let anchor = "base/runtime/core.odin";
-    if cfg!(windows) && std::fs::read(root.join(anchor)).ok().is_some_and(|raw|
-        windows_profiles().sdk.get(anchor) == Some(&source_digest(&raw))) {
-        windows_profiles()
-    } else { profiles() }
-}
-pub(super) fn sdk_source_matches(root: &Path, relative: &str, bytes: &[u8]) -> bool {
-    sdk_profiles(root).sdk.get(relative).is_some_and(|hash| source_matches(hash, bytes))
+pub(super) fn sdk_source_matches(relative: &str, bytes: &[u8]) -> bool {
+    profiles().sdk.get(relative).is_some_and(|hash| source_matches(hash, bytes))
 }
 fn runtime_root(r: &Resolver<'_>) -> std::path::PathBuf {
     r.runtime_root().to_path_buf()
@@ -172,7 +159,7 @@ fn source_proof(r: &Resolver<'_>, disk: bool) -> std::result::Result<(), String>
         .find_map(|s| s.info["odin_root"].as_str())
         .map(Path::new)
         .ok_or("cannot prove allocation freedom: missing native SDK root")?;
-    let data = sdk_profiles(root);
+    let data = profiles();
     // Hash the reviewed source closure without parsing unrelated SDK packages.
     // Also inspect additions: an added init procedure can change global hooks.
     let mut paths = vec![];
@@ -290,7 +277,7 @@ impl State {
         for (path, raw) in overlays {
             if let Ok(relative) = path.strip_prefix(root) {
                 let key = relative.to_string_lossy().replace('\\', "/");
-                if sdk_profiles(Path::new(root))
+                if profiles()
                     .sdk
                     .get(&key)
                     .is_none_or(|expected| !source_matches(expected, raw.as_bytes()))

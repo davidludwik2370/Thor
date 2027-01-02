@@ -227,9 +227,9 @@ def primitive (p : Site) : Operation → List Item → Code
   | .readOnlyInts key words,[] =>
     let raw : Value := ⟨"int-array",words.flatMap (fun x => (Pilot.encode x).bits),[]⟩
     .readOnly (p,key) raw fun w => values [.data (.view w)]
-  -- Aligned storage can be reused, without a cleanup ticket or write
-  -- access. A computed expression already denotes a separate value.
-  | .passArray,[.backing w] => values [.backing (Fixed.protect w)]
+  -- Indirect ABI transport still passes a value. Capture the contents
+  -- while evaluating this operand, before later arguments or callee writes.
+  | .passArray,[.backing w] => Fixed.snapshot p w (fun v => values [v])
   | .passArray,[.array xs] | .receiveArray,[.array xs] => values [.array xs]
   | .receiveArray,[.backing w] => Fixed.snapshot p w (fun v => values [v])
   | .parameterItem native,[.backing w,.data (.number i)] =>

@@ -280,6 +280,20 @@ impl Resolver<'_> {
         }
         result
     }
+    // A split field becomes a nested SOA view only on a column projection.
+    // Selecting the same field from an individual row keeps its declared type.
+    fn split_column(&self, row: &Type, name: &str) -> bool {
+        let owner = match row.storage_shape() {
+            Type::Struct(owner) | Type::Record(owner, _) => *owner,
+            _ => return false,
+        };
+        let s = &self.sources[owner.file];
+        let fields = s.role(owner.node, "fields")
+            .map(|fields| s.node(fields).children.as_slice())
+            .unwrap_or_else(|| s.group(owner.node, "fields"));
+        fields.iter().any(|field| s.node(*field).op == "soa_split"
+            && s.group(*field, "names").iter().any(|n| s.text(*n) == name))
+    }
     pub fn member_type(&mut self, typ: &Type, name: &str) -> Type {
         let id = self.type_id(typ);
         if let Some(member) = self.metadata.as_ref().and_then(|memo| memo.members.get(&id).and_then(|members| members.get(name)))
@@ -322,13 +336,17 @@ impl Resolver<'_> {
                 }
             }
             Type::SoaStorage(storage) => match storage.as_ref() {
+                Type::Array { elem, .. } | Type::Dynamic(elem) if self.split_column(elem, name) =>
+                    Type::Soa(Box::new(self.member_type(elem, name))),
                 Type::Array { elem, length } => Type::Array {
                     elem: Box::new(self.member_type(elem, name)), length: *length,
                 },
-                Type::Dynamic(elem) => Type::Pointer(Box::new(self.member_type(elem, name))),
+                Type::Dynamic(elem) => Type::Slice(Box::new(self.member_type(elem, name))),
                 _ => Type::Unknown,
             },
-            Type::Soa(elem) => Type::Pointer(Box::new(self.member_type(elem, name))),
+            Type::Soa(elem) if self.split_column(elem, name) =>
+                Type::Soa(Box::new(self.member_type(elem, name))),
+            Type::Soa(elem) => Type::Slice(Box::new(self.member_type(elem, name))),
             Type::Struct(_) | Type::Record(..) | Type::Anonymous(_) => {
                 let Some(path) = self.member_path(typ, name) else {
                     return Type::Unknown;

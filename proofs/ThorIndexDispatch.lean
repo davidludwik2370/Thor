@@ -340,7 +340,7 @@ def render (gs : List Gate) :=
         "### ++ dispatchSource decision
 
 theorem installed_path :
-    excerpt 12449 10003 = render order := by
+    excerpt 12449 10209 = render order := by
   decide +kernel
 
 -- Pin the mode-specific helpers as well as their call sites.

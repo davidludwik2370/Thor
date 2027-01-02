@@ -133,7 +133,13 @@ machine agreement are unproved. No production assumption changed.
 [stream controls](rules/RustBuildCases.lean) include reordered inputs,
 missing and unreadable files, output truncation, non-ASCII environment
 values, stale names and wrong arguments. The pinned control changes the
-recursion, ordering, delimiters, query and formatting. A local executable
+recursion, ordering, delimiters, query and formatting. The current watch
+check compares the complete ordered path list with an independent selection
+from the reviewed files. It exercises nested paths, extra data and ignored
+extensions. The crate check compares module paths separately from embedded
+files so a stale total cannot stand in for the file inventory.
+
+In the earlier comparison, a local executable
 compiled from the actual unmodified script matched the model on all
 303 selected paths from the 380-file snapshot. Each comparison used the
 model's 6,546,736 input bytes with the standard library digest and checked

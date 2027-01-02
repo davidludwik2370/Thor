@@ -87,6 +87,19 @@ work::fn(n:int){middle(n)}
                 self.invoke(self.program('', 'import "thor:basic"\nwork::fn(){'+call+'}\n'),
                             command='check',fail='performs I/O')
 
+    def test_file_and_stream_writer_aliases_reached_through_helpers(self):
+        for name,writer in [('fprintln','nil'),('wprintln','{}')]:
+            with self.subTest(name=name):
+                prefix='import "core:fmt"\nwrite :: fmt.'+name+'\n'
+                prefix+='leaf :: proc(n:int) { write('+writer+', n) }\n'
+                # Check only. The writer is intentionally never invoked.
+                self.invoke(self.program('',prefix),command='check')
+                source=self.program('',prefix+'work :: fn(n:int) { leaf(n) }\n')
+                _,result=self.invoke(source,command='check',flags=['-json-errors'],fail='performs I/O')
+                errors=json.loads(result.stderr)['errors']
+                self.assertTrue(any(e.get('pos',{}).get('offset')==source.index('leaf(n)')
+                                    for e in errors),errors)
+
     def test_inactive_branches_and_type_queries_remain_unchecked_and_unexecuted(self):
         self.invoke(self.program('''
 number:=3
@@ -136,6 +149,30 @@ work::fn(value:$T)->int{return choose(value)}
 '''
         self.invoke(self.program('text:="hello";if work(text)!=5 {panic("pure overload")}',prefix),expected='')
         self.invoke(self.program('number:=7;_=work(number)',prefix),command='check',fail='performs I/O')
+
+    def test_aliased_formatter_in_generic_overload_keeps_purity_separate(self):
+        prefix='''import f "core:fmt"
+output :: f.println
+length :: proc(text:string)->int { return len(text) }
+select_value :: proc{length,output}
+apply :: fn(value:$T)->int { return select_value(value) }
+'''
+        text=self.program('text:="four";if apply(text)!=4 {panic("wrong overload")}',prefix)
+        for flags in ([], ['-disable-assert'],
+                      ['-o:speed','-disable-assert','-no-bounds-check','-no-type-assert']):
+            with self.subTest(flags=flags):
+                self.invoke(text,flags=flags,expected='')
+        self.invoke(self.program('n:=2;_=apply(n)',prefix),command='check',fail='performs I/O')
+
+    def test_local_formatter_names_do_not_bypass_slice_permissions(self):
+        prefix='''import "fmt"
+length :: proc(text:string)->int { return len(text) }
+choose :: proc{length,fmt.print}
+read :: proc(#ro xs:[]int)->int { return choose(xs) }
+'''
+        self.invoke(self.program('xs:=[1]int{3};_=read(xs[:])',prefix),
+                    files={'fmt/code.odin':'package fmt\nprint :: proc(xs:[]int)->int { xs[0]=7; return 7 }\n'},
+                    command='check', fail='read-only')
 
     def test_explicit_run_cannot_force_io(self):
         for prefix in ['VALUE::#run fmt.println("not executed")',

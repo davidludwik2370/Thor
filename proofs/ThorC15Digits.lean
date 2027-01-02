@@ -22,20 +22,22 @@ def digits (table : List Digit) (radix : Nat) : Nat → Nat → Nat → Bytes �
     if d ≥ radix then .error (pos,.illegal c)
     else digits table radix n (pos+1) (x*radix+d) rest
 
-def finish (table : List Digit) (op : Op) (skip pos : Nat) (bs : Bytes) : Outcome := do
+def finish (scalarOnly : Bool) (table : List Digit) (op : Op) (skip pos : Nat) (bs : Bytes) : Outcome := do
   let (n,base,limit) := op
   let x ← digits table base n (pos + skip) 0 bs
-  if x > limit || 0xd800 ≤ x && x ≤ 0xdfff then Except.error (pos,.codepoint) else return n+skip
+  if x > limit || (scalarOnly && 0xd800 ≤ x && x ≤ 0xdfff) then Except.error (pos,.codepoint) else return n+skip
 
-def execute (p : Code) (pos : Nat) : Bytes → Outcome
+def executeIn (scalarOnly : Bool) (p : Code) (pos : Nat) : Bytes → Outcome
   | [] => .error (pos,.short)
   | c::cs =>
     if [97,98,101,102,110,116,118,114,92,39,34].contains c then .ok 1
-    else if 48 ≤ c && c ≤ 55 then finish p.1 p.2.1 0 pos (c::cs)
-    else if c == 120 then finish p.1 p.2.2.1 1 pos cs
-    else if c == 117 then finish p.1 p.2.2.2.1 1 pos cs
-    else if c == 85 then finish p.1 p.2.2.2.2 1 pos cs
+    else if 48 ≤ c && c ≤ 55 then finish scalarOnly p.1 p.2.1 0 pos (c::cs)
+    else if c == 120 then finish scalarOnly p.1 p.2.2.1 1 pos cs
+    else if c == 117 then finish scalarOnly p.1 p.2.2.2.1 1 pos cs
+    else if c == 85 then finish scalarOnly p.1 p.2.2.2.2 1 pos cs
     else .error (pos,.unknown)
+
+abbrev execute := executeIn false
 
 -- The implementation takes one step at a time. The specification
 -- validates a fixed-width prefix and then folds over its digits.
@@ -58,10 +60,10 @@ theorem loop (xs n base pos x) :
         simp [folded,ok,Nat.mul_comm]
       · simp [Nat.le_of_not_gt ok,Except.toOption,folded,ok,guard]; rfl
 
-theorem checked (n base limit skip pos xs) :
-    (finish installed.1 (n,base,limit) skip pos xs).toOption =
+theorem checked (scalarOnly : Bool) (n base limit skip pos xs) :
+    (finish scalarOnly installed.1 (n,base,limit) skip pos xs).toOption =
     (do let x ← folded xs n base 0
-        guard (x ≤ limit && !(0xd800 ≤ x && x ≤ 0xdfff))
+        guard (x ≤ limit && !(scalarOnly && 0xd800 ≤ x && x ≤ 0xdfff))
         return n+skip) := by
   rw [← loop xs n base (pos+skip)]
   simp only [finish]
@@ -71,22 +73,26 @@ theorem checked (n base limit skip pos xs) :
     simp only [Except.toOption,bind,Except.bind,Option.bind_some,guard]
     have flip : decide (x > limit) = !decide (x ≤ limit) := by apply Bool.eq_iff_iff.mpr; simp
     rw [flip]
-    cases decide (x ≤ limit) <;> cases (decide (55296 ≤ x) && decide (x ≤ 57343)) <;> rfl
+    cases decide (x ≤ limit) <;> cases (scalarOnly && decide (55296 ≤ x) && decide (x ≤ 57343)) <;> rfl
 
-theorem exactWidth (pos xs) :
-    (execute installed pos xs).toOption = ThorFrontLex.escapeWidth xs := by
+theorem exactWidthIn (scalarOnly : Bool) (pos xs) :
+    (executeIn scalarOnly installed pos xs).toOption = ThorFrontLex.escapeWidthIn scalarOnly xs := by
   cases xs with
   | nil => rfl
   | cons c cs =>
-    rw [execute,ThorFrontLex.escapeWidth]
+    rw [executeIn,ThorFrontLex.escapeWidthIn]
     split
     · rfl
-    · have rule := checked
+    · have rule := checked scalarOnly
       simp only [installed] at rule ⊢
       repeat' first | split | rfl
       all_goals
         rw [rule]
         simp only [folded,bind,Option.bind_some,pure,Option.bind_assoc]
+
+theorem exactWidth (pos xs) :
+    (execute installed pos xs).toOption = ThorFrontLex.escapeWidth xs :=
+  exactWidthIn false pos xs
 
 -- Do not assume that the native expression can be evaluated with
 -- unlimited precision. Bound every intermediate product and sum.

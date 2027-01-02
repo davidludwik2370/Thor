@@ -179,22 +179,22 @@ def basic_parts(generated, inputs, source, root):
 # They are reviewed library assumptions, not theorems about library internals.
 # input depends on resolved errors and SDK location defaults. read depends
 # on os, the remaining text operations on strings and the location import.
-PRELUDE = 'ea4654e34fe5cf834740a567e09018d63dc43cafa111caf8bd9c8d46b96fa860'
+PRELUDE = '178926445c72edd7af6451bb711d9d4023c86153b2a89c3388905b46e8aa38ac'
 INPUT = {
-    (False, False, False): 'b9a7f60432804bb71fc48a710b42bac25c6b84ad61b61668c4bbeeb9c6c20638',
-    (True, False, False): '2a7b7f39e3773ae6eab647d7db2c53dc6cb00b68b77889ddab9cff43865e3a1f',
-    (True, True, False): 'dc7f3a820c83854e862e91d7077ae8b6e56a36af70f0de5ff0bc375a3dc6369b',
-    (True, False, True): 'f58e1bac084cf110e65d9dea9a50b7ce23c0af7ddf89a753c41dd3a6b26fc476',
-    (True, True, True): '43ff840f483472ad9ff2dad86fcd5f0e62ff77c84152983e569b017437eaa65d',
+    (False, False, False): 'eee5a1367248ee95c52496b49f4602eb45bdcc55c5b87bad59ad28d7fd878603',
+    (True, False, False): '69d949c1cb0f8bbfd019631130b1cb42bf163277bcdc488a8111fee0fbe1cab9',
+    (True, True, False): '49899a3b5d8b26929ecf37ea1aa670bb874151ef0b2ebb8569ca52dd82d07cb0',
+    (True, False, True): '524effda6cecbf3a8da4c1fd68b1f48d6ac3ff6a1e90d7370e0a00525da0ba38',
+    (True, True, True): '68463a09d73029094ed8bc51d033f0a42c6aca46fd6a675a7ef35e90b8e8b45f',
 }
 READ = {
-    False: 'da38bc541bf1a2d23231cdc555a15f05df911b070d0ca4df3680fe8a40c99284',
-    True: 'a1e977bc83ba499add67fe81077174af47444cef1daff848d4983bb53ce7342d',
+    False: 'c962bd70b4ac5883259dbf88d8697a7adaf12e2871ef65c5d991bdaa6fe524a4',
+    True: '2202f06ae1b9839ac7d67d93969dc4567c83371d3f2143ecd67470742d99722c',
 }
 OPERATIONS = {
-    (False, False): '3e5c9587c8d6e4f87d717fb2658ebe9ee4b1503ecbd5fd3eec9d30d80be8af64',
-    (True, False): '8a9c06d631517581218570a559809d382d7b0c82ea9e30958df78033489a553e',
-    (True, True): 'fb0230a9d5882153948f888d42d1f7cb7ec900a8e29b9606da64c84e8c39e646',
+    (False, False): 'd10dd7cd762199f86efdd20672c234aa9d4e19f4316af2fbd1f5690e13b073ac',
+    (True, False): '5306d2896ca2957a3577ab32567c45e472b776de03dec18421b01137fe704271',
+    (True, True): '8a6fcc2ec1871152e5a4a756dba3f58a65a379884db5bf31c4bbcdb60e2811d4',
 }
 
 

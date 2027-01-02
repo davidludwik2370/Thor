@@ -58,9 +58,13 @@ async function run() {
         const stops = [];
         subscriptions.push(vscode.debug.registerDebugAdapterTrackerFactory('thor-lldb',{
             createDebugAdapterTracker() { return {onWillReceiveMessage(message) {
+                if (message.command==='setBreakpoints') (result.breakpointRequests ||= []).push(message.arguments);
                 if (['initialize','launch','restart','disconnect'].includes(message.command)) result.protocol.push(message.command);
                 if (['next','stepIn','stepOut','continue'].includes(message.command)) (result.steps ||= []).push(message.command);
             },onDidSendMessage(message) {
+                if (message.type==='response' && message.command==='setBreakpoints') {
+                    (result.breakpointResponses ||= []).push(message.body || message.message);
+                }
                 if (message.type==='event' && message.event==='stopped') stops.push(message.body);
                 if(message.type==='event' && ['terminated','exited'].includes(message.event)) (result.exits ||= []).push(message);
                 if(message.type==='response' && message.command==='stackTrace') (result.frames ||= []).push(message.body?.stackFrames?.[0]);
@@ -76,9 +80,20 @@ async function run() {
         // This is the command contributed for Cmd+Shift+R, exercising the task,
         // generated launch config, extension factory, CodeLLDB and source maps.
         await vscode.commands.executeCommand('thor.debug');
-        let session = await until(()=>vscode.debug.activeDebugSession,s=>s?.type==='thor-lldb');
+        function checkInitialLaunch() {
+            if (!result.stops.length && !stops.length && result.exits?.length) {
+                throw new Error('Program exited before the first breakpoint. Check breakpointRequests and breakpointResponses.');
+            }
+        }
+        let session = await until(()=>{
+            checkInitialLaunch();
+            return vscode.debug.activeDebugSession;
+        },s=>s?.type==='thor-lldb');
         async function frame() {
-            const stop = await until(()=>stops.shift(),s=>!!s);
+            const stop = await until(()=>{
+                checkInitialLaunch();
+                return stops.shift();
+            },s=>!!s);
             session=await until(()=>vscode.debug.activeDebugSession,s=>s?.type==='thor-lldb');
             const frames = (await session.customRequest('stackTrace',{threadId:stop.threadId})).stackFrames;
             assert.equal(frames[0].source.path,source);

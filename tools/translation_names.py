@@ -13,10 +13,12 @@ from pathlib import PurePosixPath
 import posixpath
 
 if __package__:
+    from .translation_lex import line_column
     from .translation_program import quote
     from .translation_structure import span
     from .translation_sites import Outside, require, match
 else:
+    from translation_lex import line_column
     from translation_program import quote
     from translation_structure import span
     from translation_sites import Outside, require, match
@@ -141,6 +143,11 @@ class Workspace:
 
 
 class Unit:
+    def location(self, i, *, offset=None):
+        """Use this tree's bytes and its stable project-relative filename."""
+        line, col = line_column(self.t.data, self.ns[i]['start'] if offset is None else offset)
+        return f'{self.path}({line}:{col})'
+
     def __init__(self, work, path, tree):
         self.work, self.path, self.t = work, path, tree
         self.pkg = str(PurePosixPath(path).parent)

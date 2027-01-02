@@ -31,7 +31,7 @@ open ClosedTests (api requested)
 
 def words : Files := [("main.thor",include_str "fixtures/constant-text/main.thor")]
 def textOut := printed ["6","ababab","θ!θ!","","[\"A\", \"B\", \"C\"]",
-    "[\"a\\nb\", \"\\t\\\"\\\\\"]","[\"\\u03b2\", \"\\u03bb\"]","2","[\"\", \"\"]","1","true"]
+    "[\"a\\nb\", \"\\t\\\"\\\\\"]","[\"β\", \"λ\"]","2","[\"\", \"\"]","1","true"]
 
 theorem literalText :
     confirm api requested host (input words .build) 1200 = some textOut ∧

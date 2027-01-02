@@ -116,6 +116,17 @@ impl Lower<'_, '_> {
         let s = self.source;
         let value_type = s.role(id, "value_type");
         let index_type = s.role(id, "index_type");
+        let has_lane = s.group(id, "names").len() == 3 && s.node(id).op == "unroll";
+        if has_lane {
+            if let Some(lane) = s.group(id, "bindings").get(2).copied() {
+                if s.node(lane).kind == "FieldValue" {
+                    return Ok(Some(self.loop_invalid(
+                        s.role(lane, "value").unwrap_or(lane),
+                        "The #unroll lane type is inferred. Remove its type annotation.",
+                    )));
+                }
+            }
+        }
         let annotation = match value_type.or(index_type) {
             Some(annotation) => annotation,
             None => {
@@ -141,13 +152,16 @@ impl Lower<'_, '_> {
         }
         let is_range = s.node(interval).kind == "Binary"
             && matches!(s.node(interval).op.as_str(), ".." | "..<" | "..=");
-        let problem = if names.len() > 2 {
+        // A counted #unroll can add an inferred lane after the index. Only
+        // the index is replaced by a temporary for checked conversion.
+        let problem = if names.len() > 2 && !has_lane {
             Some("Typed loops support at most a value binding and an index binding.".into())
-        } else if names.len() == 2
-            && s.text(names[0]).trim_start_matches('&') == s.text(names[1])
-            && s.text(names[1]) != "_"
-        {
-            Some(format!("Duplicate loop binding name: {}", s.text(names[1])))
+        } else if let Some(duplicate) = names.iter().enumerate().find_map(|(i, name)| {
+            let text = s.text(*name).trim_start_matches('&');
+            (text != "_" && names[..i].iter().any(|n| s.text(*n).trim_start_matches('&') == text))
+                .then_some(text)
+        }) {
+            Some(format!("Duplicate loop binding name: {duplicate}"))
         } else if value_type.is_some() && !is_range {
             Some("A typed value binding is supported only for numeric ranges; collection element types are inferred.".into())
         } else if index_type.is_some() && is_range {

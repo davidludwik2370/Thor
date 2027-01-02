@@ -13,6 +13,12 @@ signature on November 9; see `evidence/recurrence-2026-11-09.txt`.
 A direct native ASan test build repeated the worker-stack signature on
 November 15; see `evidence/recurrence-2026-11-15.txt`.
 
+## Subsequent upstream change
+
+Odin commit `3c6fe188d` fixes publication of shared entity names. The
+[Thor reliability review](../../verification/practical/odin-reliability.md)
+uses the upstream change. The experimental patch here is historical.
+
 ## Report material
 
 | File | Purpose |

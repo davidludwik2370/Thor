@@ -98,6 +98,14 @@ def evaluate(p, status, data, src=None, *, through_vet=False):
     if p.family in interactions.FAMILIES and result == "unsafe":
         sites = info["trace"]
         extra["witness"] = [e.get("message", "") for e in sites]
+    if result == "undetermined" and p.family in ("ordering", "entry"):
+        # A structural proof and a concrete path can each explain a stop.
+        # Preserve the actual ranges, including a more specific second reason.
+        extra["stops"] = [
+            [pos.get("offset"), pos.get("end_offset"), event["message"]]
+            for event in info["undetermined"]
+            if (pos := event.get("pos")) and (not src or Path(pos["file"]).resolve() == src)
+        ]
     if src and any(not s.get("pos") or Path(s["pos"]["file"]).resolve() != src for s in sites):
         result = "failed"
     return dict(

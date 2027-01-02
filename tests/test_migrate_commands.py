@@ -218,7 +218,7 @@ main::proc(){fmt.println(f"answer {double(7)}")}
         directory=self.invoke('--command','odin build ./project.odin -o:speed').stdout
         self.assertIn('./project.odin',directory)
 
-    def test_native_output_names_trim_whitespace_and_avoid_adjacent_file_directories(self):
+    def test_native_output_names_keep_whitespace_and_use_output_directory_for_collisions(self):
         self.write('package main\nmain::proc(){}\n')
         spaced=self.source.with_name(' spaced')
         self.source.rename(spaced)
@@ -227,7 +227,10 @@ main::proc(){fmt.println(f"answer {double(7)}")}
         (self.source/'main').mkdir()
         commands=[shlex.join(['odin','build',str(self.source),'-thread-count:1']),
             shlex.join(['odin','build',str(self.source/'main.odin'),'-file','-thread-count:1'])]
-        outputs=[self.root/('spaced.exe' if os.name=='nt' else 'spaced'),self.root/('main.exe' if os.name=='nt' else 'main.bin')]
+        # Neither the package nor the directory next to main.odin occupies
+        # the command's output path in self.root.
+        outputs=[self.root/(' spaced.exe' if os.name=='nt' else ' spaced'),
+                 self.root/('main.exe' if os.name=='nt' else 'main')]
         for command,output in zip(commands,outputs):
             native=subprocess.run(shlex.split(command),cwd=self.root,capture_output=True,text=True,timeout=45)
             self.assertEqual(native.returncode,0,native.stderr)
@@ -238,6 +241,21 @@ main::proc(){fmt.println(f"answer {double(7)}")}
         for line,output in zip(result.stdout.splitlines(),outputs):
             self.execute(line)
             self.assertTrue(output.is_file(),str(output))
+
+    @unittest.skipUnless(os.name=='posix','Executable without a default extension')
+    def test_native_output_directory_collision_uses_bin_suffix(self):
+        self.write('package main\nmain::proc(){}\n')
+        (self.root/'main').mkdir()
+        command=['odin','build',str(self.source/'main.odin'),'-file','-thread-count:1']
+        native=subprocess.run(command,cwd=self.root,capture_output=True,text=True,timeout=45)
+        self.assertEqual(native.returncode,0,native.stderr)
+        output=self.root/'main.bin'
+        self.assertTrue(output.is_file())
+        output.unlink()
+        result=self.invoke(self.source,'--output-dir',self.output.parent,'--command',shlex.join(command))
+        self.execute(result.stdout)
+        self.assertTrue(output.is_file())
+        self.assertTrue((self.root/'main').is_dir())
 
     def test_default_library_object_and_assembly_outputs_match_native_names(self):
         self.write('package main\n@(export) exported::proc()->int{return 7}\nmain::proc(){}\n')
@@ -411,9 +429,37 @@ main::proc(){
         native=subprocess.run(shlex.split(command),cwd=self.root,capture_output=True,text=True,timeout=45)
         self.assertEqual(native.returncode,0,native.stderr)
         result=self.invoke(alias,'--output-dir',self.output.parent,'--command',command)
-        self.assertTrue((self.output/'main.thor').exists())
-        self.assertIn('/converted/sample',result.stdout)
+        self.assertEqual(native.stdout,'alias\n')
+        self.assertTrue((self.output.parent/'alias'/'main.thor').is_file())
+        self.assertNotIn('/converted/sample',result.stdout)
+        self.assertIn('/converted/alias',result.stdout)
         self.assertEqual(self.execute(result.stdout).stdout,native.stdout)
+
+    @unittest.skipUnless(os.name=='posix','POSIX directory aliases')
+    def test_project_alias_selects_native_build_tag_without_command(self):
+        self.write('#+build-project-name alias\npackage main\nmain::proc(){}\n')
+        alias=self.root/'alias'
+        alias.symlink_to(self.source,target_is_directory=True)
+        self.invoke(alias,'--output-dir',self.output.parent)
+        project=self.output.parent/'alias'
+        self.assertTrue((project/'main.thor').is_file())
+        result=subprocess.run([str(COMPILER),'check',project],cwd=self.root,
+                              capture_output=True,text=True,timeout=60)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertTrue((self.source/'main.odin').is_file())
+
+    @unittest.skipUnless(os.name=='posix','POSIX directory aliases')
+    def test_project_alias_preserves_overlap_and_root_checks(self):
+        self.write('package main\nmain::proc(){}\n')
+        alias=self.root/'alias'
+        alias.symlink_to(self.source,target_is_directory=True)
+        result=self.invoke(alias,'--output-dir',alias,status=1)
+        self.assertIn('must not overlap',result.stderr)
+        self.assertFalse((self.source/'alias').exists())
+        root_link=self.root/'root-link'
+        root_link.symlink_to('/',target_is_directory=True)
+        result=self.invoke(root_link,'--output-dir',self.output.parent,status=2)
+        self.assertIn('filesystem root cannot be migrated',result.stderr)
 
     def test_all_packages_test_configuration_and_compiler_modes(self):
         self.write('''package main

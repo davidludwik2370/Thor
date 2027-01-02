@@ -105,7 +105,7 @@ class InteractionTests(unittest.TestCase):
             self.assertEqual(campaign.issue(p, row), "false safe", p.name)
             self.assertTrue(campaign.issue(p, dict(row, result="undetermined")), p.name)
             unknown = dict(row, result="undetermined", reason="limit")
-            self.assertEqual(bool(campaign.issue(p, unknown)), p.checked)
+            self.assertEqual(bool(campaign.issue(p, unknown)), p.checked or label in ("entry", "ambiguous"))
             if label in ("entry", "ambiguous"):
                 self.assertTrue(campaign.issue(p, dict(row, result="unsafe", trace=[1])))
             elif p.checked:
@@ -129,8 +129,12 @@ class InteractionTests(unittest.TestCase):
         self.assertEqual(campaign.precision_losses(counts, "five"), {})
         counts["entry", "proc", "vet", "trap", "safe"] -= 1
         counts["factory", "proc", "vet", "invalid", "unsafe"] -= 1
+        counts["ordering", "proc", "vet", "trap", "safe"] -= 1
+        counts["rebinding", "proc", "vet", "valid", "safe"] -= 1
+        counts["rebinding", "proc", "vet", "invalid", "unsafe"] -= 1
         self.assertEqual(campaign.precision_losses(counts, "five"),
-                         {("entry", "trap"): 1, ("factory", "unsafe"): 1})
+                         {("entry", "trap"): 1, ("factory", "unsafe"): 1, ("ordering", "trap"): 1,
+                          ("rebinding", "safe"): 1, ("rebinding", "unsafe"): 1})
 
     def test_positive_batches_preserve_declarations_and_exclude_stops(self):
         samples = []
@@ -234,6 +238,26 @@ class InteractionCompilerTests(unittest.TestCase):
                     (_, line, message), = row["errors"]
                     self.assertIn("requires a live owner", message)
                     self.assertIn("defer {", deferred(code).splitlines()[line - 1])
+
+    def test_all_callback_windows_and_ambiguous_stops(self):
+        windows = [p for p in model.callbacks() if "-window-" in p.name]
+        stops = [p for p in (*model.ordering(), *model.entry())
+                 if model.expectation(p) in ("entry", "ambiguous")
+                 or p.name.startswith("ordering-sum-2-")]
+        self.assertEqual((len(windows), len(stops)), (48, 28))
+        plan = windows + stops
+        counts = Counter()
+        for p, row in zip(plan, compare.run(plan), strict=True):
+            label = model.expectation(p)
+            self.assertFalse(model.issue(p, row), (p.name, row))
+            counts[label, row["result"]] += 1
+            if label in ("entry", "ambiguous"):
+                for changed in ([], [[lo + 1, hi, reason] for lo, hi, reason in row["stops"]],
+                                [[lo, hi, "analysis budget"] for lo, hi, _ in row["stops"]]):
+                    self.assertTrue(model.issue(p, dict(row, stops=changed)), p.name)
+        self.assertEqual(counts, {("valid", "safe"): 24, ("invalid", "unsafe"): 24,
+                                  ("trap", "safe"): 8, ("entry", "undetermined"): 12,
+                                  ("ambiguous", "undetermined"): 8})
 
     def test_competing_stops_and_short_circuiting(self):
         names = {

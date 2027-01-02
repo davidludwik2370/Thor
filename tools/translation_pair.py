@@ -19,8 +19,8 @@ if __package__:
     from .translation_structure import Tree, Target
     from .translation_names import Workspace, paired, Use, Binding, native_context
     from .translation_identity import Shape, shape, Types, primitive, fields
-    from .translation_dispatch import Calls, Argument, Signature, Parameter
-    from .translation_flow import EXPOSED
+    from .translation_dispatch import Calls, Argument, Signature, Parameter, closed
+    from .translation_flow import EXPOSED, Reader
     from .translation_interfaces import ENUM_MEMBERS
     from .translation_sites import Outside, match, require
 else:
@@ -28,8 +28,8 @@ else:
     from translation_structure import Tree, Target
     from translation_names import Workspace, paired, Use, Binding, native_context
     from translation_identity import Shape, shape, Types, primitive, fields
-    from translation_dispatch import Calls, Argument, Signature, Parameter
-    from translation_flow import EXPOSED
+    from translation_dispatch import Calls, Argument, Signature, Parameter, closed
+    from translation_flow import EXPOSED, Reader
     from translation_interfaces import ENUM_MEMBERS
     from translation_sites import Outside, match, require
 
@@ -206,7 +206,90 @@ def optional_result(xs, helpers):
     return xs[: j + 1] + ['('] + items + [')', ';']
 
 
-def path_operands(xs, helpers):
+def stored_index(value, captures, constants=(), nested=None):
+    """Read the actual bound store. Remove only a generated capture's
+    parentheses. Leave source grouping and operator order for the target AST.
+    """
+    reason = 'inconsistent indexed operand'
+    out = []
+    pos = 0
+
+    def peek():
+        return value[pos] if pos < len(value) else None
+
+    def take():
+        nonlocal pos
+        require(pos < len(value), reason)
+        out.append(value[pos])
+        pos += 1
+
+    def atom():
+        nonlocal pos
+        while peek() in ('+', '-'):
+            take()
+        x = peek()
+        require(x is not None, reason)
+        if x == '(':
+            slot = re.fullmatch(r'__capture_(0|[1-9][0-9]*)', value[pos+1]) if pos+1 < len(value) else None
+            if slot:
+                require(len(slot[1]) <= len(str(len(captures))) and int(slot[1]) < len(captures), reason)
+                var, ref = captures[int(slot[1])]
+                suffix = ['^', ')'] if ref else [')']
+                require(value[pos+2:pos+2+len(suffix)] == suffix, reason)
+                out.append(var)
+                pos += 2 + len(suffix)
+                while peek() == '.':
+                    take()
+                    require(peek() and peek().isidentifier(), reason)
+                    take()
+            else:
+                take()
+                expression()
+                require(peek() == ')', reason)
+                take()
+            # A closed subscript is emitted directly against the capture.
+            # Preserve the additional grouping on a folded negative index.
+            if peek() == '[':
+                take()
+                expression()
+                require(peek() == ']', reason)
+                take()
+        elif nested is not None and x.startswith('__access_'):
+            inner, consumed = nested(value[pos:], 0, captures)
+            out.extend(inner)
+            pos += consumed
+        elif re.fullmatch(r'0|[1-9][0-9]{0,18}', x):
+            take()
+        else:
+            require(x.isidentifier() and not x.startswith('__'), reason)
+            take()
+            if peek() == '(':
+                take()
+                if peek() != ')':
+                    expression()
+                require(peek() == ')', reason)
+                take()
+            else:
+                require(x in constants, reason)
+
+    def product():
+        atom()
+        while peek() == '*':
+            take()
+            atom()
+
+    def expression():
+        product()
+        while peek() in ('+', '-'):
+            take()
+            product()
+
+    expression()
+    require(pos == len(value), reason)
+    return out
+
+
+def path_operands(xs, helpers, constants=()):
     """Follow actual captures and type-query chains in the emitted expression.
 
     Lean checks each generated body and its precise placement separately.
@@ -220,23 +303,29 @@ def path_operands(xs, helpers):
 
     def capture(arg):
         if len(arg) == 4 and arg[:2] == ['&', '('] and arg[-1] == ')':
-            return arg[2]
-        require(len(arg) == 1, reason)
-        return arg[0]
+            require(arg[2].isidentifier(), reason)
+            return arg[2], True
+        require(len(arg) == 1 and arg[0].isidentifier(), reason)
+        return arg[0], False
 
-    def expand(words, depth):
+    def forwarded(arg, parent):
+        grouped = len(arg) == 3 and arg[0] == '(' and arg[2] == ')'
+        require(grouped or len(arg) == 1, reason)
+        slot = re.fullmatch(r'__capture_(0|[1-9][0-9]*)', arg[1] if grouped else arg[0])
+        require(slot and len(slot[1]) <= len(str(len(parent))) and int(slot[1]) < len(parent), reason)
+        name, ref = parent[int(slot[1])]
+        require(ref != grouped, reason)
+        return name, ref
+
+    def expand(words, depth, parent=None):
+        address = words[:1] == ['(']
+        if address:
+            words = words[1:]
+        prefix = '__address_' if address else '__access_'
+        require(words, reason)
         key = words[0]
-        require(key.startswith('__access_') and key.endswith('_query') == (depth > 0), reason)
+        require(key.startswith(prefix) and key.endswith('_query') == (depth > 0), reason)
         body = take(key)
-        if depth:
-            # A nested value has a query and an address path. Only the
-            # address helper executes in the outer helper at runtime.
-            stem = key.removesuffix('_query')
-            take(stem)
-            pointer = stem.replace('__access_', '__address_', 1)
-            body = take(pointer)
-            if depth > 1:
-                take(pointer+'_query')
         require(words[1:2] == ['('], reason)
         end = 2
         nest = 1
@@ -246,14 +335,50 @@ def path_operands(xs, helpers):
         require(not nest, reason)
         args = components(words[2:end-1])
         require(len(args) >= 2, reason)
-        names = [capture(arg) for arg in args[:-1]]
+        captures = [capture(arg) if parent is None else forwarded(arg, parent) for arg in args[:-1]]
         witness = args[-1]
+        if address:
+            require(captures[0][1] and witness[:1] == ['^'] and words[end:end+2] == [')', '^'], reason)
+            witness = witness[1:]
+            end += 3  # opening parenthesis, closing parenthesis, dereference
         if witness[:2] == ['__builtin', '.']:
             witness = witness[2:]
+        section = witness[:4] == ['type_of', '(', '__default_value', '(']
+        if depth:
+            # The witness is unevaluated. Follow the row helper selected by
+            # the root capture mode, never whichever helper happens to exist.
+            stem = key.removesuffix('_query')
+            body = take(stem)
+            if not address and not section and captures[0][1]:
+                pointer = stem.replace('__access_', '__address_', 1)
+                body = take(pointer)
+                if depth > 1:
+                    take(pointer+'_query')
+        names = [var for var, _ in captures]
+        require(len(set(names)) == len(names), reason)
+        if section:
+            require(not address and parent is None and
+                    witness[4:] == ['(', names[0], ')', '[', ':', '0', ']', ')', ')'], reason)
+            # In a high-only slice the one saved operand is bound_1.
+            # Never infer its side from the number of stores.
+            endpoints = [[], []]
+            prior = -1
+            for pos, token in enumerate(body):
+                if not token.startswith('__access_') or '_bound_' not in token or body[pos+1:pos+2] != [':=']:
+                    continue
+                slot = token.rsplit('_', 1)[-1]
+                require(slot in ('0', '1') and int(slot) > prior and ';' in body[pos+2:], reason)
+                prior = int(slot)
+                endpoints[prior] = stored_index(body[pos+2:body.index(';', pos+2)], captures, constants, expand)
+            require(prior >= 0, reason)
+            return [names[0], '[', *endpoints[0], ':', *endpoints[1], ']'], end
         require(witness[:6] == ['type_of', '(', '__sequence', '.', 'element', '(']
                 and witness[-2:] == [')', ')'] and len(witness) > 8, reason)
         base = witness[6:-2]
-        if base[0].startswith('__access_'):
+        if parent is not None:
+            require(stored_index(base, parent) == [names[0]], reason)
+            base = [names[0]]
+        elif base[0].startswith('__access_') or (len(base) > 1 and base[0] == '(' and base[1].startswith('__address_')):
             first, consumed = expand(base, depth+1)
             base = first + base[consumed:]
         else:
@@ -261,24 +386,29 @@ def path_operands(xs, helpers):
         stores = [i for i, x in enumerate(body) if x.endswith('_bound_0') and body[i+1:i+2] == [':=']]
         require(len(stores) == 1, reason)
         i = stores[0]+2
+        require(';' in body[i:], reason)
         value = body[i:body.index(';', i)]
-        if any(x.startswith('__capture_') for x in value):
-            left = int(value[0] == '-')
-            require(len(value) >= left+3 and value[left] == '(', reason)
-            number = re.fullmatch(r'__capture_([0-9]+)', value[left+1])
-            require(number and int(number[1]) < len(names), reason)
-            right = left+2+int(value[left+2] == '^')
-            require(right < len(value) and value[right] == ')', reason)
-            index = value[:left] + [names[int(number[1])]] + value[right+1:]
+        if value[:3] == ['(', '__struct_generic_sub', '(']:
+            # The integer extent selects the scalar branch. Read its actual
+            # operands and demand the same operands on the generic path.
+            # The Lean ledger independently checks the full guard and site.
+            require(len(value) > 8 and value[3].isidentifier() and value[4] == ','
+                    and 'else' in value and value[-1] == ')', reason)
+            direct = value[len(value)-value[::-1].index('else'):-1]
+            require(direct[:2] == [value[3], '-'] and len(direct) > 2, reason)
+            j = 5 + len(direct[2:])
+            require(value[5:j] == direct[2:] and value[j:j+1] == [',']
+                    and value[j+2:j+4] == [')', 'when'], reason)
+            index = direct[:2] + stored_index(direct[2:], captures, constants)
         else:
-            require(len(value) == 3 and value[1:] == ['(', ')'] or re.fullmatch('-?[0-9]+', ''.join(value)), reason)
-            index = value
+            index = stored_index(value, captures, constants, expand)
         return base + ['['] + index + [']'], end
 
     result = []
     j = 0
     while j < len(xs):
-        if xs[j] in helpers and helpers[xs[j]][0] == 'path-helper':
+        key = xs[j+1] if xs[j] == '(' and j+1 < len(xs) and xs[j+1].startswith('__address_') else xs[j]
+        if key in helpers and helpers[key][0] == 'path-helper':
             path, count = expand(xs[j:], 0)
             result.extend(path)
             j += count
@@ -519,7 +649,7 @@ def checked_callback(xs):
     return ['return', name, '(', arg, ')', ';']
 
 
-def switch_view(xs, helpers, owned):
+def switch_view(xs, helpers, owned, constants=()):
     """Recover actual selector reads, bounds, calls and result literals.
     The separate unreachable type-checking switch never executes.
     """
@@ -529,7 +659,7 @@ def switch_view(xs, helpers, owned):
         xs = xs[1:]
     saved = xs[0]
     require(saved.startswith('__owned_switch_selector_') and xs[1] == ':=' and ';' in xs[2:], reason)
-    selector = path_operands(xs[2:xs.index(';', 2)], helpers)
+    selector = path_operands(xs[2:xs.index(';', 2)], helpers, constants)
     i = xs.index('switch', xs.index('switch') + 1) + 2
     result = (['return'] if owned else []) + ['switch', *selector, '{']
     while xs[i] == 'case':
@@ -763,6 +893,11 @@ def projection(project, key):
     parts = project.evidence[key].get('accounting')
     require(parts, 'resolution projection requires whole-project accounting')
     tokens, erased, sizes = [], set(), {}
+    # Permit bare names only as candidate constants. Binding, visibility
+    # and type are independently resolved in the projected target tree.
+    constants = set()
+    if 'index-constant' in plan.families:
+        constants = {a.text for a, b in zip(plan.target, plan.target[1:]) if b.text == '::'}
     helpers, slot, owner = {}, None, None
     pending_call, classifier = None, []
     depth = 0
@@ -962,7 +1097,7 @@ def projection(project, key):
             require(pending_call == xs[1], 'callback parameter and checked use differ')
             pending_call = None
         elif role in ('text-switch', 'statement-switch'):
-            xs = switch_view(xs, helpers, role == 'text-switch')
+            xs = switch_view(xs, helpers, role == 'text-switch', constants)
         elif role == 'constant-switch':
             xs = constant_switch_view(xs)
         elif role == 'iteration-array':
@@ -1010,8 +1145,8 @@ def projection(project, key):
                 'temporary print capture',
             )
             xs = ['fmt', '.', 'println', '(', 'f"{' + xs[4] + '}"', ')', ';']
-        elif role in ('condition', 'loop-test', 'value-read'):
-            xs = path_operands(range_guard(xs, helpers), helpers)
+        elif role in ('condition', 'loop-test', 'value-read', 'indexed-write', 'indexed-slice'):
+            xs = path_operands(range_guard(xs, helpers), helpers, constants)
         elif role == 'optional-list':
             xs = optional_result(xs, helpers)
         elif role in ('cell-check','cell-store','select-value'):
@@ -1380,6 +1515,9 @@ class Side:
         self.ws = ws
         self.fields = {}
         self.evidence = set()
+        self.lengths = {}
+        self.reads = {}
+        self.checked_reads = set()
 
     def expected(self, u, i):
         n = u.ns[i]
@@ -1602,12 +1740,109 @@ class Side:
             if kind == 'Compound' and i not in u.t.synthetic and u.role(i, 'type') is not None:
                 yield self.calls.infer(u, i)
 
+    def array_lengths(self, u):
+        """Collect the actual type sites, including unused local arrays.
+        Keep closed arithmetic in the Lean witness even after type inference
+        has reduced it to a number.
+        """
+        for i, kind in enumerate(u.kinds):
+            if kind != 'ArrayType' or i in u.t.synthetic:
+                continue
+            bound = u.role(i, 'len')
+            if bound is None or u.kinds[bound] not in ('Ident', 'PolyType', 'Binary', 'Unary', 'Paren'):
+                continue
+            ty = self.types.read(u, i)
+            if ty.kind == 'indexed':
+                continue
+            if ty.kind == 'fixed':
+                ty = shape('computed', self.types.length_expression(u, bound), ty.args[1])
+            n = u.ns[bound]
+            tokens = tuple(w.text for w in u.t.between(n['start'], n['end']))
+            proc = u.container.get(u.ancestor(i, {'Procedure'}))
+            value = ty.subst({})
+            self.evidence.add(f'ThorIdentity.equal emptyEnv emptyEnv {ty.lean()} {value.lean()}')
+            self.measure(value)
+            if not closed(value):
+                require(proc is not None, 'open length outside a procedure')
+                self.lengths.setdefault(proc, []).append(ty)
+            yield proc, tokens, ty
+
+    def array_reads(self, u):
+        """Resolve the receiver and element at each generic read site."""
+        for i, kind in enumerate(u.kinds):
+            if kind != 'Index' or i in u.t.synthetic:
+                continue
+            ty = self.calls.infer(u, u.role(i, 'expr')).body()
+            if ty.kind != 'sized':
+                continue
+            proc = u.container.get(u.ancestor(i, {'Procedure'}))
+            element = self.calls.infer(u, i)
+            require(proc is not None and element == ty.args[1], 'unresolved generic read')
+            self.reads.setdefault(proc, []).append((ty, u, i))
+            yield proc, ty
+
+    def specialize_arrays(self, call, unit, site):
+        """Use one dispatch environment for all type sites and body reads.
+        A parameter may have several uses or none. Neither changes how
+        many array types were declared.
+        """
+        if not self.lengths and not self.reads:
+            return (), ()
+        signature, _ = call.selected()
+        lengths = self.lengths.get(signature.key, ())
+        reads = self.reads.get(signature.key, ())
+        if not lengths and not reads:
+            return (), ()
+        index = next(i for i, candidate in enumerate(call.candidates) if candidate[0] is signature)
+        instance = call.templates[index]
+        env = dict(signature.bindings)
+
+        def witness(template, actual):
+            self.evidence.add(f'ThorIdentity.equal (ThorDispatch.Instance.env {instance}) emptyEnv '
+                              f'{template.lean()} {actual.lean()}')
+
+        def specialize(template):
+            actual = template.subst(env)
+            require(actual.kind == 'fixed' and closed(actual),
+                    f'unresolved array length in {signature.key}')
+            self.measure(actual)
+            witness(template, actual)
+            return actual
+
+        arrays = tuple(specialize(ty) for ty in lengths)
+        sites = []
+        for template, owner, read in reads:
+            length, item = specialize(template).args
+            if item.kind != 'atom' or item.args[0] not in ('int', 'bool'):
+                raise Outside(f'{unit.location(site)} expected a scalar generic read instance '
+                              f'(int or bool) for the read at {owner.location(read)}')
+            witness(template.args[1], item)
+            sites.append((length, item.args[0]))
+        if reads:
+            self.checked_reads.add(signature.key)
+        return arrays, tuple(sites)
+
     def indices(self, u):
         # The target tree comes from the emitted reads. Type queries and
         # synthesized helper definitions do not add runtime occurrences.
         for i, kind in enumerate(u.kinds):
             if kind == 'Index' and i not in u.t.synthetic:
                 yield tuple(self.calls.infer(u, j) for j in (u.role(i, 'expr'), u.role(i, 'index'), i))
+
+    def sections(self, u, compare_indices):
+        for i, kind in enumerate(u.kinds):
+            if kind != 'Slice' or i in u.t.synthetic:
+                continue
+            bounds = []
+            types = [self.calls.infer(u, u.role(i, 'expr')), self.calls.infer(u, i)]
+            for role in ('low', 'high'):
+                if u.ns[i]['roles'][role] == [-1, -1]:
+                    bounds.append(None)
+                    continue
+                j = u.role(i, role)
+                bounds.append(index_context(u, j) if compare_indices else expression_tree(u, j))
+                types.append(self.calls.infer(u, j))
+            yield bounds, types
 
     def iterations(self, u):
         """Include discarded and unused binders. A reference binds an
@@ -1718,19 +1953,165 @@ class Side:
             if key in ('core:time::now', 'core:time::since', 'core:time::duration_seconds'):
                 # Include the result type even for a discarded clock sample.
                 # The call itself, including its order, remains in the ledger.
-                yield from self.calls.results(u, i)
+                for result in self.calls.results(u, i):
+                    yield i, result
                 continue
             if key.startswith('builtin/') or library(key):
                 continue
             if self.types.constructor(key):
-                yield self.types.read(u, i)
+                yield i, self.types.read(u, i)
                 continue
             scalar = self.calls.conversion(u, i, key)
             if scalar:
-                yield scalar
+                yield i, scalar
                 continue
             for instance in self.calls.instances(key):
-                yield self.calls.dispatch(u, i, instance)
+                yield i, self.calls.dispatch(u, i, instance)
+
+
+def index_schedule(unit):
+    """Potential bound calls and reads in completion order, with guard edges.
+
+    The target is the projection of the checked Odin helpers. In particular
+    their type witnesses have already been removed. A nested call completes
+    before its parent, and a matrix row is checked before the next bound.
+    A right edge describes conditional work, not a claim that it ran.
+    """
+    events = []
+    for i, kind in enumerate(unit.kinds):
+        if kind not in ('Call', 'Index', 'Slice') or i in unit.t.synthetic:
+            continue
+        edges = []
+        in_bound = False
+        unevaluated = False
+        child = i
+        while (p := unit.ns[child]['parent']) >= 0:
+            k = unit.kinds[p]
+            if k == 'Procedure':
+                break
+            if k == 'Index' and child == unit.role(p, 'index'):
+                in_bound = True
+            if k == 'Slice' and child != unit.role(p, 'expr'):
+                in_bound = True
+            if k == 'Binary' and unit.ns[p]['op'] in ('&&', '||'):
+                side = 'left' if child == unit.role(p, 'left') else 'right'
+                edges.append(unit.ns[p]['op'] + '.' + side)
+            if k in ('If', 'For') and child == unit.role(p, 'cond'):
+                edges.append(k.lower())
+            if k == 'Call':
+                callee = unit.role(p, 'callee')
+                if callee in unit.references and unit.references[callee].resolve() in (
+                        'builtin/type_of', 'builtin/size_of', 'builtin/align_of'):
+                    unevaluated = True
+                    break
+            child = p
+        if unevaluated:
+            continue
+        if kind == 'Index':
+            action = '[]'
+        elif kind == 'Slice':
+            action = '[:]'
+        elif in_bound:
+            callee = unit.role(i, 'callee')
+            require(unit.kinds[callee] == 'Ident', 'expected a direct index call')
+            action = unit.ns[callee]['name'] + '()'
+        else:
+            continue
+        events.append((unit.ns[i]['end'], '/'.join([*reversed(edges), action])))
+    return [action for _, action in sorted(events, key=lambda event: event[0])]
+
+
+def expression_tree(unit, index):
+    n = unit.ns[index]
+    tokens = tuple(w.text for w in unit.t.between(n['start'], n['end']))
+    nodes = tuple((unit.kinds[j], unit.ns[j]['op'], len(unit.children[j]))
+                  for j in (index, *unit.t.descendant_indices(index)))
+    return tokens, nodes
+
+
+def index_context(unit, i):
+    """Compare the surrounding expression when a nested bound was folded.
+
+    Only used alongside compare_bounds, which checks every index, including
+    each omitted subtree here. Preserve the base, operand order, calls and
+    grouping. A fixed negative fold puts parentheses around the base.
+    """
+    n = unit.ns[i]
+    if n['kind'] == 'Index':
+        base = unit.role(i, 'expr')
+        if unit.kinds[base] == 'Paren':
+            base = unit.role(base, 'expr')
+        if unit.kinds[base] == 'Ident':
+            return 'Index', unit.ns[base]['name']
+    if not unit.children[i]:
+        return expression_tree(unit, i)
+    return n['kind'], n['op'], tuple(index_context(unit, j) for j in unit.children[i])
+
+
+def indexed_stores(unit):
+    for i, n in enumerate(unit.ns):
+        if n['kind'] != 'Assignment' or i in unit.t.synthetic:
+            continue
+        def terms(side):
+            for span in n['lists'][side]:
+                j = unit.child(i, span)
+                # Bound folds are compared independently. Preserve the root
+                # of each place and its position on each side of the store.
+                if unit.kinds[j] != 'Index':
+                    yield expression_tree(unit, j)
+                    continue
+                depth = 0
+                while unit.kinds[j] == 'Index':
+                    depth += 1
+                    j = unit.role(j, 'expr')
+                while unit.kinds[j] == 'Paren':
+                    j = unit.role(j, 'expr')
+                yield depth, expression_tree(unit, j)
+        if any(unit.kinds[unit.child(i, span)] == 'Index' for span in n['lists']['lhs']):
+            yield n['op'], tuple(terms('lhs')), tuple(terms('rhs'))
+
+
+def compare_bounds(source, u, target, v, proofs):
+    """Compare the two parsed bounds, including grouping and associativity.
+
+    The only erased references allowed here are constant uses in a checked
+    negative fixed-array fold. Check these separately at the folded site.
+    """
+    def bounds(unit):
+        return [(i, unit.role(i, 'index')) for i, k in enumerate(unit.kinds)
+                if k == 'Index' and i not in unit.t.synthetic]
+
+    src, dst = bounds(u), bounds(v)
+    match(len(src) == len(dst), 'indexed expression count differs')
+    erased = set()
+    for (i, a), (_, b) in zip(src, dst):
+        before, after = expression_tree(u, a), expression_tree(v, b)
+        if before == after:
+            continue
+        if any(k == 'Index' for k, _, _ in before[1]) and index_context(u, a) == index_context(v, b):
+            continue
+        reason = f'source byte {u.ns[a]["start"]}, index expression differs'
+        base = source.calls.infer(u, u.role(i, 'expr')).body()
+        match(base.kind == 'fixed' and v.kinds[b] == 'Literal', reason)
+        _, n = Reader.index_term(source, u, a, set())
+        match(n is not None and -base.args[0] <= n < 0 and after[0] == (str(base.args[0] + n),), reason)
+        # Resolve every erased use against the actual target declarations
+        # in the target index's scope. Never erase a runtime reference.
+        for k in (a, *u.t.descendant_indices(a)):
+            if u.kinds[k] != 'Ident':
+                continue
+            use = u.use(k)
+            counterpart = v.use(b, use.name)
+            proofs.append('ThorNames.' + paired([use], [counterpart]))
+            values = []
+            for side, key in ((source, use.resolve()), (target, counterpart.resolve())):
+                unit, owner, expr = side.calls.value(key)
+                match(unit.kinds[owner] == 'Declaration' and not unit.ns[owner]['mutable']
+                      and expr is not None, reason)
+                values.append(Reader.index_term(side, unit, expr, set()))
+            match(values[0] == values[1] and values[0][1] is not None, reason)
+            erased.add(use.offset)
+    return erased
 
 
 def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats=None, families=None):
@@ -1747,6 +2128,18 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
         k: (u.uses(source.contextual), after.units[k].uses(target.contextual))
         for k, u in before.units.items()
     }
+    # A caller may precede the file defining its callee.
+    extent_counts = {}
+    for key, u in before.units.items():
+        if {'symbolic-length', 'computed-length'}.intersection((families or {}).get(key, ())):
+            src = list(source.array_lengths(u))
+            dst = list(target.array_lengths(after.units[key]))
+            match(src and src == dst, f'{key}: array length expression or binding differs')
+            extent_counts[key] = len(src)
+        if 'instance-read' in (families or {}).get(key, ()):
+            src = list(source.array_reads(u))
+            dst = list(target.array_reads(after.units[key]))
+            match(src and src == dst, f'{key}: generic read receiver or element differs')
     for key, u in before.units.items():
         v = after.units[key]
         left, right = sites[key]
@@ -1755,12 +2148,16 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
         if guarded:
             source.scalar_uses(u, guarded)
             target.scalar_uses(v, guarded)
-        relation = paired(left, right)
+        features = (families or {}).get(key, ())
+        surviving = left
+        if 'read-path' in features:
+            folded = compare_bounds(source, u, target, v, proofs)
+            surviving = [ref for ref in left if ref.offset not in folded]
+        relation = paired(surviving, right)
         if key.endswith('.odin'):
             relation = native_context(before, after, left, right)
         proofs.append('ThorNames.' + relation)
         names = set()
-        features = (families or {}).get(key, ())
         if 'named-results' in features:
             src, dst = list(source.result_frames(u)), list(target.result_frames(v))
             match(src and len(src) == len(dst), 'named result count differs')
@@ -1771,6 +2168,8 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
                         side.measure(ty)
                 proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
         layouts = {}
+        if key in extent_counts:
+            layouts['extents'] = extent_counts[key]
         if 'aggregate-literal' in features:
             src, dst = list(source.initializers(u)), list(target.initializers(v))
             match(src and len(src) == len(dst), 'typed initializer count differs')
@@ -1788,6 +2187,25 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
                 for a, b in zip(lhs, rhs):
                     match(a.subst({}) == b.subst({}), 'index receiver, bound or element type differs')
                     proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
+        if 'indexed-write' in features:
+            stores = list(indexed_stores(u))
+            match(stores and stores == list(indexed_stores(v)), 'indexed destinations, operation or values differ')
+            layouts['indexed_stores'] = len(stores)
+        if 'indexed-slice' in features:
+            with_indices = 'read-path' in features
+            src = list(source.sections(u, with_indices))
+            dst = list(target.sections(v, with_indices))
+            match(src and len(src) == len(dst), 'slice count differs')
+            layouts['sections'] = len(src)
+            for (low_high, lhs), (other, rhs) in zip(src, dst):
+                match(low_high == other, 'slice endpoints differ')
+                for a, b in zip(lhs, rhs):
+                    match(a.subst({}) == b.subst({}), 'slice receiver, bound or result type differs')
+                    proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
+        if 'index-call' in features and ('read-path' in features or 'indexed-slice' in features):
+            schedule = index_schedule(u)
+            match(schedule == index_schedule(v), 'indexed evaluation order or guard differs')
+            layouts['index_schedule'] = schedule
         if 'iteration' in features:
             src, dst = list(source.iterations(u)), list(target.iterations(v))
             match(src and len(src) == len(dst), 'iteration binder count differs')
@@ -1817,7 +2235,7 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
         calls = list(source.call_sites(u))
         other = list(target.call_sites(v))
         match(len(calls) == len(other), 'call inventory differs')
-        for a, b in zip(calls, other):
+        for (left_site, a), (right_site, b) in zip(calls, other):
             if isinstance(a, Shape) or isinstance(b, Shape):
                 match(
                     isinstance(a, Shape) and isinstance(b, Shape) and a.subst({}) == b.subst({}),
@@ -1828,6 +2246,14 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
                 proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + a.lean() + ' ' + b.lean())
             else:
                 proofs.append('ThorDispatch.' + a.compare(b))
+                lhs, left_reads = source.specialize_arrays(a, u, left_site)
+                rhs, right_reads = target.specialize_arrays(b, v, right_site)
+                match(lhs == rhs, 'specialized array lengths differ')
+                if lhs:
+                    layouts.setdefault('extent_instances', []).append([t.args[0] for t in lhs])
+                match(left_reads == right_reads, 'specialized read instances differ')
+                if left_reads:
+                    layouts.setdefault('read_instances', []).append([list(x) for x in left_reads])
         typed = 0
         for ident in sorted(names):
             if ident in source.fields:
@@ -1867,6 +2293,8 @@ def judgment(before, after, arch, erased=None, sizes=None, guarded=None, repeats
             proofs.append('ThorIdentity.equal emptyEnv emptyEnv ' + term + ' ' + b.lean())
             typed += 1
         checked[key] = dict(references=len(left), typed_bindings=typed, calls=len(calls), **layouts)
+    for side in (source, target):
+        require(side.reads.keys() == side.checked_reads, 'generic read needs a selected instance')
     proofs.extend(Permissions(source).evidence())
     proofs.extend(sorted(source.evidence | target.evidence))
     return checked, sorted(external), proofs

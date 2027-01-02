@@ -6,16 +6,16 @@ from pathlib import Path
 import re
 import tempfile
 
-from . import ownership as own, storage_proof as storage
+from . import alias_cases, branch_cases, compose_cases, dispatch_cases, mixed_cases, order_cases, ownership as own, storage_proof as storage
 from .ownership import phase
 from tools.translation_gate import digest, fingerprint, load, require, save
 
 HERE = Path(__file__).resolve().parent / 'hardening'
 RECORD = HERE.parent / 'hardening.json'
 PREFIX = 'Practical.Hardening.'
-PIN = '3c7ccd98ca6e63f4a56ae2d27314605def170bae85c0b208cd10b3fc5e0fbe67'
+PIN = '1647b537ba0c3de8d39533e09ab7c8e55ce140594ec235b8b506b8e68761f2a6'
 MODULES = tuple('H' + name for name in
-                'Join Storage Summary Dispatch Stage Cache Edit Bridge Checks Grid'.split())
+                'Join Storage Summary Dispatch Stage Cache Edit Bridge Execution Return Linked Checks ReturnChecks Control Explore Route BranchChecks Projection Growth Alias AliasChecks Specialize Selection SelectionChecks CallFrame Compose ComposeChecks Limits LimitsChecks Order OrderChecks Mixed MixedChecks Grid'.split())
 EXTRA = {p.stem:p for p in [*(own.HERE / ('Own'+m+'.lean') for m in
                               ('Join','Branches','Iteration','Effects')),
                              HERE.parent/'calls/CallTargets.lean']}
@@ -45,13 +45,70 @@ def foundation(code):
 def manifest(code):
     require(tuple(code) == MODULES, 'changed proof order')
     claims, controls, guards = storage.declarations(code, PREFIX, 'HGrid')
-    require(not guards and 'Practical.Hardening.Bridge.afterEdit' in claims,
+    required = {PREFIX + name for name in (
+        'Bridge.afterEdit', 'Execution.safePrefix', 'Execution.frame', 'Execution.death',
+        'Execution.retirements', 'Returns.balance', 'Returns.derive', 'Returns.sound',
+        'Linked.selectedPaths', 'Linked.replay', 'Control.returnOrder', 'Control.ordinaryOrder',
+        'Explore.exactRows', 'Explore.frontier', 'Explore.completePaths', 'Route.exact',
+        'Control.returnSnapshot', 'Route.refusal', 'Route.coverage', 'Route.accepted', 'Route.replay',
+        'Projection.exact', 'Projection.unmodified', 'Projection.intervals', 'Projection.windowRead',
+        'Growth.resized', 'Growth.staleForever', 'Growth.shrink', 'Growth.cleared', 'Growth.savedAlias',
+        'Alias.retained', 'Alias.shared', 'Alias.expired', 'Alias.reloaded', 'Alias.choices',
+        'Alias.histories', 'Alias.inhabited', 'Alias.storageTrace', 'Alias.stillExpired', 'Alias.coverage',
+        'Alias.commonRoom', 'Alias.consumed', 'Alias.batch', 'Alias.reserveLength',
+        'Specialize.collected', 'Specialize.solve', 'Specialize.unique', 'Selection.preserved',
+        'Selection.saved', 'Selection.replaced', 'Selection.total', 'Selection.collected',
+        'Selection.refusal', 'Selection.coverage',
+        'CallFrame.actualRead', 'CallFrame.entry', 'CallFrame.position', 'CallFrame.untouched',
+        'CallFrame.restored', 'CallFrame.discharge', 'CallFrame.composed',
+        'Compose.descent', 'Compose.chain', 'Compose.result', 'Compose.coverage', 'Compose.demand', 'Compose.scalarExit',
+        'Mixed.success', 'Mixed.destination', 'Mixed.roundTrip', 'Mixed.simulation', 'Mixed.normal',
+        'Mixed.bypass', 'Mixed.nesting', 'Mixed.lifo', 'Mixed.scopes', 'Mixed.delivered',
+        'Mixed.reachable', 'Mixed.exactTable', 'Mixed.fromExpression',
+        'Order.sameRule', 'Order.preserve', 'Order.exactResult', 'Order.stop', 'Order.call',
+        'Order.order', 'Order.afterFirst', 'Order.branch', 'Order.erased', 'Order.once',
+        'Order.borrowed', 'Order.returned', 'Order.unwound', 'Order.nesting',
+        'Limits.schedule', 'Limits.full', 'Limits.seen', 'Limits.witness', 'Limits.exactCover', 'Limits.complete',
+        'Limits.lengthCost', 'Limits.firstWitness', 'Limits.witnessWindow',
+        'Limits.safe', 'Limits.noStitch', 'Limits.violation', 'Limits.cutoff', 'Limits.bypassExact',
+        'Limits.continued', 'Limits.validity', 'Limits.ownership')}
+    require(not guards and required <= claims.keys(),
             'missing composition or unchecked controls')
     return dict(modules={m:digest(text.encode()) for m,text in code.items()},
                 imports=foundation(code), claims=claims, controls=sorted(controls))
 
 
 def expected():
+    yield from mixed_cases.expected_rows()
+    yield from order_cases.expected_rows()
+    # Two independent arms in preorder. A result can be open, safe or
+    # witnessed, never a patchwork of two incomplete inspections.
+    for n in range(512):
+        l, r, fuel = n % 4, n//4 % 4, n//16 % 4
+        seen = (fuel >= 2 and l == 3) or (fuel >= 3 and r == 3)
+        covered = (fuel == 3 and l == r == 0) or n//64 % 4 == 3
+        verdict = 0 if n < 256 else 2 if seen else int(covered)
+        yield f'limit {n} {verdict}'
+    # The leading bit is a sentinel. All lower bits are individual visits.
+    for n in range(504):
+        word = n//8 + 1
+        bypass = n%8 == 7 and word > 1 and word & (word+1) == 0
+        yield f'bypass {n} {int(bypass)}'
+    yield from compose_cases.expected_rows()
+    yield from dispatch_cases.expected_rows()
+    yield from alias_cases.expected_rows()
+    yield from branch_cases.expected_rows()
+    # Algebraic oracle independent of generation identifiers and receipt lists.
+    # Returning and dropping opposite cells leaves exactly one owner. The
+    # primary header survives all growth, aliases only retained or refreshed.
+    for n in range(1024):
+        correct_cleanup = n & 3 in (1, 2) and not n & 4
+        current_alias = not n & 16 or bool(n & 32)
+        mode = (n >> 6) & 7
+        single_use = mode in (5, 6) or (mode in (0, 1) and current_alias)
+        accepted = correct_cleanup and single_use and not n & 512
+        yield f'handoff {n} {int(accepted)}'
+
     # Each branch independently picks and retires an original slot. A saved
     # alias survives growth only when refreshed or the backing was retained.
     for n in range(256):

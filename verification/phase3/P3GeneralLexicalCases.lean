@@ -241,9 +241,9 @@ def nest_indirect : Files := [("main.thor",include_str "fixtures/nested-indirect
 
 theorem localTransport :
     Obligations nest_small (printed ["1 [9, 2]"]) ∧
-    Obligations nest_large (printed ["9 [9, 2, 3]"]) ∧
+    Obligations nest_large (printed ["1 [9, 2, 3]"]) ∧
     Obligations nest_largecopy (printed ["5 [9, 2, 3]"]) ∧
-    Obligations nest_indirect (printed ["2 9"]) := by
+    Obligations nest_indirect (printed ["1 1"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,
     fromFiles (n := 4800) ?_ ?_ ?_,
     fromFiles (n := 4800) ?_ ?_ ?_,
@@ -254,7 +254,7 @@ def nest_buf : Files := [("main.thor",include_str "fixtures/nested-buf/main.thor
 def nest_varbuf : Files := [("main.thor",include_str "fixtures/nested-varbuf/main.thor")]
 
 theorem localRelay :
-    Obligations nest_relay (printed ["9 [9, 2, 3]"]) ∧
+    Obligations nest_relay (printed ["1 [9, 2, 3]"]) ∧
     Obligations nest_buf (printed ["[42] 3"]) ∧
     Obligations nest_varbuf (printed ["5 9"]) := by
   refine ⟨fromFiles (n := 4800) ?_ ?_ ?_,

@@ -185,6 +185,7 @@ pub struct Lower<'a, 'r> {
     selected: HashMap<String, String>,
     modules: BTreeMap<String, String>,
     helpers: BTreeMap<(NodeId, String, String), Code>,
+    transfers: branchlocations::Transfers,
     prefix: String,
     checked_mode: bool,
     certificate: bool,
@@ -296,6 +297,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             selected: HashMap::new(),
             modules: BTreeMap::new(),
             helpers: BTreeMap::new(),
+            transfers: Default::default(),
             prefix: source.prefix.clone(),
             checked_mode: false,
             certificate: false,
@@ -1082,6 +1084,11 @@ impl<'a, 'r> Lower<'a, 'r> {
         if self.evaluation.as_ref().is_some_and(|view| !view.retains(self.source, id)) {
             return Ok(self.g("",id));
         }
+        if self.transfers.active.last().is_some_and(Option::is_some) && matches!(self.source.node(id).kind.as_str(), "OrBranch" | "OrReturn") {
+            if let Some(code) = self.transfer_operand(id, expected.clone(), constant)? {
+                return Ok(code);
+            }
+        }
         if self.has_scoped && !self.scoped_capture_suspended && self.querying==0 && !self.scoped_arguments.is_empty() {
             if let Some(allocators)=self.scoped_arguments.get(&id).cloned().filter(|_|!self.scoped_argument_busy.contains(&id)) {
                 self.scoped_argument_busy.insert(id);
@@ -1824,9 +1831,9 @@ impl<'a, 'r> Lower<'a, 'r> {
             let x = self.role(id, "x")?;
             let y = self.role(id, "y")?;
             let cond = self.render(cond, None, constant)?;
-            let a = self.render(x, expected.clone(), constant)?;
-            let b = self.render(y, expected.clone(), constant)?;
             return Ok(if constant {
+                let a = self.render(x, expected.clone(), true)?;
+                let b = self.render(y, expected.clone(), true)?;
                 Code::concat([
                     self.g("(", id),
                     a,
@@ -1837,14 +1844,30 @@ impl<'a, 'r> Lower<'a, 'r> {
                     self.g(")", id),
                 ])
             } else {
+                // Odin needs a bare generic procedure reference to specialize
+                // each arm against the destination signature. Parenthesizing
+                // it can silently select the other arm for both conditions.
+                let arm = |this: &mut Self, value| -> Result<Code> {
+                    let inner = this.unparen(value);
+                    if matches!(this.source.node(inner).kind.as_str(), "Ident" | "Selector")
+                        && (expected.as_ref().and_then(|hint| hint.semantic.as_ref())
+                            .and_then(Type::signature).is_some() || this.typ(inner).signature().is_some())
+                    {
+                        return this.render(inner, expected.clone(), false);
+                    }
+                    let code = this.render(value, expected.clone(), false)?;
+                    Ok(Code::concat([this.g("(", id), code, this.g(")", id)]))
+                };
+                let a = arm(self, x)?;
+                let b = arm(self, y)?;
                 Code::concat([
                     self.g("((", id),
                     cond,
-                    self.g(") ? (", id),
+                    self.g(") ? ", id),
                     a,
-                    self.g(") : (", id),
+                    self.g(" : ", id),
                     b,
-                    self.g("))", id),
+                    self.g(")", id),
                 ])
             }
             .expansion(&self.source.path, node.span));
@@ -2964,7 +2987,15 @@ impl<'a, 'r> Lower<'a, 'r> {
             !self.fstring_frames.is_empty(),
         );
         let key = (owner, self.prefix.clone(), name.clone());
+        let mut transfer = None;
         let uses = std::iter::once(id).chain(self.source.descendants(id)).filter_map(|child| {
+            // big_optional_branch replaces just the operand and splices the
+            // original exit back at its caller. Only nested exits cross it.
+            if !(child == id && flavor == "big_optional_branch")
+                && matches!(self.source.node(child).kind.as_str(), "OrReturn" | "OrBranch")
+            {
+                self.collect_transfer(&mut transfer, id, child);
+            }
             let symbol = self.capture_variable(child)?;
             let sym = &self.resolver.symbols[symbol];
             let source = &self.resolver.sources[sym.reference.file];
@@ -3024,7 +3055,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             args.push(self.g(pointer,id));
         }
         let branch_capture = self.capture_branch_location(id, &mut params, &mut args);
-        let returns = if let Some(result) = result {
+        let result_types = if let Some(result) = result {
             if let Some(count) = result
                 .strip_prefix("tuple:")
                 .and_then(|n| n.parse::<usize>().ok())
@@ -3043,13 +3074,55 @@ impl<'a, 'r> Lower<'a, 'r> {
                     .collect::<Vec<_>>();
                 params.extend(types.iter().map(|name| format!("${name}: typeid")));
                 types.extend(fixed_status);
-                format!(" -> ({})", types.join(", "))
+                types
             } else if result.is_empty() || result == "^" {
                 params.push(format!("${}Result: typeid", self.prefix));
-                format!(" -> {result}{}Result", self.prefix)
+                vec![format!("{result}{}Result", self.prefix)]
             } else {
-                format!(" -> {result}")
+                vec![result.to_owned()]
             }
+        } else {
+            Vec::new()
+        };
+        let mut location = None;
+        let returns = if let Some(t) = &mut transfer {
+            if !matches!(flavor, "exit_operand" | "switch" | "range_contains" | "extrema" | "extrema_optional"
+                | "format" | "fstring_expression" | "owned_query" | "access" | "address")
+                || result == Some("!")
+            {
+                let token = self.register_error(t.site,
+                    "Early exit inside this expression needs a separate statement in the surrounding procedure.");
+                self.expression_error_sites.insert(token.clone(), self.reference(t.site));
+                return Ok((token, vec![]));
+            }
+            self.prepare_routes(t, &name, result_types.len());
+            let status = self.transfer_type(t)?;
+            self.meta = true;
+            params.insert(0, format!("${}ExitStatus: typeid", self.prefix));
+            args.insert(0, status);
+            location = self.forward_location(t, &mut params, &mut args);
+            let mut named: Vec<_> = result_types.iter().enumerate()
+                .map(|(i, ty)| format!("{}exit_value_{i}: {ty}", self.prefix)).collect();
+            let ty = t.status_type(&self.prefix);
+            named.push(format!("{}exit_status: {ty}", self.prefix));
+            // Peeling off the helper exit leaves the original value and
+            // presence flag. Restore native optional-result inference.
+            if flavor == "extrema_optional" {
+                let keep = format!("{}keep_optional", self.prefix);
+                let key = (owner, self.prefix.clone(), keep.clone());
+                if !self.helpers.contains_key(&key) {
+                    let boolean = self.native("bool");
+                    let code = self.g(format!("\n{keep} :: #force_inline proc \"contextless\"(v: $T, ok: {boolean}) -> (T, {boolean}) #optional_ok {{ return v,ok }}\n"), id);
+                    self.helpers.insert(key, code);
+                }
+                t.optional = Some(keep);
+            }
+            self.transfers.calls.insert(name.clone(), t.clone());
+            format!(" -> ({})", named.join(", "))
+        } else if result.is_some_and(|r| r.starts_with("tuple:")) {
+            format!(" -> ({})", result_types.join(", "))
+        } else if let Some(ty) = result_types.first() {
+            format!(" -> {ty}")
         } else {
             String::new()
         };
@@ -3103,17 +3176,29 @@ impl<'a, 'r> Lower<'a, 'r> {
                     break;
                 }
             }
+            self.transfers.active.push(transfer.clone());
             let body = if let Some(cleanup) = cleanup {
                 let token=self.error_token(cleanup,"A procedure with automatic scope cleanup must be called directly in its owning scope. Assign its result to a named value first, then use that value in this expression.").finish().text;
                 Ok(self.g(format!("#panic({})", json!(token)), cleanup))
             } else {
                 build(self)
             };
+            let success = self.transfer_success(id);
+            self.transfers.active.pop();
             self.captures.pop();
             if branch_capture.is_some() {
                 self.branch_captures.pop();
             }
-            let body = body?;
+            let mut body = body?;
+            if let Some(location) = location {
+                body = Code::concat([location, body]);
+            }
+            // Switch and access helpers have several return sites. They
+            // attach success to each live arm when constructing its body.
+            if let Some(success) = success.filter(|_| !matches!(flavor, "exit_operand" | "switch" | "access" | "address")
+                && cleanup.is_none()) {
+                body = Code::concat([body, self.g(if result.is_some() { ", " } else { "\nreturn " }, id), success]);
+            }
             let bounds = match self.checking_state(id, "bounds_check") {
                 -1 => "#no_bounds_check ",
                 1 => "#bounds_check ",
@@ -3147,7 +3232,7 @@ impl<'a, 'r> Lower<'a, 'r> {
                 format!(
                     "\n{private}{name} :: proc \"{convention}\"({}){returns} {bounds}{}{{\n",
                     params.join(", "),
-                    if flavor == "extrema_optional" || flavor == "fstring_optional_ok" {
+                    if transfer.is_none() && (flavor == "extrema_optional" || flavor == "fstring_optional_ok") {
                         "#optional_ok "
                     } else if flavor == "fstring_optional_allocator_error" {
                         "#optional_allocator_error "
@@ -3164,7 +3249,16 @@ impl<'a, 'r> Lower<'a, 'r> {
         Ok((name, args))
     }
     fn helper_call(&self, id: NodeId, name: &str, args: Vec<Code>) -> Code {
-        let mut code = vec![self.g(format!("{name}("), id)];
+        if let Some(site) = self.expression_error_sites.get(name) {
+            return self.g(name, site.node);
+        }
+        // Odin attributes an or_return to the beginning of its operand.
+        let start = if let Some(t) = self.transfers.calls.get(name) {
+            self.gen(format!("{name}("), self.source.node(t.site).span, "forwarded-branch")
+        } else {
+            self.g(format!("{name}("), id)
+        };
+        let mut code = vec![start];
         for (i, arg) in args.into_iter().enumerate() {
             if i > 0 {
                 code.push(self.g(", ", id));
@@ -3172,7 +3266,7 @@ impl<'a, 'r> Lower<'a, 'r> {
             code.push(arg);
         }
         code.push(self.g(")", id));
-        Code::concat(code).expansion(&self.source.path, self.source.node(id).span)
+        self.forward_transfer(name, Code::concat(code)).expansion(&self.source.path, self.source.node(id).span)
     }
     fn interpolation(&mut self, id: NodeId) -> Result<Code> {
         use crate::formatting::{parse, WIDTH_MARKER};

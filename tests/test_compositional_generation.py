@@ -253,6 +253,7 @@ class Campaign(unittest.TestCase):
                     self.assertEqual(args[-2:], ('run', root/'compositions.json'))
                     args[-1].write_text(json.dumps(packet))
             with patch.object(task, 'command', side_effect=command) as calls, patch.object(task, 'log'), \
+                    patch.object(task, 'deep_ownership_checks') as ownership, \
                     patch.object(task, 'execution_checks') as execution, \
                     patch.object(task, 'continuous_checks') as continuous:
                 task.campaign(2)
@@ -265,5 +266,6 @@ class Campaign(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'fixed'):
                     task.campaign(2)
                 self.assertNotIn('compositions', task.summary)
+                ownership.assert_called_once_with(2)
                 execution.assert_called_once_with()
                 continuous.assert_called_once_with()

@@ -40,7 +40,7 @@ def assignment (s : String) : Option Op := do
 -- advancing before reporting a bad digit is a different program.
 def decode (body : List String) : Option Code := do
   let ["digit_val :: proc(r: rune) -> int {","\tswitch r {",l1,d1,l2,d2,l3,d3,"\t}","\treturn 16","}",""] := body.take 12 | none
-  let ["scan_escape :: proc(t: ^Tokenizer) -> bool {","\toffset := t.offset","",
+  let ["scan_escape :: proc(t: ^Tokenizer, scalar_only := false) -> bool {","\toffset := t.offset","",
     "\tn: int","\tbase, max: u32","\tswitch t.ch {",
     "\tcase 'a', 'b', 'e', 'f', 'n', 't', 'v', 'r', '\\\\', '\\'', '\\\"':",
     "\t\tadvance_rune(t)",
@@ -83,7 +83,7 @@ def decode (body : List String) : Option Code := do
     "\t\tn -= 1",
     "\t}",
     "",
-    "\tif x > max || 0xd800 <= x && x <= 0xdfff {",
+    "\tif x > max || (scalar_only && 0xd800 <= x && x <= 0xdfff) {",
     "\t\terror(t, offset, \"escape sequence is an invalid Unicode code point\")",
     "\t\treturn false",
     "\t}",
@@ -94,7 +94,7 @@ def decode (body : List String) : Option Code := do
 
 def fragment (src : String) :=
   ((lines src).dropWhile (· != "digit_val :: proc(r: rune) -> int {")).takeWhile
-    (· != "scan_rune :: proc(t: ^Tokenizer) -> string {")
+    (· != "scan_rune :: proc(t: ^Tokenizer, scalar_only := false) -> string {")
 
 def read (src : String) : Option Code := do
   let ""::rev := (fragment src).reverse | none

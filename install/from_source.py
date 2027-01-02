@@ -20,6 +20,19 @@ else:
     import source_tools
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def prepare_backend(checkout):
+    # A script launch adds install/ to sys.path. Load the same pinned edits
+    # as the local builder, only for the disposable source checkout.
+    sys.path.insert(0, str(ROOT/'tools'))
+    try:
+        from build_odin_backend import apply_backend_fixes
+    finally:
+        sys.path.pop(0)
+    apply_backend_fixes(checkout)
+
+
 HOSTS = {
     'Darwin': ('macos', {'arm64': 'aarch64', 'x86_64': 'x86_64'}),
     'Linux': ('linux', {'aarch64': 'aarch64', 'arm64': 'aarch64', 'x86_64': 'x86_64'}),
@@ -113,14 +126,13 @@ def build(work, forward, odin=None, export_bundle=None, portable=False):
                 raise
             env['LLVM_CONFIG'] = source_tools.acquire_macos_llvm(work, env, target)
         env['PATH'] = str(Path(env['LLVM_CONFIG']).parent)+os.pathsep+env['PATH']
-    profile = json.loads((ROOT/'rust/data'/('noalloc-io-sdk-windows.json' if os.name == 'nt' else 'noalloc-io-sdk.json')).read_text())
+    profile = json.loads((ROOT/'rust/data'/'noalloc-io-sdk.json').read_text())
     revision = profile.get('revision', profile.get('reviewed_sdk_revision'))
-    if revision == '9a69916':
-        revision = '9a6991685ddf663956d9836602eb421e141fc443'
     if not odin:
         source_tools.ensure_git_lfs(work,env,target)
         checkout = work/'Odin'
         run(['git', 'init', checkout], env=env)
+        run(['git','-C',checkout,'config','--local','core.abbrev','9'],env=env)
         run(['git','-C',checkout,'lfs','install','--local','--skip-repo'],env=env)
         run(['git', '-C', checkout, 'remote', 'add', 'origin', 'https://github.com/odin-lang/Odin.git'], env=env)
         run(['git', '-C', checkout, 'fetch', '--depth=1', 'origin', revision], env=env)
@@ -129,6 +141,7 @@ def build(work, forward, odin=None, export_bundle=None, portable=False):
         if not actual.startswith(revision):
             raise ValueError('Downloaded Odin revision does not match the reviewed SDK')
         run(['git','-C',checkout,'-c','lfs.storage='+str(checkout/'.git/lfs'),'-c','lfs.concurrenttransfers=2','-c','lfs.activitytimeout=60','lfs','pull'],env={**env,'GIT_LFS_SKIP_SMUDGE':'0'})
+        prepare_backend(checkout)
         if os.name == 'nt':
             run(['cmd.exe', '/d', '/c', 'build.bat', 'release'], cwd=checkout, env=env)
         else:
@@ -147,7 +160,8 @@ def build(work, forward, odin=None, export_bundle=None, portable=False):
     suffix = '.exe' if os.name == 'nt' else ''
     version = (ROOT/'release/version').read_text().strip()
     tls = work/('tls'+suffix)
-    run([odin, 'build', ROOT/'tls/src', f'-collection:src={ROOT / "tls/src"}',
+    wasm_alignment = source_tools.tls_wasm_alignment_flag(run([odin, 'report'], env=env, capture=True))
+    run([odin, 'build', ROOT/'tls/src', wasm_alignment, f'-collection:src={ROOT / "tls/src"}',
          f'-collection:thor={ROOT / "frontend"}', '-o:speed', '-thread-count:2',
          *(['-minimum-os-version:'+(ROOT/'release/macos-minimum').read_text().strip()]
            if portable and platform.system()=='Darwin' else []),

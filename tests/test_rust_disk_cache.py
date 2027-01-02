@@ -120,6 +120,41 @@ main :: proc(){values~:=[answer() for n in 0..<3];if len(values)!=3||values[1]!=
             self.assertEqual(first.stdout,second.stdout)
             self.assertEqual(second.stdout.strip(),'42')
 
+    def test_vet_reuses_helpers_across_output_dirs_but_rechecks_edits_and_flags(self):
+        cache=self.root/'isolated'
+        env={**os.environ,'THOR_CACHE_DIR':str(cache)}
+        def project(n):
+            self.source.write_text(f'''package main
+import "core:fmt"
+FLAG :: #config(FLAG, false)
+offset :: proc(x:int)->int {{
+    when FLAG {{ return x + 1 }}
+    return x
+}}
+RESULT :: #run offset({n})
+main :: proc() {{ fmt.println(RESULT) }}
+''')
+        def vet(i,enabled=False):
+            profile=self.root/f'vet-{i}.json'
+            result=subprocess.run([str(native.RUST),'vet',str(self.app),
+                '--output-dir',str(self.root/f'out-{i}'),'-json-errors','--unverified',
+                '-define:FLAG='+str(enabled).lower()],cwd=self.root,
+                env={**env,'THOR_PROFILE':str(profile)},capture_output=True,text=True,timeout=90)
+            self.assertEqual(result.returncode,0,result.stderr)
+            return json.loads(profile.read_text())['counters']
+        project(41)
+        cold=vet(1)
+        same=vet(2)
+        self.assertGreater(cold.get('evaluation.helper_compilations',0),0,cold)
+        self.assertEqual(same.get('evaluation.helper_compilations',0),0,same)
+        changed_flag=vet(3,True)
+        self.assertGreater(changed_flag.get('evaluation.helper_compilations',0),0,changed_flag)
+        project(42)
+        changed_source=vet(4,True)
+        self.assertGreater(changed_source.get('evaluation.helper_compilations',0),0,changed_source)
+        final=vet(5,True)
+        self.assertEqual(final.get('evaluation.helper_compilations',0),0,final)
+
     def test_file_build_project_names_remain_part_of_cache_identity(self):
         # The same dependency is parsed under two entry-project names. Its
         # build-project-name tag must retain distinct exclusion results.

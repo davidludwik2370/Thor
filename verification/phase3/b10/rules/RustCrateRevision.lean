@@ -27,7 +27,7 @@ private def native : Bool := Id.run do
     q.environment == [("REV","new"),("ITEM","x")] &&
     (q.registry.map Prod.fst).mergeSort == registry &&
     ((externs q.program.options).map Prod.fst).mergeSort == ("thor_compiler" :: registry).mergeSort &&
-    q.supportCode.length == 293 && lib.length == 299 &&
+    (q.supportCode.map (·.location.file)).mergeSort == (lib.filter (·.endsWith ".rs")).mergeSort &&
     paths q.supportCode == lib.mergeSort && q.code.length == 2 && paths q.code == app &&
     (readJob p d {aux with generated := [("rust/src/help.rs",[])]} disk).isNone &&
     (readJob p d {aux with artifact := fun _ => ""} disk).isNone &&

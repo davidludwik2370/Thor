@@ -1,4 +1,4 @@
-// Modified for Thor T01-T17 from Odin dev-2026-10:8169255b9.
+// Modified for Thor T01-T17 from Odin dev-2026-10:8169255b9, updated for dev-2026-12a.
 // Original Odin tooling parser by Ginger Bill and contributors; see LICENSE.
 package thor_parser
 
@@ -652,7 +652,7 @@ is_semicolon_optional_for_node :: proc(p: ^Parser, node: ^ast.Node) -> bool {
 		return true
 
 	case ^ast.If_Stmt, ^ast.When_Stmt,
-	     ^ast.For_Stmt, ^ast.Range_Stmt, ^ast.Inline_Range_Stmt,
+	     ^ast.For_Stmt, ^ast.Range_Stmt,
 	     ^ast.Switch_Stmt, ^ast.Type_Switch_Stmt:
 		return true
 
@@ -1423,11 +1423,7 @@ parse_foreign_decl :: proc(p: ^Parser) -> ^ast.Decl {
 }
 
 
-parse_unrolled_for_loop :: proc(p: ^Parser, inline_tok: tokenizer.Token) -> ^ast.Stmt {
-	val0, val1: ^ast.Expr
-	in_tok: tokenizer.Token
-	expr: ^ast.Expr
-	body: ^ast.Stmt
+parse_unrolled_for_loop :: proc(p: ^Parser, unroll_tok: tokenizer.Token) -> ^ast.Stmt {
 	args: [dynamic]^ast.Expr
 
 	if allow_token(p, .Open_Paren) {
@@ -1466,58 +1462,25 @@ parse_unrolled_for_loop :: proc(p: ^Parser, inline_tok: tokenizer.Token) -> ^ast
 		_ = expect_token_after(p, .Close_Paren, "#unroll")
 	}
 
-	for_tok := expect_token(p, .For)
+	if p.curr_tok.kind != .For {
+		expect_token(p, .For)
+		return ast.new(ast.Bad_Stmt, unroll_tok.pos, end_pos(p.curr_tok))
+	}
 
-	bad_stmt := false
-
-	if p.curr_tok.kind != .In {
-		idents := parse_ident_list(p, false)
-		switch len(idents) {
-		case 1:
-			val0 = idents[0]
-		case 2:
-			val0, val1 = idents[0], idents[1]
-		case:
-			error(p, for_tok.pos, "expected either 1 or 2 identifiers")
-			bad_stmt = true
+	loop := parse_for_stmt(p)
+	#partial switch s in loop.derived_stmt {
+	case ^ast.Range_Stmt:
+		s.unroll      = true
+		s.unroll_args = args[:]
+	case ^ast.For_Stmt:
+		if len(args) == 0 {
+			error(p, unroll_tok.pos, "#unroll without a count can only be applied to a 'for in' statement")
+			return ast.new(ast.Bad_Stmt, unroll_tok.pos, end_pos(p.prev_tok))
 		}
+		s.unroll_args = args[:]
 	}
-
-	in_tok = expect_token(p, .In)
-
-	prev_allow_range := p.allow_range
-	prev_level := p.expr_level
-	p.allow_range = true
-	p.expr_level = -1
-
-	expr = parse_expr(p, false)
-
-	p.expr_level = prev_level
-	p.allow_range = prev_allow_range
-
-	if allow_token(p, .Do) {
-		body = convert_stmt_to_body(p, parse_stmt(p))
-		if for_tok.pos.line != body.pos.line {
-			error(p, body.pos, "the body of a 'do' must be on the same line as the 'for' token")
-		}
-	} else {
-		body = parse_block_stmt(p, false)
-	}
-
-	if bad_stmt {
-		return ast.new(ast.Bad_Stmt, inline_tok.pos, end_pos(p.prev_tok))
-	}
-
-	range_stmt := ast.new(ast.Inline_Range_Stmt, inline_tok.pos, body)
-	range_stmt.unroll_pos = inline_tok.pos
-	range_stmt.args = args[:]
-	range_stmt.for_pos = for_tok.pos
-	range_stmt.val0 = val0
-	range_stmt.val1 = val1
-	range_stmt.in_pos = in_tok.pos
-	range_stmt.expr = expr
-	range_stmt.body = body
-	return range_stmt
+	loop.pos = unroll_tok.pos
+	return loop
 }
 
 parse_stmt :: proc(p: ^Parser, fn_tail: bool = false) -> ^ast.Stmt {
@@ -1709,11 +1672,11 @@ parse_stmt :: proc(p: ^Parser, fn_tail: bool = false) -> ^ast.Stmt {
 			es.expr = expr
 			return es
 		case "unroll":
-			return parse_unrolled_for_loop(p, tag)
+			return parse_unrolled_for_loop(p, tok)
 		case "reverse":
 			stmt := parse_stmt(p)
 
-			if range, is_range := stmt.derived.(^ast.Range_Stmt); is_range {
+			if range, is_range := stmt.derived.(^ast.Range_Stmt); is_range && !range.unroll {
 				if range.reverse {
 					error(p, range.pos, "#reverse already applied to a 'for in' statement")
 				}
@@ -2373,12 +2336,17 @@ parse_proc_tags :: proc(p: ^Parser) -> (tags: ast.Proc_Tags) {
 		switch ident.text {
 		case "bounds_check":    tags += {.Bounds_Check}
 		case "no_bounds_check": tags += {.No_Bounds_Check}
+		case "type_assert":     tags += {.Type_Assert}
+		case "no_type_assert":  tags += {.No_Type_Assert}
 		case "optional_ok":     tags += {.Optional_Ok}
 		case "optional_allocator_error": tags += {.Optional_Allocator_Error}
 		case:
 		}
 	}
 
+	if .Type_Assert in tags && .No_Type_Assert in tags {
+		error(p, p.curr_tok.pos, "#type_assert and #no_type_assert applied to the same procedure type")
+	}
 	if .Bounds_Check in tags && .No_Bounds_Check in tags {
 		p.err(p.curr_tok.pos, "#bounds_check and #no_bounds_check applied to the same procedure type")
 	}
@@ -2700,22 +2668,20 @@ parse_operand :: proc(p: ^Parser, lhs: bool) -> ^ast.Expr {
 			}
 			return original_type
 
-		case "bounds_check", "no_bounds_check":
+		case "bounds_check", "no_bounds_check", "type_assert", "no_type_assert":
 			operand := parse_expr(p, lhs)
-
+			if operand == nil { return operand }
+			flag, opposite: ast.Node_State_Flag
 			switch name.text {
-			case "bounds_check":
-				operand.state_flags += {.Bounds_Check}
-				if .No_Bounds_Check in operand.state_flags {
-					error(p, name.pos, "#bounds_check and #no_bounds_check cannot be applied together")
-				}
-			case "no_bounds_check":
-				operand.state_flags += {.No_Bounds_Check}
-				if .Bounds_Check in operand.state_flags {
-					error(p, name.pos, "#bounds_check and #no_bounds_check cannot be applied together")
-				}
-			case: unimplemented()
+			case "bounds_check":    flag, opposite = .Bounds_Check, .No_Bounds_Check
+			case "no_bounds_check": flag, opposite = .No_Bounds_Check, .Bounds_Check
+			case "type_assert":     flag, opposite = .Type_Assert, .No_Type_Assert
+			case "no_type_assert":  flag, opposite = .No_Type_Assert, .Type_Assert
 			}
+			if opposite in operand.state_flags {
+				error(p, name.pos, "#%s conflicts with the opposite directive on the same expression", name.text)
+			}
+			operand.state_flags += {flag}
 			return operand
 
 		case "relative":
@@ -3849,8 +3815,9 @@ parse_unary_expr :: proc(p: ^Parser, lhs: bool) -> ^ast.Expr {
 	     .And,
 	     .Mul_Mul:
 		op := advance_token(p)
+		if op.kind == .Not { skip_possible_newline(p) }
 		expr := parse_unary_expr(p, lhs)
-		
+
 		ue := ast.new(ast.Unary_Expr, op.pos, expr)
 		ue.op   = op
 		ue.expr = expr
@@ -4087,6 +4054,7 @@ parse_simple_stmt :: proc(p: ^Parser, flags: Stmt_Allow_Flags) -> ^ast.Stmt {
 		if .Label in flags && len(lhs) == 1 {
 			is_partial := false
 			is_reverse := false
+			is_unroll := false
 
 			partial_token: tokenizer.Token
 			if p.curr_tok.kind == .Hash {
@@ -4101,10 +4069,12 @@ parse_simple_stmt :: proc(p: ^Parser, flags: Stmt_Allow_Flags) -> ^ast.Stmt {
 					partial_token = expect_token(p, .Hash)
 					expect_token(p, .Ident)
 					is_reverse = true
+				} else if name.kind == .Ident && name.text == "unroll" {
+					is_unroll = true
 				}
 			}
 
-			#partial switch p.curr_tok.kind {
+			#partial switch is_unroll ? tokenizer.Token_Kind.For : p.curr_tok.kind {
 			case .Open_Brace, .If, .For, .Switch:
 				label := lhs[0]
 				stmt := parse_stmt(p)

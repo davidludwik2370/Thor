@@ -168,7 +168,9 @@ theorem fractional {c cs ds} (first : digit c = true)
     List.dropWhile_cons,d,ite_true,decimalTail before,dot,Bool.false_eq_true,ite_false,endDigits]
   rfl
 
-def escapeWidth (xs : Bytes) : Option Nat := do
+-- An ordinary Odin escape may spell a surrogate. A format fill must
+-- be a Unicode scalar. Raw source bytes always require valid UTF-8.
+def escapeWidthIn (scalarOnly : Bool) (xs : Bytes) : Option Nat := do
   let c::cs := xs | none
   if [97,98,101,102,110,116,118,114,92,39,34].contains c then return 1
   let (digits,base,width,limit,skip) ←
@@ -180,8 +182,10 @@ def escapeWidth (xs : Bytes) : Option Nat := do
   let ds := (digits.take width).map hex
   guard (ds.length == width && ds.all (· < base))
   let n := ds.foldl (fun a d => base*a+d) 0
-  guard (n ≤ limit && !(0xd800 ≤ n && n ≤ 0xdfff))
+  guard (n ≤ limit && !(scalarOnly && 0xd800 ≤ n && n ≤ 0xdfff))
   return width + skip
+
+abbrev escapeWidth := escapeWidthIn false
 
 -- Count Unicode scalars and escape sequences, not bytes, in a rune literal.
 def scalars : Nat → Bytes → Option Nat
@@ -312,7 +316,11 @@ def nextByte (s : Interpolation) (p c : Nat) (cs : Bytes) : Option Interpolation
       return {s with stack := .field start closes.tail width::tail}
     return s
   | .string q triple =>
-    if c == 92 && q != 96 then return {s with skip := ← escapeWidth cs}
+    if c == 92 && q != 96 then
+      let fill := match tail with
+        | .format _::_ => true
+        | _ => false
+      return {s with skip := ← escapeWidthIn fill cs}
     if c == q && !triple then return pop
     if c == q && c == next && c == third then return {pop with skip := 2}
     return s

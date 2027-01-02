@@ -69,7 +69,16 @@ example : times ⟨[255],some "Label"⟩ 0 = some ⟨[],some "Label"⟩ := by de
 example : literal "\"\\xFF\\377\\n\\u00ff\"" = some ⟨[255,255,10,195,191],none⟩ :=
   by decide +kernel
 example : literal "\"\\400\"" = none := by decide +kernel
-example : literal "\"\\ud800\"" = none := by decide +kernel
+example : literal "\"\\ud800\"" = some ⟨[239,191,189],none⟩ := by decide +kernel
+example : literal "\"\\U0000Dfff\"" = some ⟨[239,191,189],none⟩ := by decide +kernel
+example : literal "\"\\uD7FF\\uE000\"" = some ⟨[237,159,191,238,128,128],none⟩ :=
+  by decide +kernel
+-- An ordinary Odin string does not combine JSON-style surrogate pairs.
+example : literal "\"\\uD83D\\uDE80\"" = some ⟨[239,191,189,239,191,189],none⟩ :=
+  by decide +kernel
+example : literal "\"\\U0010FFFF\"" = some ⟨[244,143,191,191],none⟩ := by decide +kernel
+example : (literal "\"\\uD800\"").bind (times · 2) =
+    some ⟨[239,191,189,239,191,189],none⟩ := by decide +kernel
 example : literal "\"\\U00110000\"" = none := by decide +kernel
 example : literal "\"\\12\"" = none := by decide +kernel
 example : literal "\"\\xzz\"" = none := by decide +kernel

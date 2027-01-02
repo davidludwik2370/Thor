@@ -82,13 +82,18 @@ def reject_lfs_pointer(path):
 
 
 def verify_sdk(odin, sdk):
-    windows = os.name == 'nt'
-    profile = json.loads((ROOT/'rust/data'/('noalloc-io-sdk-windows.json' if windows else 'noalloc-io-sdk.json')).read_text())
+    profile = json.loads((ROOT/'rust/data'/'noalloc-io-sdk.json').read_text())
     revision = profile.get('revision', profile.get('reviewed_sdk_revision'))
     version = capture(odin, 'version').strip()
-    if revision[:7] not in version:
+    # Check the reported identity, even when argv[0] contains a revision.
+    _, separator, identity = version.rpartition(' version ')
+    release, _, prefix = identity.partition(':')
+    if not (separator and release == 'dev-2026-12' and 9 <= len(prefix) <= 40 and revision.startswith(prefix)):
         raise ValueError(f'Odin {version!r} is not the reviewed revision {revision}. Select the tested SDK with --odin.')
-    mismatches = []
+    # Match the non-test SDK inventory used by the allocation checker.
+    actual = {p.relative_to(sdk).as_posix() for folder in ('base', 'core')
+              for p in (sdk/folder).rglob('*.odin') if p.is_file() and not p.stem.endswith('_test')}
+    mismatches = sorted(actual - profile['sdk'].keys())
     for relative, expected in profile['sdk'].items():
         path = sdk/relative
         data = path.read_bytes() if path.is_file() else b''
@@ -98,7 +103,7 @@ def verify_sdk(odin, sdk):
         raise ValueError('Reviewed SDK files differ: '+', '.join(mismatches[:12]))
     # Odin includes argv[0] in this output on some builds; do not put a builder's
     # installation path into a release's content identity.
-    return 'odin version '+version.split(' version ',1)[1] if ' version ' in version else version
+    return 'odin version '+identity
 
 
 def rust_licenses(stage):

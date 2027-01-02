@@ -61,10 +61,10 @@ theorem outsideFinite :
 -- Getting the final contents right is not sufficient. Pin the result of
 -- comparison, the point at which the array is read and the operand order.
 theorem changedObservation :
-    finiteResult fp_moment ≠ some (printed ["true [4, 8]"]) ∧
+    finiteResult fp_moment ≠ some (printed ["false [4, 8]"]) ∧
     finiteResult fp_expr ≠ some (printed ["false [4, 8]"]) ∧
     finiteResult fp_direct ≠ some (printed ["false [4, 8]"]) ∧
-    finiteResult fp_indirect ≠ some (printed ["true [4, 8, 6]"]) ∧
+    finiteResult fp_indirect ≠ some (printed ["false [4, 8, 6]"]) ∧
     finiteResult fp_order ≠ some (printed ["421 3"]) ∧
     finiteResult fp_numeric ≠ some (printed ["0.3 true 0 true"]) := by decide +kernel
 

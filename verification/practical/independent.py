@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 
 from tools import translation_project as project
 from tools import translation_gate as gate, translation_matrix as matrix, verify_translation as verifier
-from .independent_cases import AREAS, CASES
+from .independent_cases import AREAS
+from .indexing_cases import CASES, SURVEY, fixture, index_sites, sites
 
 require = gate.require
 COMPILER = gate.ROOT / gate.COMPILER
@@ -33,6 +34,8 @@ def observation(row):
     if 'theorem' in row:
         record['theorem'] = row['theorem']
     if row['status'] != 'verified':
+        # The saved reader may already have opened a certificate. Only
+        # publish its replay evidence after the whole project succeeds.
         return record
     files = {}
     for name, file in row['files'].items():
@@ -54,14 +57,22 @@ def check_case(case, rows):
         tag = f'{case.name} {mode}'
         require(row['scope'] == ('project' if mode == 'linked' else 'certificate'), tag + ': wrong scope')
         if case.outside:
-            require(row['status'] == 'unsupported' and case.outside in row['detail']
-                    and 'theorem' not in row, tag + ': review changed boundary ' + row['detail'])
+            # Ignore only a temporary directory and the paired reader prefix.
+            # A later occurrence of the expected text must not mask a different stop.
+            detail = row['detail'].removeprefix('unresolved paired analysis: ')
+            # Permit parentheses in the checkout path, but never swallow an
+            # earlier source location before another copy of the message.
+            detail = re.sub(r'^(?:[A-Za-z]:)?[/\\][^:\r\n]*[/\\](?=main\.thor\()', '', detail)
+            require(row['status'] == 'unsupported' and detail == case.outside
+                    and 'theorem' not in row and 'certificate' not in row,
+                    tag + ': review changed boundary ' + row['detail'])
             continue
         require(row['status'] == 'verified' and row.get('theorem') == MODES[mode]
+                and all(type(row[k]) is int and row[k] >= 0 for k in ('checks', 'hits'))
                 and row['checks'] + row['hits'] > 0, tag + ': ' + row['detail'])
         if mode == 'saved':
             cert = row['certificate']
-            require(cert['steps'] > 0 and cert['schema'] == 'thor-control-v1'
+            require(type(cert['steps']) is int and cert['steps'] > 0 and cert['schema'] == 'thor-control-v1'
                     and cert['profile'] == 'checked' and re.fullmatch('[0-9a-f]{64}', cert['sha256']),
                     tag + ': saved witness missing')
         files = row['files']
@@ -71,13 +82,45 @@ def check_case(case, rows):
         resolution = row['resolution']
         require(resolution['status'] == 'checked' and files.keys() == resolution['files'].keys(),
                 tag + ': unresolved names or types')
+        main = resolution['files']['main.thor']
+        for key, expected in index_sites(case).items():
+            require(type(main.get(key)) is int and main[key] == expected,
+                    tag + f': expected {expected} {key}')
+        if 'index-call' in case.families.split():
+            order = main.get('index_schedule')
+            require(case.schedule and order == list(case.schedule),
+                    tag + ': missing or changed index evaluation schedule')
+            calls = sum(event.endswith('()') for event in case.schedule)
+            require(type(main.get('calls')) is int and main['calls'] >= calls,
+                    tag + ': missing scheduled calls')
         if 'generic' in case.areas.split():
-            require(any(x['calls'] > 0 for x in resolution['files'].values()), tag + ': no typed call')
+            require(any(type(x.get('calls')) is int and x['calls'] > 0 for x in resolution['files'].values()),
+                    tag + ': no typed call')
+        if 'instance-read' in case.families.split():
+            reads = resolution['files']['main.thor'].get('read_instances')
+            expected = [[list(site) for site in call] for call in case.reads]
+            require(expected and len(expected) == len(case.lengths) and reads == expected
+                    and all(call and all(type(n) is int for n, _ in call) for call in reads),
+                    tag + ': missing or changed specialized read')
+        if case.lengths:
+            observed = resolution['files']['main.thor'].get('extent_instances')
+            require(observed == [list(row) for row in case.lengths] and
+                    all(type(n) is int for values in observed for n in values),
+                    tag + ': incorrect per-call array lengths')
         for family, count in (('aggregate-literal', 'initializers'), ('iteration', 'iteration_binders'),
-                              ('read-path', 'indices')):
+                              ('read-path', 'indices'), ('indexed-slice', 'sections'),
+                              ('indexed-write', 'indexed_stores'), ('computed-length', 'extents'),
+                              ('symbolic-length', 'extents')):
             for name, file in files.items():
                 if family in file['families']:
-                    require(resolution['files'][name].get(count, 0) > 0, tag + ': missing ' + count)
+                    n = resolution['files'][name].get(count)
+                    require(type(n) is int and n > 0, tag + ': missing ' + count)
+        if case.lengths:
+            # Repeated calls can reuse declaration sites. One call cannot
+            # have more length columns than there are sites in the project.
+            sites = [file.get('extents', 0) for file in resolution['files'].values()]
+            require(all(type(n) is int and n >= 0 for n in sites)
+                    and max(map(len, case.lengths)) <= sum(sites), tag + ': missing length sites')
         for what in ('families', 'roles'):
             actual = {val for file in files.values() for val in file[what]}
             missing = set(getattr(case, what).split()) - actual
@@ -120,6 +163,44 @@ def changed_outputs(case, path, original, session):
     return results
 
 
+def local_sites(session=None):
+    """With a session, require actual extraction and one kernel replay of all sites."""
+    records, pairs = [], []
+    for name, form, source, expected in sites():
+        if session is not None:
+            with TemporaryDirectory(prefix='thor-sites-') as tmp:
+                entry = Path(tmp).resolve()/'main.thor'
+                entry.write_bytes(source.encode())
+                unit = verifier.extract(COMPILER, entry)
+                group = unit.read()
+                require(unit.raw == source and [p.rule for p in group] == expected,
+                        f'{name} {form}: changed local sites')
+                pairs.extend(group)
+        records.append(dict(name=name, form=form, source=gate.digest(source.encode()), rules=expected))
+    if session is not None:
+        session.script.write_text(verifier.replay_script(pairs), encoding='utf8')
+        session(str(session.script))
+    return records
+
+
+def survey_coverage(rows):
+    by_name = {row['name']: row for row in rows}
+    result = {}
+    for key, old in SURVEY.items():
+        name = fixture(key)
+        row = by_name.get(name)
+        require(row and row['inputs'] == {'main.thor': gate.digest(old['source'].encode())},
+                key + ': wrong survey source')
+        current = row['replays']['linked']['status']
+        require((current == 'verified') == bool(row['rejected']), key + ': survey control gap')
+        require(old['status'] != 'verified' or current == 'verified', key + ': lost baseline success')
+        if old['status'] == 'verified':
+            actual = row['replays']['linked']['files']['main.thor']['families']
+            require(set(old['families']) <= set(actual), key + ': lost baseline families')
+        result[key] = dict(fixture=name, before=old['status'], now=current, rejected=len(row['rejected']))
+    return result
+
+
 def coverage(rows):
     # Keep a denominator even for rules with no fixtures in this panel.
     rules = inventory()
@@ -135,7 +216,9 @@ def coverage(rows):
         require(data['areas'] == case.areas.split() and data['rules'] == case.rules.split(),
                 case.name + ': mislabeled combination')
         controls = data['rejected']
-        require(len(controls) == len(case.changes), case.name + ': missing controls')
+        require(len(controls) == len(case.changes) and controls.keys() == {x[0] for x in case.changes},
+                case.name + ': missing controls')
+        modified = set()
         for name, old, new in case.changes:
             item = controls.get(name, {})
             baseline = data['replays']['linked']['files']['main.thor']['target']
@@ -143,6 +226,8 @@ def coverage(rows):
                     and item.get('claim') == '¬ ThorLink.Linked' and item.get('modified') != baseline
                     and re.fullmatch('[0-9a-f]{64}', item.get('modified', '')),
                     case.name + ': missing rejection ' + name)
+            require(item['modified'] not in modified, case.name + ': repeated changed output')
+            modified.add(item['modified'])
         changes += len(controls)
         facets = set(case.areas.split())
         require(facets and facets <= areas.keys(), case.name + ': unknown area')
@@ -160,23 +245,27 @@ def coverage(rows):
             joint.setdefault(' + '.join(pair), []).append(case.name)
     pairs = {' + '.join(p): sorted(set(areas[p[0]]) & set(areas[p[1]])) for p in combinations(AREAS, 2)}
     require(all(pairs.values()), 'missing area combinations')
-    return dict(rules=index, rule_pairs=joint, areas=areas, area_pairs=pairs, rejected=changes)
+    return dict(rules=index, rule_pairs=joint, areas=areas, area_pairs=pairs, rejected=changes,
+                survey=survey_coverage(rows))
 
 
 def audit(report, compiler):
-    require(report['schema'] == 1 and report['compiler'] == compiler and report['inventory'] == inventory(),
+    require(report['schema'] == 2 and report['compiler'] == compiler and report['inventory'] == inventory(),
             'stale compiler or rule inventory')
     require(report['plan'] == gate.fingerprint([vars(c) for c in CASES]), 'changed translation fixtures')
+    require(report.get('local_sites') == local_sites(), 'incomplete local indexing evidence')
     result = coverage(report['cases'])
     require(result == report['coverage'], 'translation coverage differs from evidence')
     return dict(verified=sum(not c.outside for c in CASES), unsupported=sum(bool(c.outside) for c in CASES),
                 rejected=result['rejected'], rules=sum(bool(r['exercised']) for r in result['rules'].values()),
                 total_rules=len(result['rules']), rule_pairs=len(result['rule_pairs']),
-                area_pairs=len(result['area_pairs']))
+                area_pairs=len(result['area_pairs']), local_pairs=sum(len(s['rules']) for s in report['local_sites']),
+                survey_verified=sum(s['now'] == 'verified' for s in result['survey'].values()),
+                survey_total=len(result['survey']))
 
 
 def run(output):
-    data = dict(schema=1, compiler=gate.digest(COMPILER.read_bytes()), inventory=inventory(),
+    data = dict(schema=2, compiler=gate.digest(COMPILER.read_bytes()), inventory=inventory(),
                 plan=gate.fingerprint([vars(c) for c in CASES]), cases=[])
     output.parent.mkdir(parents=True, exist_ok=True)
     require(not output.exists(), f'report path already exists: {output}')
@@ -186,6 +275,8 @@ def run(output):
     scheduling = ['-thread-count:1'] if platform.system() == 'Darwin' else []
     with verifier.kernel(verifier.PROJECT_MODELS) as engine:
         session = matrix.Replay(engine)
+        data['local_sites'] = local_sites(session)
+        gate.save(output, data)
         for case in CASES:
             with TemporaryDirectory(prefix='thor-stage4-') as base:
                 root = Path(base).resolve()
@@ -197,7 +288,7 @@ def run(output):
                 row = dict(name=case.name, inputs=digest_files(case), areas=case.areas.split(),
                            rules=case.rules.split(), replays={}, rejected={})
                 data['cases'].append(row)
-                # Even the two unsupported inputs must remain legal language
+                # Even the unsupported inputs must remain legal language
                 # examples. This is a prerequisite, never evidence of linkage.
                 result = subprocess.run([COMPILER, 'check', path, *scheduling], cwd=path, capture_output=True,
                                         text=True, timeout=120)

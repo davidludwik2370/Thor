@@ -719,6 +719,7 @@ impl<'a, 'r> Extraction<'a, 'r> {
         if data.kind == "Declaration"
             && (data.mutable || data.immutable)
             && scope(source, node.node) == NodeId(0)
+            && !crate::purity::sdk_literal_table(self.r, node)
         {
             return Ok(());
         }
